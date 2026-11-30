@@ -38,7 +38,12 @@ const go = async (state: FakeState, path: string) => {
   return app;
 };
 const entry = () => document.querySelector(".channel__header .po-general") as HTMLElement | null;
-const poRow = () => document.querySelector('#app-nav a.sidebar__item[href$="/po"]') as HTMLElement | null;
+/** The text where the conversation is, not in the sidebar's preview of the same line. */
+const inChat = (text: string) =>
+  screen()
+    .getAllByText(text)
+    .filter((e) => !e.closest("#app-nav"));
+const poRow = () => document.querySelector('#app-nav a.sidebar__tile[href$="/po"]') as HTMLElement | null;
 
 describe("the PO's plain DM", () => {
   test("the PO view has an entry called Avisos e rotinas that opens the plain DM with its messages", async () => {
@@ -47,7 +52,7 @@ describe("the PO's plain DM", () => {
     await act(async () => fireEvent.click(entry() as HTMLElement));
     await settle(8);
     expect(router.state.location.pathname).toBe(`/org/${ORG_ID}/po/general`);
-    expect(screen().getByText("Rotina: 3 tarefas paradas")).toBeTruthy();
+    expect(inChat("Rotina: 3 tarefas paradas")).toHaveLength(1);
     // The way back to the chat by company.
     expect(entry()?.textContent).toContain("Conversa por empresa");
   });
@@ -69,14 +74,14 @@ describe("the PO's plain DM", () => {
     const { router } = await go(scene(), "po/general?m=m-dm-ada");
     expect(router.state.location.pathname).toBe(`/org/${ORG_ID}/po/general`);
     expect(router.state.location.search).toMatchObject({ m: "m-dm-ada" });
-    expect(screen().getByText("Rotina: 3 tarefas paradas")).toBeTruthy();
+    expect(inChat("Rotina: 3 tarefas paradas")).toHaveLength(1);
   });
 
   test("a link with a message to the PO's agent DM is not swallowed: it opens the plain DM at the message", async () => {
     const { router } = await go(scene(), `dm/agent/${ADA_ID}?m=m-dm-ada`);
     expect(router.state.location.pathname).toBe(`/org/${ORG_ID}/po/general`);
     expect(router.state.location.search).toMatchObject({ m: "m-dm-ada" });
-    expect(screen().getByText("Rotina: 3 tarefas paradas")).toBeTruthy();
+    expect(inChat("Rotina: 3 tarefas paradas")).toHaveLength(1);
   });
 
   test("the bare address of the PO's agent DM still goes to the PO view", async () => {
@@ -87,17 +92,17 @@ describe("the PO's plain DM", () => {
   test("the sidebar's PO row also counts a company's PO chat, where the routines write", async () => {
     const state = seedState({ poAgentId: ADA_ID, poCompanies: [{ ...company("s-acme", "Acme"), unread: 4 }] });
     await go(state, `c/${ENG_ID}`);
-    expect(poRow()?.getAttribute("data-unread")).toBe("true");
-    expect(within(poRow() as HTMLElement).getByRole("img", { name: /4/ })).toBeTruthy();
+    expect(poRow()?.getAttribute("data-mark")).toBe("you");
+    expect(poRow()?.querySelector(".sidebar__tile-count")?.textContent).toBe("4");
   });
 
   test("the sidebar's PO row lights with the plain DM's unread, and not without", async () => {
     await go(scene(3), `c/${ENG_ID}`);
-    expect(poRow()?.getAttribute("data-unread")).toBe("true");
-    expect(within(poRow() as HTMLElement).getByRole("img", { name: /3/ })).toBeTruthy();
+    expect(poRow()?.getAttribute("data-mark")).toBe("you");
+    expect(poRow()?.querySelector(".sidebar__tile-count")?.textContent).toBe("3");
     cleanup();
     await go(scene(0), `c/${ENG_ID}`);
-    expect(poRow()?.getAttribute("data-unread")).toBeNull();
-    expect(within(poRow() as HTMLElement).queryByRole("img")).toBeNull();
+    expect(poRow()?.getAttribute("data-mark")).toBeNull();
+    expect(poRow()?.querySelector(".sidebar__tile-count")).toBeNull();
   });
 });

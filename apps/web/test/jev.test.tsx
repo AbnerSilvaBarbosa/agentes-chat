@@ -506,3 +506,35 @@ describe("Jev through OpenRouter (ADR 0073 §9)", () => {
     expect(within(card()).getByRole("link", { name: "Abrir a TypeSafe" })).toBeTruthy();
   });
 });
+
+describe("Jev through OpenCode (ADR 0073 §11)", () => {
+  const radio = (name: string) => within(card()).getByRole("radio", { name: new RegExp(`^${name}`) });
+
+  test("OpenCode is the third place Jev is paid: its console, a key said to be OpenCode's, and the key's name once saved", async () => {
+    const { state } = await open({ jev: OFF });
+    await click(within(card()).getByRole("button", { name: "Configurar o Jev" }));
+    await click(radio("OpenCode"));
+    const site = within(card()).getByRole("link", { name: "Abrir o OpenCode" });
+    expect(site.getAttribute("href")).toBe("https://opencode.ai/console");
+    expect(field().getAttribute("placeholder")).toBe("Sua chave do OpenCode");
+
+    await type(field(), "oc_live_key_0000000000a1b2");
+    await click(within(card()).getByRole("button", { name: "Salvar chave" }), 6);
+    // An OpenCode key has no shape of its own: it goes with the word that says where it is from.
+    expect(calls(state, "system.saveJev")).toEqual([[{ apiKey: "oc_live_key_0000000000a1b2", via: "opencode" }]]);
+    expect(card().querySelector(".ac-chip")?.textContent).toBe("Ligado");
+    expect(card().textContent).toContain("Chave do OpenCode");
+    expect(card().textContent).toContain("Termina em a1b2");
+  });
+
+  test("a key OpenCode refuses is said in OpenCode's words", async () => {
+    await open({ jev: OFF, jevVerdicts: { "opencode:oc_refused_key_0000": "invalid" } });
+    await click(within(card()).getByRole("button", { name: "Configurar o Jev" }));
+    await click(radio("OpenCode"));
+    await type(field(), "oc_refused_key_0000");
+    await click(within(card()).getByRole("button", { name: "Salvar chave" }), 6);
+    expect(document.getElementById(field().getAttribute("aria-describedby") ?? "")?.textContent).toBe(
+      "O OpenCode não aceitou esta chave. Copie de novo no console.",
+    );
+  });
+});

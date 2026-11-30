@@ -111,7 +111,7 @@ describe("the tools on top", () => {
     await go();
     expect(rows()[0]).toBe("Início");
     expect(rows()).not.toContain("Painéis");
-    expect(listed()).toEqual(["Threads", "Tarefas", "Drive", "Equipe"]);
+    expect(listed()).toEqual(["Threads", "Tarefas", "Minhas tarefas", "Drive", "Equipe"]);
     const more = await openMore();
     expect(inMore(more)).toEqual([
       "Melhorias dos agentes",
@@ -136,7 +136,7 @@ describe("the tools on top", () => {
     cleanup();
     // With nothing waiting Threads stays in the column (its place is "always"); the inbox heads the list.
     await go(noneWaiting());
-    expect(listed()).toEqual(["Threads", "Tarefas", "Drive", "Equipe"]);
+    expect(listed()).toEqual(["Threads", "Tarefas", "Minhas tarefas", "Drive", "Equipe"]);
   });
 
   test("Personalizar: each choice moves the tool at once and is saved for me; Restaurar o padrão undoes them", async () => {
@@ -157,10 +157,10 @@ describe("the tools on top", () => {
     expect(reset.disabled).toBe(true);
 
     await choose(dialog, "Wiki", "Sempre");
-    expect(listed()).toEqual(["Threads", "Tarefas", "Wiki", "Drive", "Equipe"]);
+    expect(listed()).toEqual(["Threads", "Tarefas", "Minhas tarefas", "Wiki", "Drive", "Equipe"]);
     await choose(dialog, "Drive", "Em Mais");
     await choose(dialog, "Melhorias dos agentes", "Sempre");
-    expect(listed()).toEqual(["Melhorias dos agentes", "Threads", "Tarefas", "Wiki", "Equipe"]);
+    expect(listed()).toEqual(["Melhorias dos agentes", "Threads", "Tarefas", "Minhas tarefas", "Wiki", "Equipe"]);
     // One tool each time: what another device chose meanwhile stays.
     expect(sent(state)).toEqual([
       ["wiki", "always"],
@@ -175,7 +175,7 @@ describe("the tools on top", () => {
 
     expect(reset.disabled).toBe(false);
     await click(reset);
-    expect(listed()).toEqual(["Threads", "Tarefas", "Drive", "Equipe"]);
+    expect(listed()).toEqual(["Threads", "Tarefas", "Minhas tarefas", "Drive", "Equipe"]);
     expect(sent(state).at(-1)).toEqual([{}]);
     expect(chosen(dialog, "Wiki")).toBe("Em Mais");
   });
@@ -185,10 +185,10 @@ describe("the tools on top", () => {
     state.sidebarItems = { wiki: "always" };
     const dialog = await openSetup();
     expect(chosen(dialog, "Wiki")).toBe("Sempre");
-    expect(listed()).toEqual(["Threads", "Tarefas", "Wiki", "Drive", "Equipe"]);
+    expect(listed()).toEqual(["Threads", "Tarefas", "Minhas tarefas", "Wiki", "Drive", "Equipe"]);
     await choose(dialog, "Drive", "Em Mais");
     expect(state.sidebarItems).toEqual({ wiki: "always", drive: "more" });
-    expect(listed()).toEqual(["Threads", "Tarefas", "Wiki", "Equipe"]);
+    expect(listed()).toEqual(["Threads", "Tarefas", "Minhas tarefas", "Wiki", "Equipe"]);
   });
 
   test("Painéis and the task manager are tools like the rest: Sempre brings them into the list, each line one row", async () => {
@@ -252,7 +252,7 @@ describe("the tools on top", () => {
     await choose(dialog, "Drive", "Em Mais");
     expect(state.sidebarItems).toEqual({ wiki: "always", routines: "always", drive: "more" });
     expect(chosen(dialog, "Wiki")).toBe("Sempre");
-    expect(listed()).toEqual(["Threads", "Tarefas", "Wiki", "Rotinas", "Equipe"]);
+    expect(listed()).toEqual(["Threads", "Tarefas", "Minhas tarefas", "Wiki", "Rotinas", "Equipe"]);
   });
 
   test("proposals add nothing to the inbox's count, and their tile has none: it can't wait for something (ADR 0219)", async () => {
@@ -266,7 +266,7 @@ describe("the tools on top", () => {
       [...nav().querySelectorAll(".sidebar__col > a.sidebar__tile:not(.sidebar__settings)")].find(
         (a) => a.getAttribute("aria-label")?.split(",")[0] === name,
       );
-    expect(listed()).toEqual(["Threads", "Tarefas", "Drive", "Equipe"]);
+    expect(listed()).toEqual(["Threads", "Tarefas", "Minhas tarefas", "Drive", "Equipe"]);
     expect(
       within(nav())
         .getByRole("link", { name: /^Caixa de entrada/ })
@@ -280,7 +280,7 @@ describe("the tools on top", () => {
     cleanup();
     // In the list when a person puts it there: the history, with no count.
     await go({ ...waiting(), sidebarItems: { proposals: "always" } });
-    expect(listed()).toEqual(["Melhorias dos agentes", "Threads", "Tarefas", "Drive", "Equipe"]);
+    expect(listed()).toEqual(["Melhorias dos agentes", "Threads", "Tarefas", "Minhas tarefas", "Drive", "Equipe"]);
     expect(row("Melhorias dos agentes")?.getAttribute("data-mark")).toBeNull();
     expect(row("Melhorias dos agentes")?.querySelector(".sidebar__tile-count")).toBeNull();
     expect(row("Melhorias dos agentes")?.getAttribute("href")).toBe(`/org/${ORG_ID}/proposals`);
@@ -288,7 +288,7 @@ describe("the tools on top", () => {
 
   test("the choices are the server's: the same sidebar on every device", async () => {
     await go(seedState({ sidebarItems: { drive: "more", routines: "always", waiting: "more" } }));
-    expect(listed()).toEqual(["Threads", "Tarefas", "Rotinas", "Equipe"]);
+    expect(listed()).toEqual(["Threads", "Tarefas", "Minhas tarefas", "Rotinas", "Equipe"]);
     expect(inMore(await openMore())).toEqual([
       "Melhorias dos agentes",
       "Wiki",
@@ -307,7 +307,7 @@ describe("the tools on top", () => {
     const dialog = await openSetup();
     await choose(dialog, "Wiki", "Sempre");
     await settle(3);
-    expect(listed()).toEqual(["Threads", "Tarefas", "Drive", "Equipe"]);
+    expect(listed()).toEqual(["Threads", "Tarefas", "Minhas tarefas", "Drive", "Equipe"]);
     expect(chosen(dialog, "Wiki")).toBe("Em Mais");
   });
 
@@ -331,11 +331,11 @@ describe("the tools on top", () => {
     await choose(dialog, "Wiki", "Sempre");
     // The second waits for the first, and shows at once.
     await choose(dialog, "Drive", "Em Mais");
-    expect(listed()).toEqual(["Threads", "Tarefas", "Wiki", "Equipe"]);
+    expect(listed()).toEqual(["Threads", "Tarefas", "Minhas tarefas", "Wiki", "Equipe"]);
     await act(async () => release());
     await settle(6);
     expect(calls).toBe(2);
-    expect(listed()).toEqual(["Threads", "Tarefas", "Drive", "Equipe"]);
+    expect(listed()).toEqual(["Threads", "Tarefas", "Minhas tarefas", "Drive", "Equipe"]);
     expect(chosen(dialog, "Wiki")).toBe("Em Mais");
   });
 
@@ -354,23 +354,24 @@ describe("the tools on top", () => {
           sidebarToolOrder: ["drive", "issues", "waiting", "threads", "wiki", "routines", "calendar"],
         }),
       );
-      expect(listed()).toEqual(["Drive", "Tarefas", "Threads", "Equipe"]);
+      expect(listed()).toEqual(["Drive", "Tarefas", "Threads", "Minhas tarefas", "Equipe"]);
     });
 
     test("Alt+Shift+↑/↓ moves a tool past its neighbour in the list, over the ones in More, and saves it", async () => {
       const state = await go(seedState({ sidebarItems: { wiki: "more" } }));
-      expect(listed()).toEqual(["Threads", "Tarefas", "Drive", "Equipe"]);
+      expect(listed()).toEqual(["Threads", "Tarefas", "Minhas tarefas", "Drive", "Equipe"]);
       await act(async () => fireEvent.keyDown(tool("Drive"), { key: "ArrowUp", altKey: true, shiftKey: true }));
       await settle(3);
       // Wiki waits in More between Tarefas and Drive: one press is one step in the column.
-      expect(listed()).toEqual(["Threads", "Drive", "Tarefas", "Equipe"]);
+      expect(listed()).toEqual(["Threads", "Tarefas", "Drive", "Minhas tarefas", "Equipe"]);
       expect(toolOrder(state)).toEqual([
         [
           "waiting",
           "proposals",
           "threads",
-          "drive",
           "issues",
+          "drive",
+          "myTasks",
           "wiki",
           "routines",
           "calendar",
@@ -399,12 +400,12 @@ describe("the tools on top", () => {
       expect(tool("Tarefas").getAttribute("data-drop")).toBe("before");
       await act(async () => fireEvent.drop(tool("Tarefas"), { dataTransfer }));
       await settle(3);
-      expect(listed()).toEqual(["Threads", "Drive", "Tarefas", "Equipe"]);
+      expect(listed()).toEqual(["Threads", "Drive", "Tarefas", "Minhas tarefas", "Equipe"]);
       expect(tool("Tarefas").getAttribute("data-drop")).toBeNull();
 
       await act(async () => fireEvent.keyDown(tool("Drive"), { key: "ArrowDown", altKey: true, shiftKey: true }));
       await settle(3);
-      expect(listed()).toEqual(["Threads", "Tarefas", "Drive", "Equipe"]);
+      expect(listed()).toEqual(["Threads", "Tarefas", "Drive", "Minhas tarefas", "Equipe"]);
       // Moved down, its node is re-inserted: the focus comes back to it.
       expect(document.activeElement === tool("Drive")).toBe(true);
       // Wiki stays where the steps left it, in More: the order is Drive's own spot now, not the default's.
@@ -414,6 +415,7 @@ describe("the tools on top", () => {
         "threads",
         "issues",
         "drive",
+        "myTasks",
         "wiki",
         "routines",
         "calendar",
@@ -437,18 +439,18 @@ describe("the tools on top", () => {
       ).toBe(true);
       await click(within(dialog).getByRole("button", { name: "Mover para cima: Drive" }));
       await click(within(dialog).getByRole("button", { name: "Mover para cima: Drive" }));
-      expect(names().slice(0, 5)).toEqual(["Melhorias dos agentes", "Threads", "Drive", "Tarefas", "Wiki"]);
+      expect(names().slice(0, 5)).toEqual(["Melhorias dos agentes", "Threads", "Tarefas", "Drive", "Minhas tarefas"]);
       // At the top its up arrow turns off: the focus goes to the row's down arrow, not out of the dialog.
-      for (let i = 0; i < 2; i++) await click(within(dialog).getByRole("button", { name: "Mover para cima: Drive" }));
+      for (let i = 0; i < 4; i++) await click(within(dialog).getByRole("button", { name: "Mover para cima: Drive" }));
       expect(document.activeElement === within(dialog).getByRole("button", { name: "Mover para baixo: Drive" })).toBe(
         true,
       );
       await click(within(dialog).getByRole("button", { name: "Mover para baixo: Drive" }));
-      expect(listed()).toEqual(["Drive", "Threads", "Tarefas", "Equipe"]);
+      expect(listed()).toEqual(["Drive", "Threads", "Tarefas", "Minhas tarefas", "Equipe"]);
       const reset = within(dialog).getByRole("button", { name: "Restaurar o padrão" }) as HTMLButtonElement;
       expect(reset.disabled).toBe(false);
       await click(reset);
-      expect(listed()).toEqual(["Threads", "Tarefas", "Drive", "Equipe"]);
+      expect(listed()).toEqual(["Threads", "Tarefas", "Minhas tarefas", "Drive", "Equipe"]);
       expect(toolOrder(state).at(-1)).toBeNull();
       expect(state.sidebarToolOrder).toBeUndefined();
     });

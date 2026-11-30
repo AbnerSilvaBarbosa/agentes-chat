@@ -356,6 +356,10 @@ describe("other things that appear after my socket connected", () => {
   test("a task someone else creates shows on my board", async () => {
     const w = await workspace();
     await click(links().find((a) => a.getAttribute("href")?.endsWith("/issues")));
+    // Tarefas opens on the companies (ADR 0304): every task is one press on.
+    await click(
+      [...document.querySelectorAll<HTMLElement>("button, a")].find((e) => e.textContent?.includes("All tasks")),
+    );
     expect((await w.as.admin("/issues", { json: { title: "Revisar contrato" } })).status).toBe(201);
     await burst();
     expect(mainText()).toContain("Revisar contrato");

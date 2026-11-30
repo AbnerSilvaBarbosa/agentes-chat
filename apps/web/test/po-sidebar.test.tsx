@@ -29,14 +29,6 @@ const company = (id: string, name: string): PoCompany => ({
 const team = (patch: Partial<FakeState> = {}): FakeState =>
   seedState({ poAgentId: ADA_ID, poCompanies: [company("s-acme", "Acme")], ...patch });
 
-const personal = (state: FakeState): FakeState => {
-  const org = state.me?.organizations[0];
-  if (org) org.mode = "personal";
-  for (const a of state.approvals) a.status = "approved";
-  for (const p of state.proposals) p.status = "accepted";
-  return state;
-};
-
 const go = async (state: FakeState) => {
   await renderApp(`/org/${ORG_ID}/c/${ENG_ID}`, { api: createFakeApi(state) });
   await settle(8);
@@ -47,43 +39,30 @@ const click = async (el: Element) => {
   await settle(3);
 };
 const nav = () => document.getElementById("app-nav") as HTMLElement;
-/** The rows at the top of the tools, in order. */
+/** The tiles at the top of the tools column, in order (ADR 0260): the PO's sits right below Início. */
 const top = () =>
-  [...nav().querySelectorAll(".sidebar__tools > a.sidebar__item")].map((a) => ({
-    label: a.querySelector(".sidebar__item-label")?.textContent,
+  [...nav().querySelectorAll(".sidebar__col > a.sidebar__tile")].map((a) => ({
+    label: a.getAttribute("aria-label"),
     href: a.getAttribute("href"),
   }));
 
-describe("Início and PO in the sidebar's tools", () => {
-  test("a PO row sits directly below Início while the workspace has a PO", async () => {
+describe("Início and PO in the sidebar's tool column", () => {
+  test("a PO tile sits directly below Início while the workspace has a PO", async () => {
     await go(team());
     const [home, po] = top();
     expect(home?.label).toBe("Início");
     expect(po).toEqual({ label: "PO", href: `/org/${ORG_ID}/po` });
   });
 
-  test("a workspace without a PO shows no PO row", async () => {
+  test("a workspace without a PO shows no PO tile", async () => {
     await go(team({ poAgentId: null }));
     expect(top().map((r) => r.label)).not.toContain("PO");
     expect(top()[0]?.label).toBe("Início");
   });
 
-  test("Início is in sight in a team and in a personal workspace", async () => {
+  test("Início is in sight in a team's tool column", async () => {
     await go(team());
     expect(top()[0]).toEqual({ label: "Início", href: `/org/${ORG_ID}/home` });
-    cleanup();
-    await go(personal(team()));
-    expect(top()[0]).toEqual({ label: "Início", href: `/org/${ORG_ID}/home` });
-    expect(top()[1]?.label).toBe("PO");
-  });
-
-  test("the rail names the PO row as its tooltip", async () => {
-    await go(team());
-    const row = () => within(nav()).getByRole("link", { name: "PO" });
-    expect(row().getAttribute("title")).toBeNull();
-    await click(within(nav()).getByRole("button", { name: "Minimizar barra lateral" }));
-    expect(row().getAttribute("title")).toBe("PO");
-    await click(within(nav()).getByRole("button", { name: "Expandir barra lateral" }));
   });
 
   test("pressing the PO row opens the PO chat of the first company", async () => {

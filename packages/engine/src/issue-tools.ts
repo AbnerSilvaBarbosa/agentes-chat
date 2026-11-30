@@ -33,7 +33,7 @@ import { PROPOSAL_LIMITS, proposeCard } from "./po-proposals";
 import { specFolderOf } from "./po-spec-brief";
 import { withCriteriaSection } from "./po-specs";
 import { chosenAudience, personBehindCall, visibleToField, wikiActorOfCall } from "./requester";
-import { isRightHand, rightHandReader } from "./right-hand";
+import { isRightHand, rightHandAway, rightHandReader } from "./right-hand";
 import { replyThreadOf } from "./runs";
 import { type Audience, audienceOfConversation } from "./task-access";
 import { ensureTaskConversation, taskComments } from "./task-conversation";
@@ -777,6 +777,7 @@ export function createIssueToolSource(deps: ArtifactDeps): ToolSource {
       },
       async execute(input, ctx) {
         try {
+          if (await rightHandAway(ctx)) return ONLY_IN_DM;
           const po = await poScopeOf(deps.db, ctx.orgId, ctx.channelId, ctx.runId);
           if (str(input.issue))
             return { content: await describeIssue(deps, ctx, await find(deps, ctx, str(input.issue)), po !== null) };
@@ -972,6 +973,7 @@ export function createIssueToolSource(deps: ArtifactDeps): ToolSource {
         try {
           // Code, not the prompt: a computer brain lists tools once and a model may call a name it remembers.
           if (await poScopeOf(deps.db, ctx.orgId, ctx.channelId)) return { content: PO_CREATE_REFUSAL, isError: true };
+          if (await rightHandAway(ctx)) return ONLY_IN_DM;
           // The PO's spec run writes a spec, not cards (ADR 0310): a card comes from a proposal a person confirmed.
           if (await poScopeOf(deps.db, ctx.orgId, ctx.channelId, ctx.runId))
             return { content: SPEC_CREATE_REFUSAL, isError: true };
@@ -1109,8 +1111,8 @@ export function createIssueToolSource(deps: ArtifactDeps): ToolSource {
       },
       async execute(input, ctx) {
         try {
-          // The right hand changes a task for the person in their DM, one they see, as they could (ADR 0137 §13); in
-          // a channel it acts as any agent does (ADR 0137, amended 2026-11-13).
+          // The right hand changes a task for the person in their DM, one they see, as they could (ADR 0137 §13).
+          if (await rightHandAway(ctx)) return ONLY_IN_DM;
           const reader = await rightHandReader(ctx);
           const url = str(input.pull_request_url);
           const number = typeof input.pull_request_number === "number" ? input.pull_request_number : undefined;
@@ -1208,6 +1210,7 @@ export function createIssueToolSource(deps: ArtifactDeps): ToolSource {
       async execute(input, ctx) {
         try {
           // The right hand comments for the person in their DM, on a task they see (ADR 0137 §13).
+          if (await rightHandAway(ctx)) return ONLY_IN_DM;
           const reader = await rightHandReader(ctx);
           if (reader)
             await getIssue(deps.db, { type: "person", userId: reader }, ctx.orgId, issueKey(str(input.issue)));
