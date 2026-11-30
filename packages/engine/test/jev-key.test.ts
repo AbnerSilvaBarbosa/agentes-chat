@@ -498,4 +498,31 @@ describe("Jev through OpenCode (ADR 0073 §11)", () => {
       message: "OpenCode didn't accept this key.",
     });
   });
+
+  test("a Go subscription key is told apart when the pay-as-you-go path has no credit for it", async () => {
+    f = await setup();
+    const sent: { url: string; model: unknown }[] = [];
+    const fetch = (async (url: string | URL | Request, init?: RequestInit) => {
+      const u = String(url);
+      sent.push({ url: u, model: JSON.parse(String(init?.body)).model });
+      return u.includes("/inference/go/")
+        ? Response.json({ answers: {}, usage: {} })
+        : Response.json({ detail: "insufficient balance" }, { status: 402 });
+    }) as typeof globalThis.fetch;
+    const key = jevKey(fetch);
+    await key.ready();
+    expect(await key.save(opencodeKey("oc_go_key_1"), f.owner.id)).toMatchObject({ via: "opencode", state: "ok" });
+    expect(sent.map((c) => c.url)).toEqual([
+      "https://opencode.ai/inference/systemone/v1/systemone",
+      "https://opencode.ai/inference/go/systemone/v1/systemone",
+    ]);
+    // Go lists no jev-1.13: a release it lacks is asked as the default.
+    sent.length = 0;
+    await callJev("opencode-go:oc_go_key_1", {
+      body: { model: "jev-1.13", state: "x", questions: {} },
+      timeoutMs: 2000,
+      fetch,
+    });
+    expect(sent[0]).toEqual({ url: "https://opencode.ai/inference/go/systemone/v1/systemone", model: "jev-1.14" });
+  });
 });

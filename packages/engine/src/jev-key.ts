@@ -31,15 +31,25 @@ export type JevVia = "typesafe" | "openrouter" | "opencode";
  * is from when adding it (`opencodeKey`), and every later read knows it from the key alone.
  */
 export const OPENCODE_KEY_PREFIX = "opencode:";
-export const opencodeKey = (key: string) =>
-  key.startsWith(OPENCODE_KEY_PREFIX) ? key : `${OPENCODE_KEY_PREFIX}${key}`;
+export const opencodeKey = (key: string) => (isOpencodeKey(key) ? key : `${OPENCODE_KEY_PREFIX}${key}`);
+/** A key of OpenCode Go (the subscription): its own base path, and only the decision models Go lists. */
+export const OPENCODE_GO_KEY_PREFIX = "opencode-go:";
+export const isOpencodeKey = (key: string) =>
+  key.startsWith(OPENCODE_KEY_PREFIX) || key.startsWith(OPENCODE_GO_KEY_PREFIX);
+const isGoKey = (key: string) => key.startsWith(OPENCODE_GO_KEY_PREFIX);
+const GO_JEV_MODELS: readonly string[] = ["jev-1.14", "gemini-decision-1", "gpt-6-luna-decision"];
 
 /** OpenRouter's keys start with `sk-or-` (`sk-or-v1-…`), OpenCode's are kept with their word; any other is TypeSafe's. */
 export const jevViaOf = (key: string): JevVia =>
-  key.startsWith(OPENCODE_KEY_PREFIX) ? "opencode" : key.startsWith("sk-or-") ? "openrouter" : "typesafe";
+  isOpencodeKey(key) ? "opencode" : key.startsWith("sk-or-") ? "openrouter" : "typesafe";
 
 /** The key as the service that issued it knows it (without the word an OpenCode key is kept under). */
-const bareKey = (key: string) => (key.startsWith(OPENCODE_KEY_PREFIX) ? key.slice(OPENCODE_KEY_PREFIX.length) : key);
+const bareKey = (key: string) =>
+  key.startsWith(OPENCODE_KEY_PREFIX)
+    ? key.slice(OPENCODE_KEY_PREFIX.length)
+    : isGoKey(key)
+      ? key.slice(OPENCODE_GO_KEY_PREFIX.length)
+      : key;
 
 /**
  * The releases OpenCode serves on its System One endpoint (ADR 0073 §11): Jev itself (`jev-1.14` and `jev-1.13`, and
@@ -64,6 +74,12 @@ export const opencodeJevModel = (model: string) =>
   model === "jev-latest" || model === "jev-preview" ? opencodeModel : model;
 
 const OPENCODE_URL = "https://opencode.ai/inference/systemone";
+const OPENCODE_GO_URL = "https://opencode.ai/inference/go/systemone";
+/** Go lists three decision models: a release it doesn't (`jev-1.13`, the free one) is asked as the default. */
+const goJevModel = (model: string) => {
+  const m = opencodeJevModel(model);
+  return GO_JEV_MODELS.includes(m) ? m : "jev-1.14";
+};
 
 /**
  * Jev's name on OpenRouter: the aliases go to `~typesafe/jev-latest`, which also answers images and boxes there
@@ -182,7 +198,7 @@ async function systemOne(apiKey: string, call: JevCall) {
   const opencode = via === "opencode";
   const url = openRouter
     ? `${OPENROUTER_URL}/api/alpha/decisions`
-    : `${(call.baseURL ?? (opencode ? OPENCODE_URL : "https://api.typesafe.ai")).replace(/\/$/, "")}/v1/systemone`;
+    : `${(call.baseURL ?? (opencode ? (isGoKey(apiKey) ? OPENCODE_GO_URL : OPENCODE_URL) : "https://api.typesafe.ai")).replace(/\/$/, "")}/v1/systemone`;
   const auth = { authorization: `Bearer ${bareKey(apiKey)}`, "content-type": "application/json" };
   let res: Response;
   try {
@@ -194,7 +210,7 @@ async function systemOne(apiKey: string, call: JevCall) {
         openRouter
           ? { ...call.body, model: openRouterJevModel(call.body.model) }
           : opencode
-            ? { ...call.body, model: opencodeJevModel(call.body.model) }
+            ? { ...call.body, model: isGoKey(apiKey) ? goJevModel(call.body.model) : opencodeJevModel(call.body.model) }
             : call.body,
       ),
       signal: AbortSignal.timeout(call.timeoutMs),
@@ -364,9 +380,18 @@ export function createJevKey(deps: {
     },
     async save(apiKey, userId, from) {
       if (env) throw envError();
-      const key = apiKey.trim();
+      let key = apiKey.trim();
       if (!KEY_SHAPE.test(key)) throw invalidError(key);
-      const checked = await checkJevKey(key, tsa);
+      let checked = await checkJevKey(key, tsa);
+      // A key of the OpenCode Go subscription is refused (or has no credit) on the pay-as-you-go path: ask Go's own.
+      if (key.startsWith(OPENCODE_KEY_PREFIX) && (checked === "invalid" || checked === "no_credit")) {
+        const go = `${OPENCODE_GO_KEY_PREFIX}${bareKey(key)}`;
+        const viaGo = await checkJevKey(go, tsa);
+        if (viaGo === "ok") {
+          key = go;
+          checked = viaGo;
+        }
+      }
       if (checked === "invalid") throw invalidError(key);
       const values = {
         ...(await sealSecret(deps.keyWrapper, key, AAD)),

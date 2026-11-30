@@ -38,3 +38,7 @@ Jev picks who answers a message nobody @mentioned, makes the judge's calls (memo
 - **A key per workspace.** Jev's questions are the server's own, and on the Cloud one key serves every workspace. One key per installation keeps both editions alike.
 - **The oldest account as the gate (`installOwner`).** The first account may delete itself once someone else owns its workspaces, and the next oldest is any member of any workspace, who could then send every workspace's messages, memory and screenshots to a TypeSafe account of their own.
 - **A TypeSafe call at boot to know the state.** The first real call tells, and a restart shouldn't wait on TypeSafe.
+
+### §11 addendum: OpenCode Go
+
+A key of the OpenCode Go subscription is refused on the pay-as-you-go path (`/inference/systemone`) and works on `/inference/go/systemone`, which lists only `jev-1.14`, `gemini-decision-1` and `gpt-6-luna-decision` (so `jev-1.13` and the free release are asked as `jev-1.14` there). Saving an OpenCode key tries the pay-as-you-go path first and, when it answers invalid or out of credit, the Go path; a key that works there is kept as `opencode-go:<key>` (`OPENCODE_GO_KEY_PREFIX`), still shown as OpenCode's.
