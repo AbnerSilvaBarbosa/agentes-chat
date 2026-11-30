@@ -185,12 +185,12 @@ async function go(state: FakeState) {
 }
 
 describe("the button", () => {
-  test("between Ir para… and the collapse: the task manager's icon at rest, its tip says nobody works", async () => {
+  test("at the tool column's foot, over the collapse: the task manager's icon at rest, its tip says nobody works", async () => {
     await go(seedState());
-    const row = nav().querySelector(".sidebar__jump-row") as HTMLElement;
-    expect([...row.children].map((c) => c.getAttribute("aria-label") ?? c.className)).toEqual([
-      "sidebar__jump",
+    const column = nav().querySelector(".sidebar__col") as HTMLElement;
+    expect([...column.children].slice(-3).map((c) => c.getAttribute("aria-label"))).toEqual([
       "Agora",
+      "Configurações",
       "Minimizar barra lateral",
     ]);
     expect(agora().dataset.mark).toBe("idle");
@@ -496,25 +496,28 @@ describe("the list", () => {
 });
 
 describe("the rail and the Mac app", () => {
-  test("its box is the collapse's: 32 beside ⌘K, the rail's 40px tile, 40 under a finger; the title bar keeps ⌘K centred", () => {
+  test("its box is the collapse's: 32 beside ⌘K, the rail's 40px tile, 40 under a finger; the Mac app hides only the collapse", () => {
     const css = readFileSync(join(import.meta.dir, "../src/layout.css"), "utf8");
     expect(css).toContain(":is(.sidebar__collapse, .sidebar__agora).ac-btn {");
     expect(css).toContain('.sidebar[data-rail="true"] :is(.sidebar__collapse, .sidebar__agora).ac-btn {');
     expect(css).toContain('.sidebar:not([data-rail="true"]) :is(.sidebar__collapse, .sidebar__agora).ac-btn {');
     const desktop = readFileSync(join(import.meta.dir, "../src/desktop.css"), "utf8");
-    expect(desktop).toContain("--titlebar-end: calc(var(--control-h-sm) + 12px);");
-    expect(desktop).toContain(".sidebar__org--person .sidebar__agora");
+    expect(desktop).toContain(
+      "html[data-desktop] :is(.sidebar__collapse, .sidebar__head-collapse) {\n  display: none;",
+    );
+    expect(desktop).not.toContain(".sidebar__jump-row");
+    expect(desktop).not.toContain(".sidebar__agora");
   });
 
-  test("the rail: Agora is a tile under ⌘K, the toggle under it", async () => {
+  test("collapsed, the column stays: Agora a tile at its foot, the toggle under it", async () => {
     await go(seedState());
     await click(within(nav()).getByRole("button", { name: "Minimizar barra lateral" }));
     try {
       expect(nav().dataset.rail).toBe("true");
-      const row = nav().querySelector(".sidebar__jump-row") as HTMLElement;
-      expect([...row.children].map((c) => c.getAttribute("aria-label") ?? c.className)).toEqual([
-        "sidebar__jump",
+      const column = nav().querySelector(".sidebar__col") as HTMLElement;
+      expect([...column.children].slice(-3).map((c) => c.getAttribute("aria-label"))).toEqual([
         "Agora",
+        "Configurações",
         "Expandir barra lateral",
       ]);
     } finally {
@@ -522,14 +525,21 @@ describe("the rail and the Mac app", () => {
     }
   });
 
-  test("in the Mac app, Agora sits at the title bar's end", async () => {
+  test("in the Mac app, Ir para… and Agora stay in the tool column: the title bar holds the toggle, back and forward alone", async () => {
     const w = window as { __agentesDesktop?: unknown; __TAURI_INTERNALS__?: unknown };
     w.__agentesDesktop = { version: "0.6.0" };
     w.__TAURI_INTERNALS__ = { invoke: async (cmd: string) => (cmd === "this_mac" ? { orgs: [] } : {}) };
     try {
       await go(seedState());
       const bar = document.querySelector("header.titlebar") as HTMLElement;
-      expect(bar.lastElementChild?.getAttribute("aria-label")).toBe("Agora");
+      expect([...bar.querySelectorAll("button")].map((b) => b.getAttribute("aria-label"))).toEqual([
+        "Minimizar barra lateral",
+        "Voltar",
+        "Avançar",
+      ]);
+      const column = within(nav()).getByRole("toolbar", { name: "Ferramentas" });
+      expect(within(column).getByRole("button", { name: "Ir para…" })).toBeTruthy();
+      expect(within(column).getByRole("button", { name: "Agora" })).toBeTruthy();
     } finally {
       delete w.__agentesDesktop;
       delete w.__TAURI_INTERNALS__;

@@ -32,6 +32,7 @@ import {
 } from "./questions";
 import { PASS_TOOL } from "./reply-policy";
 import { routineBriefOf } from "./routine-brief";
+import { BOUNDARY_IN_FLIGHT, heldHereIds } from "./run-inbox";
 import { type RunRow, runColumns } from "./run-state";
 import type { BridgeIdentity } from "./run-tool-tokens";
 import { type AgentRun, replyThreadOf } from "./runs";
@@ -405,14 +406,21 @@ async function recordBridgeEffects(
  * computer brain's side effects on the row (`bridgeEffects`) while the engine
  * holds that copy, so a save never writes the key from memory: a stale copy
  * would bring files it already took back (the same file twice on the reply) or
- * drop ones kept since. The row's value stays as it is.
+ * drop ones kept since. The row's value stays as it is, as for the messages a
+ * tool boundary handed the turn (`BOUNDARY_IN_FLIGHT`).
  */
 export function storedTranscript(t: object): SQL {
-  const { [BRIDGE_EFFECTS]: _kept, [BRIDGE_CALLS]: _calls, ...rest } = t as Record<string, unknown>;
+  const {
+    [BRIDGE_EFFECTS]: _kept,
+    [BRIDGE_CALLS]: _calls,
+    [BOUNDARY_IN_FLIGHT]: _inFlight,
+    ...rest
+  } = t as Record<string, unknown>;
   return sql`(${pgSafeStringify(rest)}::jsonb || jsonb_strip_nulls(jsonb_build_object(
     ${BRIDGE_EFFECTS}::text, ${agentRuns.transcript} -> ${BRIDGE_EFFECTS}::text,
     ${BRIDGE_CALLS}::text, ${agentRuns.transcript} -> ${BRIDGE_CALLS}::text,
-    ${USAGE_GRANT}::text, ${agentRuns.transcript} -> ${USAGE_GRANT}::text
+    ${USAGE_GRANT}::text, ${agentRuns.transcript} -> ${USAGE_GRANT}::text,
+    ${BOUNDARY_IN_FLIGHT}::text, ${agentRuns.transcript} -> ${BOUNDARY_IN_FLIGHT}::text
   )))`;
 }
 
@@ -997,6 +1005,8 @@ export async function postPauseCards(tx: Executor, run: RunRow, requests: PauseR
     }
   }
 
+  // What its requests wait for once approved: what it was told already waited here when it started (ADR 0182).
+  const afterIds = requests.approvals.length > 0 ? await heldHereIds(tx, run) : [];
   for (const approval of requests.approvals) {
     const meta = {
       ...bodyCode("approval_request", { title: approval.title }),
@@ -1016,8 +1026,8 @@ export async function postPauseCards(tx: Executor, run: RunRow, requests: PauseR
       orgId: run.orgId,
       agentId: run.agentId,
       channelId: to.channelId,
-      threadId: to.threadId,
       threadRootId: approval.threadRootId,
+      runId: run.id,
       exceptId: approval.id,
     });
     if (joined && (await linkRunActions(tx, run.orgId, run.id, joined)) > 0) out.withReceipts.push(joined);
@@ -1026,6 +1036,7 @@ export async function postPauseCards(tx: Executor, run: RunRow, requests: PauseR
       .update(approvals)
       .set({
         messageId,
+        afterIds,
         // A routine's approval lives where its card is: decided, announced and listed there.
         ...(brief ? { channelId: home.channelId, threadRootId: home.threadId ?? messageId } : {}),
       })

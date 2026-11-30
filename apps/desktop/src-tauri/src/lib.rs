@@ -1,13 +1,19 @@
-//! agentes.chat for macOS, Windows and Linux: the main window on the server open now (agentes.chat or a
-//! server of the person's own, `servers`), the welcome window that finds one, and, only while agents work on
-//! this computer for a server of the person's own, the runners it spawns (one per organization), the menu bar
-//! popover and Preferences' tabs for this computer. On every system it can also run agentes.chat itself, as
+//! agentes.chat for macOS, Windows and Linux: one window (ADR 0265), the server open now (agentes.chat or a
+//! server of the person's own, `servers`) with the app's own screens over it (`app_layer`: the first run that finds
+//! one, This computer's settings, the sheets), and, only while agents work on this computer for a server of the
+//! person's own, the runners it spawns (one per organization) and the menu bar popover. On every system it can also
+//! run agentes.chat itself, as
 //! its child (`local_server`, with this computer as its agents' computer, `host_sync`). Rust stays thin:
 //! windows, the tray, the server list, links, the children, single instance, start at login, notifications,
 //! native dialogs and self-update. Everything else lives in the runner and the server (TypeScript) and in the
 //! web view.
 
+mod address;
+mod always_on;
 mod app_icon;
+mod app_layer;
+mod background;
+mod bench;
 mod cookies;
 mod cover;
 mod deep_link;
@@ -26,19 +32,21 @@ mod runners;
 mod servers;
 mod tailscale;
 mod tray;
+mod vitals;
 mod window_state;
 mod workspaces;
 
 use std::io::{self, Read};
 use std::path::Path;
 use std::process::{Command, Stdio};
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{mpsc, Mutex};
 use std::time::{Duration, Instant};
 
 use serde::Serialize;
 use tauri::{AppHandle, Emitter, Manager, RunEvent, Url, WindowEvent};
 use tauri_plugin_autostart::{MacosLauncher, ManagerExt as _};
-use tauri_plugin_dialog::DialogExt;
+use tauri_plugin_dialog::{DialogExt, MessageDialogButtons, MessageDialogKind};
 use tauri_plugin_notification::NotificationExt;
 use tauri_plugin_opener::OpenerExt;
 use tauri_plugin_positioner::{Position, WindowExt};
@@ -46,7 +54,9 @@ use tauri_plugin_updater::UpdaterExt;
 
 use runners::{RunnerInfo, Runners};
 
-const WINDOWS: &[&str] = &["popover", "welcome", "prefs"];
+/// The app's windows besides the main one (the notch is its own, `notch.rs`): only the menu bar's popover. Everything
+/// else is the main window's app layer (ADR 0265).
+const WINDOWS: &[&str] = &["popover"];
 
 /// When the popover last hid because it lost focus: a click on the tray icon blurs it first,
 /// and that same click must not open it again.
@@ -92,53 +102,18 @@ fn is_help_page(url: &str) -> bool {
     path.starts_with("docs/")
 }
 
+/// The popover, right under the menu bar icon (made at start, `tauri.conf.json`).
 pub(crate) fn present(app: &AppHandle, name: &str) -> Result<(), String> {
     if !WINDOWS.contains(&name) {
         return Err(format!("unknown window: {name}"));
     }
-    let window = match app.get_webview_window(name) {
-        Some(window) => window,
-        None => make_window(app, name)?,
-    };
-    if name == "popover" {
-        // Right under the menu bar icon.
-        let _ = window.move_window(Position::TrayCenter);
-    }
+    let window = app.get_webview_window(name).ok_or("window not found")?;
+    let _ = window.move_window(Position::TrayCenter);
     let _ = window.unminimize();
     window.show().map_err(|e| e.to_string())?;
     window.set_focus().map_err(|e| e.to_string())?;
     let _ = app.emit("window://shown", name);
     Ok(())
-}
-
-/// Welcome and Preferences are made when they open and go when they close (`"create": false` in
-/// tauri.conf.json): each is a whole web view, kept alive for nothing otherwise.
-const MADE_ON_OPEN: &[&str] = &["welcome", "prefs"];
-
-fn make_window(app: &AppHandle, name: &str) -> Result<tauri::WebviewWindow, String> {
-    let config = app
-        .config()
-        .app
-        .windows
-        .iter()
-        .find(|w| w.label == name)
-        .ok_or("window not found")?
-        .clone();
-    let window = tauri::WebviewWindowBuilder::from_config(app, &config)
-        .and_then(|b| b.build())
-        .map_err(|e| e.to_string())?;
-    // On Windows and Linux a new window starts with the bundle's icon: the person's pick (ADR 0179).
-    app_icon::show(app);
-    // Named in the app's language (the Dock's list, the Window menu): never a second "agentes.chat".
-    let key = match name {
-        "welcome" => Some("windowWelcome"),
-        "prefs" => Some("windowPrefs"),
-        _ => None,
-    };
-    if let Some(title) = key.and_then(|k| menus::labels(app).get(k).cloned()) {
-        let _ = window.set_title(&title);
-    }
-    Ok(window)
 }
 
 /// A panel (the menu bar's popover, the notch's island) stays out of the Window menu and the Dock's list of
@@ -157,20 +132,23 @@ pub(crate) fn keep_out_of_window_list(ns_window: *mut std::ffi::c_void) {
 /// The launch argument start at login passes, so a login start stays in the menu bar.
 const AUTOSTART_ARG: &str = "--autostart";
 
-/// "Open the app": the main window on the server open now, or the first run while there is none. A setup whose
-/// window was closed comes back where it is (still running, or on the step that failed).
+/// "Open the app": the main window on the server open now, or the first run while there is none. A first run whose
+/// window was closed (its setup going on, or stopped on the step that failed) comes back where it is: the red button
+/// only hides the window and leaves the first run in it.
 pub(crate) fn open_app(app: &AppHandle) {
-    let hidden_setup = app.get_webview_window("welcome").is_some_and(|w| !w.is_visible().unwrap_or(true));
-    if servers::current(app).is_some() && !hidden_setup {
+    if app_layer::route(app).is_some() && app.get_window(main_window::LABEL).is_some() {
+        let _ = main_window::front(app);
+    } else if servers::current(app).is_some() {
         let _ = main_window::open(app, None);
     } else {
-        let _ = present(app, "welcome");
+        let _ = app_layer::show(app, app_layer::Route::first_run(None));
     }
 }
 
 #[cfg_attr(not(target_os = "macos"), allow(dead_code))]
 pub(crate) fn toggle_popover(app: &AppHandle) {
     let Some(window) = app.get_webview_window("popover") else { return };
+    POPOVER_KEPT.store(false, Ordering::Release);
     if window.is_visible().unwrap_or(false) {
         let _ = window.hide();
         return;
@@ -314,7 +292,7 @@ pub(crate) fn run_watched(
 }
 
 /// Graceful quit: the children stop, then the app exits.
-fn begin_quit(app: AppHandle) {
+pub(crate) fn begin_quit(app: AppHandle) {
     leave(app, false);
 }
 
@@ -335,11 +313,69 @@ fn leave(app: AppHandle, again: bool) {
     std::thread::spawn(move || {
         stop_children(&app);
         if again {
-            app.restart();
+            relaunch(&app);
         } else {
             app.exit(0);
         }
     });
+}
+
+/// Opens the app anew. On macOS, Tauri's `restart` runs `open -n` while this instance still lives, so the new one
+/// gets a Dock icon of its own beside the one kept in the Dock, and the single-instance check may hand it back to
+/// the one quitting. Here a detached shell waits for this process to end, then opens the bundle without `-n`:
+/// LaunchServices starts it in the icon already there. Not in a bundle (a dev build): Tauri's own restart.
+fn relaunch(app: &AppHandle) {
+    #[cfg(target_os = "macos")]
+    if let Some(bundle) = std::env::current_exe().ok().as_deref().and_then(bundle_of) {
+        use std::os::unix::process::CommandExt;
+        let reopened = std::env::var_os(REOPENED_VAR).is_some();
+        let spawned = Command::new("/bin/sh")
+            .arg("-c")
+            .arg(RELAUNCH_SCRIPT)
+            .arg(bundle)
+            .arg(std::process::id().to_string())
+            .args(relaunch_args(std::env::args(), reopened))
+            .stdin(Stdio::null())
+            .stdout(Stdio::null())
+            .stderr(Stdio::null())
+            .process_group(0)
+            .spawn();
+        if spawned.is_ok() {
+            app.exit(0);
+            return;
+        }
+    }
+    app.restart();
+}
+
+/// `$0` the bundle, `$1` the pid to wait for (at most 30 s), the rest the app's arguments.
+#[cfg_attr(not(target_os = "macos"), allow(dead_code))]
+const RELAUNCH_SCRIPT: &str = concat!(
+    r#"pid=$1; shift; i=0; "#,
+    r#"while kill -0 "$pid" 2>/dev/null && [ $i -lt 300 ]; do sleep 0.1; i=$((i+1)); done; "#,
+    r#"exec /usr/bin/open "$0" --args "$@""#,
+);
+
+/// The `.app` a binary at `…/X.app/Contents/MacOS/x` belongs to.
+#[cfg_attr(not(target_os = "macos"), allow(dead_code))]
+fn bundle_of(exe: &Path) -> Option<std::path::PathBuf> {
+    let macos = exe.parent()?;
+    let contents = macos.parent()?;
+    let bundle = contents.parent()?;
+    let named = |p: &Path, name: &str| p.file_name().is_some_and(|n| n == name);
+    (named(macos, "MacOS") && named(contents, "Contents") && bundle.extension().is_some_and(|e| e == "app"))
+        .then(|| bundle.to_path_buf())
+}
+
+/// The arguments the reopened app gets: its own (the program left out), `REOPENED_ARG` only for a person's Reopen.
+/// `open` hands the new app no environment of ours, so on macOS a Reopen is said with an argument.
+#[cfg_attr(not(target_os = "macos"), allow(dead_code))]
+fn relaunch_args(args: impl Iterator<Item = String>, reopened: bool) -> Vec<String> {
+    let mut kept: Vec<String> = args.skip(1).filter(|a| a != REOPENED_ARG).collect();
+    if reopened {
+        kept.push(REOPENED_ARG.into());
+    }
+    kept
 }
 
 #[tauri::command]
@@ -373,14 +409,19 @@ async fn runner_remove(app: AppHandle, home_id: String) -> Result<(), String> {
 /// that may make a window (`server_choose`).
 #[tauri::command]
 async fn open_external(app: AppHandle, url: String) -> Result<(), String> {
+    open_link(&app, &url)
+}
+
+/// `open_external`'s rules, also for a link the app layer opens in a new window (`app_layer.rs`).
+pub(crate) fn open_link(app: &AppHandle, url: &str) -> Result<(), String> {
     if url.len() > 4096 || url.chars().any(|c| c.is_whitespace() || c.is_control()) {
         return Err("not a link the app opens".into());
     }
-    if is_sign_in_url(&url) || is_app_download(&url) || is_help_page(&url) {
+    if is_sign_in_url(url) || is_app_download(url) || is_help_page(url) {
         return app.opener().open_url(url, None::<&str>).map_err(|e| e.to_string());
     }
     let page: Url = url.parse().map_err(|_| "not a URL")?;
-    main_window::show_url(&app, page)
+    main_window::show_url(app, page)
 }
 
 /// Off the main thread: a folder on a drive that went away keeps `is_dir` waiting.
@@ -397,20 +438,63 @@ async fn reveal_folder(app: AppHandle, path: String) -> Result<(), String> {
     .map_err(|e| e.to_string())?
 }
 
+/// The system's folder picker is open. The popover that opened it loses its focus to it and stays up meanwhile
+/// (`on_window_event`), and a second pick opens no second picker over it.
+static PICKING: AtomicBool = AtomicBool::new(false);
+/// The popover came up for a request (a folder asked for from the apps), not a click on the menu bar icon. Raised
+/// while another app is in front it never gets the focus it would lose, so it stays until the person answers or
+/// hides it, instead of going the moment it shows.
+static POPOVER_KEPT: AtomicBool = AtomicBool::new(false);
+
+/// One picker at a time, for the person here: the app comes forward first, or a picker raised over another app's
+/// window goes away with it.
 #[tauri::command]
 async fn pick_folder(app: AppHandle) -> Option<String> {
+    if PICKING.swap(true, Ordering::AcqRel) {
+        return None;
+    }
+    struct Done;
+    impl Drop for Done {
+        fn drop(&mut self) {
+            PICKING.store(false, Ordering::Release);
+        }
+    }
+    let _done = Done;
+    bring_forward(&app);
     let picked = app.dialog().file().blocking_pick_folder()?;
     picked.into_path().ok().map(|p| p.to_string_lossy().into_owned())
 }
+
+#[cfg(target_os = "macos")]
+fn bring_forward(app: &AppHandle) {
+    let _ = app.run_on_main_thread(|| {
+        use objc2::runtime::AnyObject;
+        use objc2::{class, msg_send};
+        // SAFETY: NSApplication's shared instance, on the main thread.
+        unsafe {
+            let ns_app: *mut AnyObject = msg_send![class!(NSApplication), sharedApplication];
+            if !ns_app.is_null() {
+                let _: () = msg_send![ns_app, activateIgnoringOtherApps: true];
+            }
+        }
+    });
+}
+
+#[cfg(not(target_os = "macos"))]
+fn bring_forward(_app: &AppHandle) {}
 
 #[tauri::command]
 fn set_tray_state(app: AppHandle, state: String) -> Result<(), String> {
     tray::set_state(&app, &state)
 }
 
-/// Async: Welcome and Preferences are made here (`server_choose`).
+/// The popover (the notch's "open"); every other screen is the app layer's (`layer_show`). `keep`: the popover,
+/// raised for a request, stays up when it loses focus (`POPOVER_KEPT`); shown without it, it hides on focus loss again.
 #[tauri::command]
-async fn show_window(app: AppHandle, name: String) -> Result<(), String> {
+async fn show_window(app: AppHandle, name: String, keep: Option<bool>) -> Result<(), String> {
+    if name == "popover" {
+        POPOVER_KEPT.store(keep == Some(true), Ordering::Release);
+    }
     present(&app, &name)
 }
 
@@ -419,20 +503,52 @@ fn hide_window(app: AppHandle, name: String) -> Result<(), String> {
     if !WINDOWS.contains(&name.as_str()) {
         return Err(format!("unknown window: {name}"));
     }
-    let Some(window) = app.get_webview_window(&name) else { return Ok(()) };
-    if MADE_ON_OPEN.contains(&name.as_str()) {
-        // `destroy` skips CloseRequested, where a setup on screen ends with its window.
-        prepare::closed(&app, &name);
-        window.destroy().map_err(|e| e.to_string())?;
-    } else {
-        window.hide().map_err(|e| e.to_string())?;
+    if name == "popover" {
+        POPOVER_KEPT.store(false, Ordering::Release);
     }
-    Ok(())
+    let Some(window) = app.get_webview_window(&name) else { return Ok(()) };
+    window.hide().map_err(|e| e.to_string())
 }
 
 #[tauri::command]
 fn quit_app(app: AppHandle) {
     begin_quit(app);
+}
+
+/// Quit from the menu while agents work here: the system's own dialog asks, a window of its own that stays up while
+/// another window takes focus (the popover hides on any focus loss, and has the main window's title). The words come
+/// from the popover in the app's language; true when the person chose to quit.
+#[tauri::command]
+async fn quit_ask(
+    app: AppHandle,
+    window: tauri::Window,
+    title: String,
+    body: String,
+    quit: String,
+    cancel: String,
+) -> Result<bool, String> {
+    if window.label() != "popover" {
+        return Err("only the popover asks this".into());
+    }
+    if [&title, &body, &quit, &cancel].iter().any(|s| s.is_empty() || s.chars().count() > 400) {
+        return Err("bad words".into());
+    }
+    let asker = app.clone();
+    let yes = tauri::async_runtime::spawn_blocking(move || {
+        asker
+            .dialog()
+            .message(body)
+            .title(title)
+            .kind(MessageDialogKind::Warning)
+            .buttons(MessageDialogButtons::OkCancelCustom(quit, cancel))
+            .blocking_show()
+    })
+    .await
+    .map_err(|e| e.to_string())?;
+    if yes {
+        begin_quit(app);
+    }
+    Ok(yes)
 }
 
 /// Async, as every command that reads files (Linux's graphics cards and system name here): a sync command runs on
@@ -485,7 +601,7 @@ struct UpdateDownload(Mutex<Option<Box<dyn Fn() + Send>>>);
 
 const UPDATE_PROGRESS_EVENT: &str = "update://progress";
 
-/// Downloads the newer version, with its progress to Preferences, then installs it (signed with the key built
+/// Downloads the newer version, with its progress to the app's settings (the app layer), then installs it (signed with the key built
 /// into the app, checked by the plugin), stops the runners and relaunches. `false`: nothing newer to install.
 /// Err "cancelled": Cancel dropped the check or the download.
 #[tauri::command]
@@ -522,7 +638,7 @@ async fn update_install(app: AppHandle) -> Result<bool, String> {
             let step = total.map_or(got / 1_048_576, |t| got * 100 / t.max(1));
             if said != Some(step) {
                 said = Some(step);
-                let _ = progress.emit_to("prefs", UPDATE_PROGRESS_EVENT, (got, total));
+                let _ = progress.emit_to(app_layer::LABEL, UPDATE_PROGRESS_EVENT, (got, total));
             }
         };
         let bytes = update.download(on_chunk, || {}).await?;
@@ -554,6 +670,8 @@ async fn update_install(app: AppHandle) -> Result<bool, String> {
 /// Set by a person's Reopen: the reopened app keeps the arguments it started with, `AUTOSTART_ARG` too, and opens its
 /// windows all the same.
 const REOPENED_VAR: &str = "AGENTES_DESKTOP_REOPENED";
+/// The same, as the argument macOS's relaunch passes (`relaunch_args`): `open` doesn't carry the variable.
+const REOPENED_ARG: &str = "--reopened";
 
 /// A person's Reopen: the runners and the server here finish their work first, as when quitting; then the app opens
 /// again, its windows shown.
@@ -612,10 +730,12 @@ fn migrate_login_item(app: &AppHandle) {
 }
 
 pub fn run() {
+    // The opening's start (vitals.rs).
+    vitals::started();
     // Before any thread starts: WebKitGTK reads how to draw once.
     graphics::choose();
     // Taken once: a later reopen for an update keeps a start at login in the background.
-    let reopened = std::env::var_os(REOPENED_VAR).is_some();
+    let reopened = std::env::var_os(REOPENED_VAR).is_some() || std::env::args().any(|a| a == REOPENED_ARG);
     std::env::remove_var(REOPENED_VAR);
     let builder = tauri::Builder::default()
         // First: a second launch brings the running app's window back; one carrying a link (Windows,
@@ -650,7 +770,8 @@ pub fn run() {
         .manage(main_window::Bridge::default())
         .manage(main_window::Notices::default())
         .manage(workspaces::Workspaces::default())
-        .manage(workspaces::WelcomeMode::default())
+        .manage(app_layer::Layer::default())
+        .manage(main_window::HealthPublished::default())
         .manage(menus::Zoom::default())
         .manage(cover::Cover::default())
         .manage(dock::Dock::default())
@@ -671,6 +792,7 @@ pub fn run() {
             show_window,
             hide_window,
             quit_app,
+            quit_ask,
             app_info,
             app_reopen,
             graphics::compat_get,
@@ -698,6 +820,7 @@ pub fn run() {
             local_server::local_server_restart,
             local_server::local_server_reach,
             local_server::local_server_reach_stop,
+            local_server::local_server_check_address,
             local_server::local_server_usage,
             local_server::local_server_backup,
             local_server::local_server_backups_set,
@@ -709,24 +832,35 @@ pub fn run() {
             local_server::problem_report_parts,
             problem_report::problem_report_on,
             problem_report::problem_report_send,
+            vitals::problem_report_facts,
             local_server::local_server_sync,
             tailscale::tailscale_status,
             tailscale::tailscale_open,
+            local_server::local_server_phone_link,
             tray::tray_visible,
             main_window::this_mac,
             main_window::this_mac_reply,
             main_window::this_mac_listening,
             main_window::notify_site_set,
             main_window::pair_ask,
+            main_window::health_publish,
+            always_on::health_get,
+            always_on::notify_permission,
+            always_on::notify_request,
+            app_layer::layer_show,
+            app_layer::layer_hide,
+            app_layer::layer_state,
+            app_layer::layer_painted,
+            app_layer::layer_site_go,
+            app_layer::first_run_sign_in,
             workspaces::workspaces_get,
             workspaces::site_fetch,
-            workspaces::welcome_mode_take,
-            workspaces::welcome_add,
             menus::app_menu_set,
             menus::context_menu,
             cover::page_ready,
             cover::cover_retry,
             cover::cover_hide,
+            cover::cover_hold,
             cover::cover_server,
             cover::cover_details,
             prepare::screen_access,
@@ -773,24 +907,29 @@ pub fn run() {
             // Started at login: in the background (the popover, the tray). Opened by hand: the main window on
             // the server open now, or the first run while there is none. Opened again by macOS in the middle of a
             // setup (the "Quit & Reopen" after a permission): the main window on the page it showed, and the setup's
-            // window over it.
+            // screen over it (the app layer, ADR 0265).
             let at_login = started_at_login(std::env::args(), reopened);
             let resume = prepare::resume(&handle, at_login);
             if servers::current(&handle).is_none() {
-                let _ = present(&handle, "welcome");
+                let _ = app_layer::show(&handle, app_layer::Route::first_run(None));
             } else if !at_login {
-                let _ = main_window::open(&handle, resume.as_ref().and_then(|r| r.page.clone()));
+                vitals::window_at_launch();
+                let page = bench::url().or_else(|| resume.as_ref().and_then(|r| r.page.clone()));
+                let _ = main_window::open(&handle, page);
             }
             if let Some(resume) = resume {
-                let _ = present(&handle, resume.window);
+                let _ = app_layer::show(&handle, resume.route);
             }
-            // The last opening with the graphics card never painted: this one draws without it, and Preferences says
-            // so (when it next opens, after a start at login).
+            // The last opening with the graphics card never painted: this one draws without it, and the app's
+            // settings say so (when they next open, after a start at login).
             if graphics::fall_back(&handle) && !at_login {
-                let _ = present(&handle, "prefs");
+                let _ = app_layer::show(&handle, app_layer::Route::settings(Some(app_layer::Section::App), None));
             }
             // The app icon picked on this computer (ADR 0179).
             app_icon::show(&handle);
+            // A start at login: on a Mac out of the Dock, in the menu bar.
+            background::settle(&handle, None);
+            bench::setup_done(&handle);
             Ok(())
         });
     // After long in the background macOS may end a window's page to free memory, which leaves it blank:
@@ -800,7 +939,7 @@ pub fn run() {
         let app = webview.app_handle();
         health::note(app, &format!("the web process of {} ended: loading it again", webview.label()));
         if webview.label() == main_window::LABEL {
-            cover::show(app, std::time::Duration::ZERO);
+            cover::show(app);
         }
         let _ = webview.reload();
     });
@@ -818,6 +957,8 @@ pub fn run() {
         // A click on the Dock icon: bring the app's window back.
         #[cfg(target_os = "macos")]
         RunEvent::Reopen { .. } => {
+            // Back to the front: this computer's essentials are read again (ADR 0265 §7).
+            always_on::on_front(app);
             // A click on a notification of the server here brings the app forward: the popover, which says why.
             if local_server::take_notice_click() {
                 let _ = present(app, "popover");
@@ -845,7 +986,11 @@ fn window_event_name(event: &WindowEvent) -> &'static str {
 
 fn on_window_event(window: &tauri::Window, event: &WindowEvent) {
     match event {
-        WindowEvent::Focused(false) if window.label() == "popover" => {
+        WindowEvent::Focused(false)
+            if window.label() == "popover"
+                && !PICKING.load(Ordering::Acquire)
+                && !POPOVER_KEPT.load(Ordering::Acquire) =>
+        {
             let _ = window.hide();
             if let Ok(mut at) = window.app_handle().state::<PopoverClock>().0.lock() {
                 *at = Some(Instant::now());
@@ -853,36 +998,26 @@ fn on_window_event(window: &tauri::Window, event: &WindowEvent) {
         }
         WindowEvent::Focused(true) if window.label() == main_window::LABEL => {
             main_window::focused(window.app_handle());
+            // The window came back (maybe from System Settings): this computer's essentials again (ADR 0265 §7).
+            always_on::on_front(window.app_handle());
         }
         WindowEvent::Focused(false) if window.label() == main_window::LABEL => {
             main_window::keep_lights(window.app_handle());
         }
-        // Closing it while agentes.chat is being set up only hides it: the setup goes on (Cancel stops it).
-        WindowEvent::CloseRequested { api, .. }
-            if window.label() == "welcome" && local_server::setting_up(window.app_handle()) =>
-        {
-            api.prevent_close();
-            let _ = window.hide();
-        }
-        // Welcome and Preferences really close (made again when they open), and a setup on screen ends with them.
-        WindowEvent::CloseRequested { .. } if MADE_ON_OPEN.contains(&window.label()) => {
-            prepare::closed(window.app_handle(), window.label());
-        }
         WindowEvent::CloseRequested { api, .. } => {
-            // The other windows are made once and only hidden; quitting goes through "Quit".
+            // The windows are made once and only hidden; quitting goes through "Quit". The main window goes to the
+            // background (background.rs).
             api.prevent_close();
             if window.label() == main_window::LABEL {
                 window_state::remember(window, false);
-                // Some Linux desktops show no tray icon: there the window stays in reach, minimized. One that
-                // may be black (its page arrived on the graphics card and never painted) quits instead, so
-                // opening the app again draws without the graphics card (graphics.rs `decide`).
+                // Settings and sheets end with the window (a setup on screen too, `prepare.rs`); the first run stays
+                // in it, its setup going on (Cancel stops it), and opening the app brings it back.
+                app_layer::window_closing(window.app_handle());
+                // A window that may be black on Linux (its page arrived on the graphics card and never painted)
+                // quits instead, so opening the app again draws without the graphics card (graphics.rs `decide`).
                 #[cfg(target_os = "linux")]
-                {
-                    if cover::unpainted_on_gpu(window.app_handle()) {
-                        begin_quit(window.app_handle().clone());
-                        return;
-                    }
-                    let _ = window.minimize();
+                if cover::unpainted_on_gpu(window.app_handle()) {
+                    begin_quit(window.app_handle().clone());
                     return;
                 }
                 // ⌘W in full screen: out of full screen first, so no empty Space stays behind.
@@ -893,9 +1028,13 @@ fn on_window_event(window: &tauri::Window, event: &WindowEvent) {
                     std::thread::spawn(move || {
                         std::thread::sleep(Duration::from_millis(700));
                         let _ = window.hide();
+                        background::closed(window.app_handle());
                     });
                     return;
                 }
+                let _ = window.hide();
+                background::closed(window.app_handle());
+                return;
             }
             let _ = window.hide();
         }
@@ -927,6 +1066,26 @@ mod tests {
         assert!(!started_at_login(args(&["agentes-chat", AUTOSTART_ARG]), true));
         assert!(!started_at_login(args(&["agentes-chat"]), false));
         assert!(!started_at_login(args(&["agentes-chat"]), true));
+    }
+
+    #[test]
+    fn a_relaunch_opens_the_bundle_it_runs_from() {
+        assert_eq!(
+            bundle_of(Path::new("/Applications/agentes.chat.app/Contents/MacOS/agentes-chat")),
+            Some(std::path::PathBuf::from("/Applications/agentes.chat.app"))
+        );
+        assert_eq!(bundle_of(Path::new("/Users/x/target/debug/agentes-chat")), None);
+        assert_eq!(bundle_of(Path::new("/Applications/x/Contents/MacOS/agentes-chat")), None);
+    }
+
+    #[test]
+    fn a_relaunch_keeps_the_arguments_and_says_a_reopen_once() {
+        let args = |list: &[&str]| list.iter().map(|a| a.to_string()).collect::<Vec<_>>().into_iter();
+        assert_eq!(relaunch_args(args(&["agentes-chat", AUTOSTART_ARG]), false), vec![AUTOSTART_ARG]);
+        assert_eq!(relaunch_args(args(&["agentes-chat", AUTOSTART_ARG]), true), vec![AUTOSTART_ARG, REOPENED_ARG]);
+        // An update after a Reopen is no Reopen: the argument isn't carried on.
+        assert_eq!(relaunch_args(args(&["agentes-chat", REOPENED_ARG]), false), Vec::<String>::new());
+        assert_eq!(relaunch_args(args(&["agentes-chat", REOPENED_ARG]), true), vec![REOPENED_ARG]);
     }
 
     #[test]

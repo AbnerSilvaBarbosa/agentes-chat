@@ -11,6 +11,7 @@ import type {
   ThreadInfo,
 } from "@agenteschat/client";
 import { hiddenAgentIds, hiddenDm, opensDm } from "@agenteschat/client/lib/audience";
+import { type GroupFaceMembers, groupFaceOf } from "@agenteschat/client/lib/group-conversations";
 import { dmActivityAt } from "@agenteschat/client/lib/recent";
 import type { ServerCheck, ServerProblem } from "@agenteschat/client/lib/server";
 import { looksUnread, unreadTotal } from "@agenteschat/client/lib/unread";
@@ -39,8 +40,8 @@ export type ConversationRow =
       channelId: string;
       name: string;
       topic: string;
-      /** Its sidebar category (ADR 0080); null: none. */
-      categoryId: string | null;
+      /** Its sector (ADR 0240); null: none. */
+      groupId: string | null;
       last: LastLine | null;
       at: string | null;
       /** New messages (0 while I muted it: it never looks unread). */
@@ -49,6 +50,11 @@ export type ConversationRow =
       mentions: number;
       /** I muted it (it never looks unread): the swipe offers to turn it back on. Only set when true. */
       muted?: boolean;
+      /**
+       * Who is in it (ADR 0159, amendments of 2026-11-26 and 2026-11-29): its first agents, then its first people other
+       * than me, as its face in place of a #, in both modes. Absent from an older server, which doesn't list them.
+       */
+      face?: GroupFaceMembers;
     }
   | {
       kind: "dm";
@@ -109,6 +115,12 @@ export function isListedThread(t: Pick<ThreadInfo, "mission" | "title" | "contex
 
 export const threadTitle = (t: Pick<ThreadInfo, "title" | "rootText">) => t.title?.trim() || previewOf(t.rootText);
 
+/**
+ * Two of the server's times (ISO, all written the same way), the later first: compared as plain text, which orders
+ * them as a language's collation does at a fraction of its cost (the home sorts every row on each change).
+ */
+export const latestFirst = (a: string, b: string) => (a < b ? 1 : a > b ? -1 : 0);
+
 export { hiddenAgentIds };
 
 /**
@@ -121,6 +133,8 @@ export function buildConversations(input: {
   threads: ThreadInfo[];
   workingChannels?: ReadonlySet<string>;
   hiddenAgents?: ReadonlySet<string>;
+  /** A personal workspace (ADR 0159): its channels are group conversations, shown by their agents. */
+  personal?: boolean;
 }): ConversationRow[] {
   const rows: ConversationRow[] = [];
   const dmWith = new Map(input.dms.map((d) => [d.channelId, d.with]));
@@ -189,13 +203,15 @@ export function buildConversations(input: {
   for (const c of input.channels) {
     if (!c.isMember) continue;
     const last = c.lastMessage ?? null;
+    // Who is in it, as its face in place of a # (ADR 0159, amendment of 2026-11-29): every channel, both modes.
+    const face = groupFaceOf(c);
     rows.push({
       kind: "channel",
       key: `c:${c.id}`,
       channelId: c.id,
       name: c.name,
       topic: c.topic,
-      categoryId: c.categoryId ?? null,
+      groupId: c.groupId ?? null,
       last: last
         ? {
             author: { type: last.authorType, id: last.authorId },
@@ -209,10 +225,11 @@ export function buildConversations(input: {
       unread: looksUnread(c) ? Math.max(0, c.unreadCount ?? 0) : 0,
       mentions: Math.max(0, c.mentionCount ?? 0),
       ...(c.muted ? { muted: true } : {}),
+      ...(face ? { face } : {}),
     });
   }
   return rows.sort((a, b) => {
-    if (a.at && b.at) return b.at.localeCompare(a.at);
+    if (a.at && b.at) return latestFirst(a.at, b.at);
     if (a.at) return -1;
     if (b.at) return 1;
     return rowName(a).localeCompare(rowName(b));
@@ -317,23 +334,29 @@ export const rowsOfKind = (rows: ConversationRow[], kind: RowKind) => rows.filte
 export const recentRows = (rows: ConversationRow[]) => rows.filter((r) => kindOf(r) !== "threads");
 
 /**
- * The pinned strip (pure): what the person pinned (the web sidebar's pins, `usePins`), agents first, then channels,
- * then people, each in the pins' order. A pinned agent with no conversation yet stands as one to start (its row in
- * `starters`); a pinned channel or person shows while their conversation is among `rows`. A pin of something no longer
- * listed (gone, hidden from me, the right hand with its own field) holds no place.
+ * The strip of Favoritos (pure, ADR 0260): the person's favorites (`usePins().favorites`), people, agents and channels
+ * in their order. A favorite agent with no conversation yet stands as one to start (its row in `starters`); a favorite
+ * channel or person shows while their conversation is among `rows`. A favorite of something no longer listed (gone,
+ * hidden from me, the right hand with its own field) holds no place.
  */
 export function pinnedRows(
   rows: readonly ConversationRow[],
   starters: readonly ConversationRow[],
-  pins: { agents: readonly string[]; channels: readonly string[]; people: readonly string[] },
+  favorites: readonly string[],
 ): ConversationRow[] {
   const dmWith = (kind: "agents" | "people", id: string) => (r: ConversationRow) =>
     r.kind === "dm" && kindOf(r) === kind && r.with.id === id;
-  return [
-    ...pins.agents.map((id) => rows.find(dmWith("agents", id)) ?? starters.find(dmWith("agents", id))),
-    ...pins.channels.map((id) => rows.find((r) => r.kind === "channel" && r.channelId === id)),
-    ...pins.people.map((id) => rows.find(dmWith("people", id))),
-  ].filter((r): r is ConversationRow => r !== undefined);
+  return favorites
+    .map((key) => {
+      const at = key.indexOf(":");
+      const kind = key.slice(0, at);
+      const id = key.slice(at + 1);
+      if (kind === "agent") return rows.find(dmWith("agents", id)) ?? starters.find(dmWith("agents", id));
+      if (kind === "channel") return rows.find((r) => r.kind === "channel" && r.channelId === id);
+      if (kind === "person") return rows.find(dmWith("people", id));
+      return undefined;
+    })
+    .filter((r): r is ConversationRow => r !== undefined);
 }
 
 /** #general with nothing new in it: no unread message and no mention of me. */
@@ -386,10 +409,10 @@ export function rightHandPin(
   return { pin: rows.find(isIt) ?? agentStarters([agent])[0] ?? null, rows: rows.filter((r) => !isIt(r)) };
 }
 
-/** The Threads tab: threads and missions, by latest activity. */
+/** Threads (pushed from You › Work): threads and missions, by latest activity. */
 export const threadRows = (rows: ConversationRow[]) => rowsOfKind(rows, "threads");
 
-/** The badge of the Threads tab: thread and mission rows with something unread (replies in threads I follow). */
+/** The count on You › Work's Threads row: thread and mission rows with something unread (replies in threads I follow). */
 export const unreadThreadCount = (rows: ConversationRow[]) => threadRows(rows).filter((r) => r.unread > 0).length;
 
 /**
@@ -421,9 +444,9 @@ export function toggleCollapsed<K extends string>(
   return keys.filter((k) => (k === key ? !on : list.includes(k)));
 }
 
-// ── The Threads tab ─────────────────────────────────────────────────────────
+// ── Threads ─────────────────────────────────────────────────────────────────
 
-/** The Threads tab's collapsible sections, in order. */
+/** Threads' collapsible sections, in order. */
 export const THREAD_SECTIONS = ["missions", "threads"] as const;
 export type ThreadSection = (typeof THREAD_SECTIONS)[number];
 
@@ -519,55 +542,65 @@ export function serverTrouble(input: {
   return { kind: "problem", problem };
 }
 
-/** Conversas' two ways to list a team's conversations: by latest activity, or by the agents' sectors (ADR 0083). */
+/**
+ * Conversas' two ways to list a team's conversations: by latest activity, or by the person's own sections (ADR 0260).
+ * Stored as before (`sectors`), so the choice made on this phone stays.
+ */
 export type HomeView = "recent" | "sectors";
 
 export const homeViewOf = (stored: string | null): HomeView => (stored === "sectors" ? "sectors" : "recent");
 
-/** One section of Setores: a sector's agents' conversations, the agents in none, the direct messages, the channels. */
+/** One part of Seções: one of the person's channel sections, the channels in none, the direct messages. */
 export interface HomeSectorSection {
-  /** Remembered collapsed by it: `sector:<id>`, or `agents`, `dms`, `channels`. */
+  /** Remembered collapsed by it: `section:<id>`, or `channels`, `dms`. */
   key: string;
-  kind: "sector" | "agents" | "dms" | "channels";
-  /** The sector's own (its name, color and icon); null for the other three. */
-  group: { id: string; name: string; color?: string | undefined; icon?: string | null | undefined } | null;
+  kind: "section" | "channels" | "dms";
+  /** The section's own (its name); null for the other two. */
+  group: { id: string; name: string } | null;
   rows: ConversationRow[];
 }
 
 /**
- * Setores, as the web's sidebar groups the agents (ADR 0083): each sector with its agents' conversations, in the
- * workspace's order of sectors; then the agents in no sector, the direct messages with people and the channels.
- * Threads and missions stay in Recentes and Threads. Each section is by latest activity (`recentRows`); an empty one
- * is left out.
+ * Seções, as the web's sidebar (ADR 0260): each of the person's own sections with its channels in their order, then
+ * the channels in none, then Mensagens diretas with people and agents together, by latest activity. Threads and
+ * missions stay in Recentes and Threads. An empty part is left out.
  */
 export function sectorSections(
   rows: readonly ConversationRow[],
-  groups: readonly { id: string; name: string; agentIds: readonly string[]; color?: string; icon?: string | null }[],
+  sections: readonly { id: string; name: string; channelIds: readonly string[] }[],
 ): HomeSectorSection[] {
   const ordered = recentRows([...rows]);
-  const agentRows = ordered.filter((r) => r.kind === "dm" && r.with.type === "agent");
-  const agentOf = (r: ConversationRow) => (r.kind === "dm" ? r.with.id : "");
+  const channelRows = ordered.filter((r) => r.kind === "channel");
+  const byId = new Map(channelRows.map((r) => [r.kind === "channel" ? r.channelId : "", r]));
   const placed = new Set<string>();
-  const sections: HomeSectorSection[] = groups.map((g) => {
-    const ids = new Set(g.agentIds);
-    const mine = agentRows.filter((r) => ids.has(agentOf(r)) && !placed.has(r.key));
-    for (const r of mine) placed.add(r.key);
-    return {
-      key: `sector:${g.id}`,
-      kind: "sector",
-      group: { id: g.id, name: g.name, color: g.color, icon: g.icon ?? null },
-      rows: mine,
-    };
+  const parts: HomeSectorSection[] = sections.map((g) => {
+    const mine = g.channelIds.flatMap((id) => {
+      const r = byId.get(id);
+      if (!r || placed.has(id)) return [];
+      placed.add(id);
+      return [r];
+    });
+    return { key: `section:${g.id}`, kind: "section", group: { id: g.id, name: g.name }, rows: mine };
   });
-  sections.push(
-    { key: "agents", kind: "agents", group: null, rows: agentRows.filter((r) => !placed.has(r.key)) },
+  parts.push(
     {
-      key: "dms",
-      kind: "dms",
+      key: "channels",
+      kind: "channels",
       group: null,
-      rows: ordered.filter((r) => r.kind === "dm" && r.with.type !== "agent"),
+      rows: channelRows.filter((r) => r.kind === "channel" && !placed.has(r.channelId)),
     },
-    { key: "channels", kind: "channels", group: null, rows: ordered.filter((r) => r.kind === "channel") },
+    { key: "dms", kind: "dms", group: null, rows: ordered.filter((r) => r.kind === "dm") },
   );
-  return sections.filter((s) => s.rows.length > 0);
+  return parts.filter((s) => s.rows.length > 0);
 }
+
+/**
+ * Closed, a section stays one line but keeps in sight what calls on the person (ADR 0260): its unread channels, an
+ * agent at work or that wrote to them.
+ */
+export const keptWhenClosed = (r: ConversationRow) =>
+  r.unread > 0 || (r.kind === "channel" && r.mentions > 0) || (r.kind === "dm" && r.working === true);
+
+/** A closed section's one count: the unread across its conversations (a channel's mentions while muted). */
+export const closedUnread = (rows: readonly ConversationRow[]) =>
+  rows.reduce((n, r) => n + (r.unread > 0 ? r.unread : r.kind === "channel" ? r.mentions : 0), 0);

@@ -41,6 +41,8 @@ export function storedStrings(key: string): string[] {
 
 export const STORAGE_KEYS = {
   theme: "agentes.theme",
+  /** JSON list of user ids: who has seen the microphone's first-press dialog where voice doesn't become text yet. */
+  voiceSetupSeen: "agentes.voiceSetupSeen",
   lastOrg: "agentes.lastOrg",
   /** The last page shown in each workspace (JSON, by workspace id): where "Onde você parou" opens (ADR 0108). */
   lastPlace: "agentes.lastPlace",
@@ -65,6 +67,11 @@ export const STORAGE_KEYS = {
   thisMacSignedInAt: "agentes.thisMac.signedInAt",
   /** sessionStorage (JSON `{ to, at }`): the page to come back to after the desktop app signs the window in again. */
   thisMacReturn: "agentes.thisMac.return",
+  /**
+   * "1" once this window asked the desktop app for the Local Network permission as an Android phone started pairing
+   * over Wi-Fi (ADR 0265): asked again only from that pairing's failure, never as the next one starts.
+   */
+  localNetworkAsked: "agentes.thisMac.localNetworkAsked",
   /** "0" when the person switched off the picture viewer's hover lens (on by default). */
   imageLens: "agentes.image.lens",
   /** A press on a file with its comments open marks it ("0" = it moves the file instead). */
@@ -89,18 +96,26 @@ export const STORAGE_KEYS = {
   liveTalk: "agentes.live.talk",
   /** Prefix (`.<user id>.<org id>`): the width (px) the person dragged a live file's conversation to there. */
   liveTalkWidth: "agentes.live.talkWidth",
+  /** Prefix (`.<user id>.<org id>`): the width (px) the person dragged the sidebar to there (`SidebarGrip`). */
+  sidebarWidth: "agentes.sidebar.width",
+  /** The server release whose notice this browser already showed (`ServerUpdateNotice`). */
+  serverUpdateSeen: "agentes.serverUpdate.seen",
   /** Offline-computer notices the person closed (`machineId@offlineSince`), until that computer comes back. */
   outagesDismissed: "agentes.outages.dismissed",
   /** The workspace computer's notice the person closed (`setupNoticeKey`), until its state changes. */
   setupNoticeHidden: "agentes.setup.hidden",
-  /** `<user id>.<org id>` entries (JSON array): the person opened the right hand's DM there, so its "Novo" dot is gone. */
-  rightHandSeen: "agentes.rightHand.seen",
   /** The desktop app's right click: "ours" (default) or "system" (lib/context-menu.ts). */
   menuLook: "agentes.desktop.menu",
   /** Prefix (`.<message id>`, in `sessionStore`): the Connect dialog already opened by itself for that message. */
   noAiOpened: "agentes.noAi.opened",
   /** Prefix (`.<orgId>`, in `sessionStore`): this tab came back from paying and the hold hasn't lifted yet. */
   paidReturn: "agentes.billing.paid",
+  /** Prefix (`.<orgId>`, in `sessionStore`): a paid return whose moment hasn't shown yet (`PaidReturn`, JSON). */
+  paidMoment: "agentes.billing.moment",
+  /** Prefix (`.<orgId>`, in `storage`): when this browser last showed that workspace's paid moment (ms). */
+  paidMomentShown: "agentes.billing.momentShown",
+  /** Prefix (`.<orgId>`, in `sessionStore`): what this tab last came back from buying there (`PaidReturn`, JSON). */
+  paidPlan: "agentes.billing.bought",
   /** Prefix (`.<orgId>`, in `sessionStore`): the agents the onboarding imported there, with their models (JSON). */
   onboardingImports: "agentes.onboarding.imports",
   /**
@@ -141,6 +156,11 @@ export const STORAGE_KEYS = {
   joinAsked: "agentes.join.asked",
   /** Prefix (`.<user id>.<org id>`): "1" once a newcomer closed their welcome in #general (ADR 0090). */
   arrivalClosed: "agentes.arrival.closed",
+  /**
+   * Prefix (`.<user id>.<org id>`): "1" once the welcome wizard was on screen there (ADR 0160, addendum of
+   * 2026-11-26), so it opens once per person and workspace in this browser, whatever the address asks again.
+   */
+  welcomeSeen: "agentes.welcome.seen",
   /** Prefix (`.<user id>.<org id>`): that person's recent searches there, newest first (JSON array, ADR 0123). */
   searchRecent: "agentes.search.recent",
   /**
@@ -148,12 +168,12 @@ export const STORAGE_KEYS = {
    * `@agenteschat/client/lib/composer-drafts`), forgotten on sign-out.
    */
   composerDrafts: "agentes.drafts",
-  /** Prefix (`.<user id>.<org id>`): the company the person's PO view opened last there (lib/po-landing.ts, ADR 0229). */
+  /** Prefix (`.<user id>.<org id>`): the company the person's PO view opened last there (lib/po-landing.ts, ADR 0310). */
   poCompany: "agentes.po.company",
 } as const;
 
-/** The right hand's DM opened, here or from any other way in (`rightHandSeenKey`): its row's "Novo" is gone. */
-export const rightHandSeen = seenList(
-  () => storage.get(STORAGE_KEYS.rightHandSeen),
-  (value) => storage.set(STORAGE_KEYS.rightHandSeen, value),
+/** Who has seen the microphone's first-press dialog where voice doesn't become text yet (`useVoiceSetup`), by user id. */
+export const voiceSetupSeen = seenList(
+  () => storage.get(STORAGE_KEYS.voiceSetupSeen),
+  (value) => storage.set(STORAGE_KEYS.voiceSetupSeen, value),
 );

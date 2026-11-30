@@ -135,10 +135,10 @@ describe("a PO reply opens the PO chat", () => {
     });
   });
 
-  test("a plain DM notice still opens the DM with the agent", () => {
+  test("a plain DM notice still opens the DM it was posted in, by its channel", () => {
     expect(openTarget(notice({ source: { dmId: "d1", messageId: "m1" } }))).toEqual({
-      to: "/org/$orgId/dm/agent/$agentId",
-      params: { agentId: "po" },
+      to: "/org/$orgId/c/$channelId",
+      params: { channelId: "d1" },
       search: { m: "m1" },
     });
   });

@@ -6,6 +6,7 @@ setupDom();
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { useState } from "react";
 import { VoicePlayer, type VoicePlayerProps } from "../src/components/VoicePlayer";
+import { steadyClock } from "../src/components/voice-bars";
 import { peaksOf } from "../src/components/voice-recorder";
 import { drawVoiceWave, waveAt } from "../src/components/voice-wave";
 
@@ -204,4 +205,33 @@ describe("the wave's handle", () => {
       expect(waveAt(canvas, 100 + dot.x)).toBeCloseTo(progress, 9);
     }
   });
+});
+
+test("the speed chips of a voice message and a video keep one width as the speed goes round (nothing beside them moves)", async () => {
+  const css = await Bun.file(new URL("../src/styles/components.css", import.meta.url).pathname).text();
+  for (const chip of [".ac-voice__speed", ".ac-video__speed"]) {
+    const rule = css.split(`\n${chip} {`)[1]?.split("}")[0] ?? "";
+    expect(rule).toContain("width: 36px;");
+    expect(rule).toContain("padding: 0;");
+    expect(rule).toContain("text-align: center;");
+  }
+});
+
+test("the clock keeps the width of the sound's length while it counts: 0:00 of a 10:17 clip is as wide as 10:17", () => {
+  fakeAudio();
+  player({ durationMs: 617_000 });
+  const clock = () => document.querySelector(".ac-voice__time")?.textContent;
+  expect(clock()).toBe("10:17");
+  fireEvent.click(screen.getByRole("button", { name: "Ouvir" }));
+  // A figure space, as wide as a tabular digit, stands for the digit 0:00 lacks.
+  expect(clock()).toBe(" 0:00");
+  cleanup();
+  player({ durationMs: 9_000 });
+  expect(clock()).toBe("0:09");
+});
+
+test("an hour-long clock pads a colon with a punctuation space, a digit with a figure space", () => {
+  expect(steadyClock("59:59", "1:00:00")).toBe("\u2007\u200859:59");
+  expect(steadyClock("0:05", "1:00:00")).toBe("\u2007\u2008\u20070:05");
+  expect(steadyClock("1:00:00", "1:00:00")).toBe("1:00:00");
 });

@@ -44,9 +44,9 @@ describe("route guards", () => {
 
   test("a workspace still being set up resumes in the onboarding for its owner, at its next step; never for someone invited", async () => {
     const as = (role: "owner" | "member") => {
-      // Left at the older onboarding's agents step.
+      // Made, and left before picking the work its first agent does.
       const state = withRightHand(seedState({ agents: [] }));
-      const onboarding = { step: "agents" as const, generalChannelId: GENERAL_ID };
+      const onboarding = { step: "workspace" as const, generalChannelId: GENERAL_ID };
       if (state.me) state.me.organizations = [{ id: ORG_ID, name: "Acme", role, onboarding }];
       return createFakeApi(state);
     };
@@ -54,9 +54,9 @@ describe("route guards", () => {
       const { router } = await renderApp(path, { api: as("owner") });
       await settle(10);
       expect(router.state.location.pathname).toBe("/onboarding");
-      // At what it does, its next step (ADR 0162): never the questions that would make another workspace.
-      expect(screen().getByRole("heading", { name: "O que a Acme faz?" })).toBeTruthy();
-      expect(screen().queryByRole("heading", { name: "Como se chama o seu workspace?" })).toBeNull();
+      // At the work its first agent does, its next step (ADR 0162, amended 2026-11-27): never the question that would
+      // make another workspace.
+      expect(screen().getByRole("heading", { name: "O que o seu primeiro agente vai fazer?" })).toBeTruthy();
       expect(screen().queryByRole("heading", { name: "Para que você vai usar o agentes.chat?" })).toBeNull();
       cleanup();
     }
@@ -133,9 +133,11 @@ describe("route guards", () => {
     cleanup();
   });
 
-  test("unknown paths show the not-found page", async () => {
+  test("unknown paths show the not-found page, in the sign-in's look with its way back", async () => {
     await renderApp("/nada/aqui", { api: createFakeApi() });
     expect(screen().getByRole("heading", { name: "Página não encontrada" })).toBeTruthy();
+    expect(screen().getByRole("link", { name: "Voltar ao início" }).getAttribute("href")).toBe("/");
+    expect(document.querySelector('.auth .auth__face [data-mood="thinking"]')).not.toBeNull();
   });
 
   test("the sidebar's workspace line says where it lives: one's own server, not the Cloud", async () => {
@@ -147,7 +149,7 @@ describe("route guards", () => {
     expect(nav.querySelector(".sidebar__org-where")?.textContent).toBe("Seu servidor");
   });
 
-  test("the sidebar lists channels, DMs (people and agents) and what waits on me, proposals in it", async () => {
+  test("the sidebar lists channels, DMs (people and agents) and what waits on me, proposals never in it", async () => {
     const state = seedState();
     for (const id of [ADA_ID, ATLAS_ID]) seedDm(state, { type: "agent", id });
     seedDm(state, { type: "person", id: "u-joao" });
@@ -158,11 +160,11 @@ describe("route guards", () => {
     expect(nav.textContent).toContain("2 membros · 2 agentes");
     // Where the workspace lives, before its counts.
     expect(nav.querySelector(".sidebar__org-where")?.textContent).toBe("Cloud");
-    // The inbox's row counts what waits on me, each proposal I may decide among it (ADR 0218).
+    // The inbox counts what waits on me (ADR 0218). Proposals wait on nobody (ADR 0219): the workspace's two open ones
+    // are the review's, and nothing else waits here, so it shows no count.
     const inbox = nav.querySelector('a.sidebar__item[href$="/notifications"]') as HTMLElement;
     expect(inbox.textContent).toContain("Caixa de entrada");
-    // Here: the two proposals (no notification waits in this workspace).
-    expect(inbox.querySelector(".ac-count")?.textContent).toBe("2");
+    expect(inbox.querySelector(".ac-count")).toBeNull();
     for (const name of ["Canais", "eng", "general", "Mensagens diretas", "Ada", "Atlas", "João"]) {
       expect(nav.textContent).toContain(name);
     }

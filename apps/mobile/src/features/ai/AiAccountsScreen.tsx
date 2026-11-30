@@ -12,6 +12,7 @@ import {
   useSettings,
   useUpdateSettings,
 } from "@agenteschat/client";
+import { CLI_OF_BRAIN } from "@agenteschat/client/lib/activity";
 import {
   accountSub,
   accountTitle,
@@ -38,6 +39,7 @@ import { agentGrammar } from "@agenteschat/client/lib/grammar";
 import { agentAi, aiStateOf, planOfAccount } from "@agenteschat/client/lib/no-ai";
 import { can } from "@agenteschat/client/lib/permissions";
 import { settingsSectionNameKey, settingsSectionTextKey } from "@agenteschat/client/lib/personal-view";
+import { notSharedText } from "@agenteschat/client/lib/plan-usage";
 import { planOf } from "@agenteschat/client/lib/plans";
 import { keyCopiesLine, keyName, keyNamedAfterProvider, keySource, shownKeys } from "@agenteschat/client/lib/providers";
 import { isRightHand } from "@agenteschat/client/lib/right-hand";
@@ -73,6 +75,7 @@ import { overLimit, TextArea } from "../shared/TextArea";
 import { PlanMeter } from "../usage/parts";
 import { openKeyForAll } from "./AgentSetupScreen";
 import { HubList } from "./AiHubScreens";
+import { CliFetchNote } from "./CliFetchNote";
 import { orderMoves, ownAccountRows } from "./logic";
 import { openConnectAi } from "./NoAiCard";
 import { alertKeyRefused, Note, openRenameAiAccount, PasteField, PlanHoldNote, usePlanHold } from "./parts";
@@ -161,6 +164,7 @@ function AiAccounts() {
     // Every login of the account: one agent's sign-in may have ended while the row goes by another's.
     const note = signInNote(t, ownOf(a), Boolean(plan));
     const off = ownOf(a).signedOut.length === ownOf(a).logins.length;
+    const unread = notSharedText(t, a);
     const facts = [
       accountSub(a) ??
         (a.keyHint
@@ -194,14 +198,14 @@ function AiAccounts() {
         disabled={g !== undefined && moving}
         onPress={() => actions(a, g)}
         below={
-          note || a.usage || (plan && !plan.usage) ? (
+          note || a.usage || unread ? (
             <View style={styles.below}>
               {note ? <Note icon={note.state === "out" ? "x" : "info"}>{note.text}</Note> : null}
               {a.usage ? (
                 <PlanMeter usage={a.usage} compact />
-              ) : plan && !plan.usage ? (
+              ) : unread ? (
                 <Text variant="footnote" tone="faint">
-                  {t("aiAccounts.usage.notShared", { maker: plan.maker })}
+                  {unread}
                 </Text>
               ) : null}
             </View>
@@ -274,6 +278,12 @@ function AiAccounts() {
               {groups.length === 0 ? connect : null}
             </GroupedList>
             {hold ? <PlanHoldNote org={org} inset /> : null}
+            {/* A computer fetching the CLI of an account here (ADR 0228 §6), or why that failed. */}
+            {(machines.data ?? []).flatMap((m) =>
+              Object.keys(m.cliFetch ?? {})
+                .filter((cli) => rows.some((r) => r.machineId === m.id && CLI_OF_BRAIN[r.kind] === cli))
+                .map((cli) => <CliFetchNote key={`${m.id}:${cli}`} machineId={m.id} cli={cli} />),
+            )}
             {groups.map((g) => (
               <OrderSection
                 key={`${g.machineId}:${g.kind}`}
@@ -783,9 +793,9 @@ export function RenameAiAccountScreen({ machineId, accountId }: { machineId: str
       for (const key of [keys.aiAccounts(orgId), keys.planUsage(orgId), ["org", orgId, "agent"]])
         void qc.invalidateQueries({ queryKey: key });
       goBack();
-    } catch {
+    } catch (e) {
       errorHaptic();
-      toast({ title: t("agentPage.work.failed"), icon: "x" });
+      toast({ title: errorText(t, e), icon: "x" });
     } finally {
       setBusy(false);
     }

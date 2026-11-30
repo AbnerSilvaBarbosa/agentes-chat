@@ -44,7 +44,7 @@ import { getWikiPage } from "./wiki";
 export const UPDATE_ISSUE_TOOL = "update_issue";
 
 /** What `create_issue` answers in a PO chat. */
-/** What a PO chat says of the one company it keeps to (ADR 0229). */
+/** What a PO chat says of the one company it keeps to (ADR 0310). */
 const inCompanyOnly = (company: string) =>
   `This PO chat is about ${company}: it reads and changes only that company's cards.`;
 const SPEC_CREATE_REFUSAL = "A spec run creates no card: write the spec in the wiki and save it with attach_spec.";
@@ -74,6 +74,12 @@ const failed = (error: unknown): ToolOutput => ({
   content: `Failed: ${error instanceof Error ? error.message : String(error)}`,
   isError: true,
 });
+/** The right hand's tasks are its person's, in their DM (ADR 0137 §13): in a channel, others read the reply. */
+const ONLY_IN_DM: ToolOutput = {
+  content:
+    "Tasks only where one person alone reads you: your private conversation with them, or a routine or widget of theirs that only they see (a widget on their Home or a private board of theirs). Others read this one.",
+  isError: true,
+};
 
 /** Who each assignee is, as the agent can name them: "@ada (you)", "Walter (@walter)". */
 async function assigneeNames(deps: IssueDeps, ctx: ToolContext, list: IssueView[]) {
@@ -95,7 +101,7 @@ async function assigneeNames(deps: IssueDeps, ctx: ToolContext, list: IssueView[
   return names;
 }
 
-/** The spec a card links, as a line says it; `none` only where the PO chat asks for it (ADR 0229). */
+/** The spec a card links, as a line says it; `none` only where the PO chat asks for it (ADR 0310). */
 const specOf = (i: IssueView, none: string) =>
   i.specPage ? ` spec: ${i.specPage.title === null ? "(restricted page)" : `[[${i.specPage.title}]]`}` : none;
 
@@ -129,7 +135,7 @@ const STAGE_WORD: Record<string, IssueStatus> = {
 
 /**
  * Where a task sits, as its line says it: its company, its board and its column, the three words a person sees on the
- * Tarefas screen (ADR 0219, 0176). A board outside every company says its board and column.
+ * Tarefas screen (ADR 0300, 0176). A board outside every company says its board and column.
  */
 async function placeOf(db: IssueDeps["db"], list: IssueView[]) {
   const spaceIds = [
@@ -172,7 +178,7 @@ async function placeOf(db: IssueDeps["db"], list: IssueView[]) {
 async function namedColumn(deps: IssueDeps, ctx: ToolContext, name: string, projectId: string | null = null) {
   const wanted = name.trim();
   const stage = STAGE_WORD[wanted.toLowerCase()];
-  // A board has its own columns (ADR 0221); the workspace's stand in for a board that never made any.
+  // A board has its own columns (ADR 0302); the workspace's stand in for a board that never made any.
   const columns = await boardColumnsOf(deps.db, ctx.orgId, projectId);
   const found = stage
     ? columns.find((c) => c.stage === stage)
@@ -219,7 +225,7 @@ async function spaceByName(deps: IssueDeps, ctx: ToolContext, name: string) {
     .where(
       and(eq(schema.issueSpaces.orgId, ctx.orgId), sql`lower(${schema.issueSpaces.name}) = lower(${name.trim()})`),
     );
-  // A PO chat knows one company (ADR 0229): another is refused, and its name is not offered among the ones that exist.
+  // A PO chat knows one company (ADR 0310): another is refused, and its name is not offered among the ones that exist.
   if (po && found?.id !== po.spaceId)
     throw new Error(`${inCompanyOnly(po.name)} There is no company named "${name.trim()}" here.`);
   if (found) return found;
@@ -272,7 +278,7 @@ async function boardOverview(deps: IssueDeps, ctx: ToolContext, only?: string) {
       .groupBy(schema.issues.projectId),
   ]);
   const open = new Map(counts.map((c) => [c.projectId, c.open]));
-  // A PO chat sees its one company (ADR 0229): the others, their boards and loose boards are left out.
+  // A PO chat sees its one company (ADR 0310): the others, their boards and loose boards are left out.
   if (only) {
     spaces.splice(0, spaces.length, ...spaces.filter((sp) => sp.id === only));
     projects.splice(0, projects.length, ...projects.filter((p) => p.spaceId === only));
@@ -334,14 +340,14 @@ async function chosenProject(deps: IssueDeps, ctx: ToolContext, input: Record<st
     if (po) throw new Error(`${inCompanyOnly(po.name)} A card stays on one of its boards.`);
     return null;
   }
-  // A company says which "Entregas" is meant: two companies may each have one (ADR 0222). A PO chat's is its own.
+  // A company says which "Entregas" is meant: two companies may each have one (ADR 0303). A PO chat's is its own.
   const company = str(input.company).trim();
   const spaceId = company ? (await spaceByName(deps, ctx, company)).id : (po?.spaceId ?? null);
   return (await projectByName(deps, ctx.orgId, name, input.new_project === true ? "new" : "task", spaceId)).id;
 }
 
 /**
- * The release to development is a person's decision (ADR 0229 addendum): in a PO chat only a run with a person behind
+ * The release to development is a person's decision (ADR 0310 addendum): in a PO chat only a run with a person behind
  * it may set a card's column to "Ready for dev" (the PO's chat rule asks it to do so only on that person's request), and
  * a routine's run or the PO's spec run never may. Code, not the prompt. Outside a PO context nothing changes.
  */
@@ -381,7 +387,7 @@ async function companyAloneRefusal(
   };
 }
 
-/** Names a board together with the company it is in, for the tools that take a board (ADR 0222). */
+/** Names a board together with the company it is in, for the tools that take a board (ADR 0303). */
 const companyField = {
   type: "string",
   maxLength: 80,
@@ -441,7 +447,7 @@ const issueKey = (ref: string) => {
 
 async function find(deps: IssueDeps, ctx: ToolContext, ref: string) {
   const found = await getIssue(deps.db, actorOf(ctx), ctx.orgId, issueKey(ref));
-  // A PO chat keeps to its company (ADR 0229): a card of another company, or with no board, is not here.
+  // A PO chat keeps to its company (ADR 0310): a card of another company, or with no board, is not here.
   const po = await poScopeOf(deps.db, ctx.orgId, ctx.channelId, ctx.runId);
   if (po && found.project?.spaceId !== po.spaceId)
     throw new Error(`Card #${found.number} is not in this company. ${inCompanyOnly(po.name)}`);
@@ -966,7 +972,7 @@ export function createIssueToolSource(deps: ArtifactDeps): ToolSource {
         try {
           // Code, not the prompt: a computer brain lists tools once and a model may call a name it remembers.
           if (await poScopeOf(deps.db, ctx.orgId, ctx.channelId)) return { content: PO_CREATE_REFUSAL, isError: true };
-          // The PO's spec run writes a spec, not cards (ADR 0229): a card comes from a proposal a person confirmed.
+          // The PO's spec run writes a spec, not cards (ADR 0310): a card comes from a proposal a person confirmed.
           if (await poScopeOf(deps.db, ctx.orgId, ctx.channelId, ctx.runId))
             return { content: SPEC_CREATE_REFUSAL, isError: true };
           const assignees = await assigneesFrom(deps, ctx, input.assignees);
@@ -1224,7 +1230,7 @@ export function createIssueToolSource(deps: ArtifactDeps): ToolSource {
   ];
   return {
     name: "issues",
-    // A PO chat offers `propose_card` and never `create_issue` (ADR 0229): nothing there is created without a yes.
+    // A PO chat offers `propose_card` and never `create_issue` (ADR 0310): nothing there is created without a yes.
     tools: async (ctx) => {
       const po = await poScopeOf(deps.db, ctx.orgId, ctx.channelId);
       const company = po ?? (await poScopeOf(deps.db, ctx.orgId, ctx.channelId, ctx.runId));

@@ -168,6 +168,12 @@ export const envVars = {
       "Directory containing the built web app (single-page app). Served by this server when it exists; otherwise only the API runs.",
     section: "Server",
   },
+  FONTS_DIR: {
+    schema: z.string().optional(),
+    description:
+      "Directory of the fonts live files use (ADR 0220): the catalog built by `scripts/fonts/build.py` (the image sets it). Served at `/api/fonts/*`, read to measure text, draw pictures and embed fonts in PDFs. Unset: the catalog is still offered, and every app and export falls back to system fonts.",
+    section: "Server",
+  },
   SHUTDOWN_DELAY_MS: {
     schema: z.coerce.number().int().min(0).max(5_000).default(0),
     description:
@@ -298,7 +304,7 @@ export const envVars = {
           .filter(Boolean),
       ),
     description:
-      "Comma-separated IPs/CIDRs of your reverse proxies (load balancer, Cloudflare…). Used to find the real client IP for every rate limit. Leave empty if agentes.chat is reached directly.",
+      "Comma-separated IPs/CIDRs of public proxies in front of agentes.chat (a load balancer, Cloudflare…). Every rate limit reads the client's address from X-Forwarded-For only when the connection comes from loopback, a private network or one of these; from anyone else, the connection's own address counts. CF-Connecting-IP is never read. Leave empty behind the bundled Caddy or Tailscale, a proxy on the same machine or private network, or with nothing in front.",
     section: "Sign-in",
     example: "10.0.0.0/8,172.16.0.0/12",
   },
@@ -398,6 +404,12 @@ export const envVars = {
       "Unused: new agents start on Automático (`auto`, each run picks the model and effort), whatever this says. Still checked when set; to be removed.",
     section: "Agents",
   },
+  MODEL_PROGRESS_NOTES: {
+    schema: z.stringbool().default(true),
+    description:
+      "Ask the models that keep their notes between tool calls apart from the reply (Claude's progress updates, OpenAI's reasoning summaries) to send them, so the conversation shows what an agent is doing while it works. Their reasoning stays hidden either way. Off = only the words a model writes as text.",
+    section: "Agents",
+  },
   ROUTER_ENABLED: {
     schema: z.stringbool().default(true),
     description:
@@ -419,9 +431,24 @@ export const envVars = {
   TYPESAFE_API_KEY: {
     schema: z.string().optional(),
     description:
-      "Your TypeSafe key for Jev (https://console.typesafe.ai/keys), optional. Jev picks who answers messages nobody @mentioned, keeps memory tidy and finds what agents look for on their screens. An OpenRouter key (sk-or-…) works too: the same Jev, called and billed through OpenRouter. The installation's owner can also add one in Settings › AI accounts. This variable wins over that one. Never sent to a browser. Calls are billed to the key's account.",
+      "Your TypeSafe key for Jev (https://console.typesafe.ai/keys), optional. Jev picks who answers messages nobody @mentioned, keeps memory tidy and finds what agents look for on their screens. An OpenRouter key (sk-or-…) works too: the same Jev, called and billed through OpenRouter, and so does an OpenCode key through `OPENCODE_API_KEY`. The installation's owner can also add one in Settings › AI accounts. This variable wins over that one. Never sent to a browser. Calls are billed to the key's account.",
     section: "Agents",
     secret: true,
+  },
+  OPENCODE_API_KEY: {
+    schema: z.string().optional(),
+    description:
+      "Your OpenCode key (https://opencode.ai/console) for Jev, optional: the same System One request, called and billed through OpenCode with the model `OPENCODE_JEV_MODEL`. Used only when `TYPESAFE_API_KEY` is not set. The installation's owner can also add one in Settings › AI accounts. Never sent to a browser.",
+    section: "Agents",
+    secret: true,
+  },
+  OPENCODE_JEV_MODEL: {
+    schema: z
+      .enum(["jev-1.14", "jev-1.13", "jev-1.13-free", "gemini-decision-1", "gpt-6-luna-decision"])
+      .default("jev-1.14"),
+    description:
+      "The model OpenCode answers Jev's calls with, when Jev runs on an OpenCode key: `jev-1.14` or `jev-1.13` (Jev itself), `jev-1.13-free` (free for a limited time) or one of the decision models `gemini-decision-1` and `gpt-6-luna-decision`. Judgments over images need a TypeSafe or OpenRouter key.",
+    section: "Agents",
   },
   JEV_TIMEOUT_MS: {
     schema: z.coerce.number().int().min(200).max(30_000).default(2000),
@@ -439,9 +466,9 @@ export const envVars = {
     section: "Agents",
   },
   SCREEN_JUDGMENTS: {
-    schema: z.enum(["full", "small", "shadow"]).default("full"),
+    schema: z.enum(["full", "small", "shadow"]).default("small"),
     description:
-      "What an agent's screen checks and finds send the judge. `full` (default): the whole page, up to 60k characters. `small`: what matters of a long page (its top, what changed, the lines with the check's words), and no judgment when the quoted words a check names are on the screen. `shadow`: both at once; `full` decides, `small` is only compared, and each judgment writes a `screen judgment shadow` log line (a warning when they disagree) with both decisions and sizes, never the page's text. `shadow` asks the judge twice. Applies to `SCREEN_JUDGMENTS_ORGS`.",
+      "What an agent's screen checks and finds send the judge. `small` (default): what matters of a long page (its top, what changed, the lines with the check's words), and no judgment when the quoted words a check names are on the screen. `full`: the whole page, up to 60k characters. `shadow`: both at once; `full` decides, `small` is only compared, and each judgment writes a `screen judgment shadow` log line (a warning when they disagree) with both decisions and sizes, never the page's text. `shadow` asks the judge twice. Applies to `SCREEN_JUDGMENTS_ORGS`.",
     section: "Agents",
   },
   SCREEN_JUDGMENTS_ORGS: {
@@ -480,13 +507,13 @@ export const envVars = {
   AGENT_MAX_OUTPUT_TOKENS: {
     schema: z.coerce.number().int().min(256).max(128_000).optional(),
     description:
-      "Upper bound on tokens an agent may generate in one model call, thinking included. Unset: 64,000 on models whose limit is known (up to 128,000 at maximum effort), 16,000 on the rest. The agent's monthly budget is still reserved before each call.",
+      "Upper bound on tokens an agent may generate in one model call, thinking included. Unset: 64,000 (up to 128,000 at maximum effort), within the model's own limit: known, read from its provider's model list, or learned when the provider refuses a larger request. A reply cut at the limit goes on in the next call. The agent's monthly budget is still reserved before each call.",
     section: "Agents",
   },
   CLAUDE_PLAN_CONCURRENCY: {
-    schema: z.coerce.number().int().min(0).max(50).default(6),
+    schema: z.coerce.number().int().min(0).max(50).optional(),
     description:
-      "How many agent runs one Claude plan sign-in (a subscription, never an API key) works on at once. Past it, the next run waits in line like any other and starts as soon as one ends. 0 turns the limit off.",
+      "An optional cap on how many agent runs one Claude plan sign-in (a subscription, never an API key) works on at once. Past it, the next run waits in line like any other and starts as soon as one ends. Unset or 0: no cap.",
     section: "Agents",
   },
   AGENT_MAX_TOOL_TURNS: {
@@ -856,6 +883,30 @@ export const envVars = {
   CONNECTOR_LINEAR_CLIENT_SECRET: {
     schema: z.string().optional(),
     description: "Client secret of the Linear OAuth app for the Linear connector.",
+    section: "Connectors",
+    secret: true,
+  },
+  CONNECTOR_GITLAB_CLIENT_ID: {
+    schema: z.string().optional(),
+    description:
+      "Application ID of this server's GitLab application (gitlab.com › Preferences › Applications, confidential, scopes `api` and `write_repository`), so people connect GitLab by signing in (ADR 0227). Set together with `CONNECTOR_GITLAB_CLIENT_SECRET`. Redirect URI: `{PUBLIC_URL}/api/app/connectors/oauth/callback`. Without it, GitLab connects with an access token, as a GitLab of one's own always does.",
+    section: "Connectors",
+  },
+  CONNECTOR_GITLAB_CLIENT_SECRET: {
+    schema: z.string().optional(),
+    description: "Secret of the GitLab application for the GitLab connector.",
+    section: "Connectors",
+    secret: true,
+  },
+  CONNECTOR_BITBUCKET_CLIENT_ID: {
+    schema: z.string().optional(),
+    description:
+      "Key of this server's Bitbucket OAuth consumer (a workspace's settings › OAuth consumers; permissions: Account read, Repositories write, Pull requests write), so people connect Bitbucket by signing in (ADR 0227). Set together with `CONNECTOR_BITBUCKET_CLIENT_SECRET`. Callback URL: `{PUBLIC_URL}/api/app/connectors/oauth/callback`. Without it, Bitbucket connects with an access token.",
+    section: "Connectors",
+  },
+  CONNECTOR_BITBUCKET_CLIENT_SECRET: {
+    schema: z.string().optional(),
+    description: "Secret of the Bitbucket OAuth consumer for the Bitbucket connector.",
     section: "Connectors",
     secret: true,
   },
@@ -1388,7 +1439,7 @@ export const envVars = {
       .min(32, "must be at least 32 characters; generate one with `openssl rand -base64 48`")
       .optional(),
     description:
-      "Signs the link to the billing service (HMAC-SHA256, 5 minutes). The billing service holds the same value. Generate with `openssl rand -base64 48`.",
+      "Seals the link to the billing service (AES-256-GCM under a key derived from it, 5 minutes). The billing service holds the same value. Generate with `openssl rand -base64 48`.",
     section: "Operator",
     example: "<output of openssl rand -base64 48>",
     secret: true,
@@ -1396,7 +1447,7 @@ export const envVars = {
   REFERRALS_URL: {
     schema: z.url({ protocol: /^https$/ }).optional(),
     description:
-      "Your referral service's address (ADR 0192). Signed-in people get Refer and earn in their menu, and `/refer`, which open it signed in as them. Needs `REFERRALS_LINK_SECRET`, or `BILLING_LINK_SECRET` when this server also has a billing service, to sign the link. Unset (default): no referrals anywhere.",
+      "Your referral service's address (ADR 0192). Signed-in people get Refer and earn in their menu, and `/refer`, which open it signed in as them. Needs `REFERRALS_LINK_SECRET`, or `BILLING_LINK_SECRET` when this server also has a billing service, to seal the link. Unset (default): no referrals anywhere.",
     section: "Operator",
     example: "https://refer.example.com",
   },
@@ -1406,7 +1457,7 @@ export const envVars = {
       .min(32, "must be at least 32 characters; generate one with `openssl rand -base64 48`")
       .optional(),
     description:
-      "Signs the link to the referral service (HMAC-SHA256, 5 minutes). The referral service holds the same value. Unset (default): `BILLING_LINK_SECRET` signs it. Generate with `openssl rand -base64 48`.",
+      "Seals the link to the referral service (AES-256-GCM under a key derived from it, 5 minutes). The referral service holds the same value. Unset (default): `BILLING_LINK_SECRET` seals it. Generate with `openssl rand -base64 48`.",
     section: "Operator",
     example: "<output of openssl rand -base64 48>",
     secret: true,
@@ -1429,13 +1480,19 @@ export const envVars = {
       "Where workspaces get their computer. `off` (default): people connect their own computers. `external`: from a provisioner you run (ADR 0056 §10): every workspace without a ready computer is a request it reads on the operator API, its people see the computer being prepared, and it hands the computer a single-use code to connect with. People may still connect computers of their own under Settings › Devices: agents use them when they name them, but always live on the workspace's computer. Needs `OPERATOR_API_TOKEN`; can't be set with `HOST_COMPUTER_TOKEN`.",
     section: "Operator",
   },
+  WAKE_AT_RUN_START: {
+    schema: z.stringbool().default(false),
+    description:
+      "Asks a workspace's computer in standby to wake as soon as a person's message, an integration's post or the router's pick starts a run of an agent that thinks on it (a command-line brain), instead of once the run's job is picked up and its context built, so the wake overlaps them. Not for an agent that thinks with the API, one on hold, or a workspace that can't work. Off (default): the run asks when it lines up for the computer. Only matters with `MACHINE_PROVISIONING=external`.",
+    section: "Operator",
+  },
   TELEMETRY: {
     schema: z
       .stringbool()
       .transform((on) => (on ? "on" : "off") as "on" | "off")
       .default("on"),
     description:
-      "Send anonymous usage statistics to agentes.chat once a day: counts such as people, agents, machine sizes, AI tokens used and how much data the agents' browsers send and receive. Never messages, files, names or sites. `off` stops it, whatever the switch in Settings → General says (the installation's owner can turn it off there too). `docker compose run --rm agentes telemetry` prints exactly what would be sent (https://agentes.chat/docs/install-on-a-server#data).",
+      "Send anonymous usage statistics to agentes.chat once a day: counts such as people, agents, machine sizes, AI tokens used, how much data the agents' browsers send and receive, and how fast the apps open and run. Never messages, files, names or sites. `off` stops it, whatever the switch in Settings → General says (the installation's owner can turn it off there too). `docker compose run --rm agentes telemetry` prints exactly what would be sent (https://agentes.chat/docs/install-on-a-server#data).",
     section: "Usage report",
   },
   TELEMETRY_URL: {

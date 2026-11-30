@@ -71,7 +71,7 @@ export function NewIssueDialog({
   onClose,
 }: {
   open: boolean;
-  /** Who the task starts with (an actor key): the member's own page makes tasks that are theirs (ADR 0225). */
+  /** Who the task starts with (an actor key): the member's own page makes tasks that are theirs (ADR 0306). */
   assignee?: string;
   /** The project whose board it was asked from: the task starts in it. */
   projectId?: string | null;
@@ -99,7 +99,7 @@ export function NewIssueDialog({
   }
   if (!open && openedWith !== undefined) setOpenedWith(undefined);
   const chosenColumn = todoColumns.find((c) => c.id === column) ?? todoColumns[0];
-  // A board belongs to a company, so the company is the first pick and narrows the boards (ADR 0221). A task is never
+  // A board belongs to a company, so the company is the first pick and narrows the boards (ADR 0302). A task is never
   // in a company of its own: it is in a board, and the board is in the company.
   const boardData = useIssueProjects(org.id).data;
   const [space, setSpace] = useState<string | null>(null);

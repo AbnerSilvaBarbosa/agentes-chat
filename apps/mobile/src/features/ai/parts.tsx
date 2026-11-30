@@ -32,6 +32,9 @@ import { router } from "@/ui/navigation";
 import { usePersonalView } from "../settings/hooks";
 import { useColors } from "../shared/hooks";
 
+/** Our own website's pages in the in-app browser (its own module, for the links opened at launch). */
+export { openOwnPage } from "../links/own-page";
+
 /**
  * The pieces the web's AI panels are made of (`SettingNote`, the numbered `Step`, `OpenPage`), on the phone.
  */
@@ -162,7 +165,7 @@ export function PlanReplies({
   agent: string;
   /** The plan's owner's first name, to anyone else (an admin); absent: the viewer's own plan. */
   owner?: string;
-  brain: "claude_code" | "codex" | "cursor" | "opencode" | "grok" | "antigravity";
+  brain: "claude_code" | "codex" | "cursor" | "opencode" | "grok" | "antigravity" | "devin";
   /** The account's plan as the CLI says it (`max`, `team`…): a seat has its own words. */
   plan?: string | null;
   /** A coding plan, named by the line, its maker's words behind the ⓘ. */
@@ -301,14 +304,6 @@ export function alertKeyRefused(t: TFunction, refusal: NonNullable<ReturnType<ty
     { text: t("common.close"), style: "cancel" },
     ...(refusal.href ? [{ text: refusal.site, onPress: () => openPage(refusal.href) }] : []),
   ]);
-}
-
-/**
- * One of our own website's pages the app was opened with but can't show: the in-app browser only. Handing it to the
- * system (`openPage`'s fallback) would give a link the app is verified for back to the app, in a loop.
- */
-export function openOwnPage(href: string) {
-  setTimeout(() => void openBrowserAsync(href).catch(() => undefined), 0);
 }
 
 /** The web's `OpenPage`: a small button with the external mark. */

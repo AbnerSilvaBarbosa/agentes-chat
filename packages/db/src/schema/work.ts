@@ -51,13 +51,13 @@ export const issueColumns = pgTable(
     stage: issueStatusEnum().notNull(),
     name: text(),
     /**
-     * The board these columns belong to (ADR 0221); null: the workspace's own set, which a board uses until it
+     * The board these columns belong to (ADR 0302); null: the workspace's own set, which a board uses until it
      * personalizes them. A board's columns go with the board.
      */
     projectId: uuid().references((): AnyPgColumn => issueProjects.id, { onDelete: "cascade" }),
     /** Order inside its stage. */
     position: doublePrecision().notNull(),
-    /** A task sitting here waits for a person to act on it; Início lists it (ADR 0228). */
+    /** A task sitting here waits for a person to act on it; Início lists it (ADR 0309). */
     waitsForPerson: boolean().notNull().default(false),
     createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
   },
@@ -65,7 +65,7 @@ export const issueColumns = pgTable(
 );
 
 /**
- * A set of columns a board can be created from (ADR 0221): a name and the columns, in order. A workspace starts with
+ * A set of columns a board can be created from (ADR 0302): a name and the columns, in order. A workspace starts with
  * two of them (a simple kanban and a development pipeline) and saves its own from a board.
  */
 export const issueColumnTemplates = pgTable(
@@ -86,7 +86,7 @@ export const issueColumnTemplates = pgTable(
 );
 
 /**
- * A space (ADR 0219): a company, a client, a product line — a group of boards. It holds no task of its own: the tasks
+ * A space (ADR 0300): a company, a client, a product line — a group of boards. It holds no task of its own: the tasks
  * of a space are its boards', so there is never a task whose board and space disagree. Archived: out of every picker,
  * its boards and their tasks stay.
  */
@@ -113,7 +113,7 @@ export const issueSpaces = pgTable(
 
 /**
  * A task's project (ADR 0171): a name and a colour. A task has at most one, and a project's board is the org's board
- * showing only its tasks. Archived: offered nowhere new, its tasks keep it. Its `spaceId` (ADR 0219) is the company it
+ * showing only its tasks. Archived: offered nowhere new, its tasks keep it. Its `spaceId` (ADR 0300) is the company it
  * belongs to: a board sits in one space or in none, and never decides who sees its tasks.
  */
 export const issueProjects = pgTable(
@@ -133,7 +133,7 @@ export const issueProjects = pgTable(
     archivedAt: timestamp({ withTimezone: true }),
     createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
   },
-  // Two boards of one company can't differ only by case; two companies can each have their own "Entregas" (ADR 0222).
+  // Two boards of one company can't differ only by case; two companies can each have their own "Entregas" (ADR 0303).
   // `coalesce`: a board in no company is a group of its own, and a plain `space_id` in the index wouldn't tell two
   // of those apart (NULLs are distinct in a unique index).
   (t) => [
@@ -168,7 +168,7 @@ export const issues = pgTable(
     /** Order inside its column, lowest first; a move by the system puts it on top (minus the time). */
     boardRank: doublePrecision().notNull().default(0),
     /**
-     * Since when it sits in its column (ADR 0228). Kept by the `issues_column_since` trigger, which resets it when the
+     * Since when it sits in its column (ADR 0309). Kept by the `issues_column_since` trigger, which resets it when the
      * status, the column or the board changes, so no writer has to remember.
      */
     columnSince: timestamp({ withTimezone: true }).notNull().defaultNow(),
@@ -213,7 +213,7 @@ export const issues = pgTable(
      */
     conversationChannelId: uuid().references((): AnyPgColumn => channels.id, { onDelete: "set null" }),
     conversationRootId: uuid(),
-    /** The wiki page holding its spec (ADR 0229); a link that survives a rename, cleared when the page goes. */
+    /** The wiki page holding its spec (ADR 0310); a link that survives a rename, cleared when the page goes. */
     specPageId: uuid().references((): AnyPgColumn => wikiPages.id, { onDelete: "set null" }),
     createdByType: text().notNull(),
     createdById: text().notNull(),
@@ -310,7 +310,7 @@ export const routines = pgTable(
     description: text(),
     event: text(),
     /**
-     * Narrows an event routine to some of its events (ADR 0220): `{ projectId, spaceId, columnId, fromColumnId }` for
+     * Narrows an event routine to some of its events (ADR 0301): `{ projectId, spaceId, columnId, fromColumnId }` for
      * `issue.moved`, each one set only when the routine cares. Empty: every event of that kind.
      */
     eventFilter: jsonb().$type<Record<string, string>>().notNull().default({}),
@@ -574,7 +574,7 @@ export const calendarProposals = pgTable(
 );
 
 /**
- * A card the PO agent proposed in a PO chat (ADR 0229). Nothing is an issue until the person confirms: the claim on
+ * A card the PO agent proposed in a PO chat (ADR 0310). Nothing is an issue until the person confirms: the claim on
  * `status` is one conditional update, and the spec run's queue (`spec_*`) lives on the same row.
  */
 export const poCardProposals = pgTable(

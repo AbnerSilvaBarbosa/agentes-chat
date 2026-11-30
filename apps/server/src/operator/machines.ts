@@ -1,3 +1,4 @@
+import { schema } from "@agenteschat/db";
 import {
   issueManagedMachine,
   listMachineRequests,
@@ -9,6 +10,8 @@ import {
   PROVISIONING_STEPS,
   revokeManagedMachine,
   setMachineEgressWaiting,
+  setMachineMaintenance,
+  setMachineMoving,
   setMachineStandby,
   setProvisioning,
 } from "@agenteschat/engine";
@@ -141,6 +144,14 @@ const Machine = z
       description:
         "When the workspace's computer was last used: the latest of the workspace's runs and this computer's tasks of the last 7 days, the last time something wanted it, and its people's last visit. Null for every other computer, or when nothing says.",
     }),
+    workedAt: z.string().nullable().openapi({
+      description:
+        "`lastUsedAt` without its people's visit: the latest of the workspace's runs and this computer's tasks of the last 7 days and the last time something wanted it. A wake on a guess (`machine.wake_wanted` with `why: intent`) not followed by any of these is no use of it. Null for every other computer, or when nothing says.",
+    }),
+    routineDueAt: z.string().nullable().openapi({
+      description:
+        "When the workspace's computer is next needed by a routine: the soonest firing of an active scheduled or one-time routine (reminders left out) of an agent that works on it, its spread past the slot included. Pausing, editing or deleting a routine changes it at once; a slot just past stays until it fires, within minutes. Have the computer awake by then. Null for every other computer, or when none is due.",
+    }),
     orgId: z.uuid(),
     executors: z.array(z.object({ name: z.string(), version: z.string().nullable() })).openapi({
       description:
@@ -174,6 +185,8 @@ const machineJson = (m: NonNullable<Awaited<ReturnType<typeof operatorMachine>>>
   ...m,
   lastSeenAt: iso(m.lastSeenAt),
   lastUsedAt: iso(m.lastUsedAt),
+  workedAt: iso(m.workedAt),
+  routineDueAt: iso(m.routineDueAt),
   deletedAt: iso(m.deletedAt),
   accounts: m.accounts.map((a) => ({
     ...a,
@@ -280,7 +293,7 @@ export function registerOperatorMachines(api: OpenAPIHono, { db, config, pubsub,
       tags,
       summary: "Say the workspace's computer is in standby, or no longer",
       description:
-        "Say it when you put the computer to sleep (`true`), or that it no longer is (`false`; its first hello clears it too). In standby nothing is wrong to its people: it opens as it wakes, and it is never listed as disconnected. Whatever wants it meanwhile (a run, a person opening it, a request to it) records `machine.wake_wanted` in the events feed, at most every 10 seconds per computer: wake it then. A run waits up to a minute for it before it tells its people the computer isn't answering. `true` again keeps the first time it was said. 404 when the workspace has no such managed computer.",
+        "Say it when you put the computer to sleep (`true`), or that it no longer is (`false`; its first hello clears it too). In standby nothing is wrong to its people: it opens as it wakes, and it is never listed as disconnected. Whatever wants it meanwhile (a run, a person opening it, a request to it) records `machine.wake_wanted` in the events feed, at most every 10 seconds per computer: wake it then. `why: intent` is a guess that a run comes soon (a person opened a conversation with its agents, or is writing to them): wake it as you can, but don't make room for it nor page when it fails, and it may sleep again sooner when no work follows (`workedAt`). A run waits up to a minute for it before it tells its people the computer isn't answering. `true` again keeps the first time it was said. 404 when the workspace has no such managed computer.",
       request: { params: MachineParams, body: body(z.object({ standby: z.boolean() })) },
       responses: { 200: json(z.object({ standby: z.boolean() }).openapi("OperatorStandby")), ...errors },
     }),
@@ -306,6 +319,83 @@ export function registerOperatorMachines(api: OpenAPIHono, { db, config, pubsub,
     async (c) => {
       const { orgId, machineId } = c.req.valid("param");
       const set = await setMachineEgressWaiting({ db, pubsub }, orgId, machineId, c.req.valid("json").waiting);
+      if (!set) return apiError(c, 404, "not_found", "This workspace has no managed computer with this id");
+      return c.json(set, 200);
+    },
+  );
+
+  const Maintenance = z
+    .object({
+      kind: z.enum(schema.MAINTENANCE_KINDS).nullable().openapi({
+        description:
+          "What is done to it: `moving` to another server, `restarting`, `updating` its software, `converting` its disk, `host_maintenance` of the server it runs on. Null: done.",
+      }),
+      eta: z.string().datetime({ offset: true }).nullable().optional().openapi({
+        description:
+          "When it should be back (away) or done (a move's copy, a conversion). Its people read it as about how long; null or absent: unknown.",
+      }),
+      detail: z.enum(schema.MAINTENANCE_DETAILS).nullable().optional().openapi({
+        description:
+          "Which step, or why: a move's `copying` (it works, maybe slower) or `handover` (away a minute or two), a restart's `unresponsive` (it stopped answering).",
+      }),
+    })
+    .openapi("OperatorMaintenanceInput");
+
+  api.openapi(
+    createRoute({
+      method: "put",
+      path: "/orgs/{orgId}/machines/{machineId}/maintenance",
+      tags,
+      summary: "Say what is done to the workspace's computer, or that it is done",
+      description:
+        "Say it when a move, a restart, an update, a disk conversion or its host's maintenance begins, again at each step (the same kind keeps its start), and `kind: null` once it is done or called off. While the computer is away its people see what is done, why and about when it is back, never that it is offline, and agents waiting for it say the same; online, only a move's copy and a conversion show (it may be slower). Shown until 30 minutes past `eta` (at most a day after the latest word), or two hours after the latest word with no `eta`. Removing the computer ends it. A change comes as `machine.updated`. 404 when the workspace has no such managed computer.",
+      request: { params: MachineParams, body: body(Maintenance) },
+      responses: {
+        200: json(
+          z
+            .object({
+              maintenance: z
+                .object({
+                  kind: z.enum(schema.MAINTENANCE_KINDS),
+                  since: z.string(),
+                  eta: z.string().nullable(),
+                  detail: z.enum(schema.MAINTENANCE_DETAILS).nullable(),
+                })
+                .nullable(),
+            })
+            .openapi("OperatorMaintenance"),
+        ),
+        ...errors,
+      },
+    }),
+    async (c) => {
+      const { orgId, machineId } = c.req.valid("param");
+      const { kind, eta, detail } = c.req.valid("json");
+      const set = await setMachineMaintenance(
+        { db, pubsub },
+        orgId,
+        machineId,
+        kind ? { kind, eta: eta ? new Date(eta) : null, detail: detail ?? null } : null,
+      );
+      if (!set) return apiError(c, 404, "not_found", "This workspace has no managed computer with this id");
+      return c.json(set, 200);
+    },
+  );
+
+  api.openapi(
+    createRoute({
+      method: "put",
+      path: "/orgs/{orgId}/machines/{machineId}/moving",
+      tags,
+      summary: "Say the workspace's computer is moving to another server, or no longer",
+      description:
+        "From before `PUT …/maintenance`, which says it with a time and a step: `true` is `kind: moving`, `false` ends a move (another kind said meanwhile, such as a restart, stays). Say it (`true`) when its move starts, and `false` once its runner paired on the new server, or the move was cancelled or failed. While it is away its people see that it is moving and comes back in a few minutes, never that it is offline or not answering, for at most two hours after the latest `true` (say it again at each step of a long move). Removing the computer ends it. A change comes as `machine.updated`. 404 when the workspace has no such managed computer.",
+      request: { params: MachineParams, body: body(z.object({ moving: z.boolean() })) },
+      responses: { 200: json(z.object({ moving: z.boolean() }).openapi("OperatorMoving")), ...errors },
+    }),
+    async (c) => {
+      const { orgId, machineId } = c.req.valid("param");
+      const set = await setMachineMoving({ db, pubsub }, orgId, machineId, c.req.valid("json").moving);
       if (!set) return apiError(c, 404, "not_found", "This workspace has no managed computer with this id");
       return c.json(set, 200);
     },

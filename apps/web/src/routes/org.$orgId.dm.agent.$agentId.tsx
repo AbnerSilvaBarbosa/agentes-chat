@@ -7,7 +7,7 @@ import { prefetchDm } from "@/lib/prefetch";
 import { ChannelSkeleton } from "@/pages/ChannelPage";
 import { DmPage } from "@/pages/DmPage";
 
-/** Direct message with an agent (sidebar "Agentes"); the workspace's PO opens its PO view instead, its plain DM at a message (ADR 0229). */
+/** Direct message with an agent (sidebar "Agentes"); the workspace's PO opens its PO view instead, its plain DM at a message (ADR 0310). */
 export const Route = createFileRoute("/org/$orgId/dm/agent/$agentId")({
   // `?m=<message>` opens the DM at that message (a search hit); `?paid`: back from paying for the workspace (the hold
   // banner says the payment is being confirmed), where a new workspace opens its right hand's DM (ADR 0137); `?thread=`
@@ -27,7 +27,7 @@ export const Route = createFileRoute("/org/$orgId/dm/agent/$agentId")({
     const { orgId, agentId } = Route.useParams();
     const focus = Route.useSearch().m;
     const po = usePoOverview(orgId);
-    // The workspace's PO has no plain DM: its address opens the PO view (ADR 0229). The overview is read before any
+    // The workspace's PO has no plain DM: its address opens the PO view (ADR 0310). The overview is read before any
     // agent's DM draws, so a PO's chat never shows for a moment.
     if (po.isError)
       return (

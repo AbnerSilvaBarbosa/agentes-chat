@@ -4,21 +4,17 @@
     "send": "送信"
   },
   "categories": {
-    "title": "カテゴリ",
-    "where": "#{{channel}}を表示する場所",
-    "whereHelp": "全員に反映されます。チャンネルの参加者は変わりません。",
-    "create": "作成",
-    "endOfList": "全員のリストの最後に移動します。",
-    "channelCount_other": "{{count}}個のチャンネル",
-    "none": "カテゴリはまだありません。",
-    "manageHint": "並び順、名前、削除",
-    "deleteTitle": "{{name}}を削除しますか？",
-    "order": "リスト内の位置",
     "up": "上へ移動",
     "down": "下へ移動",
-    "position": "{{count}}中{{at}}番目。",
-    "channelPosition": "{{count}}中{{at}}番目。",
-    "itsChannels": "チャンネル"
+    "channelPosition": "{{count}}中{{at}}番目。"
+  },
+  "sections": {
+    "title": "セクション",
+    "where": "あなたの一覧での #{{channel}} の場所",
+    "whereHelp": "変わるのはあなたの一覧だけです。セクションは各自で整理します。",
+    "none": "セクションなし",
+    "order": "セクション内の位置",
+    "tooLong": "40文字以内にしてください。"
   },
   "blocks": {
     "send": "送信",
@@ -69,6 +65,15 @@
     "more": "全{{count}}行を表示",
     "gone": "このコードはもう開いていません。"
   },
+  "table": {
+    "label_other": "表 · {{count}}行",
+    "title": "表",
+    "rows_other": "{{count}}行",
+    "copy": "表をコピー",
+    "copied": "表をコピーしました",
+    "more": "全{{count}}行を表示",
+    "gone": "この表はもう開いていません。"
+  },
   "time": {
     "today": "今日",
     "yesterday": "昨日",
@@ -89,7 +94,6 @@
   },
   "tabs": {
     "chats": "チャット",
-    "threads": "スレッド",
     "agents": "エージェント",
     "activity": "受信トレイ",
     "search": "検索",
@@ -112,6 +116,8 @@
     "directChat": "ダイレクトチャット"
   },
   "approval": {
+    "cancelAheadTitle": "この予約されたアクションをキャンセルしますか？",
+    "cancelAheadText": "予定の時刻に実行されません。後で行うには、エージェントが求めたときにもう一度承認してください。",
     "asksIn": "があなたの承認を求めています · #{{channel}}",
     "asksYou": "があなたの承認を求めています",
     "expiresIn_other": "あと{{count}}分で期限切れ",
@@ -181,11 +187,11 @@
       "text": "停止しているか、ネットワークの外にある可能性があります。復旧するとチャットが自動で表示されます。",
       "kept": "アプリにすでにあった内容を表示しています。"
     },
-    "pinned": "ピン留め",
+    "favorites": "お気に入り",
     "recent": "最近",
     "view": {
       "title": "会話の表示",
-      "sectors": "部署",
+      "sections": "セクション",
       "dms": "ダイレクトメッセージ",
       "channels": "チャンネル"
     },
@@ -318,12 +324,16 @@
     "recording": "録音中",
     "discard": "削除",
     "send": "送信",
-    "seeAll": "すべて表示"
+    "seeAll": "すべて表示",
+    "nowPlaying": "ボイスメッセージ",
+    "nowPlayingFile": "オーディオ"
   },
   "chat": {
+    "followUpCancelTitle": "{{name}}の{{when}}のフォローアップをキャンセルしますか？",
     "someone": "誰か",
     "handedTo": "{{name}}に引き継ぎ",
     "handedTo_female": "{{name}}に引き継ぎ",
+    "inBackground": "バックグラウンドで作業中",
     "pairAsked": "{{from}}が質問",
     "messageTo": "{{name}}にメッセージ",
     "messageIn": "{{channel}}にメッセージ",
@@ -745,8 +755,7 @@
     "section": {
       "missions": "ミッション",
       "threads": "スレッド"
-    },
-    "splitEmpty": "スレッドはここに表示されます。"
+    }
   },
   "agents": {
     "title": "エージェント",
@@ -822,6 +831,7 @@
   },
   "agent": {
     "talk": "チャット",
+    "responsible": "担当者",
     "task": "タスク",
     "owner": "オーナー: {{name}}",
     "cantTalk": "このエージェントはあなたと一緒に作業しません。",
@@ -863,6 +873,9 @@
     },
     "kind": {
       "proposal_waiting_other": "{{names}} が改善を提案しています",
+      "proposal_applied_other": "{{names}} が改善を{{count}}件適用しました",
+      "proposal_applied_agents_other": "{{names}} が改善を{{count}}件適用しました",
+      "proposal_applied_auto_other": "{{count}}件の改善が自動で適用されました",
       "mention_other": "{{names}}があなたをメンションしました",
       "thread_reply_other": "{{names}}がスレッドで返信しました",
       "agent_reply_other": "{{names}}が返信しました",
@@ -880,6 +893,8 @@
       "admin_ask_channel_agent": "{{names}} が {{agent}} を #{{label}} に追加するよう求めています",
       "admin_ask_create_agents": "{{names}} がエージェントを作成できるよう求めています",
       "admin_ask_webhook": "{{names}} がルーティン用の {{service}} Webhook の設定を求めています",
+      "admin_ask_voice": "{{names}} がボイスメッセージをオンにするよう求めています",
+      "admin_ask_connector": "{{names}}さんが {{service}} の接続を依頼しています",
       "routine_paused_other": "ルーティンが一時停止しました",
       "routine_stalled_other": "ルーティンがコンピューターを待っています",
       "agent_unreached_other": "ルーティンがエージェントを呼び出せませんでした",
@@ -917,6 +932,8 @@
       "plan_model_dropped_other": "{{model}}が{{plan}}から外れました。{{names}}は当面{{runs}}を使います",
       "computer_disk_full_other": "コンピューターのディスクがほぼいっぱいです",
       "computer_no_chrome_other": "コンピューターにGoogle Chromeが必要です。google.com/chromeからダウンロードしてください",
+      "computer_down_other": "コンピューターが応答していません",
+      "computer_back_other": "コンピューターが復旧しました",
       "app_created_other": "AIアプリがあなたのために作成しました"
     },
     "markRead": "既読にする",
@@ -1054,8 +1071,6 @@
     "fromWorkspace": "ワークスペースから",
     "issues": "タスク",
     "issuesWithMe_other": "あなた担当: {{count}}件",
-    "proposalsWaiting_other": "{{count}} 件待ち",
-    "drive": "Drive",
     "connectors": "コネクタとMCP",
     "preferences": "環境設定",
     "editProfile": "プロフィールを編集",
@@ -1276,7 +1291,9 @@
       "priority": "優先度",
       "assignee": "担当者",
       "cancel": "タスクをキャンセル",
-      "canceled": "#{{number}}をキャンセルしました"
+      "canceled": "#{{number}}をキャンセルしました",
+      "cancelTitle": "タスク #{{number}} をキャンセルしますか？",
+      "cancelText": "未完了のタスクから外れます。あとで再開できます。"
     },
     "nobody": "なし",
     "you": "あなた",
@@ -1349,13 +1366,26 @@
     "agentLine_other": "{{count}}件のメモリ",
     "uses_other": "{{count}}回使用",
     "confirmed": "人が確認済み",
-    "confirm": "確認する",
-    "confirmedToast": "確認しました",
     "details": "技術的な詳細",
     "before": "以前の内容: {{text}}",
     "fix": "修正",
     "forgetTitle": "このメモリを忘れますか？",
     "forgetText": "{{name}}は今後の会話でこれを使わなくなります。"
+  },
+  "proposals": {
+    "title": "エージェントの改善",
+    "emptyTitle": "まだ何も変わっていません",
+    "empty": "エージェントが自分や仲間の指示を改善すると、その変更が「元に戻す」付きでここに表示されます。",
+    "more": "もっと見る",
+    "reviewing": "確認中…",
+    "appliedBy": "{{name}}が適用",
+    "appliedBy_female": "{{name}}が適用",
+    "appliedAuto": "自動で適用",
+    "leftOutBy": "{{name}}が見送り",
+    "leftOutBy_female": "{{name}}が見送り",
+    "leftOut": "見送り",
+    "undoneBy": "{{name}}が元に戻しました",
+    "undoneByYou": "あなたが元に戻しました"
   },
   "wiki": {
     "map": "ページマップ",
@@ -1396,7 +1426,40 @@
       "lastDay": "末日"
     }
   },
+  "calendar": {
+    "proposalBy": "{{name}}の提案",
+    "confirm": "確定",
+    "due": "期限",
+    "allDay": "終日",
+    "until": "{{time}}まで",
+    "nothingThatDay": "予定はありません。",
+    "after": "このあと",
+    "showWeek": "週だけ表示",
+    "showMonth": "月を表示",
+    "day": "日付",
+    "time": "時間",
+    "repeats": "繰り返し",
+    "going": "参加しますか？",
+    "participantsCount": "参加者 · {{count}}",
+    "timeRange": "{{from}}〜{{to}}",
+    "dayRange": "{{from}}〜{{to}}",
+    "noAnswer": "未回答",
+    "agentPrepares": "事前に要約を準備します",
+    "task": "タスク",
+    "conversation": "会話",
+    "deleteEvent": "予定を削除",
+    "deleteAsk": "この予定を削除しますか？",
+    "starts": "開始",
+    "ends": "終了",
+    "noRepeat": "繰り返しなし",
+    "addPeople": "人またはエージェントを追加"
+  },
   "coding": {
+    "removeTitle": "{{name}}をセッションから外しますか？",
+    "removeText": "セッションとその会話が見えなくなります。もう一度呼ぶには、会話で @ と名前を入力してください。",
+    "removeConfirm": "セッションから外す",
+    "leaveTitle": "セッションから退出しますか？",
+    "leaveText": "リストから消えます。戻るには、セッションの誰かに呼んでもらう必要があります。",
     "pill": "{{who}}。コードを見る",
     "seeChanges": "変更を見る",
     "project": "プロジェクト",
@@ -1407,13 +1470,36 @@
     "next": {
       "pr": "ブランチはプッシュ済み、プルリクエストはまだ",
       "mergeLocal": "{{base}}にマージする準備ができています"
+    },
+    "terminal": {
+      "keys": "ターミナルのキー",
+      "keyboard": "キーボード",
+      "pasteHint": "コピーした内容をターミナルに貼り付け",
+      "key": {
+        "CtrlC": "Control-C、中断",
+        "CtrlD": "Control-D、入力の終わり"
+      }
     }
   },
   "taskManager": {
     "loadFailed": "タスクを読み込めませんでした。",
     "gone": "このタスクはもうありません。",
-    "quiet": "進行中のものはありません",
-    "doneToday_other": "今日{{count}}件完了",
+    "title": "進行中",
+    "sections": {
+      "you": "あなた待ち",
+      "working": "作業中",
+      "later": "あとで"
+    },
+    "computerBusy": "{{name}}は使用中です。",
+    "wantsOk": "あなたの承認待ち",
+    "asked": "あなたに質問しました",
+    "routine": "ルーティン",
+    "asks": "{{name}}の依頼内容",
+    "approveNote": "承認するとすぐに{{name}}が続けます。",
+    "answer": "会話で返信",
+    "progress": "進み具合",
+    "allSteps_other": "{{count}} 件のステップをすべて見る",
+    "stopAll_other": "{{count}} 件のタスクをすべて停止",
     "request": "依頼",
     "stopTitle": "「{{title}}」を止めますか？",
     "stopBody": "{{name}}はすぐに止まり、ここまでにやったことを会話で伝えます。"
@@ -1829,6 +1915,8 @@
       "name": "名前",
       "renamed": "名前を{{name}}に変更しました",
       "stop": "{{name}}を停止",
+      "stopTitle": "{{device}}で{{name}}を停止しますか？",
+      "stopText": "実行中の処理はすぐに停止します。あとでもう一度依頼できます。",
       "stopped": "{{device}}が{{name}}から解放されました",
       "forget": "このスマートフォンをリストから外す",
       "forgetTitle": "{{name}}をリストから外しますか？",
@@ -1978,10 +2066,12 @@
       "tool_request": "{{names}} があなたの {{device}} で{{tool}}をオンにするよう頼んでいます",
       "cli_request": "{{names}} が {{device}} に {{tool}} をインストールするよう求めています",
       "folder_request": "{{names}} があなたの {{device}} でフォルダ {{path}} を求めています",
+      "internet_shared": "エージェントは今後 {{device}} のインターネットを通じてウェブサイトを開きます",
       "allowOnce": "今回のみ許可",
       "always": "{{name}}を常に許可",
       "no": "許可しない",
-      "stop": "停止"
+      "stop": "停止",
+      "stopTitle": "{{device}}の使用を停止しますか？"
     },
     "wait": {
       "waiting": "{{device}}を待っています",
@@ -2180,6 +2270,8 @@
     "failed": "保存できませんでした。もう一度お試しください。"
   },
   "ai": {
+    "dontRunTitle": "このリクエストを実行しませんか？",
+    "dontRunText": "キャンセルされ、上限が戻っても実行されません。",
     "yourPlan": "あなたのAIプラン",
     "plansSub": "Claude、ChatGPT、Gemini、GLMなど",
     "plansFoot": "エージェントはあなたのプランで考えます。APIキーは不要です。エージェントのコンピューターでログインします。",
@@ -2210,7 +2302,7 @@
     "stepOf": "{{step}}/{{total}}"
   },
   "crash": {
-    "title": "この画面で問題が発生しました",
+    "text": "もう一度お試しください。",
     "retry": "もう一度試す"
   },
   "notFound": {
@@ -2669,11 +2761,12 @@
     },
     "formatAuto": "{{name}}が最適なものを選びます",
     "newWidget": {
-      "alerts": "アラートあり",
       "realData": "実データ",
       "editAsk": "依頼を変更",
       "asked": "「{{ask}}」",
-      "autoFormat": "自動の形式"
+      "testReal": "実データでテスト",
+      "addHome": "ホームに追加",
+      "addTo": "{{where}}に追加"
     },
     "agentPick": {
       "search": "エージェントを検索",
@@ -3099,7 +3192,8 @@
       "workspaceSub": "ワークスペースのAPIキー",
       "key": "APIキー",
       "keyDefault": "ワークスペースの既定",
-      "api": "API"
+      "api": "API",
+      "asksMove": "{{agent}} はこのアカウントを使わなくなります。"
     },
     "missionAi": "AI",
     "missionLocked": "作業する人は開始前に選びます。モデルはいつでも変更できます。"

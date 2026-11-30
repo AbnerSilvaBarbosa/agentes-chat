@@ -18,6 +18,13 @@ import { ownSignInName } from "@agenteschat/client/lib/ai-accounts";
 import { effortOf } from "@agenteschat/client/lib/brain-advanced";
 import { computerNameOf, setupPortrait, WORKSPACE_COMPUTER_KIND } from "@agenteschat/client/lib/computer";
 import {
+  LEGACY_MOVE,
+  maintenanceLine,
+  maintenanceNamed,
+  maintenanceOf,
+  maintenanceShort,
+} from "@agenteschat/client/lib/computer-maintenance";
+import {
   allowsInApp,
   commandInReason,
   computerKind,
@@ -44,7 +51,6 @@ import {
   Dialog,
   DialogBody,
   DialogFooter,
-  GroupHeading,
   Icon,
   type IconName,
   Input,
@@ -248,8 +254,9 @@ export function WorkCard({
   );
   return (
     <div className="agp-work">
-      <GroupHeading id="agp-ficha-work" title={t("agentPage.work.cell.label", g)} />
-      <section className="agp-workcard agp-ficha__card" aria-labelledby="agp-ficha-work">
+      {/* No title over the card: its top meets the cards beside it ("What Theo does"), and its cells say what they
+          are; the title stays its name for screen readers. */}
+      <section className="agp-workcard agp-ficha__card" aria-label={t("agentPage.work.cell.label", g)}>
         {before}
         {/* The Cloud's agents all work on the workspace's own computer, whose state the page's computer entry says:
               nothing to pick, so no cell. */}
@@ -318,15 +325,21 @@ export function WorkCard({
       </section>
       {machine && !machine.online && kind !== "model" && (
         <SettingNote icon="pause">
-          {edition === "cloud"
-            ? t("agentPage.work.offlineCloud", {
-                ...g,
-                computer: computerNameOf(t, org.name, machine.name, isPersonal(org)),
-              })
-            : t("agentPage.work.offline", {
-                ...g,
-                computer: computerNameOf(t, org.name, machine.name, isPersonal(org)),
-              })}
+          {machineRow?.moving
+            ? maintenanceNamed(
+                t,
+                maintenanceOf(machineRow) ?? LEGACY_MOVE,
+                computerNameOf(t, org.name, machine.name, isPersonal(org)),
+              )
+            : edition === "cloud"
+              ? t("agentPage.work.offlineCloud", {
+                  ...g,
+                  computer: computerNameOf(t, org.name, machine.name, isPersonal(org)),
+                })
+              : t("agentPage.work.offline", {
+                  ...g,
+                  computer: computerNameOf(t, org.name, machine.name, isPersonal(org)),
+                })}
           <ThisMacReconnect machineId={machine.machineId} />
         </SettingNote>
       )}
@@ -338,8 +351,7 @@ export function WorkCard({
 
 /**
  * The agent may use apps on its desktop, and its Linux computer says what that still lacks there (ADR 0062):
- * the computer's own words, with the command in them to copy. Mac and Windows computers never have it, which
- * their own page says.
+ * the computer's own words, with the command in them to copy. Mac and Windows computers never have it.
  */
 function DesktopUseNote({ machine: m }: { machine: Machine }) {
   const { t } = useTranslation();
@@ -425,6 +437,8 @@ export function BrowserSteps({ computer, machineId }: { computer: string; machin
       </p>
     </div>
   );
+  // The app's menu item on that computer names it by its kind: "This Mac settings…", "This PC settings…" (ADR 0265).
+  const device = row ? { device: t(`machines.thisMac.device.${computerKind(row.os)}`) } : {};
   const bar = (hit?: boolean) => (
     <div className="brw-mbar">
       <span />
@@ -453,13 +467,13 @@ export function BrowserSteps({ computer, machineId }: { computer: string; machin
               <div className="brw-mmenu">
                 <span>{t("agentPage.work.steps.menuOpen")}</span>
                 <hr />
-                <span data-hl>{t("agentPage.work.steps.menuPrefs")}</span>
+                <span data-hl>{t("agentPage.work.steps.menuPrefs", device)}</span>
                 <span>{t("agentPage.work.steps.menuPause")}</span>
                 <hr />
                 <span>{t("agentPage.work.steps.menuQuit")}</span>
               </div>
             </>,
-            t("agentPage.work.steps.two"),
+            t("agentPage.work.steps.two", device),
           )}
           {step(
             3,
@@ -498,8 +512,8 @@ export function WorkDialogs({
   /** The screen "Quem pensa" opens on, from a link; its first one otherwise. */
   brainAt?: BrainScreen;
   onClose: () => void;
-  /** Opens "Quem pensa" again (Back from the Connect it closed for). */
-  onReopen?: () => void;
+  /** Opens "Quem pensa" again, on `at` (Back from the Connect it closed for). */
+  onReopen?: (at?: BrainScreen) => void;
 }) {
   // Who thinks has its own dialog, under the sky like Connect's (ADR 0032 §5, addendum 2026-11-10).
   if (open === "brain") return <BrainDialog onClose={onClose} at={brainAt} onReopen={onReopen} />;
@@ -602,11 +616,17 @@ function ComputerForm({ onClose }: { onClose: () => void }) {
       ...(brain !== "model" && !has(id, brain)
         ? [t("agentPage.work.computer.alsoBrain", { brain: t(`brain.card.${brain}`) })]
         : []),
-      ...(m && !m.online ? [t("agentPage.work.computer.alsoOffline", g)] : []),
+      ...(m && !m.online
+        ? [m.moving ? maintenanceLine(t, maintenanceOf(m) ?? LEGACY_MOVE) : t("agentPage.work.computer.alsoOffline", g)]
+        : []),
     ];
   };
   const status = (m: Machine) =>
-    m.online ? t("agentPage.work.computer.online") : t("agentPage.work.computer.offline");
+    m.online
+      ? t("agentPage.work.computer.online")
+      : m.moving
+        ? maintenanceShort(t, maintenanceOf(m) ?? LEGACY_MOVE)
+        : t("agentPage.work.computer.offline");
   const chosen = pickable.find((m) => m.id === choice);
   const use = async () => {
     setBusy(true);

@@ -97,7 +97,7 @@ export interface WorkActor {
   id: string;
 }
 export type IssueSource =
-  /** `proposalId`: a card a person confirmed from the PO's proposal (ADR 0229), so a second confirm finds it. */
+  /** `proposalId`: a card a person confirmed from the PO's proposal (ADR 0310), so a second confirm finds it. */
   | { type: "manual"; proposalId?: string }
   | { type: "message"; channelId: string; messageId: string }
   | { type: "agent"; agentId: string; workId?: string; channelId?: string; messageId?: string }
@@ -142,7 +142,7 @@ export interface IssueView {
   backgroundWork: WorkView | null;
   /** Its conversation (ADR 0145), once someone wrote or opened it: replies, who took part, an agent at work. */
   conversation: TaskConversationSummary | null;
-  /** The wiki page that holds its spec (ADR 0229); `title` is null for a restricted page, the whole field when unset or trashed. */
+  /** The wiki page that holds its spec (ADR 0310); `title` is null for a restricted page, the whole field when unset or trashed. */
   specPage: { id: string; slug: string; title: string | null } | null;
   createdAt: string;
   updatedAt: string;
@@ -233,7 +233,7 @@ export type IssuePatch = Partial<{
   projectId: string | null;
   /** Null removes it. */
   githubUrl: string | null;
-  /** The wiki page holding its spec (ADR 0229); null unlinks. */
+  /** The wiki page holding its spec (ADR 0310); null unlinks. */
   specPageId: string | null;
   /**
    * The whole list of acceptance criteria, in order: an `id` keeps that criterion (and whether it is checked), one
@@ -1146,16 +1146,16 @@ export async function listIssues(
   filters: {
     q?: string;
     status?: IssueStatus;
-    /** Leave out the tasks in that status: before the cap, so they cannot spend it (ADR 0225). */
+    /** Leave out the tasks in that status: before the cap, so they cannot spend it (ADR 0306). */
     notStatus?: IssueStatus;
     /** Only the tasks this person or agent is on, alone or with others. */
     assignee?: WorkActor;
     parentIssueId?: string;
     /** Only that project's tasks; `none`: the ones with no project. */
     projectId?: string;
-    /** Only the tasks of that space's boards (ADR 0219): every board of a company at once. */
+    /** Only the tasks of that space's boards (ADR 0300): every board of a company at once. */
     spaceId?: string;
-    /** Only the live open tasks that sit in a column that waits for a person (ADR 0228), whoever they are assigned to. */
+    /** Only the live open tasks that sit in a column that waits for a person (ADR 0309), whoever they are assigned to. */
     waitingForPerson?: boolean;
     /** Only the tasks sitting in a column with one of these keys (`columnKey`), on any board of the workspace. */
     columnKeys?: string[];
@@ -1443,14 +1443,15 @@ export async function updateIssue(
         : null;
     return { row: updated, ended };
   });
-  await linkRun(deps, actor, row);
+  // A status or column set here is the agent's own word: starting work must not undo it (todo back to in progress).
+  await linkRun(deps, actor, row, { start: !patch.status && !patch.columnId });
   // A new agent assignee joins the task's conversation (ADR 0145): a mention there reaches it.
   if (agentsOf(joined).length > 0 && row.conversationChannelId) {
     await admitTaskAgents(db, orgId, row.conversationChannelId, { ids: agentsOf(joined) });
   }
   const view = await one(db, (await reload(db, row)) ?? row);
   await announce(deps, orgId, view, "issue.updated");
-  // A card that changed column or stage: the routines on `issue.moved` hear it (ADR 0220).
+  // A card that changed column or stage: the routines on `issue.moved` hear it (ADR 0301).
   if (view.status !== current.status || (view.columnId ?? null) !== (current.columnId ?? null)) {
     await fireIssueMoved(deps, orgId, { view, from: current, actor }).catch(() => 0);
   }
@@ -1466,7 +1467,7 @@ export async function updateIssue(
 const reload = async (db: Database, row: IssueRow) => (await db.select().from(issues).where(eq(issues.id, row.id)))[0];
 
 /**
- * Routines on `issue.moved` (ADR 0220): the card, the column it landed in and the one it left, the board and company it
+ * Routines on `issue.moved` (ADR 0301): the card, the column it landed in and the one it left, the board and company it
  * belongs to, who moved it and how deep in a chain of automations the move already is. A move a routine's own run made
  * never fires that routine, and a chain stops at `MAX_MOVE_HOPS`.
  */
@@ -1494,7 +1495,7 @@ async function fireIssueMoved(
         .from(schema.issueProjects)
         .where(eq(schema.issueProjects.id, view.project.id))
     : [];
-  // An archived board's rules stay listed and never fire (ADR 0220 addendum).
+  // An archived board's rules stay listed and never fire (ADR 0301 addendum).
   const archivedBoard = board?.archivedAt && view.project ? view.project.id : null;
   const archivedColumns = new Set(
     archivedBoard ? (await boardColumnsOf(db, orgId, archivedBoard)).map((c) => c.id) : [],
@@ -1582,13 +1583,13 @@ function editedCriteria(current: IssueRow["criteria"], next: { id?: string; text
  * the run is linked to it, and an issue the agent has that is still "to do"
  * moves to "in progress" on its own.
  */
-async function linkRun(deps: IssueDeps, actor: IssueActor, issue: IssueRow) {
+async function linkRun(deps: IssueDeps, actor: IssueActor, issue: IssueRow, opts?: { start: boolean }) {
   if (actor.type !== "agent" || !actor.runId) return;
-  await startedWork(deps, issue, actor.agentId, [actor.runId]);
+  await startedWork(deps, issue, actor.agentId, [actor.runId], opts);
 }
 
 /**
- * The workspace's PO writes specs and never develops (ADR 0229): its work on a card leaves the card's status and
+ * The workspace's PO writes specs and never develops (ADR 0310): its work on a card leaves the card's status and
  * column alone, or a card a person put in "Especificar" would jump to the developers' column and end as "Feito".
  */
 async function isPoAgent(db: Executor, orgId: string, agentId: string) {
@@ -1599,12 +1600,19 @@ async function isPoAgent(db: Executor, orgId: string, agentId: string) {
   return row?.poAgentId === agentId;
 }
 
-async function startedWork(deps: IssueDeps, issue: IssueRow, agentId: string, runIds: string[]) {
+async function startedWork(
+  deps: IssueDeps,
+  issue: IssueRow,
+  agentId: string,
+  runIds: string[],
+  { start = true }: { start?: boolean } = {},
+) {
   if (runIds.length === 0) return;
   await deps.db
     .update(agentRuns)
     .set({ issueId: issue.id })
     .where(and(inArray(agentRuns.id, runIds), isNull(agentRuns.issueId), eq(agentRuns.orgId, issue.orgId)));
+  if (!start) return;
   if (await isPoAgent(deps.db, issue.orgId, agentId)) return;
   const [current] = await deps.db.select().from(issues).where(eq(issues.id, issue.id));
   const isMineToStart =
@@ -1933,7 +1941,7 @@ export async function askAgentToImplement(
   const issue = await findVisible(db, actor, orgId, { id: issueId });
   const agent = await getAgent(db, orgId, agentId);
   if (!agent || agent.archivedAt) throw new NotFoundError("Agent not found");
-  if (!canTalkTo(agent, userId, await speakerFor(db, orgId, userId))) throw await audienceError(db, agent);
+  if (!canTalkTo(agent, userId, await speakerFor(db, orgId, userId))) throw await audienceError(db, agent, userId);
   // It goes first among whoever has the task, everyone else staying: the first agent is the one the task's
   // conversation answers with (ADR 0188).
   const had = await assigneesOfIssue(db, issue.id);
@@ -1955,6 +1963,7 @@ export async function askAgentToImplement(
       threadId: conversation.rootId,
       author: by ? { type: "agent", agentId: by.agentId, runId: by.runId, hop: by.hop } : { type: "person", userId },
       body: `Please implement issue #${issue.number}.`,
+      origin: by ? "agent" : "system",
       meta: {
         issueId: issue.id,
         issueWorkStart: true,
@@ -2236,7 +2245,7 @@ export async function linkIssueToWork(
       found && !found.restricted && (found.channelId === null || found.channelId === work.channelId) ? found.id : null;
   }
   issueId ??= run.issueId;
-  // A PO chat makes no card nobody confirmed (ADR 0229): the work goes without one, the PO may propose it.
+  // A PO chat makes no card nobody confirmed (ADR 0310): the work goes without one, the PO may propose it.
   if (!issueId && (await poScopeOf(deps.db, run.orgId, run.channelId))) return null;
   if (!issueId) {
     const created = await createIssue(deps, actor, run.orgId, {
@@ -2259,8 +2268,8 @@ export async function linkIssueToWork(
 
 /**
  * A card follows its work (ADR 0121 §4): queued → A fazer, working → Em andamento, waiting on a person, paused or
- * failed → the blocked badge in its stage, done → Feito (left in review when the agent moved it there), stopped →
- * back to A fazer. An update is an activity event on it.
+ * failed → the blocked badge in its stage, done → Feito (in review when the agent moved it there or a criterion is
+ * still open), stopped → back to A fazer. An update is an activity event on it.
  */
 export async function setWorkIssueState(
   deps: IssueDeps,
@@ -2275,7 +2284,14 @@ export async function setWorkIssueState(
   let status: IssueStatus = current.status;
   let blocked: IssueRow["blocked"] = null;
   const ended = input.ended ?? (view.status === "live" || view.status === "queued" ? null : view.status);
-  if (ended === "done") status = current.status === "in_review" ? "in_review" : "done";
+  // A run ending "done" only means its turn ended: with criteria still open the work isn't finished, a person reviews it.
+  if (ended === "done")
+    status =
+      current.status === "in_review" || current.status === "done"
+        ? current.status
+        : current.criteria.some((c) => !c.done)
+          ? "in_review"
+          : "done";
   else if (ended === "canceled") status = "todo";
   else if (ended === "failed") blocked = { reason: "failed", since: now.toISOString(), text: view.errorCode ?? "" };
   else if (view.state === "queued") status = current.status === "done" ? current.status : "todo";
@@ -2284,7 +2300,7 @@ export async function setWorkIssueState(
     if (view.state && view.state !== "working")
       blocked = { reason: view.state, since: current.blocked?.since ?? now.toISOString() };
   }
-  // The PO's work on a card never moves it (ADR 0229): the status and the column stay where a person put them.
+  // The PO's work on a card never moves it (ADR 0310): the status and the column stay where a person put them.
   if (await isPoAgent(deps.db, work.orgId, work.agentId)) status = current.status;
   const author: WorkActor = { type: "agent", id: work.agentId };
   const row = await deps.db.transaction(async (tx) => {

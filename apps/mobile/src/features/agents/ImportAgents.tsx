@@ -591,7 +591,8 @@ export function ImportPreview({ imp, orgId }: { imp: AgentImport; orgId: string 
                         value: t(`onboarding.import.needDo.${todo.kind as "connection" | "app" | "file"}`),
                         chevron: true,
                         disabled: applying,
-                        onPress: () => router.push(href),
+                        // Navigated to: the Drive is a tab, never pushed as a second copy of the tabs.
+                        onPress: () => router.navigate(href),
                       }
                     : {})}
                 />

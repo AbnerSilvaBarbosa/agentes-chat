@@ -15,11 +15,13 @@ import {
   opensOthersPlan,
   widenQuestion,
 } from "@agenteschat/client/lib/audience";
+import { firstName } from "@agenteschat/client/lib/format";
 import { agentGrammar } from "@agenteschat/client/lib/grammar";
 import { can } from "@agenteschat/client/lib/permissions";
 import { type ReachEntry, reachKey, reachOf, reachOpens } from "@agenteschat/client/lib/reach";
 import { joinsChannels } from "@agenteschat/client/lib/right-hand";
 import { Button, Dialog, DialogFooter, Icon } from "@agenteschat/ui";
+import { useNavigate } from "@tanstack/react-router";
 import { type SyntheticEvent, useState } from "react";
 import { Trans, useTranslation } from "react-i18next";
 import { ConsultPairRow, useConsultById } from "@/components/ConsultGroup";
@@ -77,7 +79,6 @@ function ReachRow({
   const { t } = useTranslation();
   const { org } = useOrg();
   const dir = useDirectory(org.id);
-  const toast = useToast();
   const add = useAddChannelMember(org.id);
   const agent = dir.agentById.get(e.agentId);
   const g = agentGrammar(agent?.name ?? `@${e.handle}`);
@@ -100,10 +101,8 @@ function ReachRow({
         className="ag-rc__btn"
         disabled={add.isPending || add.isSuccess}
         onClick={() =>
-          add.mutate(
-            { channelId, member: { agentId: e.agentId } },
-            { onSuccess: () => toast.show(t("reach.added", { name: g.name })) },
-          )
+          // No toast: the conversation's own line says who joined, for everyone.
+          add.mutate({ channelId, member: { agentId: e.agentId } })
         }
       >
         {t("reach.add")}
@@ -171,6 +170,32 @@ export function AllowTalkButton({ agent, userId, className }: { agent: Agent; us
       </button>
       {asks.dialog}
     </>
+  );
+}
+
+/**
+ * In place of the composer, in the DM a teammate's agent that doesn't answer me wrote me in (ADR 0085 addendum of
+ * 2026-11-29): whose it is, and the way to its owner. Looks like an archived thread's note.
+ */
+export function WorksForNote({ agent, owner }: { agent: Agent; owner: { userId: string; name: string } }) {
+  const { t } = useTranslation();
+  const { org } = useOrg();
+  const navigate = useNavigate();
+  const name = firstName(owner.name);
+  return (
+    <div className="agent-owner-note" role="note">
+      <span>{t("audience.worksFor", { ...agentGrammar(agent.name), owner: name })}</span>
+      <Button
+        size="sm"
+        variant="primary"
+        icon="message"
+        onClick={() =>
+          void navigate({ to: "/org/$orgId/dm/person/$userId", params: { orgId: org.id, userId: owner.userId } })
+        }
+      >
+        {t("audience.messageOwner", { owner: name })}
+      </Button>
+    </div>
   );
 }
 

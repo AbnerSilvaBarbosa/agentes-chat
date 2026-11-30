@@ -9,6 +9,7 @@ import {
 } from "@agenteschat/client";
 import { LEVELS, type Level } from "@agenteschat/client/lib/access-levels";
 import { canTalk, managesAgent } from "@agenteschat/client/lib/audience";
+import { connectRoutineAgents } from "@agenteschat/client/lib/connect-routines";
 import { errorText, knownErrorText } from "@agenteschat/client/lib/errors";
 import { relativeTime } from "@agenteschat/client/lib/format";
 import {
@@ -58,6 +59,8 @@ import { AddressList } from "@/components/AddressList";
 import { AgentAvatar } from "@/components/AgentAvatar";
 import { ConnectedRow } from "@/components/ConnectedRow";
 import { ConnectorIcon } from "@/components/ConnectorIcon";
+import { offerTaken, RoutineOfferRow, useRoutineOffer, useStartRoutine } from "@/components/ConnectRoutine";
+import { useConnectHere } from "@/components/connect-here";
 import { FlowTitle } from "@/components/FlowTitle";
 import { LoadingList, useStepText } from "@/components/Loading";
 import { MailRulesPanel } from "@/components/MailRules";
@@ -205,6 +208,7 @@ function OAuthStep({ provider, onClose }: { provider: "gmail" | "outlook"; onClo
   const { t } = useTranslation();
   const { org } = useOrg();
   const { connectComposio } = useMailAction(org.id);
+  const back = useConnectHere().mailBack;
   const company = t(`mail.company.${provider}`);
   return (
     <>
@@ -222,7 +226,7 @@ function OAuthStep({ provider, onClose }: { provider: "gmail" | "outlook"; onClo
           loading={connectComposio.isPending}
           onClick={() =>
             connectComposio.mutate(
-              { provider, desktop: takesConnectorReturn() },
+              { provider, desktop: takesConnectorReturn(), ...(back ? { back } : {}) },
               { onSuccess: (started) => navigateAway(started.redirectUrl) },
             )
           }
@@ -756,10 +760,16 @@ function WhoStep({
     if (may.gives) return LEVELS;
     return may.removes ? LEVELS.slice(0, LEVELS.indexOf(current(a.id)) + 1) : [current(a.id)];
   };
-  const [who, setWho] = useState<Record<string, Level>>({});
+  // Opened for one agent (the onboarding's, ADR 0264): it may write here from the start, as its work needs drafts.
+  const forAgent = useConnectHere().agentId;
+  const [who, setWho] = useState<Record<string, Level>>(() => (forAgent ? { [forAgent]: "write" } : {}));
   const levelOf = (agentId: string) => who[agentId] ?? current(agentId);
   const levelLabel = (l: Level) => t(`access.level.${l}`);
   const granted = list.filter((a) => levelOf(a.id) !== "none");
+  // The mailbox's routine (ADR 0242): one of the agents that may read it runs it; none yet, the line says so.
+  const offer = useRoutineOffer("mailbox", granted);
+  const offersRoutine = connectRoutineAgents(list).length > 0;
+  const startRoutine = useStartRoutine();
 
   const grant = useMutation({
     mutationFn: async () => {
@@ -769,6 +779,7 @@ function WhoStep({
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: keys.mail(org.id) });
       toast.show(t("connectFlow.saved", { count: granted.length, name: account.address }));
+      if (offerTaken(offer)) startRoutine(offer, account.address);
       // The rules are only for who connected the mailbox to set (anyone else's are ignored).
       if (granted.length > 0 && account.ownerUserId === me.user.id) onRules(granted.map((a) => a.id));
       else onClose();
@@ -833,6 +844,7 @@ function WhoStep({
             {t("connectFlow.asksCount", { count: MAIL_ACTIONS.approval.length })}
           </p>
           <p className="small muted cflow__text">{t("mail.whoLead")}</p>
+          {offersRoutine && <RoutineOfferRow offer={offer} waitsForAccess />}
           <OwnerOnlyNote account={account} />
           {grant.isError && <Alert>{errorText(t, grant.error)}</Alert>}
         </DialogBody>
@@ -843,8 +855,8 @@ function WhoStep({
         </Button>
         <Button
           variant="primary"
-          disabled={!agents.isSuccess || grant.isPending}
-          loading={grant.isPending}
+          disabled={!agents.isSuccess || grant.isPending || (offersRoutine && offer.loading)}
+          loading={grant.isPending || (offersRoutine && offer.loading)}
           onClick={() => grant.mutate()}
         >
           {granted.length > 0 ? t("connectFlow.next") : t("connectFlow.grant")}

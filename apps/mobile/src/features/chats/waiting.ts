@@ -25,7 +25,7 @@ export interface WaitingItem {
   weight: number;
   /** Where "Revisar" opens: the request, the conversation of the question, the mission's thread. */
   href: AppHref | null;
-  /** Its thread and mission (the Threads tab shows only those from threads and missions). */
+  /** Its thread and mission (the Threads list shows only those from threads and missions). */
   threadId: string | null;
   missionId: string | null;
 }
@@ -83,7 +83,7 @@ export function waitingItems(input: {
 /** The count on the strip: requests, mission items and questions. */
 export const waitingCount = (items: Pick<WaitingItem, "weight">[]) => items.reduce((n, i) => n + i.weight, 0);
 
-/** The Threads tab's own: what waits in a mission or in one of its threads. */
+/** The Threads list's own: what waits in a mission or in one of its threads. */
 export const waitingInThreads = (items: WaitingItem[], threadIds: ReadonlySet<string>) =>
   items.filter((i) => i.kind === "mission" || i.missionId || (i.threadId !== null && threadIds.has(i.threadId)));
 

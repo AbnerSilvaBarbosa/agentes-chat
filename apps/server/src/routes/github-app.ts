@@ -32,6 +32,7 @@ import {
   reconcileGitHubAppInstallations,
   removeGitHubAppInstallation,
   requirePermission,
+  settleConnectCards,
   startGitHubAppInstall,
   validGitHubAppSignature,
 } from "@agenteschat/engine";
@@ -124,6 +125,7 @@ export function githubAppInstallDeps(deps: AppDeps): GitHubAppInstallDeps {
     },
     oauthApps: connectorOAuthApps(deps.config),
     http: deps.extras?.http ? { fetch: deps.extras.http, apiUrl: "https://api.github.com" } : undefined,
+    onConnected: (connection) => void settleConnectCards({ db: deps.db, pubsub: deps.adapters.pubsub }, connection),
   };
 }
 
@@ -142,7 +144,7 @@ export function githubAppRoutes(deps: AppDeps) {
   const session = requireSession(deps.auth);
   // GitHub's returns are browser navigations: the sign-in page first where there's no session. The install return
   // started on the phone needs none: it only hands what GitHub sent back to the app.
-  const navigation = signInFirst(deps.auth, deps.config.PUBLIC_URL);
+  const navigation = signInFirst(deps.auth);
   app.use("/organizations/*", session);
   app.use("/github-app/*", (c, next) => {
     if (c.req.path.endsWith("/github-app/callback")) return next();
@@ -296,6 +298,14 @@ export function githubAppRoutes(deps: AppDeps) {
     private: z.boolean(),
     updatedAt: z.string().nullable(),
   });
+  const Account = z.object({
+    host: z.string(),
+    hostLabel: z.string(),
+    prefix: z.string(),
+    login: z.string(),
+    type: z.string(),
+    repositories: z.array(Repository),
+  });
   const listing = {
     db: deps.db,
     connectors: githubAccess(deps).connectors,
@@ -319,7 +329,10 @@ export function githubAppRoutes(deps: AppDeps) {
           z
             .object({
               connected: z.boolean(),
-              accounts: z.array(z.object({ login: z.string(), type: z.string(), repositories: z.array(Repository) })),
+              accounts: z.array(Account),
+              elsewhere: z
+                .array(Account)
+                .openapi({ description: "What the organization's other git hosts reach (GitLab, Bitbucket)" }),
               truncated: z.boolean(),
             })
             .openapi("GitHubRepositories"),
@@ -393,7 +406,7 @@ export function githubAppRoutes(deps: AppDeps) {
       if (!q.state && q.installation_id && q.setup_action === "install") return fail("installed_outside");
       if (!q.state || !q.code || !q.installation_id) return fail("failed");
       const user = c.get("user") ?? (await sessionUser(deps.auth, c.req.raw.headers));
-      if (!user) return c.redirect(signInPage(deps.config.PUBLIC_URL, c.req.url), 302);
+      if (!user) return c.redirect(signInPage(c.req.url), 302);
       try {
         const { returnTo } = await completeGitHubAppInstall(install, user, {
           state: q.state,
@@ -514,7 +527,7 @@ export function githubAppRoutes(deps: AppDeps) {
       const target = `https://github.com/settings/apps/new?state=${encodeURIComponent(state ?? "")}`;
       const manifest = JSON.stringify(githubAppManifest(deps.config.PUBLIC_URL));
       const page = `<!doctype html>
-<html lang="${escapeHtml(locale)}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${escapeHtml(serverText(locale, "githubApp.manifestPage.title"))}</title></head>
+<html lang="${escapeHtml(locale)}" translate="no"><head><meta charset="utf-8"><meta name="google" content="notranslate"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${escapeHtml(serverText(locale, "githubApp.manifestPage.title"))}</title></head>
 <body><form id="manifest" method="post" action="${escapeHtml(target)}"><input type="hidden" name="manifest" value="${escapeHtml(manifest)}"><button type="submit">${escapeHtml(serverText(locale, "githubApp.manifestPage.continue"))}</button></form>
 <script nonce="${nonce}">document.getElementById("manifest").submit();</script></body></html>`;
       return c.html(page, 200, {

@@ -1,6 +1,6 @@
-import { type HTMLAttributes, useLayoutEffect, useRef } from "react";
+import { type HTMLAttributes, type ReactNode, useLayoutEffect, useRef } from "react";
 import type { Expression } from "../agent/engine.js";
-import { addLiveAgent, drawLive, type LiveAgent } from "../agent/live";
+import { addLiveAgent, drawLive, type LiveAgent, wakeLiveAgents } from "../agent/live";
 import { cx } from "../cx";
 import { initialsOf } from "../names";
 import { recipeOfUrl } from "../person/engine.js";
@@ -40,6 +40,11 @@ export interface AvatarProps extends HTMLAttributes<HTMLSpanElement> {
   presence?: BadgePresence | null;
   /** The presence in words, on hover over the badge ("Ocupado"). */
   presenceLabel?: string;
+  /**
+   * A count on the corner in the presence badge's place, which it hides while shown (the sidebar's unread). Inside the
+   * face, which screen readers skip: the words beside the face say it.
+   */
+  badge?: ReactNode;
   /** Set when no visible name is next to the avatar: exposes `name` to screen readers. */
   labelled?: boolean;
   /** A held expression (agents only), e.g. "happy" for a moment of joy. */
@@ -106,11 +111,14 @@ function AgentBody({
       stop();
     };
   }, []);
-  // The loop stands still with reduced motion: a new look (or face) is drawn at once.
+  // The loop stands still (reduced motion, nothing moving): a new look (or face) is drawn at once, and an agent that
+  // starts working starts the loop.
   const { color, eyes, accessory } = look.current;
   // biome-ignore lint/correctness/useExhaustiveDependencies: redraw when what is drawn changes
   useLayoutEffect(() => {
-    if (live.current) drawLive(live.current, typeof performance === "object" ? performance.now() / 1000 : 0);
+    if (!live.current) return;
+    drawLive(live.current, typeof performance === "object" ? performance.now() / 1000 : 0);
+    wakeLiveAgents();
   }, [color, eyes, accessory, state, expression, framed]);
   return <canvas className="ac-avatar__canvas" ref={canvas} />;
 }
@@ -135,6 +143,7 @@ export function Avatar({
   appearance,
   presence,
   presenceLabel,
+  badge,
   labelled,
   expression,
   reactionKey,
@@ -186,11 +195,15 @@ export function Avatar({
       ) : (
         <span className="ac-avatar__initials">{initials ?? initialsOf(name)}</span>
       )}
-      {presence && (
-        // Pixels of 1 px on the small faces, 1.5 px from the profile cards' 56 px up.
-        <span className="ac-avatar__badge" title={presenceLabel}>
-          <PresenceBadge presence={presence} size={size === "lg" || size === "xl" ? "lg" : "sm"} />
-        </span>
+      {badge ? (
+        <span className="ac-avatar__badge ac-avatar__badge--count">{badge}</span>
+      ) : (
+        presence && (
+          // Pixels of 1 px on the small faces, 1.5 px from the profile cards' 56 px up.
+          <span className="ac-avatar__badge" title={presenceLabel}>
+            <PresenceBadge presence={presence} size={size === "lg" || size === "xl" ? "lg" : "sm"} />
+          </span>
+        )
       )}
     </span>
   );

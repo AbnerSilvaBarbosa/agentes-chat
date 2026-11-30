@@ -51,6 +51,8 @@ export const words: EmailWords = {
       ),
     more: (n) => `${n} autres`,
     what: "agentes.chat, c’est l’endroit où les personnes et les agents IA travaillent ensemble.",
+    arrive:
+      "En rejoignant l’espace, vous créez votre propre agent : votre IA trouve la tâche qui vous prend le plus de temps et propose un agent pour s’en charger.",
     noteFrom: (inviter, note) => [{ b: inviter ? `${inviter} : ` : "Son message : " }, `« ${note} »`],
     button: "Accepter l’invitation",
     small: "L’invitation est valable 7 jours. Acceptez-la avec cette adresse e-mail.",
@@ -622,6 +624,57 @@ export const words: EmailWords = {
       why: () =>
         "Vous recevez cet e-mail parce que cet espace de travail sur agentes.chat est le vôtre. Nous n’envoyons que deux rappels comme celui-ci.",
     },
+    picked: {
+      first: {
+        subject: "Votre premier agent est prêt et vous attend",
+        preheader: "Votre IA a trouvé par où commencer. Il ne reste plus qu’à recruter.",
+        headline: "Votre premier agent est prêt",
+        body: (ai, agent, _feminine, role, today) => [
+          ai ? `Votre ${ai} a trouvé par où commencer : ` : "Votre IA a trouvé par où commencer : ",
+          { b: agent },
+          ...(role ? [` (${role})`] : []),
+          ...(today > 0
+            ? [
+                plural("fr", today, {
+                  one: ", avec 1 livrable prêt pour aujourd’hui",
+                  other: `, avec ${today} livrables prêts pour aujourd’hui`,
+                }),
+              ]
+            : []),
+          ". Il ne reste plus qu’à recruter.",
+        ],
+        button: "Recruter l’équipe",
+        personal: { subject: "Votre premier agent est prêt et vous attend", button: "Recruter vos agents" },
+      },
+      later: {
+        subject: (today) =>
+          today > 1
+            ? `Les ${today} premiers livrables ne sont pas encore lancés`
+            : today === 1
+              ? "Le premier livrable n’est pas encore lancé"
+              : "Votre premier agent n’a pas encore commencé",
+        preheader: "Recrutez aujourd’hui, le travail commence aujourd’hui.",
+        headline: (today) =>
+          today > 1
+            ? `Les ${today} premiers livrables ne sont pas encore lancés`
+            : today === 1
+              ? "Le premier livrable n’est pas encore lancé"
+              : "Votre premier agent n’a pas encore commencé",
+        body: (agent, _feminine, today, org) =>
+          today > 0
+            ? ["Ce que ", { b: agent }, " livre dès le premier jour chez ", { b: org }, " :"]
+            : [{ b: agent }, " attend toujours l’abonnement de ", { b: org }, " pour commencer."],
+        start: (agent) => ["Recrutez aujourd’hui, et ", { b: agent }, " commence aujourd’hui."],
+        button: "Recruter l’équipe",
+        personal: {
+          body: (agent, _feminine, today) =>
+            today > 0
+              ? ["Ce que ", { b: agent }, " livre dès le premier jour :"]
+              : [{ b: agent }, " attend toujours votre abonnement pour commencer."],
+          button: "Recruter vos agents",
+        },
+      },
+    },
   },
   surface: {
     linked: {
@@ -648,6 +701,28 @@ export const words: EmailWords = {
       small: "Lie-le à nouveau dans les Paramètres si c'était toi.",
       why: (surface) => `Tu reçois cet e-mail parce que ${surface} était lié à ton compte agentes.chat.`,
       picture: "Ton assistant, plus sur ton téléphone",
+    },
+    pinReset: {
+      subject: (surface) => `Choisis ton code PIN ${surface}`,
+      preheader: "Choisis le code PIN qui approuve les actions depuis ton app de chat.",
+      headline: (surface) => `Choisis ton code PIN ${surface}`,
+      body: (surface) =>
+        `Quelqu'un a demandé un lien pour choisir le code PIN que tu utilises pour approuver des actions depuis ${surface}. Si c'était toi, choisis-le sur la page que ce bouton ouvre.`,
+      button: "Choisir mon code PIN",
+      small:
+        "Le lien fonctionne une fois, pendant une heure. Si ce n'était pas toi, ignore cet e-mail. Rien ne change.",
+      why: (surface) => `Tu reçois cet e-mail parce que ${surface} est lié à ton compte agentes.chat.`,
+    },
+    pinLocked: {
+      subject: (surface) => `Ton code PIN ${surface} est bloqué`,
+      preheader: "Trois codes PIN incorrects d'affilée. Approuver depuis ton app de chat est en pause pour l'instant.",
+      headline: (surface) => `Ton code PIN ${surface} est bloqué`,
+      body: (surface, time) =>
+        `Quelqu'un a saisi un code PIN incorrect trois fois d'affilée pour approuver une action depuis ${surface}. Approuver depuis ${surface} est en pause pendant ${time}.`,
+      lockedFor: ["15 minutes", "1 heure", "24 heures"],
+      small: (surface) =>
+        `Si c'était toi, réessaie plus tard. Sinon, dissocie ${surface} dans tes réglages de notifications, pour que personne ne puisse approuver depuis là.`,
+      button: "Ouvrir les réglages de notifications",
     },
   },
   supportReply: {

@@ -59,16 +59,36 @@ export function playedColumns(width: number): { count: number; start: number } {
   return { count, start: Math.round((width - (count * WAVE_PITCH - (WAVE_PITCH - WAVE_CELL))) / 2) };
 }
 
-/** Where a played wave's handle starts at `progress`: flush with its left end at 0:00, with its right end at the end. */
-export function handleAt(progress: number, width: number): number {
+/**
+ * Where a played wave's handle (`handle` wide, the square's by default) starts at `progress`: flush with its left end
+ * at 0:00, with its right end at the end. A worklet takes no default naming a constant: on the UI thread a default is
+ * read before the worklet's captured values, where the constant doesn't exist (a voice message crashed its
+ * conversation), so the default is set in the body.
+ */
+export function handleAt(progress: number, width: number, handle?: number): number {
   "worklet";
-  return progress * (width - WAVE_HANDLE);
+  return progress * (width - (handle ?? WAVE_HANDLE));
+}
+
+/**
+ * The whole columns a played wave leaves out around its handle (`x`, its left edge), `room` clear on each side of it:
+ * where they start and how wide, 0 wide when none. The handle never sits on the wave, and no column is cut in two.
+ */
+export function handleRoom(x: number, start: number, room: number): { left: number; width: number } {
+  "worklet";
+  const from = Math.floor((x - room - WAVE_CELL - start) / WAVE_PITCH) + 1;
+  const to = Math.ceil((x + WAVE_HANDLE + room - start) / WAVE_PITCH) - 1;
+  if (to < from) return { left: 0, width: 0 };
+  const left = start + from * WAVE_PITCH;
+  return { left, width: start + to * WAVE_PITCH + WAVE_CELL - left };
 }
 
 /** Where `x` falls on a played wave `width` wide: the handle's middle there, up to 0.999 at the end. */
-export function waveAt(x: number, width: number): number {
+export function waveAt(x: number, width: number, handle?: number): number {
   "worklet";
-  return Math.max(0, Math.min(0.999, (x - WAVE_HANDLE / 2) / (width - WAVE_HANDLE)));
+  // The default in the body (see `handleAt`).
+  const h = handle ?? WAVE_HANDLE;
+  return Math.max(0, Math.min(0.999, (x - h / 2) / (width - h)));
 }
 
 /** A finger's position during a hold: what it asks for now. */

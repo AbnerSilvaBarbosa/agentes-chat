@@ -87,7 +87,7 @@ export function useStageName() {
 }
 
 /**
- * A column filter's key (`?columns=`, ADR 0229 addendum) as the person reads it: a column with no name is its stage's
+ * A column filter's key (`?columns=`, ADR 0310 addendum) as the person reads it: a column with no name is its stage's
  * word, any other key is the name, which the key keeps in lower case, with its first letter raised.
  */
 export function useColumnKeyLabel() {

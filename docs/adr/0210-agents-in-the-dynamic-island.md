@@ -25,6 +25,10 @@ Lock Screen, which the system draws from the app's layout and which a server can
 2. **The layout is the app's, in iOS's own components** (`expo-widgets`, Expo's package; `@expo/ui`'s SwiftUI
    views). The faces are PNGs the app writes to the app group's widgets directory (`faces/<agentId>.png`); the
    layout reads them by path. No animation of ours runs there: a face, words and the system's own timer.
+   The system's timer takes all the width it is offered, so every timer stands in a box of its own size against the
+   trailing edge, and the words keep to the leading edge: the closed island stays as small as the system's others
+   (face | camera | time), the open one has the face, the name and where on top with the time across from them and
+   what it does under them, and the Lock Screen keeps every agent's time in one column.
 3. **The server is the one that knows, and it sends everything.** A job (`live-activity.refresh`, coalesced, by
    person or by run: a run's hooks enqueue its id and the job finds its person) computes what the island shows
    whenever a run of theirs starts, waits, moves on or ends and whenever their inbox changes (`publishCounts`), only
@@ -55,7 +59,7 @@ Lock Screen, which the system draws from the app's layout and which a server can
      tone: "working" | "waiting" | "done";
      /** The first line: an agent's name, "Iris pede aprovação", "2 trabalhando", "Pronto". */
      headline: string;
-     /** What stands at the closed island's end instead of the first agent's timer ("Aprovar?", "2 trabalhando"); null: the timer. */
+     /** What stands at the closed island's end instead of the first agent's timer ("Aprovar?", "Pronto"); null: the timer, also with several at work. */
      trailing: string | null;
      /** Up to three, a request waiting first, then the most recent. */
      agents: {
@@ -92,3 +96,33 @@ Lock Screen, which the system draws from the app's layout and which a server can
 - A self-hosted server reaches the store's app through the push relay (`POST /api/push-relay/v1/live-activities`); a
   relay that predates it answers 404 and the island stays off there.
 - Android has no equivalent here; its ongoing notification is a separate decision.
+
+## Addendum (2026-11-29): a timer past an hour, and an agent paused on its plan
+
+An agent's time read "20:00:" over "40" on the Lock Screen and "20:0…" in the closed island. Two things were wrong.
+
+- **A timer past an hour broke.** Every timer stood in a box as wide as "59:59". Past an hour the system's timer shows
+  the hours too, and it wrapped or was cut. The box is now as wide as what the timer shows when the system draws the
+  layout (each push), measured from `since`: "59:59" under an hour, "9:59:59" under ten, "99:59:59" past that, in ems
+  of the font's digits (all one width). It keeps to one line (`lineLimit(1)`), and a timer that crosses an hour before
+  the next push shrinks its figures a little (`minimumScaleFactor`) instead of wrapping.
+- **An agent waiting for its plan counted as at work.** That 20-hour timer was a run waiting for its AI plan's window
+  to reset: every run the island showed counted as working, from the run's start. A run waiting for its plan's or its
+  budget's limit to reset (the limit itself, `plan_limit` or `budget`, or long work paused near one, `usage_pause`,
+  ADR 0118) is now `paused` (`pausedOf`, `packages/engine/src/live-activity.ts`), and nothing counts time for it. In
+  the open island and on the Lock Screen its line ends with when it runs again, "runs at 9:30 PM":
+  the server sends the word (`resumeWord`, `liveActivityResumesAt` in the push words, in the person's language like
+  the others) and the phone draws the time itself (a `Text` with the `time` date style), in its own zone and format.
+  The time is the wait's reset (`waitingForBrain.resetsAt`, an ISO time) when it is known and still ahead; without
+  one there is no time, as the line already says what it waits for ("Esperando o plano"). In the closed island a
+  paused first agent shows an hourglass in amber instead of a timer. A wait for a computer, an answer, an approval or
+  the AI (an outage) is no pause and shows as before.
+- **The content (§5).** `agents[].state` gains `"paused"`, and a paused agent carries `resumesAt` (ms since the epoch,
+  or null when unknown). `resumeWord` stands once at the top next to `trailing`, only when an agent shown has a time:
+  the word is the same on every line. A paused agent's `since` still orders the agents and never feeds a timer. It
+  counts among the agents at work in the headline ("2 trabalhando"), as one waiting for its computer does, and the
+  tone stays `working`: alone it is not a "done", and a request waiting for the person still comes first with its
+  word. "Done" drops `resumesAt`.
+- **Older apps** draw a timer only for `working` and a mark only for `done`, and ignore fields they don't know: a
+  paused agent shows its face, its name and its line with nothing at the end, and the closed island nothing beside the
+  face.

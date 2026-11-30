@@ -142,17 +142,14 @@ export function actionTextValues(
     }
     case "channel.agent_added":
       return { agentName: str(p.agentName), channel: str(p.channel) || a.target.title || "" };
-    case "channel.created": {
-      const name = str(p.name) || a.target.title || "";
-      const category = str(p.category);
-      if (!category) return { name };
-      return { name, category, context: p.categoryCreated === true ? "new_category" : "category" };
+    case "channel.lead_changed": {
+      // Made itself responsible, another agent, or the channel left with none.
+      const channel = str(p.channel) || a.target.title || "";
+      if (!str(p.agentName)) return { channel, context: "none" };
+      return p.self === true ? { channel, context: "self" } : { agentName: str(p.agentName), channel };
     }
-    case "channel_category.created": {
-      const taken = Array.isArray(p.channels) ? p.channels.filter((v): v is string => typeof v === "string") : [];
-      const name = str(p.name) || a.target.title || "";
-      return taken.length ? { name, channels: taken.map((c) => `#${c}`).join(", "), context: "channels" } : { name };
-    }
+    case "channel.created":
+      return { name: str(p.name) || a.target.title || "" };
     case "wiki.page_created":
     case "wiki.page_edited":
       return p.restricted ? { context: "restricted" } : { title };
@@ -211,6 +208,12 @@ export function workspaceActionWords(action: string, words: Record<string, strin
     const key = words.availability === "auto" ? "online" : words.availability;
     return { ...words, what: t(`presence.lower.${key}` as never, { defaultValue: words.availability }) as string };
   }
+  // `set_approvals_level`, `set_agent_approvals_level`: the level as its title on the agent's page ("Nunca perguntar").
+  if (words.level && action.endsWith("approvals_level"))
+    return {
+      ...words,
+      level: t(`approvalsLevel.${words.level}.title` as never, { defaultValue: words.level }) as string,
+    };
   if (action === "set_notifications" && words.category)
     return {
       ...words,
@@ -253,8 +256,8 @@ interface Blend {
 /**
  * The kinds whose changes blend into one row (`receiptRows`). The row says `agentActions.several.<kind>`, or the kind's
  * own sentence for a `slot`.
- * ponytail: a workspace change, a renamed conversation, a branch merge and a restricted page stay one row each, their
- * sentences saying more than a name. Give them `several` sentences once agents make many of them in one reply.
+ * ponytail: a workspace change, a renamed conversation, a channel's responsible agent, a branch merge and a restricted
+ * page stay one row each, their sentences saying more than a name. Give them `several` sentences once agents make many of them in one reply.
  */
 const BLENDS: Partial<Record<AgentActionKind, Blend>> = {
   "issue.created": { ref: hashed("number") },
@@ -279,13 +282,7 @@ const BLENDS: Partial<Record<AgentActionKind, Blend>> = {
   "routine.updated": { ref: named("name"), same: (a) => a.params.fields },
   "routine.deleted": { ref: named("name") },
   "channel.agent_added": { ref: hashed("channel"), same: (a, v) => a.params.agentId ?? v.agentName },
-  // One category's channels are one row, whichever of them made the category.
-  "channel.created": {
-    ref: hashed("name"),
-    same: (_a, v) => v.category ?? "",
-    contexts: ["category"],
-    as: { new_category: "category" },
-  },
+  "channel.created": { ref: hashed("name") },
   "wiki.page_created": { ref: named("title") },
   "wiki.page_edited": { ref: named("title") },
   "wiki.page_moved": { ref: named("title"), same: (a) => a.params.to ?? "", contexts: ["root"] },

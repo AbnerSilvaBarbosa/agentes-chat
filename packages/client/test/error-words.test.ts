@@ -327,6 +327,13 @@ test("a computer that can't connect Claude this way is said in the person's lang
   expect(errorText(said, refusal)).toBe("errors.machine.accountMethodUnsupported");
 });
 
+test("a CLI that doesn't run on the computer's system refuses its sign-in in the person's words", () => {
+  const instance = i18next.createInstance();
+  void instance.init({ lng: "en", resources, initAsync: false });
+  const refusal = new ApiError(409, "account.system", "x", { program: "Grok Build", computer: "PC" });
+  expect(errorText(instance.t, refusal)).toBe("Grok Build doesn't run on PC's system yet.");
+});
+
 test("an agent that doesn't answer this person says whom it answers, in the person's words", () => {
   const instance = i18next.createInstance();
   void instance.init({ lng: "pt-BR", fallbackLng: "en", resources, initAsync: false });
@@ -362,6 +369,12 @@ test("the right hand refused a place: its own line, never ask an admin", () => {
   const t = ((key: string) => key) as unknown as TFunction;
   const refused = new ApiError(403, "agent.right_hand_permanent", "The team's right hand can't be added to a channel");
   expect(errorText(t, refused)).toBe("errors.rightHand.permanent");
+  const computer = new ApiError(
+    403,
+    "agent.right_hand_computer",
+    "The team's right hand always uses the workspace's own computer",
+  );
+  expect(errorText(t, computer)).toBe("errors.rightHand.computer");
 });
 
 test("a provider refused this server's own OAuth app: what's wrong and who fixes it, never 'try again'", () => {
@@ -396,6 +409,18 @@ test("a provider refused this server's own OAuth app: what's wrong and who fixes
  * hit goes in `KNOWN` instead.
  */
 const PLAIN_LINE = new Set([
+  // A proxy card saved twice (ADR 0262): once saved, the card shows it and has no Save left.
+  "proxy.card_saved",
+  // Integration apps (ADR 0251): refusals of the app's own public API and `/mcp`, read by a program, never by the
+  // apps (a color comes from the swatches, a new webhook secret is offered only with a webhook); a rate limit says
+  // `common.tooMany` by its status.
+  "integration.channel_post",
+  "integration.channel_read",
+  "integration.cursor",
+  "integration.color",
+  "integration.no_webhook",
+  "message.empty",
+  "rate_limited",
   // A code session (ADR 0215): the apps start one only with words in the field and rename one only to a name, build
   // its git and file requests themselves, never offer removing who must stay, and retry only a failed worktree.
   "code_session.empty",
@@ -407,6 +432,9 @@ const PLAIN_LINE = new Set([
   // A file's conversation (ADR 0199): the apps start one only on a live file, never offer a task's or a file's
   // conversation to join, leave or rename, and build a message's `liveRef` from the selection themselves.
   "artifact.no_conversation",
+  // An audio file's wave: kept by the apps on their own after measuring it, silently, and only for an audio file.
+  "artifact.not_audio",
+  "artifact.wave_invalid",
   "channel.file_conversation",
   "channel.task_conversation",
   "message.live_ref",
@@ -416,6 +444,9 @@ const PLAIN_LINE = new Set([
   "message.not_comment",
   // Only an agent writes an SVG picture (ADR 0196 §8): the refusal goes back to its tool call, never to a person.
   "live.svg_invalid",
+  // Only an agent writes the markup `add_html` lays out (ADR 0220 §4): the refusal goes back to its tool call.
+  "live.html_invalid",
+  "live.html_too_large",
   // Only the outside chat surface's service meets these, on its own bridge routes (ADR 0187).
   "surface.busy",
   "surface.claim_limit",
@@ -501,6 +532,8 @@ const PLAIN_LINE = new Set([
   "endpoint.model_id",
   "endpoint.prices",
   "endpoint.style",
+  // The onboarding keeps the first delivery only of the agent it just made for the person (ADR 0264).
+  "first_delivery.not_yours",
   // The GitHub App: installing is offered only where the server has it, and the manifest's failure comes back as
   // `github_app_error=failed` on the page it returns to.
   "github_app.manifest_failed",

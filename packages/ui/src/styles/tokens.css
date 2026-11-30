@@ -48,7 +48,7 @@
   --raised: #1c1c1b;
   --raised-2: #242423;
   --sunken: #0a0a09;
-  /* Three columns, two steps: both sidebars a step under the chat (Discord's split). */
+  /* Three columns, two steps: both sidebars a step under the chat, so the conversation reads as the surface on top. */
   --side: #0b0d11;
   --pane: #181817;
   --side-hover: color-mix(in srgb, var(--ink) 6%, var(--side));
@@ -113,10 +113,14 @@
   --out: cubic-bezier(0.2, 0.8, 0.2, 1);
   /* A side panel's slide (the phone's sheet curve). */
   --drawer: cubic-bezier(0.32, 0.72, 0, 1);
-  /* Durations: fast for presses, menus and exits, base for dialogs, toasts and arrivals, panel for a panel's slide. */
+  /* What moves or resizes while it stays on screen (a card's height, the page gliding under a notice). */
+  --move: cubic-bezier(0.65, 0, 0.35, 1);
+  /* Durations: fast for presses, menus and exits, base for dialogs, toasts and arrivals, panel for a panel's slide,
+     morph for a card or row changing size in place. */
   --dur-fast: 140ms;
   --dur-base: 180ms;
   --dur-panel: 240ms;
+  --dur-morph: 260ms;
   --space-1: 4px;
   --space-2: 8px;
   --space-3: 12px;

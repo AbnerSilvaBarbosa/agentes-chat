@@ -172,125 +172,6 @@ html:not([data-pointer]) .issues-stalled__title:focus-visible {
   align-items: center;
   gap: var(--space-2);
 }
-.issues-display__trigger.ac-btn {
-  gap: 6px;
-}
-.issues-display__sub {
-  color: var(--ink-muted);
-  font-weight: 500;
-}
-.issues-display__trigger .issues-display__chev {
-  width: 14px;
-  height: 14px;
-  color: var(--ink-muted);
-}
-
-/* "Exibição": layout cards with their pictures, the grouping, the order, what the cards show, canceled ones. */
-.issues-display.ac-popover {
-  --menu-pad: var(--space-2);
-  width: 344px;
-  max-width: calc(100vw - 24px);
-  padding: var(--menu-pad);
-  gap: 14px;
-}
-.issues-layouts {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 8px;
-}
-.issues-layout {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 6px;
-  padding: 10px 8px 8px;
-  border: 0;
-  /* On the popover's room, in its top corners: its corner less that room. */
-  border-radius: var(--radius-item) var(--radius-item) var(--radius-item) 4px;
-  background: var(--raised);
-  box-shadow:
-    0 0 0 1px var(--line2),
-    var(--e1);
-  color: var(--ink2);
-  font: inherit;
-  font-size: 13.5px;
-  font-weight: 600;
-  cursor: pointer;
-  transition:
-    box-shadow 0.15s,
-    background-color 0.15s;
-}
-.issues-layout[aria-pressed="true"] {
-  background: var(--chosen-bg);
-  box-shadow: var(--chosen-shadow);
-  color: var(--ink);
-}
-html:not([data-pointer]) .issues-layout:focus-visible {
-  outline: none;
-  box-shadow: var(--focus-ring);
-}
-.issues-mini {
-  image-rendering: pixelated;
-}
-.issues-mini__well {
-  fill: var(--sunken);
-}
-.issues-mini__card {
-  fill: var(--raised);
-  stroke: var(--line2);
-  stroke-width: 0.5;
-}
-.issues-mini__ink {
-  fill: var(--ink);
-}
-.issues-display__row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding-inline: var(--popover-in);
-}
-.issues-display__row--col {
-  flex-direction: column;
-  align-items: stretch;
-}
-.issues-display__label {
-  font-size: 13.5px;
-  font-weight: 600;
-  color: var(--ink2);
-}
-.issues-display__fields {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-.issues-display__foot {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  /* Its words as far under the hairline as over the popover's edge. */
-  padding: 14px var(--popover-in) var(--popover-in);
-  border-top: 1px solid var(--line);
-  font-size: 13px;
-  color: var(--ink-muted);
-}
-.issues-display__foot > span {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-}
-.issues-display__foot .ac-icon {
-  color: var(--ok);
-}
-.issues-display__reset {
-  flex: none;
-  padding: 0;
-  border: 0;
-  background: none;
-  font: inherit;
-  font-size: 13px;
-}
 
 /* ── Board ──────────────────────────────────────────────────────────────── */
 /*
@@ -459,13 +340,9 @@ html:not([data-pointer]) .issues-col__unfold:focus-visible {
 .issues-col__head .issues-col__grow {
   flex: 1;
 }
-.issues-col__rename.ac-input {
+/* Its name renamed where it stands (the kit's InlineName in the h2): the head's whole width. */
+.issues-col__head .issues-col__naming {
   flex: 1;
-  min-width: 0;
-  height: var(--control-h-sm);
-  border-radius: var(--control-r-sm);
-  font-size: 13px;
-  font-weight: 650;
 }
 .issues-col__cards {
   display: flex;
@@ -1046,7 +923,7 @@ html:not([data-pointer]) .issue-list__row:focus-visible {
 .issue-table__sort {
   display: inline-flex;
   align-items: center;
-  gap: 2px;
+  gap: 4px;
   min-width: 0;
   padding: 0;
   border: 0;
@@ -1432,13 +1309,13 @@ html:not([data-pointer]) .issues-dest:focus-visible {
   margin: -2px -36px -2px 4px;
   vertical-align: top;
 }
-.issue-bartitle > .issue-inplace__title {
+.issue-bartitle > .issue-inplace__title.ac-inlinename {
   flex: 1;
   min-width: 0;
   margin-inline: 0;
 }
 .issue-bartitle .issue-details__title,
-.issue-bartitle .issue-inplace__title {
+.issue-bartitle .issue-inplace__title.ac-inlinename {
   font-size: 20px;
   line-height: 28px;
   letter-spacing: -0.01em;
@@ -1476,25 +1353,17 @@ html:not([data-pointer]) .issues-dest:focus-visible {
 .issue-inplace:focus-within .issue-inplace__pen {
   opacity: 1;
 }
-/* The title's field: the same size and place as the title it replaces (a channel's name field, larger). */
-.issue-inplace__title {
-  box-sizing: border-box;
-  width: calc(100% + 20px);
+/* The title's field (the kit's InlineName): the same size and place as the title it replaces, its edge where the
+   hover plate's was, so the words don't move when it opens. */
+.issue-inplace__title.ac-inlinename {
+  width: 100%;
   margin: -6px -10px;
   padding: 6px 10px;
-  border: 0;
   border-radius: var(--radius-md);
-  background: var(--field-bg);
-  box-shadow:
-    inset 0 0 0 1px var(--field-line),
-    var(--field-ring);
-  color: var(--ink);
-  font: inherit;
   font-size: 26px;
   font-weight: 650;
   line-height: 1.2;
   letter-spacing: -0.02em;
-  outline: none;
 }
 /* A criterion: its pencil shows on hover (or when the keyboard reaches it). */
 .issue-criterion__pen {
@@ -1550,8 +1419,19 @@ html:not([data-pointer]) .issues-dest:focus-visible {
   flex: none;
   translate: 0 calc(9px - var(--cap-mid) - 50%);
 }
+/* Its words trimmed to their capitals and padded back to the line (`.ac-chip__text`): the first line's capitals sit
+   at its middle, with no --cap-mid to make up. */
+@supports (text-box: trim-both cap alphabetic) {
+  @supports (top: 1lh) {
+    .issue-props .issue-github__chip > svg {
+      translate: 0 calc(9px - 50%);
+    }
+  }
+}
+/* Wrapped words end in no "…", so they need no clip: with one, the descent trimmed off their last line would scroll
+   inside it. */
 .issue-props .issue-github__chip > .ac-chip__text {
-  text-overflow: clip;
+  overflow: visible;
 }
 .issue-props .issue-link {
   color: var(--ink2);
@@ -2427,7 +2307,7 @@ html:not([data-pointer]) .task-talk__summary:focus-visible {
   color: var(--muted);
 }
 
-/* Uma empresa e os boards dela (ADR 0223): cartões numa grade, cada um com o seu próprio menu. A página já dá o topo e
+/* Uma empresa e os boards dela (ADR 0304): cartões numa grade, cada um com o seu próprio menu. A página já dá o topo e
    o lado (`--page-top`, `--page-x`): a grade começa onde o título começa, sem sala própria. */
 .space-boards {
   padding: 0 0 var(--space-8);
@@ -2501,7 +2381,7 @@ html:not([data-pointer]) .task-talk__summary:focus-visible {
   min-width: 0;
   overflow-wrap: anywhere;
 }
-/* A company's image (ADR 0224) takes the dot's box; on a card the mark is a face's size, in a row the icon's. */
+/* A company's image (ADR 0305) takes the dot's box; on a card the mark is a face's size, in a row the icon's. */
 .space-board__name .space-mark {
   --dot-box: var(--control-icon-lg);
 }
@@ -2540,7 +2420,7 @@ html:not([data-pointer]) .task-talk__summary:focus-visible {
   opacity: 0.85;
 }
 
-/* Colunas do board (ADR 0223): uma seção por etapa, uma linha por coluna. */
+/* Colunas do board (ADR 0304): uma seção por etapa, uma linha por coluna. */
 .board-columns {
   display: flex;
   flex-direction: column;
@@ -2571,7 +2451,7 @@ html:not([data-pointer]) .task-talk__summary:focus-visible {
   gap: var(--space-2);
   flex: none;
 }
-/* "Espera uma pessoa" (ADR 0228): the switch and its label, as wide as its words. */
+/* "Espera uma pessoa" (ADR 0309): the switch and its label, as wide as its words. */
 .board-columns__waits {
   display: flex;
   align-items: center;
@@ -2597,7 +2477,7 @@ html:not([data-pointer]) .task-talk__summary:focus-visible {
   color: var(--muted);
 }
 
-/* Avisos do board (ADR 0220, adendo): uma linha por regra, o formulário abaixo da lista. */
+/* Avisos do board (ADR 0301, adendo): uma linha por regra, o formulário abaixo da lista. */
 .board-alerts__row {
   justify-content: space-between;
 }

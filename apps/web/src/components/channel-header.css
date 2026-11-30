@@ -230,7 +230,7 @@ html:not([data-pointer]) .channel__icon.ac-btn:focus-visible {
   .search-sheet {
     position: fixed;
     z-index: 40;
-    inset: 0;
+    inset: var(--window-top) 0 0;
     display: flex;
     flex-direction: column;
     background: var(--pane);
@@ -269,7 +269,7 @@ html:not([data-pointer]) .channel__icon.ac-btn:focus-visible {
   }
 }
 
-/* The PO chat's company switch (ADR 0229): one 32 control in the header's glyphs, as wide as its name asks up to a
+/* The PO chat's company switch (ADR 0310): one 32 control in the header's glyphs, as wide as its name asks up to a
    limit that keeps it, the search and the toggle on one row at 320. Its list shows the whole name. */
 .po-switch {
   flex: 0 1 auto;

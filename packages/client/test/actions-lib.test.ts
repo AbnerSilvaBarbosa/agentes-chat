@@ -84,21 +84,6 @@ describe("receipt sentence values", () => {
     expect(actionTextValues(two, t).context).toBeUndefined();
   });
 
-  test("a category made by an agent: its name, and the channels it took along when it took some", () => {
-    const made = (channels: string[]) =>
-      action({
-        kind: "channel_category.created",
-        target: { type: "channel_category", id: "k1", title: "Livora" },
-        params: { name: "Livora", channels },
-      });
-    expect(actionTextValues(made([]), t)).toEqual({ name: "Livora" });
-    expect(actionTextValues(made(["geral", "dev"]), t)).toEqual({
-      name: "Livora",
-      channels: "#geral, #dev",
-      context: "channels",
-    });
-  });
-
   test("assigned: to the agent itself, or to the viewer", () => {
     const self = action({ kind: "issue.assigned", params: { number: 2, title: "T", assigneeIsSelf: true } });
     expect(actionTextValues(self, t).context).toBe("self");
@@ -166,6 +151,20 @@ describe("receipt sentence values", () => {
       params: { from: "a", to: "b" },
     });
     expect(actionTextValues(renamed, t).to).toBe("b");
+  });
+
+  test("a channel's responsible agent: another agent, the agent itself, or none (ADR 0095)", () => {
+    const lead = (params: AgentAction["params"]) =>
+      action({ kind: "channel.lead_changed", target: { type: "channel", id: "c", title: "tech" }, params });
+    expect(actionTextValues(lead({ agentName: "Theo", self: false, channel: "tech" }), t)).toEqual({
+      agentName: "Theo",
+      channel: "tech",
+    });
+    expect(actionTextValues(lead({ agentName: "Dev", self: true }), t)).toEqual({ channel: "tech", context: "self" });
+    expect(actionTextValues(lead({ agentName: null, previousAgentName: "Theo" }), t)).toEqual({
+      channel: "tech",
+      context: "none",
+    });
   });
 
   test("a deleted routine says its name; a kind this build doesn't know still gives values", () => {
@@ -241,65 +240,6 @@ describe("receipts in rows, one line each", () => {
           .map((p) => (p.bold ? `[${p.text}]` : p.text))
           .join("")
       : null;
-
-  const channel = (name: string, params: Record<string, unknown> = {}) =>
-    action({
-      id: `ch-${name}`,
-      kind: "channel.created",
-      target: { type: "channel", id: `c-${name}`, title: name },
-      params: { name, ...params },
-    });
-  const categoryReceipt = (name: string, channels: string[] = []) =>
-    action({
-      id: `cat-${name}`,
-      kind: "channel_category.created",
-      target: { type: "channel_category", id: `k-${name}`, title: name },
-      params: { name, channels },
-    });
-
-  test("says a category receipt and a channel made in a category in pt-BR and en, and three channels of one category read as one row", () => {
-    const one = (a: AgentAction, t = pt) => words(receiptRows([a], t)[0], t);
-    expect(one(categoryReceipt("Livora"))).toBe("Criei a categoria [Livora]");
-    expect(one(categoryReceipt("Livora", ["vendas", "suporte"]))).toBe(
-      "Criei a categoria [Livora] com #vendas, #suporte",
-    );
-    expect(one(categoryReceipt("Livora"), en)).toBe("Created the category [Livora]");
-    expect(one(categoryReceipt("Livora", ["vendas"]), en)).toBe("Created the category [Livora] with #vendas");
-    // A channel without a category reads as before; in an existing one, or with the category made now, its own sentence.
-    expect(one(channel("vendas"))).toBe("Criei o canal [#vendas]");
-    expect(one(channel("vendas", { category: "Livora" }))).toBe("Criei o canal [#vendas] na categoria [Livora]");
-    expect(one(channel("vendas", { category: "Livora", categoryCreated: true }))).toBe(
-      "Criei o canal [#vendas] e a categoria [Livora]",
-    );
-    expect(one(channel("vendas", { category: "Livora" }), en)).toBe(
-      "Created the channel [#vendas] in the category [Livora]",
-    );
-    expect(one(channel("vendas", { category: "Livora", categoryCreated: true }), en)).toBe(
-      "Created the channel [#vendas] and the category [Livora]",
-    );
-
-    // Three of one new category (the first made it): one row naming the category.
-    const three = [
-      channel("vendas", { category: "Livora", categoryCreated: true }),
-      channel("suporte", { category: "Livora" }),
-      channel("financeiro", { category: "Livora" }),
-    ];
-    const rows = receiptRows(three, pt);
-    expect(rows).toHaveLength(1);
-    expect(words(rows[0])).toBe("Criei os canais [#vendas], [#suporte] e [#financeiro] na categoria [Livora]");
-    expect(words(receiptRows(three, en)[0], en)).toBe(
-      "Created the channels [#vendas], [#suporte], and [#financeiro] in the category [Livora]",
-    );
-    // Channels of different categories, or with none, keep separate rows.
-    const mixed = [
-      channel("a", { category: "Livora", categoryCreated: true }),
-      channel("b", { category: "Outra", categoryCreated: true }),
-      channel("c"),
-    ];
-    expect(receiptRows(mixed, pt).map((r) => r.actions.length)).toEqual([1, 1, 1]);
-    // Plain channels still blend with each other.
-    expect(receiptRows([channel("a"), channel("b")], pt)).toHaveLength(1);
-  });
 
   test("tasks made together are one row, each number opening its own; another kind keeps its row, in order", () => {
     const rows = receiptRows([task(58), memory("m1", "o deploy é às 18h"), task(59), task(60)], pt);
@@ -491,7 +431,7 @@ describe("receipts in rows, one line each", () => {
     );
   });
 
-  test("two of a kind blend for every kind but a workspace change and a renamed conversation, with their real targets", () => {
+  test("two of a kind blend for every kind but a workspace change, a renamed conversation and a channel's lead", () => {
     // Each kind's target as the server writes it: a merge's is its repository, the same for every pull request there.
     const targetOf = (kind: AgentAction["kind"], n: number): AgentAction["target"] => {
       const [group] = kind.split(".");
@@ -529,7 +469,7 @@ describe("receipts in rows, one line each", () => {
       );
     const blended = AGENT_ACTION_KINDS.filter((kind) => receiptRows(two(kind), pt)[0]?.refs);
     expect(AGENT_ACTION_KINDS.filter((kind) => !blended.includes(kind))).toEqual([
-      "channel_category.created",
+      "channel.lead_changed",
       "thread.renamed",
       "workspace.changed",
     ]);

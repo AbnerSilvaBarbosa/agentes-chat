@@ -11,7 +11,7 @@ import { followsThreadSql, threadReadAtSql } from "./follows";
 import { landedAfterSql } from "./message-place";
 import { type PreviewMeta, previewMediaKind, previewMeta, readableBody } from "./message-preview";
 import { quietNoticeSql } from "./notices";
-import { resolveNotifications, unaskedGroup } from "./notifications";
+import { readConversationNotifications, resolveNotifications, unaskedGroup } from "./notifications";
 import { getMembership, requirePermission } from "./organizations";
 import { poChatKeyLike } from "./po-chat";
 import { accountInUse, closedRefusal } from "./standing";
@@ -147,7 +147,7 @@ export async function openDm(
     return found;
   }
   // A new DM with an agent this person can't talk to isn't started (unless they manage agents); an old one stays readable.
-  if (!found && blockedAgent) throw await audienceError(db, blockedAgent);
+  if (!found && blockedAgent) throw await audienceError(db, blockedAgent, actorId);
   if (found) await reopenDm(db, orgId, found);
   const created = found
     ? null
@@ -302,6 +302,8 @@ export interface DmSummary {
     mediaKind: "gif" | "sticker" | "voice" | null;
     createdAt: Date;
     authorType: string;
+    /** Written by the reader: the lists say "You:" before it. */
+    mine: boolean;
   } | null;
   unread: number;
   /** Where the unread starts: when I last read it; null when I never did. */
@@ -328,7 +330,7 @@ export async function listDms(db: Database, actorId: string, orgId: string, only
         eq(channels.orgId, orgId),
         eq(channels.kind, "dm"),
         isNull(channels.archivedAt),
-        // A PO chat (ADR 0229) is with the same agent as that agent's own DM, and the sidebar keys its rows by agent:
+        // A PO chat (ADR 0310) is with the same agent as that agent's own DM, and the sidebar keys its rows by agent:
         // it would take the row's place. PO chats are listed by company, not here (`listPoCompanies`).
         sql`not ${poChatKeyLike}`,
         only ? eq(channels.id, only) : undefined,
@@ -346,6 +348,7 @@ export async function listDms(db: Database, actorId: string, orgId: string, only
       meta: messages.meta,
       createdAt: messages.createdAt,
       authorType: messages.authorType,
+      authorUserId: messages.authorUserId,
     })
     .from(messages)
     .where(
@@ -395,6 +398,7 @@ export async function listDms(db: Database, actorId: string, orgId: string, only
         meta: newest.meta,
         createdAt: newest.createdAt,
         authorType: newest.authorType,
+        authorUserId: newest.authorUserId,
       })
       .from(sql`unnest(${`{${ids.join(",")}}`}::uuid[]) as dm(id)`)
       .crossJoinLateral(newest),
@@ -449,6 +453,7 @@ export async function listDms(db: Database, actorId: string, orgId: string, only
                 mediaKind: previewMediaKind(m.body, m.meta as Record<string, unknown> | null),
                 createdAt: m.createdAt,
                 authorType: m.authorType,
+                mine: m.authorUserId === actorId,
               }
             : null,
           unread: unread.get(c.id) ?? 0,
@@ -467,7 +472,7 @@ export async function listDms(db: Database, actorId: string, orgId: string, only
  * Marks a channel (or DM) read up to now for me. In a DM between people the other one hears it
  * (`channel.read`): their app says "Visto" under the last message I read. An agent's answers there
  * (`agent_reply`) and what the right hand wrote there by itself are seen, so they leave the inbox and never push
- * (ADR 0071).
+ * (ADR 0071); what else was said to me there is read (`readConversationNotifications`).
  */
 export async function markChannelRead(
   db: Database,
@@ -489,12 +494,10 @@ export async function markChannelRead(
     .insert(channelReads)
     .values({ orgId, channelId, userId: actorId, lastReadAt: at })
     .onConflictDoUpdate({ target: [channelReads.channelId, channelReads.userId], set: { lastReadAt: at } });
-  await resolveNotifications({ db, pubsub }, orgId, {
-    groupKeyPrefix: `agent_reply:${channelId}:`,
-    userIds: [actorId],
-    kind: "agent_reply",
-  });
+  // By place, not group key: a long work's end files its reply under `work_end:<id>`.
+  await resolveNotifications({ db, pubsub }, orgId, { place: { channelId }, userIds: [actorId], kind: "agent_reply" });
   await resolveNotifications({ db, pubsub }, orgId, { groupKeyPrefix: unaskedGroup(channelId), userIds: [actorId] });
+  await readConversationNotifications({ db, pubsub }, orgId, actorId, { channelId }, at);
   const read = { type: "channel.read" as const, channelId, userId: actorId, lastReadAt: at.toISOString() };
   if (member.kind === "dm") await publishChannelEvent(pubsub, read);
   // My other devices: the conversation stops looking unread there too.

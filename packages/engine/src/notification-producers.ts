@@ -36,7 +36,7 @@ import { stretchCardOf } from "./stretch";
 import { adminChannelSql, fileConversationReaderSql, taskReadersAmong } from "./task-access";
 
 /**
- * Where a DM notice opens: the DM, and for a PO chat (ADR 0229) the company too, so the apps open the PO chat of that
+ * Where a DM notice opens: the DM, and for a PO chat (ADR 0310) the company too, so the apps open the PO chat of that
  * company instead of the agent's plain DM.
  */
 function dmSource(
@@ -842,7 +842,7 @@ async function notifyTaskMessage(deps: NotificationDeps, message: typeof message
     .where(and(eq(issues.orgId, message.orgId), eq(issues.conversationChannelId, message.channelId)));
   const author =
     message.authorType === "person" ? message.authorUserId : message.authorAgentId ? message.authorAgentId : null;
-  if (!issue || !author) return;
+  if (!issue || !author || message.authorType === "app") return;
   // A message of a confidential thread (ADR 0190) is told with no word of it.
   const sealed = isConfidential(message.meta);
   const text = sealed ? "" : readableBody(message.body, message.meta);

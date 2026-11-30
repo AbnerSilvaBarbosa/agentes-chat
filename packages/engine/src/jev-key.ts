@@ -20,11 +20,50 @@ export type JevState = "off" | "unchecked" | "ok" | "invalid" | "no_credit" | "r
 /** What screens show: the two states the key's owner can fix. A limit, an outage or a slow answer reads `ok`. */
 export type JevShownState = "off" | "ok" | "invalid" | "no_credit";
 
-/** Where Jev is called and paid: TypeSafe's own API, or OpenRouter with an OpenRouter key (ADR 0073 §9). */
-export type JevVia = "typesafe" | "openrouter";
+/**
+ * Where Jev is called and paid: TypeSafe's own API, OpenRouter with an OpenRouter key (ADR 0073 §9), or OpenCode's
+ * console with an OpenCode key (§11).
+ */
+export type JevVia = "typesafe" | "openrouter" | "opencode";
 
-/** OpenRouter's keys start with `sk-or-` (`sk-or-v1-…`); any other key is TypeSafe's. */
-export const jevViaOf = (key: string): JevVia => (key.startsWith("sk-or-") ? "openrouter" : "typesafe");
+/**
+ * An OpenCode key has no shape of its own, so the one kept for it starts with this word: the owner says where the key
+ * is from when adding it (`opencodeKey`), and every later read knows it from the key alone.
+ */
+export const OPENCODE_KEY_PREFIX = "opencode:";
+export const opencodeKey = (key: string) =>
+  key.startsWith(OPENCODE_KEY_PREFIX) ? key : `${OPENCODE_KEY_PREFIX}${key}`;
+
+/** OpenRouter's keys start with `sk-or-` (`sk-or-v1-…`), OpenCode's are kept with their word; any other is TypeSafe's. */
+export const jevViaOf = (key: string): JevVia =>
+  key.startsWith(OPENCODE_KEY_PREFIX) ? "opencode" : key.startsWith("sk-or-") ? "openrouter" : "typesafe";
+
+/** The key as the service that issued it knows it (without the word an OpenCode key is kept under). */
+const bareKey = (key: string) => (key.startsWith(OPENCODE_KEY_PREFIX) ? key.slice(OPENCODE_KEY_PREFIX.length) : key);
+
+/**
+ * The releases OpenCode serves on its System One endpoint (ADR 0073 §11): Jev itself (`jev-1.14` and `jev-1.13`, and
+ * a limited-time free one) and two decision models that take the same request.
+ */
+export const OPENCODE_JEV_MODELS = [
+  "jev-1.14",
+  "jev-1.13",
+  "jev-1.13-free",
+  "gemini-decision-1",
+  "gpt-6-luna-decision",
+] as const;
+export type OpencodeJevModel = (typeof OPENCODE_JEV_MODELS)[number];
+
+let opencodeModel: OpencodeJevModel = "jev-1.14";
+/** The model OpenCode answers Jev's calls with (the server's `OPENCODE_JEV_MODEL`). */
+export const setOpencodeJevModel = (model: OpencodeJevModel) => {
+  opencodeModel = model;
+};
+/** OpenCode has no `jev-latest` or `jev-preview` alias: they go to the chosen release; a named release stays. */
+export const opencodeJevModel = (model: string) =>
+  model === "jev-latest" || model === "jev-preview" ? opencodeModel : model;
+
+const OPENCODE_URL = "https://opencode.ai/inference/systemone";
 
 /**
  * Jev's name on OpenRouter: the aliases go to `~typesafe/jev-latest`, which also answers images and boxes there
@@ -32,6 +71,8 @@ export const jevViaOf = (key: string): JevVia => (key.startsWith("sk-or-") ? "op
  */
 export const openRouterJevModel = (model: string) =>
   model === "jev-latest" || model === "jev-preview" ? "~typesafe/jev-latest" : `typesafe/${model}`;
+
+const viaName = (via: JevVia) => (via === "openrouter" ? "OpenRouter" : via === "opencode" ? "OpenCode" : "TypeSafe");
 
 const OPENROUTER_URL = "https://openrouter.ai";
 /** OpenRouter's attribution: the product, never a self-hosted server's own address (as for its models, ADR 0087 §5). */
@@ -138,16 +179,24 @@ export interface JevCall {
 async function systemOne(apiKey: string, call: JevCall) {
   const via = jevViaOf(apiKey);
   const openRouter = via === "openrouter";
+  const opencode = via === "opencode";
   const url = openRouter
     ? `${OPENROUTER_URL}/api/alpha/decisions`
-    : `${(call.baseURL ?? "https://api.typesafe.ai").replace(/\/$/, "")}/v1/systemone`;
-  const auth = { authorization: `Bearer ${apiKey}`, "content-type": "application/json" };
+    : `${(call.baseURL ?? (opencode ? OPENCODE_URL : "https://api.typesafe.ai")).replace(/\/$/, "")}/v1/systemone`;
+  const auth = { authorization: `Bearer ${bareKey(apiKey)}`, "content-type": "application/json" };
   let res: Response;
   try {
     res = await (call.fetch ?? fetch)(url, {
       method: "POST",
-      headers: openRouter ? { ...auth, ...OPENROUTER_HEADERS } : { ...auth, ...call.headers },
-      body: JSON.stringify(openRouter ? { ...call.body, model: openRouterJevModel(call.body.model) } : call.body),
+      // TypeSafe's own headers (images) mean nothing to the others: OpenRouter and OpenCode set what Jev needs themselves.
+      headers: openRouter ? { ...auth, ...OPENROUTER_HEADERS } : opencode ? auth : { ...auth, ...call.headers },
+      body: JSON.stringify(
+        openRouter
+          ? { ...call.body, model: openRouterJevModel(call.body.model) }
+          : opencode
+            ? { ...call.body, model: opencodeJevModel(call.body.model) }
+            : call.body,
+      ),
       signal: AbortSignal.timeout(call.timeoutMs),
     });
   } catch (error) {
@@ -176,7 +225,7 @@ export async function callJev<T>(source: JevKeySource, call: JevCall): Promise<T
   const r = await systemOne(apiKey, call);
   if (r.state) jev.report(r.state, r.retryAfterMs, apiKey);
   if (r.state !== "ok" || r.body === null) {
-    const who = jevViaOf(apiKey) === "openrouter" ? "OpenRouter" : "TypeSafe";
+    const who = viaName(jevViaOf(apiKey));
     throw new Error(r.status ? `${who} answered ${r.status}` : `${who} didn't answer`);
   }
   return r.body as T;
@@ -222,10 +271,7 @@ export async function deleteJevKey(tx: Executor, actor: AuditEntry["actor"]) {
 const envError = () =>
   new ConflictError("The Jev key is set in this server's settings (TYPESAFE_API_KEY).", "jev_key_env");
 const invalidError = (key: string) =>
-  new ValidationError(
-    `${jevViaOf(key) === "openrouter" ? "OpenRouter" : "TypeSafe"} didn't accept this key.`,
-    "jev_key_invalid",
-  );
+  new ValidationError(`${viaName(jevViaOf(key))} didn't accept this key.`, "jev_key_invalid");
 
 /**
  * The key and how its calls went, in memory: the saved row is read when built and again every 60 s (a second

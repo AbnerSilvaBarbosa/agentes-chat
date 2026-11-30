@@ -1,5 +1,5 @@
 import { afterEach, expect, test } from "bun:test";
-import { currentQueryCount, eq, schema } from "@agenteschat/db";
+import { countQueries, currentQueryCount, eq, schema } from "@agenteschat/db";
 import { ProviderError } from "@agenteschat/providers";
 import {
   createChannel,
@@ -9,7 +9,9 @@ import {
   issueFromMessage,
   postPersonMessage,
   type StageTiming,
+  setWakeAtRunStart,
   updateIssue,
+  wakeForRuns,
 } from "../src";
 import { type Fixture, setup } from "./fixtures";
 import { until } from "./stream-fixtures";
@@ -17,6 +19,7 @@ import { until } from "./stream-fixtures";
 let f: Fixture;
 afterEach(async () => {
   enableCaches(false);
+  setWakeAtRunStart(false);
   await f?.close();
 });
 
@@ -72,7 +75,7 @@ async function mentionRun(options: { askAgent?: boolean; sayNow?: boolean } = {}
   return { beforeModel, total: p.total.queries, runId: p.runId };
 }
 
-test("claim → model request stays within 18 statements; a whole mention run within 39", async () => {
+test("claim → model request stays within 18 statements; a whole mention run within 40", async () => {
   const run = await mentionRun();
   // 11 since every agent has a budget (ADR 0026): the call always reserves (one statement on the fast path).
   // 12 since the run stores the brain it runs with (ADR 0053 §10).
@@ -96,7 +99,9 @@ test("claim → model request stays within 18 statements; a whole mention run wi
   // calls and its how-tos (2), in the background after the reply; and the read before the model call above.
   // 38 with the background work read before the model call above.
   // 39 with the app language read before the model call above.
-  expect(run.total).toBeLessThanOrEqual(39);
+  // 40 since a turn's end puts back what a tool boundary handed it that its executor never confirmed (ADR 0112): one
+  // statement, so a message read mid-turn is never lost.
+  expect(run.total).toBeLessThanOrEqual(40);
 });
 
 test("with tools, as every production run has them (find_agent among them): within 24 before the model call, 46 in all", async () => {
@@ -157,4 +162,14 @@ test("a run that fails before its last stage keeps the time after its last mark 
   const [kept] = (row?.profiles ?? []) as { stages: StageTiming[] }[];
   expect(row?.status).toBe("failed");
   expect(kept?.stages.map((s) => s.stage)).toEqual(["claim", "context", "end"]);
+});
+
+test("WAKE_AT_RUN_START: the mention run keeps its budget, and an agent on the API costs no statement more warm", async () => {
+  setWakeAtRunStart(true);
+  const run = await mentionRun();
+  expect(run.beforeModel).toBeLessThanOrEqual(18);
+  expect(run.total).toBeLessThanOrEqual(40);
+  // The posts above left the agent and the standing in the caches: its run asks no computer, and reads nothing.
+  const { queries } = await countQueries(() => wakeForRuns(f.db, f.org.id, [f.agent.id]));
+  expect(queries).toBe(0);
 });

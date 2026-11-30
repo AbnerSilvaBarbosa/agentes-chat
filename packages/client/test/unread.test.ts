@@ -32,8 +32,10 @@ describe("what looks unread", () => {
     expect(unreadTotal(channels, [dm("d1", 3), dm("d2", 0)])).toBe(6);
   });
 
-  test("DMs with agents my lists hide add nothing (the web title and the phone icon agree)", () => {
-    expect(unreadTotal([], [dm("d1", 4), dm("d2", 1)], new Set(["a-d1"]))).toBe(1);
+  test("a DM with an agent my lists hide counts once it holds something (the web title and the phone icon agree)", () => {
+    // What it sent me lists and counts whoever it answers (ADR 0085 addendum of 2026-11-29).
+    expect(unreadTotal([], [dm("d1", 4), dm("d2", 1)], new Set(["a-d1"]))).toBe(5);
+    expect(unreadTotal([], [dm("d1", 0), dm("d2", 1)], new Set(["a-d1"]))).toBe(1);
   });
 
   test("the tab title carries the total in front, replaced, gone at zero, 99+ past 99", () => {

@@ -29,7 +29,7 @@ async function pick(combobox: HTMLElement, option: RegExp | string) {
   await settle(8);
 }
 
-/** The PO chat (ADR 0229): the route that opens a person's chat with the PO about one company. */
+/** The PO chat (ADR 0310): the route that opens a person's chat with the PO about one company. */
 
 afterEach(() => {
   cleanup();

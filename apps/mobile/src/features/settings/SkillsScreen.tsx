@@ -15,6 +15,8 @@ import {
   useGitHubRepos,
   useMe,
   useMembers,
+  useProposeSkillChange,
+  useSaveSkillText,
   useSkill,
   useSkillAction,
   useSkillSettings,
@@ -30,8 +32,10 @@ import {
   SKILL_ZIP_MB,
 } from "@agenteschat/client/lib/files";
 import { formatPercent, relativeTime } from "@agenteschat/client/lib/format";
+import { agentGrammar } from "@agenteschat/client/lib/grammar";
 import { ownerTabOf } from "@agenteschat/client/lib/owner-split";
 import { can } from "@agenteschat/client/lib/permissions";
+import { RIGHT_HAND_DEFAULT, rightHandOf } from "@agenteschat/client/lib/right-hand";
 import {
   changedByText,
   changesSinceLink,
@@ -44,6 +48,7 @@ import {
   SKILL_UPDATE_TOAST,
   type SkillText,
   searchRepos,
+  skillChangedMeanwhile,
   skillPendingViews,
   skillPickOf,
   skillRefusalText,
@@ -51,6 +56,7 @@ import {
   skillScopes,
   skillSourceViaText,
   skillsSplit,
+  skillTextOn,
   skillUpdateErrorText,
   skillUpdateWords,
   skillViaText,
@@ -201,19 +207,11 @@ export function SkillsScreen() {
         </View>
       ) : null}
       <GroupedFooter>{t("settings.sectionText.skills")}</GroupedFooter>
-      {scope === "personal" && list.length > 0 ? (
-        <View style={styles.note}>
-          <Note icon="lock">{t("skills.personal.note")}</Note>
-        </View>
-      ) : null}
+      {/* Why there is nothing to do here, in the footer's column under it (an icon's note started elsewhere). */}
       {!mayInstall && none ? (
-        <View style={styles.note}>
-          <Note icon="lock">{t("settings.readOnly")}</Note>
-        </View>
+        <GroupedFooter>{t("settings.readOnly")}</GroupedFooter>
       ) : unavailable ? (
-        <View style={styles.note}>
-          <Note icon="info">{t("skills.unavailable")}</Note>
-        </View>
+        <GroupedFooter>{t("skills.unavailable")}</GroupedFooter>
       ) : (
         <>
           {scope === "team" && settings.data ? (
@@ -276,6 +274,8 @@ export function SkillsScreen() {
               ))}
             </GroupedList>
           ) : null}
+          {/* Personal's rule under its skills, as a group's footer (Connectors says its own the same way). */}
+          {scope === "personal" && shown.length > 0 ? <GroupedFooter>{t("skills.personal.note")}</GroupedFooter> : null}
           {scope === "team" && others.length > 0 ? (
             <>
               <GroupedHeader>{`${t("skills.personal.others")} · ${others.length}`}</GroupedHeader>
@@ -310,8 +310,10 @@ export function SkillsScreen() {
 
 /**
  * A skill's page (the web's sheet): where it came from, its version and when it changed under the title; what it is
- * for; its SKILL.md drawn; its files (scripts run on the agent's computer); then Editar, "Atualizar do link" for a
- * skill that came from a link, and Remover (the confirmation names the agents that lose it).
+ * for; its SKILL.md drawn or edited (Ler / Editar, as the web's: the text over its preview, saved as a new version with
+ * Desfazer); "Pedir ao Lodi", whose change shows as a diff and saves nothing until it is applied; its files (scripts
+ * run on the agent's computer); then "Atualizar do link" for a skill that came from a link, and Remover (the
+ * confirmation names the agents that lose it).
  */
 export function SkillScreen({ id }: { id: string }) {
   const { t, i18n } = useTranslation();
@@ -327,6 +329,70 @@ export function SkillScreen({ id }: { id: string }) {
   // A personal skill is its person's to change; a team one, who manages agents'. Everyone else reads it.
   const manages = s ? (s.ownerUserId ? s.ownerUserId === meId : admin) : false;
   const users = usage.get(id) ?? [];
+  const saveText = useSaveSkillText(orgId, id);
+  const [mode, setMode] = useState<"read" | "edit">("read");
+  const [draft, setDraft] = useState<VersionedText | null>(null);
+  // The skill's text the draft was begun on (kept through every refused save), and what changed past it since.
+  const [base, setBase] = useState<VersionedText | null>(null);
+  const [meanwhile, setMeanwhile] = useState<{ before: VersionedText; after: VersionedText } | null>(null);
+  const dirty = Boolean(s && draft && (draft.description !== s.description || draft.body !== s.body));
+  const leave = useUnsavedGuard(dirty);
+  // From Lodi's proposal ("Editar antes") too: what is typed on top is a typed save, so `words` is left behind.
+  const edit = (from?: VersionedText) => {
+    if (!s) return;
+    if (from || !draft) {
+      setBase(skillTextOn(s));
+      setMeanwhile(null);
+    }
+    setDraft(from ? skillTextOn(from) : (draft ?? skillTextOn(s)));
+    setMode("edit");
+  };
+  const stopEditing = () => {
+    setDraft(null);
+    setBase(null);
+    setMeanwhile(null);
+    setMode("read");
+  };
+  const undoText = () =>
+    action.mutate(
+      { type: "undoUpdate", id },
+      { onSuccess: () => toast({ title: t("skills.one.undone", { name: s?.name ?? "" }), icon: "check" }) },
+    );
+  /** Saves `text`; refused as changed meanwhile, `moved` gets the skill's new text to move the change onto. */
+  const save = (
+    text: VersionedText & { words?: string },
+    done: string,
+    after?: () => void,
+    moved?: (fresh: VersionedText) => void,
+  ) =>
+    saveText.mutate(text, {
+      onSuccess: () => {
+        successHaptic();
+        after?.();
+        toast({ title: done, icon: "check", action: { label: t("skills.undo"), onPress: undoText } });
+      },
+      onError: async (e) => {
+        toast({ title: errorText(t, e), icon: "x" });
+        const fresh = (await skill.refetch()).data;
+        if (fresh && skillChangedMeanwhile(e)) moved?.(skillTextOn(fresh));
+      },
+    });
+  const saveDraft = () => {
+    if (!s || !draft || !dirty || saveText.isPending) return;
+    save(
+      skillTextOn(draft),
+      t("skills.saved", { name: s.name }),
+      () => {
+        leave();
+        stopEditing();
+      },
+      // The typed text stays, moved onto the new version beside what changed, so saving again works.
+      (fresh) => {
+        if (base) setMeanwhile({ before: base, after: fresh });
+        setDraft((d) => d && { ...d, version: fresh.version });
+      },
+    );
+  };
   const via = s ? skillSourceViaText(t, s) : null;
   const subtitle = s
     ? [
@@ -381,7 +447,21 @@ export function SkillScreen({ id }: { id: string }) {
         : { value: f.mime };
 
   return (
-    <SettingsPage title={s?.name ?? t("skills.title")} subtitle={subtitle}>
+    <SettingsPage
+      title={s?.name ?? t("skills.title")}
+      subtitle={subtitle}
+      {...(s && mode === "edit" && dirty
+        ? {
+            action: {
+              label: t("skills.one.saveAs", { version: s.version + 1 }),
+              disabled: saveText.isPending,
+              onPress: saveDraft,
+            },
+          }
+        : {})}
+      locked={saveText.isPending}
+      toolbar={mode === "edit"}
+    >
       {skill.isLoading ? <SkeletonList rows={3} /> : null}
       {skill.isError && !s ? <LoadFailed onRetry={() => void skill.refetch()} /> : null}
       {s ? (
@@ -396,11 +476,92 @@ export function SkillScreen({ id }: { id: string }) {
           {manages ? <SourceUpdate skill={s} /> : null}
           {manages ? <AgentImprove skill={s} /> : null}
           <Gap />
-          <GroupedList>
-            <View style={styles.page}>
-              <MessageText body={s.body} />
+          {manages ? (
+            <View style={styles.tabs}>
+              <Segmented
+                wide
+                items={[
+                  { key: "read", label: t("skills.one.read") },
+                  { key: "edit", label: t("skills.one.edit") },
+                ]}
+                value={mode}
+                onChange={(k) => (k === "edit" ? edit() : setMode("read"))}
+              />
             </View>
-          </GroupedList>
+          ) : null}
+          {mode === "edit" && draft ? (
+            <>
+              {meanwhile ? (
+                <>
+                  <GroupedHeader>{t("skills.one.changes")}</GroupedHeader>
+                  <TextDiff before={meanwhile.before} after={meanwhile.after} />
+                </>
+              ) : null}
+              <GroupedHeader>{t("skills.description")}</GroupedHeader>
+              <TextArea
+                value={draft.description}
+                onChangeText={(description) => setDraft({ ...draft, description })}
+                minHeight={64}
+                {...NEXT_FIELD}
+                accessibilityLabel={t("skills.description")}
+              />
+              <GroupedHeader
+                {...(s.source === "url"
+                  ? {
+                      hint: {
+                        name: t("common.about", { label: t("skills.one.text") }),
+                        text: t("skills.editLinkNote"),
+                      },
+                    }
+                  : {})}
+              >
+                {t("skills.one.text")}
+              </GroupedHeader>
+              <TextArea
+                value={draft.body}
+                onChangeText={(body) => setDraft({ ...draft, body })}
+                minHeight={240}
+                autoCapitalize="none"
+                accessibilityLabel={t("skills.one.text")}
+              />
+              <GroupedHeader>{t("skills.one.preview")}</GroupedHeader>
+              <GroupedList>
+                <View style={styles.page}>
+                  <MessageText body={draft.body} />
+                </View>
+              </GroupedList>
+              {dirty ? (
+                <>
+                  <Gap />
+                  <GroupedList>
+                    <GroupedRow
+                      icon="x"
+                      label={t("edit.discard")}
+                      disabled={saveText.isPending}
+                      onPress={stopEditing}
+                    />
+                  </GroupedList>
+                </>
+              ) : null}
+            </>
+          ) : (
+            <GroupedList>
+              <View style={styles.page}>
+                <MessageText body={s.body} />
+              </View>
+            </GroupedList>
+          )}
+          {/* One change at a time, as the web's: "Editar antes" would replace unsaved text. */}
+          {manages && mode === "read" && !dirty ? (
+            <AskLodi
+              skill={s}
+              applying={saveText.isPending}
+              onEdit={edit}
+              onApply={(p, saved, moved) =>
+                save(p, t("skills.one.changed", { name: s.name }), saved, (fresh) => moved(fresh.version))
+              }
+            />
+          ) : null}
           {s.files.length > 0 ? (
             <>
               <GroupedHeader>{t("skills.files")}</GroupedHeader>
@@ -418,12 +579,20 @@ export function SkillScreen({ id }: { id: string }) {
             <>
               <Gap />
               <GroupedList>
-                <GroupedRow
-                  icon="pen"
-                  label={t("skills.edit")}
-                  chevron
-                  onPress={() => router.push({ pathname: "/settings/skills/edit", params: { id: s.id } })}
-                />
+                {s.ownerUserId ? null : (
+                  <GroupedRow
+                    label={t("skills.defaultForNew")}
+                    labelLines={2}
+                    toggle={pendingPatch(action, s.id)?.defaultForNewAgents ?? s.defaultForNewAgents}
+                    disabled={action.isPending}
+                    onPress={() =>
+                      action.mutate(
+                        { type: "update", id: s.id, patch: { defaultForNewAgents: !s.defaultForNewAgents } },
+                        { onError: failed },
+                      )
+                    }
+                  />
+                )}
                 {s.source === "url" && s.sourceUrl ? (
                   <GroupedRow
                     icon="down"
@@ -445,6 +614,111 @@ export function SkillScreen({ id }: { id: string }) {
         </>
       ) : null}
     </SettingsPage>
+  );
+}
+
+/**
+ * "Pedir ao Lodi", as the web's: the words, then Lodi's change as a diff that saves nothing; Aplicar como vN saves it
+ * (Desfazer on its toast), Editar antes opens it in the editor, Descartar drops it.
+ */
+function AskLodi({
+  skill: s,
+  applying,
+  onEdit,
+  onApply,
+}: {
+  skill: SkillDetail;
+  applying: boolean;
+  onEdit: (text: VersionedText) => void;
+  /** Kept until `saved`; refused as changed meanwhile, `moved` puts it on the new version, diffed against it. */
+  onApply: (text: VersionedText & { words: string }, saved: () => void, moved: (version: number) => void) => void;
+}) {
+  const { t } = useTranslation();
+  const { orgId } = useOrg();
+  const propose = useProposeSkillChange(orgId, s.id);
+  const lodiName = rightHandOf(useDirectory().agents)?.name ?? RIGHT_HAND_DEFAULT.name;
+  const grammar = agentGrammar(lodiName);
+  const [ask, setAsk] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const [proposal, setProposal] = useState<(VersionedText & { words: string }) | null>(null);
+  const send = () => {
+    const words = ask.trim();
+    if (!words || propose.isPending) return;
+    setError(null);
+    propose.mutate(words, {
+      onSuccess: (p) => {
+        setAsk("");
+        setProposal({ ...p, words });
+      },
+      onError: (e) => setError(errorText(t, e)),
+    });
+  };
+  const same = proposal ? proposal.body === s.body && proposal.description === s.description : false;
+  return (
+    <>
+      {proposal ? (
+        <>
+          <GroupedHeader>{t("skills.one.proposal", grammar)}</GroupedHeader>
+          <GroupedFooter>{t("skills.one.proposalAsked", { words: proposal.words })}</GroupedFooter>
+          <TextDiff before={s} after={proposal} />
+          <Gap />
+          <GroupedList>
+            {same ? null : (
+              <>
+                <GroupedRow
+                  icon="check"
+                  label={t("skills.one.applyAs", { version: s.version + 1 })}
+                  disabled={applying}
+                  onPress={() =>
+                    onApply(
+                      proposal,
+                      () => setProposal(null),
+                      (version) => setProposal((p) => p && { ...p, version }),
+                    )
+                  }
+                />
+                <GroupedRow
+                  icon="pen"
+                  label={t("skills.one.editFirst")}
+                  disabled={applying}
+                  onPress={() => {
+                    onEdit(proposal);
+                    setProposal(null);
+                  }}
+                />
+              </>
+            )}
+            <GroupedRow icon="x" label={t("edit.discard")} disabled={applying} onPress={() => setProposal(null)} />
+          </GroupedList>
+        </>
+      ) : null}
+      <GroupedHeader>{t("skills.one.askLodi", grammar)}</GroupedHeader>
+      <TextArea
+        value={ask}
+        onChangeText={setAsk}
+        minHeight={64}
+        editable={!propose.isPending}
+        placeholder={t("skills.one.askPlaceholder")}
+        accessibilityLabel={t("skills.one.askLodi", grammar)}
+      />
+      <View style={styles.ask}>
+        <Button
+          variant="primary"
+          wide
+          label={t("skills.one.askSend")}
+          loading={propose.isPending}
+          disabled={!ask.trim() || propose.isPending}
+          onPress={send}
+        />
+      </View>
+      {error ? (
+        <View style={styles.error}>
+          <Note icon="x">{error}</Note>
+        </View>
+      ) : (
+        <GroupedFooter>{t("skills.one.askHelp")}</GroupedFooter>
+      )}
+    </>
   );
 }
 
@@ -490,6 +764,9 @@ function SkillAgents({ skill, users }: { skill: SkillDetail; users: { id: string
     </>
   );
 }
+
+/** A skill's text and the version it is on: a draft, Lodi's proposal, or the skill read again. */
+type VersionedText = SkillText & { version: number };
 
 /** A line diff of two texts, as the web's: what it is for (when it changed) over its SKILL.md. */
 function TextDiff({ before, after }: { before: SkillText; after: SkillText }) {
@@ -840,16 +1117,19 @@ const REPOS_SHOWN = 30;
  */
 export function InstallSkillScreen({
   initialUrl,
+  initialFile,
   forAgentId,
   scope,
 }: {
   initialUrl?: string;
+  /** A .zip sent in a conversation (an agent's card): read on the server from Drive, its skills listed to pick. */
+  initialFile?: { id: string; name: string };
   forAgentId?: string;
   scope?: SkillScope;
 }) {
   return (
     <SheetHostProvider>
-      <InstallSkill initialUrl={initialUrl} forAgentId={forAgentId} startScope={scope} />
+      <InstallSkill initialUrl={initialUrl} initialFile={initialFile} forAgentId={forAgentId} startScope={scope} />
     </SheetHostProvider>
   );
 }
@@ -861,10 +1141,12 @@ export function InstallSkillScreen({
  */
 function InstallSkill({
   initialUrl,
+  initialFile,
   forAgentId,
   startScope,
 }: {
   initialUrl?: string;
+  initialFile?: { id: string; name: string };
   forAgentId?: string;
   startScope?: SkillScope;
 }) {
@@ -909,6 +1191,11 @@ function InstallSkill({
   /** The agent what installs from `link` goes on for, when the row shows it and is checked. */
   const sendFor = (link: string) =>
     turnOn && cardLink !== undefined && link.trim() === cardLink ? forAgentId : undefined;
+  /** The list is the card's .zip (`initialFile`), read on the server: its picks name it again. */
+  const [fileListed, setFileListed] = useState(false);
+  /** The card's .zip is the one on the zip tab (no other file picked), and the row for its agent shows. */
+  const cardFile = initialFile && !zip ? initialFile : undefined;
+  const forFileCard = Boolean(cardFile && forAgentId && forName);
   const busy = action.isPending || sending !== null;
   const timerStep = useStepText(busy && sending === null, [
     t("skills.installStep.fetching"),
@@ -959,9 +1246,33 @@ function InstallSkill({
       },
     );
   };
-  // An agent's card: its link read once, its skills listed to pick.
+  /** Reads the card's .zip on the server and lists its skills to pick (one picked already). */
+  const readFile = (fileId: string) => {
+    setError(null);
+    action.mutate(
+      { type: "import", input: { fileId, list: true, ...mine } },
+      {
+        onSuccess: (result) => {
+          const found = skillPickOf(result);
+          if (!found) return done(result);
+          setChoices(found.choices);
+          setSkipped(found.skipped);
+          setVia(null);
+          setFileListed(true);
+          setPicked(new Set(found.choices.length === 1 ? found.choices.map((c) => c.path) : []));
+        },
+        onError: (e) => setError(errorText(t, e, i18n.language, { maxMb: SKILL_ZIP_MB })),
+      },
+    );
+  };
+  // An agent's card: its link or its .zip read once, its skills listed to pick.
   // biome-ignore lint/correctness/useExhaustiveDependencies: on opening only
   useEffect(() => {
+    if (initialFile) {
+      setTab("zip");
+      readFile(initialFile.id);
+      return;
+    }
     if (!initialUrl || !isGithubSkillLink(initialUrl)) return;
     setUrl(initialUrl);
     read(initialUrl, true);
@@ -988,6 +1299,38 @@ function InstallSkill({
   };
   const found = searchRepos(repos.data, q).flatMap((a) => a.repositories);
   const total = (repos.data?.accounts ?? []).reduce((n, a) => n + a.repositories.length, 0);
+  /** The skills a link or the card's .zip holds, each checked to install, and those that can't be, with why. */
+  const pickRows = choices ? (
+    <GroupedList>
+      <GroupedRow
+        label={t("skills.pickAll")}
+        checked={picked.size === choices.length}
+        onPress={() =>
+          togglePick(
+            choices.map((c) => c.path),
+            picked.size < choices.length,
+          )
+        }
+      />
+      {choices.map((c) => (
+        <GroupedRow
+          key={c.path}
+          label={c.name}
+          sub={
+            c.replaces
+              ? `${t(c.replaces === "removed" ? "skills.pickReplacesRemoved" : "skills.pickReplaces", { name: c.name })}\n${c.description}`
+              : c.description
+          }
+          subLines={c.replaces ? 3 : 2}
+          checked={picked.has(c.path)}
+          onPress={() => togglePick([c.path], !picked.has(c.path))}
+        />
+      ))}
+      {skipped.map((s) => (
+        <GroupedRow key={s.path} label={s.path} sub={skippedSkillText(t, s)} subLines={3} disabled />
+      ))}
+    </GroupedList>
+  ) : null;
   const pickZip = async () => {
     const res = await DocumentPicker.getDocumentAsync({
       type: ["application/zip", "application/x-zip-compressed"],
@@ -998,6 +1341,9 @@ function InstallSkill({
     if (!a) return;
     setZip({ uri: a.uri, name: a.name, size: a.size });
     setError(null);
+    // Another .zip in place of the card's: its list goes.
+    setChoices(null);
+    setFileListed(false);
   };
   const submit = async () => {
     if (busy) return;
@@ -1029,6 +1375,37 @@ function InstallSkill({
       );
       return;
     }
+    if (tab === "zip" && cardFile) {
+      if (!choices || !fileListed) {
+        readFile(cardFile.id);
+        return;
+      }
+      if (picked.size === 0) {
+        setError(t("skills.pickMissing"));
+        return;
+      }
+      const paths = choices.map((c) => c.path).filter((p) => picked.has(p));
+      action.mutate(
+        {
+          type: "importPickedFile",
+          fileId: cardFile.id,
+          paths,
+          ...(turnOn && forFileCard ? { forAgentId } : {}),
+          ...mine,
+        },
+        {
+          onSuccess: (installed) => {
+            const list = installed as SkillDetail[];
+            if (list.length === 1) return done(list[0]);
+            successHaptic();
+            toast({ title: t("skills.installedMany", { count: list.length }), icon: "check" });
+            goBack();
+          },
+          onError,
+        },
+      );
+      return;
+    }
     if (tab === "zip") {
       if (!zip) {
         setError(t("skills.zipMissing"));
@@ -1053,7 +1430,12 @@ function InstallSkill({
       action.mutate(
         { type: "import", input: { zipBase64, ...mine }, upload: { signal: stopper.signal, onProgress: setSending } },
         {
-          onSuccess: done,
+          // A .zip of several skills answers with them to pick: picked on the web's dialog, for now.
+          onSuccess: (result) => {
+            const found = skillPickOf(result);
+            if (!found) return done(result);
+            setError(t("skills.zipManyHere", { count: found.choices.length }));
+          },
           onError: (e) => {
             if (!stopper.signal.aborted) setError(errorText(t, e, i18n.language, { maxMb: SKILL_ZIP_MB }));
           },
@@ -1153,7 +1535,7 @@ function InstallSkill({
             onSubmitEditing={() => void submit()}
             accessibilityLabel={t("skills.githubUrl")}
           />
-          {choices ? (
+          {choices && !fileListed ? (
             <GroupedFooter>{t("skills.pickLead", { count: choices.length + skipped.length })}</GroupedFooter>
           ) : null}
           {said ? (
@@ -1177,36 +1559,8 @@ function InstallSkill({
               <Note icon={<SocialMark provider="github" color={c.muted} size={15} />}>{skillViaText(t, via, url)}</Note>
             </View>
           ) : null}
-          {choices ? (
-            <GroupedList>
-              <GroupedRow
-                label={t("skills.pickAll")}
-                checked={picked.size === choices.length}
-                onPress={() =>
-                  togglePick(
-                    choices.map((c) => c.path),
-                    picked.size < choices.length,
-                  )
-                }
-              />
-              {choices.map((c) => (
-                <GroupedRow
-                  key={c.path}
-                  label={c.name}
-                  sub={
-                    c.replaces
-                      ? `${t(c.replaces === "removed" ? "skills.pickReplacesRemoved" : "skills.pickReplaces", { name: c.name })}\n${c.description}`
-                      : c.description
-                  }
-                  subLines={c.replaces ? 3 : 2}
-                  checked={picked.has(c.path)}
-                  onPress={() => togglePick([c.path], !picked.has(c.path))}
-                />
-              ))}
-              {skipped.map((s) => (
-                <GroupedRow key={s.path} label={s.path} sub={skippedSkillText(t, s)} subLines={3} disabled />
-              ))}
-            </GroupedList>
+          {choices && !fileListed ? (
+            pickRows
           ) : admin && repos.data?.connected ? (
             <>
               <GroupedHeader>{t("skills.connectedRepos")}</GroupedHeader>
@@ -1262,12 +1616,27 @@ function InstallSkill({
                   ? zip.size === undefined
                     ? zip.name
                     : `${zip.name} · ${formatBytes(i18n.language, zip.size)}`
-                  : t("skills.zipNone")
+                  : (cardFile?.name ?? t("skills.zipNone"))
               }
               chevron
               onPress={() => void pickZip()}
             />
           </GroupedList>
+          {choices && fileListed ? (
+            <>
+              <GroupedFooter>{t("skills.pickLeadZip", { count: choices.length + skipped.length })}</GroupedFooter>
+              {pickRows}
+            </>
+          ) : null}
+          {forFileCard && fileListed ? (
+            <GroupedList>
+              <GroupedRow
+                label={t("skills.forAgent", { agent: forName, count: Math.max(picked.size, 1) })}
+                checked={turnOn}
+                onPress={() => setTurnOn((on) => !on)}
+              />
+            </GroupedList>
+          ) : null}
           <GroupedFooter
             hint={{
               name: t("common.about", { label: t("skills.tab.zip") }),
@@ -1339,97 +1708,6 @@ function InstallSkill({
   );
 }
 
-/**
- * Editar, pushed over a skill's page: what it is for, its instructions (saving makes a new version) and whether new
- * agents get it. "Salvar" in the bar saves and goes back.
- */
-export function EditSkillScreen({ id }: { id: string }) {
-  const { t } = useTranslation();
-  const toast = useToast();
-  const { orgId } = useOrg();
-  const skill = useSkill(orgId, id || null);
-  const action = useSkillAction(orgId);
-  const s = skill.data;
-  const [form, setForm] = useState<{ description: string; body: string; defaultForNewAgents: boolean } | null>(null);
-  // Filled once, from the skill as it is: a refetch must not undo what is being typed.
-  useEffect(() => {
-    if (s && !form) setForm({ description: s.description, body: s.body, defaultForNewAgents: s.defaultForNewAgents });
-  }, [s, form]);
-  const ready = Boolean(form?.description.trim()) && !action.isPending;
-  // Back with what was typed and not saved asks first, as every form does.
-  const dirty = Boolean(
-    s &&
-      form &&
-      (form.description !== s.description ||
-        form.body !== s.body ||
-        form.defaultForNewAgents !== s.defaultForNewAgents),
-  );
-  const leave = useUnsavedGuard(dirty);
-  const save = () => {
-    if (!s || !form || !ready) return;
-    action.mutate(
-      { type: "update", id: s.id, patch: form },
-      {
-        onSuccess: () => {
-          successHaptic();
-          toast({ title: t("skills.saved", { name: s.name }), icon: "check" });
-          leave();
-          goBack();
-        },
-        onError: (e) => toast({ title: errorText(t, e), icon: "x" }),
-      },
-    );
-  };
-  return (
-    <SettingsPage
-      title={t("skills.edit")}
-      subtitle={s?.name}
-      action={{ label: t("skills.save"), disabled: !ready, onPress: save }}
-      locked={action.isPending}
-      // Two long fields: the system's bar over the keyboard walks them and puts it away (‹ › and Done).
-      toolbar
-    >
-      {!form ? (
-        skill.isError ? (
-          <LoadFailed onRetry={() => void skill.refetch()} />
-        ) : (
-          <SkeletonList rows={3} />
-        )
-      ) : (
-        <>
-          {s?.source === "url" ? <GroupedFooter>{t("skills.editLinkNote")}</GroupedFooter> : null}
-          <GroupedHeader>{t("skills.description")}</GroupedHeader>
-          <TextArea
-            value={form.description}
-            onChangeText={(description) => setForm({ ...form, description })}
-            minHeight={64}
-            accessibilityLabel={t("skills.description")}
-          />
-          <GroupedHeader hint={{ name: t("common.about", { label: t("skills.body") }), text: t("skills.newVersion") }}>
-            {t("skills.body")}
-          </GroupedHeader>
-          <TextArea
-            value={form.body}
-            onChangeText={(body) => setForm({ ...form, body })}
-            minHeight={300}
-            autoCapitalize="none"
-            accessibilityLabel={t("skills.body")}
-          />
-          <Gap />
-          <GroupedList>
-            <GroupedRow
-              label={t("skills.defaultForNew")}
-              labelLines={2}
-              toggle={form.defaultForNewAgents}
-              onPress={() => setForm({ ...form, defaultForNewAgents: !form.defaultForNewAgents })}
-            />
-          </GroupedList>
-        </>
-      )}
-    </SettingsPage>
-  );
-}
-
 const styles = StyleSheet.create({
   note: { paddingHorizontal: 4, paddingTop: 10 },
   search: { paddingTop: 4, paddingBottom: 8 },
@@ -1440,4 +1718,5 @@ const styles = StyleSheet.create({
   bleed: { paddingTop: 10, marginHorizontal: -SCREEN_X },
   error: { paddingTop: 8, paddingHorizontal: 16 },
   hidden: { gap: 12, paddingHorizontal: 4, paddingTop: 10, alignItems: "flex-start" },
+  ask: { paddingTop: 10 },
 });

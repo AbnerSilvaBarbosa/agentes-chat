@@ -19,11 +19,13 @@ import {
   revokeConnection,
   saveCustomTools,
   setOwnOAuthClient,
+  settleConnectCards,
   ValidationError,
   withComposio,
 } from "@agenteschat/engine";
 import { createRoute, z } from "@hono/zod-openapi";
 import { imageFile } from "../../http/image-file";
+import { trustedLoopbackOrigin } from "../../http/native-hosts";
 import {
   type AppDeps,
   body,
@@ -32,6 +34,7 @@ import {
   json,
   noContent,
   OrgParams,
+  requestLoopback,
   requireSession,
   security,
 } from "./context";
@@ -119,6 +122,20 @@ const CustomServer = z
         firstSeenAt: z.string(),
       }),
     ),
+    instructions: z
+      .object({
+        text: z.string(),
+        cut: z.boolean().openapi({ description: "The server said more than agents read: `text` ends at `maxChars`." }),
+        maxChars: z.number().int(),
+      })
+      .nullable()
+      .openapi({
+        description:
+          "What the server said in `initialize` on how to use it (MCP's `instructions`), as agents read it. Null when it said nothing, and for a reader who doesn't manage connectors.",
+      }),
+    useInstructions: z.boolean().openapi({
+      description: "Agents granted its tools get `instructions`, after their own (on unless turned off).",
+    }),
     reviewedAt: z.string().nullable(),
     createdAt: z.string(),
     ownerUserId: z.string().nullable().openapi({
@@ -169,6 +186,7 @@ export function customConnectorRoutes(deps: AppDeps) {
     keyWrappers: [adapters.keyWrapper, ...adapters.legacyKeyWrappers],
     oauthApps: connectorOAuthApps(config),
     publicUrl: config.PUBLIC_URL,
+    loopbackUrl: trustedLoopbackOrigin(config),
     http: deps.extras?.http,
     resolveHost: deps.extras?.resolveHost,
     connect: withComposio(deps.extras?.mcpConnect ?? connectOverHttp, composio),
@@ -176,6 +194,7 @@ export function customConnectorRoutes(deps: AppDeps) {
     judge: deps.extras?.context?.judge,
     blobs: adapters.platformBlobs,
     log: deps.log,
+    onConnected: (connection) => void settleConnectCards({ db, pubsub: adapters.pubsub }, connection),
   };
 
   // A server's icon, for the org's members.
@@ -245,7 +264,8 @@ export function customConnectorRoutes(deps: AppDeps) {
     }),
     async (c) => {
       const started = await connectCustomServer(
-        custom,
+        // Asked at the server's loopback origin: the sign-in comes back there (ADR 0265 §5).
+        { ...custom, atLoopback: requestLoopback(config, c.req.raw.headers) !== null },
         c.get("user").id,
         c.req.valid("param").orgId,
         c.req.valid("json"),
@@ -317,7 +337,8 @@ export function customConnectorRoutes(deps: AppDeps) {
         });
       }
       const { returnTo, connectionId, personal } = c.req.valid("json");
-      const started = await connectCustomServer(custom, c.get("user").id, orgId, {
+      const atLoopback = requestLoopback(config, c.req.raw.headers) !== null;
+      const started = await connectCustomServer({ ...custom, atLoopback }, c.get("user").id, orgId, {
         serverUrl: way?.serverUrl ?? preset.serverUrl,
         label: preset.label,
         returnTo,
@@ -352,12 +373,13 @@ export function customConnectorRoutes(deps: AppDeps) {
       security,
       summary: "Save the label and the classification of each tool",
       description:
-        "Sensitive tools may only be `approval` or `off` (400 otherwise). `confirmed: false` applies a suggestion but leaves an ambiguous tool waiting for a decision.",
+        "Sensitive tools may only be `approval` or `off` (400 otherwise). `confirmed: false` applies a suggestion but leaves an ambiguous tool waiting for a decision. `useInstructions`, when given, turns the server's own instructions on or off for agents.",
       request: {
         params: ServerParams,
         body: body(
           z.object({
             label: z.string().max(80),
+            useInstructions: z.boolean().optional(),
             tools: z
               .array(
                 z.object({
@@ -442,7 +464,7 @@ export function customConnectorRoutes(deps: AppDeps) {
     })
     .openapi("OwnOAuthClient");
   const ownClientDoc =
-    "A workspace's own OAuth client (ADR 0016 addendum 2026-11-21), for an MCP server that takes only clients it approved (`needs_key` with `not_approved`): one per authorization server, used by every sign-in there and never replaced by a registration of ours. Who manages connectors only. The server is asked (without credentials) which authorization server it uses; one that doesn't sign in with OAuth is a 400 `connector.no_oauth`.";
+    "A workspace's own OAuth client (ADR 0016 addendum 2026-11-21), for an MCP server that takes only clients it approved (`needs_key` with `not_approved`): one per authorization server, used by every sign-in there and never replaced by a registration of ours. Who manages connectors only. The server is asked (without credentials) which authorization server it uses; one that doesn't sign in with OAuth is a 400 `connector.no_oauth`, one whose OAuth details can't be read a 400 `connector.oauth_discovery`.";
 
   app.openapi(
     createRoute({

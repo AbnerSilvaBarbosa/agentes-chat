@@ -16,6 +16,7 @@ import {
   schema,
   sql,
 } from "@agenteschat/db";
+import { ROUTINE_PROMPT_MAX } from "@agenteschat/tokens/routines";
 import { getAgent } from "./agents";
 import { type AiStatusDeps, rightHandWorkAi } from "./ai-status";
 import { decidesAgentApprovals, MAX_OWN_ACTIONS, OWN_ACTION_NAME } from "./approval-rules";
@@ -81,9 +82,17 @@ import {
   routineAccessOf,
   routineReportOf,
 } from "./routine-brief";
-import { enqueueRoutineJob, queueEventRun, startGatheredRun } from "./routine-events";
-import { claimRoutineRun, haltRoutineRuns, makeWayForRun, skipRoutineRun, unclaimRoutineRun } from "./routine-firing";
+import { enqueueRoutineJob, queueEventRun, startGatheredRun, wakeHeldRuns } from "./routine-events";
 import {
+  claimRoutineRun,
+  haltRoutineRuns,
+  makeWayForRun,
+  queueBehindAgentRoutine,
+  skipRoutineRun,
+  unclaimRoutineRun,
+} from "./routine-firing";
+import {
+  callCountOf,
   DEFAULT_HOOK_METHODS,
   ensureRoutineHook,
   type HookMethod,
@@ -141,7 +150,7 @@ const {
 
 export type RoutineTarget =
   | { type: "channel"; channelId: string }
-  /** `spaceId`: the company whose PO chat a PO routine reports to (ADR 0229 addendum); absent, it is derived. */
+  /** `spaceId`: the company whose PO chat a PO routine reports to (ADR 0310 addendum); absent, it is derived. */
   | { type: "dm"; spaceId?: string }
   | { type: "artifact" }
   /**
@@ -160,7 +169,7 @@ export const ROUTINE_EVENTS = [
   "github.pr_opened",
   "issue.created",
   /**
-   * A task changed column or stage (ADR 0220), which is how a board's pipeline hands work from one agent to the next.
+   * A task changed column or stage (ADR 0301), which is how a board's pipeline hands work from one agent to the next.
    * Narrowed by `event_filter`: the board, the company, the column it landed in and the one it left.
    */
   "issue.moved",
@@ -175,7 +184,7 @@ export const ROUTINE_EVENTS = [
 export type RoutineEvent = (typeof ROUTINE_EVENTS)[number];
 
 /**
- * How many automations one move may set off in a row (ADR 0220 §3): a card a routine moves fires the next routine, and
+ * How many automations one move may set off in a row (ADR 0301 §3): a card a routine moves fires the next routine, and
  * the chain stops here. Without it, two agents moving a card for each other would never stop.
  */
 export const MAX_MOVE_HOPS = 3;
@@ -246,7 +255,7 @@ export type RoutineTrigger =
   | {
       type: "event";
       event: RoutineEvent;
-      /** Narrows it (ADR 0220): the board, the company, the column it landed in, the one it left. */
+      /** Narrows it (ADR 0301): the board, the company, the column it landed in, the one it left. */
       filter?: Record<string, string>;
     }
   /** A one-off (reminders): fires once at `at`, then the routine is done (inactive). */
@@ -315,6 +324,8 @@ export interface RoutineRunView {
   link: { channelId: string; threadId: string | null; messageId: string } | null;
   /** While it waits for a person: the approval it waits on, if any (readers only). */
   approvalId?: string | null;
+  /** A webhook routine's run: how many calls it carried (readers only; who manages it reads them, `routineRunCalls`). */
+  calls?: number;
   finishedAt: string | null;
 }
 
@@ -431,7 +442,7 @@ export type RoutineTriggerInput =
   | {
       type: "event";
       event: RoutineEvent;
-      /** Narrows it (ADR 0220): the board, the company, the column it landed in, the one it left. */
+      /** Narrows it (ADR 0301): the board, the company, the column it landed in, the one it left. */
       filter?: Record<string, string>;
     }
   /** Once, at this moment (ISO 8601). */
@@ -746,6 +757,21 @@ function runView(run: RunRow, details: RunDetails, detailed: boolean): RoutineRu
   // A provider's failure says its cause and its words, for who reads the records: the code alone says only "an error".
   const failure = detailed && status === "failed" ? providerFailure(agentRun?.error) : null;
   const cause = failure?.errorParams?.provider ? failure : null;
+  const calls = callCountOf(run.event);
+  // In line behind another routine of its agent (`queueBehindAgentRoutine`): which one.
+  const behind = status === "queued" && typeof run.event?.waitingFor === "string" ? run.event.waitingFor : null;
+  if (behind !== null)
+    return {
+      id: run.id,
+      at: run.at.toISOString(),
+      status,
+      code: "waiting_routine",
+      codeParams: { routine: behind },
+      summary: "",
+      brain: run.brain,
+      link: null,
+      finishedAt: null,
+    };
   return {
     id: run.id,
     at: run.at.toISOString(),
@@ -767,6 +793,7 @@ function runView(run: RunRow, details: RunDetails, detailed: boolean): RoutineRu
     brain: run.brain,
     link: link && run.messageId ? { ...link, messageId: run.messageId } : null,
     ...(status === "waiting" ? { approvalId } : {}),
+    ...(detailed && calls !== null ? { calls } : {}),
     finishedAt: run.finishedAt?.toISOString() ?? null,
   };
 }
@@ -879,7 +906,16 @@ async function viewerRights(
   return out;
 }
 
-const BRAINS: readonly BrainKind[] = ["model", "claude_code", "codex", "cursor", "opencode", "grok", "antigravity"];
+const BRAINS: readonly BrainKind[] = [
+  "model",
+  "claude_code",
+  "codex",
+  "cursor",
+  "opencode",
+  "grok",
+  "antigravity",
+  "devin",
+];
 const brainKindOf = (v: unknown): BrainKind => (BRAINS.includes(v as BrainKind) ? (v as BrainKind) : "model");
 
 /** Who paid the week: a computer brain's plan, the API, or both; no usage yet: what its brain would bill. */
@@ -1498,8 +1534,8 @@ export async function createRoutine(
   const agent = await getAgent(db, orgId, input.agentId);
   if (!agent || agent.archivedAt) throw new NotFoundError("Agent not found");
   // A routine asks the agent on its creator's behalf: only people who can talk to it create one.
-  if (!canTalkTo(agent, actorId, await speakerFor(db, orgId, actorId))) throw await audienceError(db, agent);
-  const prompt = input.prompt.trim().slice(0, 10_000);
+  if (!canTalkTo(agent, actorId, await speakerFor(db, orgId, actorId))) throw await audienceError(db, agent, actorId);
+  const prompt = input.prompt.trim().slice(0, ROUTINE_PROMPT_MAX);
   if (!prompt) throw new ValidationError("Say what the agent should do", "routine.prompt_required");
   await checkTarget(db, orgId, agent.id, input.target, actorId);
   const trigger = await resolveTrigger(deps, actorId, orgId, input.trigger);
@@ -1796,16 +1832,18 @@ export async function updateRoutine(
     set.agentId = patch.agentId;
   }
   const agent = await getAgent(db, orgId, agentId);
-  if (!agent || agent.archivedAt) throw new NotFoundError("Agent not found");
+  // Pausing needs nothing of its agent: an archived agent's routine can still be switched off.
+  const pausing = patch.active === false && Object.entries(patch).every(([k, v]) => k === "active" || v === undefined);
+  if (!agent || (agent.archivedAt && !pausing)) throw new NotFoundError("Agent not found");
   if (set.agentId && !canTalkTo(agent, actorId, await speakerFor(db, orgId, actorId)))
-    throw await audienceError(db, agent);
+    throw await audienceError(db, agent, actorId);
   if (patch.name !== undefined) {
     const name = patch.name.trim().slice(0, 120);
     if (!name) throw new ValidationError("Give the routine a name", "routine.name_required");
     set.name = name;
   }
   if (patch.prompt !== undefined) {
-    const prompt = patch.prompt.trim().slice(0, 10_000);
+    const prompt = patch.prompt.trim().slice(0, ROUTINE_PROMPT_MAX);
     if (!prompt) throw new ValidationError("Say what the agent should do", "routine.prompt_required");
     set.prompt = prompt;
   }
@@ -1937,6 +1975,7 @@ export async function updateRoutine(
     await haltRoutineRuns(deps, orgId, row.id, { code: "paused", byUserId: actorId });
   } else if (patch.active === true && !current.active) {
     await resolveRoutinePaused(deps, orgId, row.id).catch(() => {});
+    await wakeHeldRuns(deps, row.id);
   }
   const before: Record<string, unknown> = {};
   const after: Record<string, unknown> = {};
@@ -1987,7 +2026,7 @@ export async function deleteChannelRoutines(deps: RoutineDeps, actorId: string, 
 }
 
 /**
- * A deleted board column's routines on `issue.moved` go with it (ADR 0220 addendum): one that names it, as the column a
+ * A deleted board column's routines on `issue.moved` go with it (ADR 0301 addendum): one that names it, as the column a
  * card lands in or the one it leaves, could never fire again.
  */
 export async function deleteColumnRoutines(
@@ -2052,7 +2091,7 @@ export async function duplicateRoutine(
   if (targetOf(current).type === "widget") throw new ForbiddenError(WIDGET_ROUTINE_FIXED, "routine.widget_fixed");
   const agent = await getAgent(db, orgId, current.agentId);
   if (!agent || agent.archivedAt) throw new NotFoundError("Agent not found");
-  if (!canTalkTo(agent, actorId, await speakerFor(db, orgId, actorId))) throw await audienceError(db, agent);
+  if (!canTalkTo(agent, actorId, await speakerFor(db, orgId, actorId))) throw await audienceError(db, agent, actorId);
   // Whoever copies it becomes its creator: they must be able to post where it reports.
   await checkTarget(db, orgId, agent.id, targetOf(current), actorId);
   const { id: _id, createdAt: _c, updatedAt: _u, lastRunAt: _l, deletedAt: _d, ...copy } = current;
@@ -2117,7 +2156,10 @@ export async function setRoutineActive(
   if (!active) {
     await haltRoutineRuns(deps, orgId, id, { code: "paused", byUserId: actorId });
     await cancelRoutineAhead(deps, orgId, id, actorId);
-  } else await resolveRoutinePaused(deps, orgId, id).catch(() => {});
+  } else {
+    await resolveRoutinePaused(deps, orgId, id).catch(() => {});
+    if (!current.active) await wakeHeldRuns(deps, id);
+  }
   const watch = row ? (await watchesOf(deps.db, [row.id])).get(row.id) : undefined;
   if (row && watch) {
     if (active && !current.active) await resetMailWatchState(deps.db, row.id);
@@ -2172,6 +2214,48 @@ export async function resumeRoutineBySystem(
   await resolveRoutinePaused(deps, orgId, id).catch(() => {});
   await publishListChanged(deps.pubsub, orgId, "routines");
   return true;
+}
+
+/**
+ * An archived agent came back (an archive's Undo): the routines its archive paused (`agent_archived`) run again as
+ * they were, from their next slot, their pause notices done. That pause never dropped their mail watches or connector
+ * triggers, so nothing else needs restoring.
+ */
+export async function resumeArchivedAgentRoutines(
+  deps: { db: Database; pubsub?: PubSub },
+  orgId: string,
+  agentId: string,
+  actorId: string,
+): Promise<number> {
+  const paused = and(eq(routines.active, false), eq(routines.pausedReason, "agent_archived"));
+  const rows = await deps.db
+    .select()
+    .from(routines)
+    .where(and(eq(routines.orgId, orgId), eq(routines.agentId, agentId), paused, isNull(routines.deletedAt)));
+  const now = new Date();
+  for (const r of rows) {
+    await deps.db
+      .update(routines)
+      .set({
+        active: true,
+        nextRunAt: r.triggerType === "schedule" ? nextRoutineTime(r, now) : null,
+        updatedAt: now,
+        pausedReason: null,
+        failuresInRow: 0,
+      })
+      .where(and(eq(routines.id, r.id), paused));
+    await recordAudit(deps.db, {
+      orgId,
+      actor: { type: "person", id: actorId },
+      action: "routine.resumed",
+      target: { type: "routine", id: r.id },
+      details: { name: r.name, after: "agent_archived" },
+    });
+    await resolveRoutinePaused(deps, orgId, r.id).catch(() => {});
+    await wakeHeldRuns(deps, r.id);
+  }
+  if (rows.length > 0) await publishListChanged(deps.pubsub, orgId, "routines");
+  return rows.length;
 }
 
 /**
@@ -2269,10 +2353,10 @@ const fireSpread = sql`case
  * slot fire as a ramp instead of all at once. Its slot stays what it shows and records (`next_run_at`, the run's
  * `at`).
  */
-const firesAt = sql`${routines.nextRunAt} + ((hashtext(${routines.id}::text) & 2147483647) % ${fireSpread}) * interval '1 second'`;
+export const routineFiresAt = sql`${routines.nextRunAt} + ((hashtext(${routines.id}::text) & 2147483647) % ${fireSpread}) * interval '1 second'`;
 
 /**
- * Worker tick: fires every scheduled routine whose slot has come (`firesAt`). Each
+ * Worker tick: fires every scheduled routine whose slot has come (`routineFiresAt`). Each
  * routine is taken with `FOR UPDATE SKIP LOCKED` and a transaction-level
  * advisory lock, and `(routine_id, at)` is unique, so two replicas never
  * fire the same slot. The next slot is computed from now: a routine that
@@ -2289,10 +2373,10 @@ export async function fireDueRoutines(deps: RoutineDeps, now = new Date()) {
           inArray(routines.triggerType, ["schedule", "once"]),
           isNotNull(routines.nextRunAt),
           lte(routines.nextRunAt, now),
-          sql`${firesAt} <= ${now.toISOString()}::timestamptz`,
+          sql`${routineFiresAt} <= ${now.toISOString()}::timestamptz`,
         ),
       )
-      .orderBy(firesAt)
+      .orderBy(routineFiresAt)
       .limit(100)
       .for("update", { skipLocked: true });
     let fired = 0;
@@ -2333,9 +2417,9 @@ export async function fireRoutineEvent(
   options: {
     dedupeKey?: string | null;
     visibleTo?: (userId: string) => Promise<boolean>;
-    /** The routine whose own run caused the event (a move it made): it never fires itself (ADR 0220 §3). */
+    /** The routine whose own run caused the event (a move it made): it never fires itself (ADR 0301 §3). */
     exceptRoutineId?: string | null;
-    /** A routine the caller keeps from firing (an archived board's rules, ADR 0220 addendum). */
+    /** A routine the caller keeps from firing (an archived board's rules, ADR 0301 addendum). */
     skip?: (routine: RoutineRow) => boolean;
     /** What the event says about a routine's `event_filter`: the board, the company, the column it landed in. */
     match?: Record<string, string | null>;
@@ -2573,6 +2657,10 @@ async function fireClaimedRun(deps: RoutineDeps, run: RunRow) {
     if (once) await ran();
     return;
   }
+  if (await queueBehindAgentRoutine(deps, routine, run)) {
+    await publishRoutineRuns(deps.pubsub, routine.orgId, routine.id);
+    return;
+  }
   const brief: RoutineBrief = {
     routineId: routine.id,
     routineRunId: run.id,
@@ -2693,7 +2781,7 @@ export async function takeOverRoutine(
   await requireRoutineManager(db, actorId, orgId, current.agentId);
   const agent = await getAgent(db, orgId, current.agentId);
   if (!agent || agent.archivedAt) throw new NotFoundError("Agent not found");
-  if (!canTalkTo(agent, actorId, await speakerFor(db, orgId, actorId))) throw await audienceError(db, agent);
+  if (!canTalkTo(agent, actorId, await speakerFor(db, orgId, actorId))) throw await audienceError(db, agent, actorId);
   const target = targetOf(current);
   if (
     (target.type === "channel" || target.type === "conversation") &&
@@ -2779,7 +2867,7 @@ export async function createReminder(
   const membership = await requirePermission(db, requesterId, orgId, "post");
   const agent = await getAgent(db, orgId, input.agentId);
   if (!agent || agent.archivedAt) throw new NotFoundError("Agent not found");
-  if (!canTalkTo(agent, requesterId, speakerOf(membership))) throw await audienceError(db, agent);
+  if (!canTalkTo(agent, requesterId, speakerOf(membership))) throw await audienceError(db, agent, requesterId);
   const message = input.message.trim().slice(0, 2000);
   if (!message) throw new ValidationError("Say what to remind", "reminder.text_required");
   if (input.forUserId && input.forUserId !== requesterId) {

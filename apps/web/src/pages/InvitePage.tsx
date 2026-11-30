@@ -35,7 +35,7 @@ import {
   Textarea,
 } from "@agenteschat/ui";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useNavigate } from "@tanstack/react-router";
+import { Navigate, useNavigate } from "@tanstack/react-router";
 import { type FormEvent, type KeyboardEvent, type ReactNode, type Ref, useEffect, useRef, useState } from "react";
 import { Trans, useTranslation } from "react-i18next";
 import { useApi } from "@/api/context";
@@ -51,6 +51,8 @@ import { TYPED_VALUES } from "@/i18n";
 import { inDesktopApp } from "@/lib/desktop";
 import { useHumanCheck } from "@/lib/human-check";
 import { lookOf } from "@/lib/look";
+import { useOpenJoined } from "@/lib/member-welcome";
+import { publicOrigin } from "@/lib/public-origin";
 import { STORAGE_KEYS, sessionStore } from "@/lib/storage";
 import { NameHint, PasswordHelp, passwordHelp } from "@/pages/AuthPage";
 import "./invite.css";
@@ -475,7 +477,7 @@ function EmailInvitation({
   const api = useApi();
   const auth = useAuth();
   const qc = useQueryClient();
-  const navigate = useNavigate();
+  const openJoined = useOpenJoined();
   const user = useMe().data?.user ?? null;
   const config = useAuthConfig().data;
   const signOutHere = useSignOutHere(token);
@@ -538,14 +540,17 @@ function EmailInvitation({
     }
   };
 
-  /** Accepts as the account signed in now, then opens the workspace from the host. */
+  /**
+   * Accepts as the account signed in now, then opens the workspace from the host: their own onboarding first when they
+   * may create agents there and have none yet (`useOpenJoined`).
+   */
   const accept = async (signedInNow = false): Promise<boolean> => {
     try {
       const { orgId } = await api.orgs.acceptInvitation(token, proof);
       const burst = prepareBurst(header.current ?? document.body);
       await qc.invalidateQueries({ queryKey: keys.me });
       burst();
-      await navigate({ to: "/org/$orgId", params: { orgId } });
+      await openJoined(orgId);
       return true;
     } catch (e) {
       // A known code in the invited person's words (a full workspace says whom to tell), never the server's English.
@@ -594,7 +599,7 @@ function EmailInvitation({
   const sendReset = () =>
     run(async () => {
       const result = await withHumanCheck(human.check, (check) =>
-        auth.requestPasswordReset({ email: invited, redirectTo: `${window.location.origin}/reset-password` }, check),
+        auth.requestPasswordReset({ email: invited, redirectTo: `${publicOrigin()}/reset-password` }, check),
       );
       if (result.ok) go("sent");
       else setError(authErrorText(t, result));
@@ -1511,9 +1516,9 @@ const transient = (error: unknown) =>
 
 /**
  * Asked: the page waits for an admin, checking every 15 s with the key the ask answered (ADR 0090). Approved, it
- * signs in with the one-time sign-in the answer carries and opens the workspace; turned down, the admin's note;
- * ended (run out, its link turned off, approved for an account that was already there, or a key the server no
- * longer knows), signing in as always. A check that fails for a moment (no connection, a deploy) never ends it: the
+ * signs in with the one-time sign-in the answer carries and opens the workspace; approved for an account that was
+ * already there, the invitation the approval sent; turned down, the admin's note; ended (run out, its link turned
+ * off, or a key the server no longer knows), signing in as always. A check that fails for a moment (no connection, a deploy) never ends it: the
  * key stays and the next check tries again.
  */
 function Waiting({ token, preview, asked }: { token: string; preview: InvitationPreview; asked: Asked }) {
@@ -1522,6 +1527,7 @@ function Waiting({ token, preview, asked }: { token: string; preview: Invitation
   const auth = useAuth();
   const qc = useQueryClient();
   const navigate = useNavigate();
+  const openJoined = useOpenJoined();
   const header = useRef<HTMLElement>(null);
   const started = useRef(false);
   const [answer, setAnswer] = useState<Answer | null>(null);
@@ -1543,7 +1549,10 @@ function Waiting({ token, preview, asked }: { token: string; preview: Invitation
   });
   const got = claim.data;
 
-  /** Approved: "Aprovado" for a moment while the one-time sign-in goes through, then the workspace. */
+  /**
+   * Approved: "Aprovado" for a moment while the one-time sign-in goes through, then the workspace, or their own
+   * onboarding first (`useOpenJoined`).
+   */
   const enter = async (orgId: string, signIn: string) => {
     if (started.current) return;
     started.current = true;
@@ -1552,7 +1561,7 @@ function Waiting({ token, preview, asked }: { token: string; preview: Invitation
     const burst = prepareBurst(header.current ?? document.body);
     await qc.invalidateQueries({ queryKey: keys.me });
     burst();
-    await navigate({ to: "/org/$orgId", params: { orgId } });
+    await openJoined(orgId);
   };
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: each answer once; signing in starts on the first
@@ -1564,6 +1573,9 @@ function Waiting({ token, preview, asked }: { token: string; preview: Invitation
     if (got?.status === "in") {
       setAnswer({ state: "in", orgId: got.orgId });
       void enter(got.orgId, got.signIn);
+    } else if (got?.status === "invited") {
+      // An account that was already there: its invitation, as its email opens it, where it signs in and joins.
+      void navigate({ to: "/invite/$token", params: { token: got.token }, search: { mail: got.mail }, replace: true });
     } else if (got?.status === "denied") setAnswer({ state: "denied", reason: got.reason });
     else setAnswer({ state: "ended" });
   }, [got]);
@@ -1665,6 +1677,7 @@ function AskAsAccount({ token, preview }: { token: string; preview: InvitationPr
   const api = useApi();
   const qc = useQueryClient();
   const navigate = useNavigate();
+  const openJoined = useOpenJoined();
   const user = useMe().data?.user ?? null;
   const config = useAuthConfig();
   const signOutHere = useSignOutHere(token);
@@ -1734,9 +1747,12 @@ function AskAsAccount({ token, preview }: { token: string; preview: InvitationPr
     else void ask(proof);
   };
 
+  // Approved now: their own onboarding first, as on accepting (`useOpenJoined`). Someone who was already a member opens
+  // the workspace, as before.
   const open = async (orgId: string) => {
     await qc.invalidateQueries({ queryKey: keys.me });
-    await navigate({ to: "/org/$orgId", params: { orgId } });
+    if (view.state === "in" && !view.already) await openJoined(orgId);
+    else await navigate({ to: "/org/$orgId", params: { orgId } });
   };
 
   switch (view.state) {
@@ -1765,6 +1781,8 @@ function AskAsAccount({ token, preview }: { token: string; preview: InvitationPr
       );
     }
     case "approvedEmail":
+      // The invitation the approval sent, to this very account: it opens here, one press from joining.
+      if (view.invitation) return <Navigate to="/invite/$token" params={{ token: view.invitation }} replace />;
       return (
         <InviteScreen
           org={facts}

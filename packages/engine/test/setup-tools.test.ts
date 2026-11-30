@@ -1,5 +1,4 @@
 import { afterEach, describe, expect, test } from "bun:test";
-import { orgTopic } from "@agenteschat/adapters";
 import { eq, schema } from "@agenteschat/db";
 import {
   type ActionCard,
@@ -8,23 +7,19 @@ import {
   CONNECT_AI_CARD,
   CONNECT_APP_CARD,
   type ConnectAppCard,
+  catalogConnector,
+  catalogNear,
   connectorListing,
   createChannel,
-  createChannelCategory,
-  createRole,
   createSetupToolSource,
   createToolGateway,
   DEFAULT_AGENT_SCOPES,
   deferrableGroups,
-  deleteChannelCategory,
   INVITE_CARD,
   type InviteCard,
   insertMessage,
   linkRunActions,
-  listChannelCategories,
-  listChannels,
   MAX_CARDS_PER_RUN,
-  MAX_CATEGORIES_PER_RUN,
   MAX_CHANNELS_PER_RUN,
   MCP_PRESETS,
   openAgentDm,
@@ -32,19 +27,15 @@ import {
   redoAgentAction,
   replyThreadOf,
   SETUP_SCOPE,
-  setMemberRoles,
   type ToolContext,
   undoAgentAction,
-  undoMessageActions,
 } from "../src";
-import { REFUSALS, toolKind, toolPolicy } from "../src/tools/run-policy";
+import { toolKind } from "../src/tools/run-policy";
 import { addMember, type Fixture, setup } from "./fixtures";
 
 let f: Fixture;
 afterEach(async () => {
-  const current = f;
-  f = undefined as unknown as Fixture;
-  await current?.close();
+  await f?.close();
 });
 
 /** A run of @dev on a message `userId` wrote in #general: the tools act for that person. */
@@ -120,10 +111,10 @@ describe("the setup group", () => {
     const granted = await gatewayOf(f).granted(ctx);
     expect(granted.map((t) => t.name)).toEqual([
       "create_channel",
-      "create_channel_category",
       "offer_connect_ai",
       "offer_connect_app",
       "offer_invites",
+      "offer_proxy",
       "propose_agent",
       "propose_remove_agents",
       "propose_settings_change",
@@ -141,10 +132,10 @@ describe("the setup group", () => {
     expect(presentTools(granted, undefined, []).map((t) => t.name)).toEqual(["find_tools", "use_tool"]);
     expect(presentTools(granted, undefined, ["setup"]).map((t) => t.name)).toEqual([
       "create_channel",
-      "create_channel_category",
       "offer_connect_ai",
       "offer_connect_app",
       "offer_invites",
+      "offer_proxy",
       "propose_agent",
       "propose_remove_agents",
       "propose_settings_change",
@@ -230,6 +221,36 @@ describe("offer_connect_app", () => {
       expect(out.isError).toBe(true);
     }
     expect((await cards(f)).length).toBe(2);
+  });
+
+  test("a catalog MCP server by name, however it's said; a brand with variants or a typo gets the closest names", async () => {
+    f = await setup();
+    const ctx = await runFor(f, f.owner.id, "adiciona o MCP do Vercel");
+    const out = await call(f, ctx, "offer_connect_app", { app: "MCP do Vercel", why: "Para ver os deploys." });
+    expect(out.isError).toBeUndefined();
+    expect(out.content).toContain("Posted the card to connect Vercel");
+    expect((await cards(f)).map((m) => (m.meta.actionCard as ConnectAppCard).params)).toEqual([
+      { connector: "vercel", why: "Para ver os deploys." },
+    ]);
+    for (const app of ["Vercel MCP", "the Vercel MCP server", "Vercel's official MCP", "o servidor remoto da Vercel"]) {
+      expect(catalogConnector(app)?.id).toBe("vercel");
+    }
+    expect(catalogConnector("Servidor MCP da Mercado Pago")?.id).toBe("mercadopago");
+    expect(catalogConnector("Intercom")?.id).toBe("intercom");
+    expect(catalogConnector("GitLab")?.id).toBe("gitlab");
+
+    const brand = await call(f, ctx, "offer_connect_app", { app: "Cloudflare MCP", why: "x" });
+    expect(brand.isError).toBe(true);
+    expect(brand.content).toContain("Closest: Cloudflare (Workers), Cloudflare (logs).");
+    const typo = await call(f, ctx, "offer_connect_app", { app: "Supabse", why: "x" });
+    expect(typo.content).toContain("Closest: Supabase, Supabase (read-only).");
+    expect((await call(f, ctx, "offer_connect_app", { app: "Gmail MCP", why: "x" })).content).toContain(
+      "Browse connectors › Email",
+    );
+    const none = await call(f, ctx, "offer_connect_app", { app: "Acme Interno", why: "x" });
+    expect(none.content).not.toContain("Closest");
+    expect(catalogNear("MCP")).toEqual([]);
+    expect((await cards(f)).length).toBe(1);
   });
 
   test("a member who may not connect for the team gets the card for their own; GitHub, the team's only, needs an admin who can open it", async () => {
@@ -489,7 +510,6 @@ describe("create_channel", () => {
   });
 
   test(`at most ${MAX_CHANNELS_PER_RUN} channels per run`, async () => {
-    expect(MAX_CHANNELS_PER_RUN).toBe(10);
     f = await setup();
     const ctx = await runFor(f, f.owner.id, "cria seis canais");
     for (let i = 0; i < MAX_CHANNELS_PER_RUN; i++) {
@@ -500,699 +520,6 @@ describe("create_channel", () => {
       content: `You already created ${MAX_CHANNELS_PER_RUN} channels in this turn.`,
     });
     expect(await channelNamed(f, "canal-extra")).toBeUndefined();
-  });
-});
-
-const categoriesOf = (fx: Fixture) => listChannelCategories(fx.db, fx.owner.id, fx.org.id);
-/** The receipts of a run, oldest first. */
-const receiptsOf = async (fx: Fixture, ctx: ToolContext) =>
-  (await fx.db.select().from(schema.agentActions).where(eq(schema.agentActions.runId, ctx.runId))).sort(
-    (a, b) => a.createdAt.getTime() - b.createdAt.getTime(),
-  );
-
-describe("create_channel_category", () => {
-  test("creates the category at the end of the sidebar and names it", async () => {
-    f = await setup();
-    await createChannelCategory(f.db, f.owner.id, f.org.id, { name: "Interno" });
-    const ctx = await runFor(f, f.owner.id, "cria a categoria Livora");
-    const out = await call(f, ctx, "create_channel_category", { name: " Livora " });
-    expect(out).toMatchObject({
-      content: 'Created the category "Livora".',
-      data: { category: { name: "Livora" } },
-    });
-    expect((await categoriesOf(f)).map((c) => c.name)).toEqual(["Interno", "Livora"]);
-  });
-
-  test("records one channel_category.created receipt with the name and the channels taken", async () => {
-    f = await setup();
-    const ctx = await runFor(f, f.owner.id, "cria a categoria Livora com o geral");
-    await createChannel(f.db, f.owner.id, f.org.id, { name: "vendas" });
-    await call(f, ctx, "create_channel_category", { name: "Livora", channels: ["#vendas", "general"] });
-    const rows = await receiptsOf(f, ctx);
-    expect(rows).toHaveLength(1);
-    const [category] = await categoriesOf(f);
-    expect(rows[0]).toMatchObject({
-      kind: "channel_category.created",
-      requestedByUserId: f.owner.id,
-      targetType: "channel_category",
-      targetId: category?.id,
-      target: { title: "Livora" },
-      params: { name: "Livora", channels: ["vendas", "general"] },
-    });
-  });
-
-  test("refuses a category name that exists ignoring case and names it", async () => {
-    f = await setup();
-    await createChannelCategory(f.db, f.owner.id, f.org.id, { name: "Livora" });
-    const ctx = await runFor(f, f.owner.id, "cria a categoria livora");
-    const out = await call(f, ctx, "create_channel_category", { name: "livora" });
-    expect(out.isError).toBe(true);
-    expect(out.content).toContain('The category "Livora" already exists');
-    expect(await categoriesOf(f)).toHaveLength(1);
-    expect(await receiptsOf(f, ctx)).toEqual([]);
-  });
-
-  test("refuses an empty category name and one over 40 characters", async () => {
-    f = await setup();
-    const ctx = await runFor(f, f.owner.id, "cria categorias");
-    expect((await call(f, ctx, "create_channel_category", { name: "   " })).isError).toBe(true);
-    const long = await call(f, ctx, "create_channel_category", { name: "x".repeat(41) });
-    expect(long).toMatchObject({ isError: true });
-    expect(long.content).toContain("at most 40 characters");
-    expect(await categoriesOf(f)).toEqual([]);
-    expect(await receiptsOf(f, ctx)).toEqual([]);
-  });
-
-  test("refuses a category from a person without manage_channels and creates nothing", async () => {
-    f = await setup();
-    const bia = await addMember(f.db, f.org.id, "member", "bia");
-    const ctx = await runFor(f, bia.id, "cria a categoria Livora");
-    const out = await call(f, ctx, "create_channel_category", { name: "Livora" });
-    expect(out).toEqual({
-      content: "You can't create categories: it needs the right to manage channels. Nothing was created.",
-      isError: true,
-    });
-    expect(await categoriesOf(f)).toEqual([]);
-    expect(await receiptsOf(f, ctx)).toEqual([]);
-  });
-
-  test("refuses a category in a run with no person behind it", async () => {
-    f = await setup();
-    const ctx = await runFor(f, f.owner.id, "cria a categoria Livora");
-    // Nobody asked: the trigger was an agent's note, not a person's message.
-    await f.db
-      .update(schema.messages)
-      .set({ authorType: "agent", authorUserId: null, authorAgentId: f.agent.id })
-      .where(eq(schema.messages.id, ctx.triggerMessageId ?? ""));
-    const out = await call(f, ctx, "create_channel_category", { name: "Livora" });
-    expect(out).toMatchObject({ isError: true });
-    expect(await categoriesOf(f)).toEqual([]);
-  });
-
-  test("takes the named channels along in the order given", async () => {
-    f = await setup();
-    const bia = await addMember(f.db, f.org.id, "member", "bia");
-    await createChannel(f.db, f.owner.id, f.org.id, { name: "vendas" });
-    await createChannel(f.db, f.owner.id, f.org.id, { name: "suporte" });
-    const secret = await createChannel(f.db, f.owner.id, f.org.id, { name: "diretoria", visibility: "private" });
-    const ctx = await runFor(f, f.owner.id, "cria a categoria Livora");
-    expect(
-      (await call(f, ctx, "create_channel_category", { name: "Livora", channels: ["suporte", "#vendas"] })).content,
-    ).toBe('Created the category "Livora" with #suporte, #vendas.');
-    const [category] = await categoriesOf(f);
-    const inside = (await listChannels(f.db, f.owner.id, f.org.id))
-      .filter((c) => c.categoryId === category?.id)
-      .map((c) => c.name);
-    expect(inside).toEqual(["suporte", "vendas"]);
-
-    // A channel that is not there, or that the person cannot see, is "not there" and nothing is made.
-    const other = await runFor(f, bia.id, "cria a categoria Outra");
-    const keepers = await createRole(f.db, f.owner.id, f.org.id, { name: "Keepers", permissions: ["manage_channels"] });
-    await setMemberRoles(f.db, f.owner.id, f.org.id, bia.id, [keepers.id]);
-    expect(await call(f, other, "create_channel_category", { name: "Outra", channels: ["nao-existe"] })).toEqual({
-      content: "No channel #nao-existe.",
-      isError: true,
-    });
-    expect(await call(f, other, "create_channel_category", { name: "Outra", channels: ["diretoria"] })).toEqual({
-      content: `No channel #${secret.name}.`,
-      isError: true,
-    });
-    expect((await categoriesOf(f)).map((c) => c.name)).toEqual(["Livora"]);
-  });
-
-  test("receipt does not name a private channel and names each public one once", async () => {
-    f = await setup();
-    await createChannel(f.db, f.owner.id, f.org.id, { name: "diretoria", visibility: "private" });
-    await createChannel(f.db, f.owner.id, f.org.id, { name: "vendas" });
-    const ctx = await runFor(f, f.owner.id, "cria a categoria Livora");
-    const out = await call(f, ctx, "create_channel_category", {
-      name: "Livora",
-      channels: ["diretoria", "#diretoria", "vendas", "Vendas"],
-    });
-    expect(out.isError).toBeUndefined();
-    // The agent hears what it did, each channel once.
-    expect(out.content).toBe('Created the category "Livora" with #diretoria, #vendas.');
-    const [row] = await receiptsOf(f, ctx);
-    expect(row?.params).toEqual({ name: "Livora", channels: ["vendas"] });
-    expect(JSON.stringify(row)).not.toContain("diretoria");
-    // Undo still moves both: the ids are kept.
-    expect((row?.after as { channelIds?: string[] } | undefined)?.channelIds).toHaveLength(2);
-  });
-
-  test("sends the layout broadcast once the category exists", async () => {
-    f = await setup();
-    const seen: { type?: string; event?: { type?: string } }[] = [];
-    const categoriesWhenTold: Promise<string[]>[] = [];
-    f.pubsub.subscribe(orgTopic(f.org.id), (e) => {
-      seen.push(e as never);
-      if ((e as { event?: { type?: string } }).event?.type === "channels.layout")
-        categoriesWhenTold.push(categoriesOf(f).then((all) => all.map((c) => c.name)));
-    });
-    const ctx = await runFor(f, f.owner.id, "cria a categoria Livora");
-    await call(f, ctx, "create_channel_category", { name: "Livora" });
-    expect(seen.filter((e) => e.event?.type === "channels.layout")).toHaveLength(1);
-    // When it fires the category is already there.
-    expect(await Promise.all(categoriesWhenTold)).toEqual([["Livora"]]);
-    // A refusal says nothing to anyone.
-    seen.length = 0;
-    await call(f, ctx, "create_channel_category", { name: "Livora" });
-    expect(seen).toEqual([]);
-  });
-
-  test(`refuses the fourth category of a run`, async () => {
-    f = await setup();
-    const ctx = await runFor(f, f.owner.id, "cria quatro categorias");
-    for (let i = 0; i < MAX_CATEGORIES_PER_RUN; i++) {
-      expect((await call(f, ctx, "create_channel_category", { name: `Cat ${i}` })).isError).toBeUndefined();
-    }
-    expect(await call(f, ctx, "create_channel_category", { name: "Cat extra" })).toEqual({
-      content: `You already created ${MAX_CATEGORIES_PER_RUN} categories in this turn.`,
-      isError: true,
-    });
-    expect(MAX_CATEGORIES_PER_RUN).toBe(3);
-    expect(await categoriesOf(f)).toHaveLength(3);
-    // Five at once in another run: three are made, two refused.
-    const other = await runFor(f, f.owner.id, "cria cinco categorias de uma vez");
-    const outs = await Promise.all(
-      [1, 2, 3, 4, 5].map((i) => call(f, other, "create_channel_category", { name: `Par ${i}` })),
-    );
-    expect(outs.filter((o) => o.isError === undefined)).toHaveLength(3);
-    expect(await categoriesOf(f)).toHaveLength(6);
-  });
-
-  test("lists create_channel_category and create_channel's category field in the setup tools", async () => {
-    f = await setup();
-    const ctx = await runFor(f, f.owner.id, "cria uma categoria");
-    const granted = await gatewayOf(f).granted(ctx);
-    expect(granted.map((t) => t.name)).toContain("create_channel_category");
-    const channel = granted.find((t) => t.name === "create_channel");
-    const schemaOf = channel?.inputSchema as { properties: Record<string, unknown> };
-    expect(Object.keys(schemaOf.properties)).toContain("category");
-  });
-
-  test("create_channel_category is elsewhere and a routine's run is refused it", async () => {
-    const tool = { name: "create_channel_category", scope: SETUP_SCOPE, connectionId: null };
-    expect(toolKind(tool).kind).toBe("elsewhere");
-    const routine = {
-      kind: "routine",
-      personId: null,
-      brief: {
-        routineId: "00000000-0000-4000-8000-000000000001",
-        routineRunId: "00000000-0000-4000-8000-000000000002",
-        name: "Diária",
-        creatorUserId: "user_creator",
-        deliverTo: { channelId: "00000000-0000-4000-8000-000000000003", threadId: null },
-        access: "act",
-        report: "when_new",
-        trigger: "schedule",
-        dueAt: new Date().toISOString(),
-      },
-    } as const;
-    expect(toolPolicy(routine as never, tool)).toEqual({ action: "refuse", reason: REFUSALS.routineElsewhere });
-    // And its tool list leaves it out, while a person's run lists it.
-    f = await setup();
-    const ctx = await runFor(f, f.owner.id, "cria uma categoria");
-    expect((await gatewayOf(f).granted(ctx)).map((t) => t.name)).toContain("create_channel_category");
-    await f.db.update(schema.agentRuns).set({ background: true }).where(eq(schema.agentRuns.id, ctx.runId));
-    const names = (await gatewayOf(f).granted(ctx)).map((t) => t.name);
-    expect(names).not.toContain("create_channel_category");
-    expect(names).not.toContain("create_channel");
-    expect(await call(f, ctx, "create_channel_category", { name: "Livora" })).toMatchObject({ isError: true });
-    expect(await categoriesOf(f)).toEqual([]);
-  });
-
-  test("the descriptions say the person's rights, Undo and a person's request", async () => {
-    f = await setup();
-    const ctx = await runFor(f, f.owner.id, "cria uma categoria");
-    const granted = await gatewayOf(f).granted(ctx);
-    for (const name of ["create_channel_category", "create_channel"]) {
-      const description = granted.find((t) => t.name === name)?.description ?? "";
-      expect(description).toContain("person's rights");
-      expect(description).toContain("Undo");
-      expect(description).toContain("request from a person");
-      expect(description).toContain("current message");
-    }
-  });
-});
-
-describe("create_channel with a category", () => {
-  const inCategory = async (fx: Fixture, categoryName: string) => {
-    const category = (await categoriesOf(fx)).find((c) => c.name === categoryName);
-    return (await listChannels(fx.db, fx.owner.id, fx.org.id))
-      .filter((c) => c.categoryId === category?.id)
-      .map((c) => c.name);
-  };
-
-  test("puts the channel at the end of an existing category", async () => {
-    f = await setup();
-    const bia = await addMember(f.db, f.org.id, "member", "bia");
-    const first = await createChannel(f.db, f.owner.id, f.org.id, { name: "vendas" });
-    const second = await createChannel(f.db, f.owner.id, f.org.id, { name: "atendimento" });
-    await createChannelCategory(f.db, f.owner.id, f.org.id, { name: "Livora", channelIds: [first.id, second.id] });
-    // Bia may create channels, not categories: an existing one is hers to use.
-    const ctx = await runFor(f, bia.id, "cria o canal suporte na categoria Livora");
-    const out = await call(f, ctx, "create_channel", { name: "suporte", category: " livora " });
-    expect(out.isError).toBeUndefined();
-    expect(out.content).toContain('in the category "Livora"');
-    expect(await inCategory(f, "Livora")).toEqual(["vendas", "atendimento", "suporte"]);
-    expect(await categoriesOf(f)).toHaveLength(1);
-  });
-
-  test("makes a missing category first and reports both", async () => {
-    f = await setup();
-    const ctx = await runFor(f, f.owner.id, "cria o canal vendas na categoria Livora");
-    const out = await call(f, ctx, "create_channel", { name: "vendas", category: "Livora" });
-    expect(out).toMatchObject({
-      content: 'Created #vendas in the category "Livora" (made now).',
-      data: { channel: { name: "vendas" }, category: { name: "Livora" } },
-    });
-    expect((await categoriesOf(f)).map((c) => c.name)).toEqual(["Livora"]);
-    expect(await inCategory(f, "Livora")).toEqual(["vendas"]);
-  });
-
-  test("records one channel.created receipt for the channel and its new category", async () => {
-    f = await setup();
-    const ctx = await runFor(f, f.owner.id, "cria o canal vendas na categoria Livora");
-    await call(f, ctx, "create_channel", { name: "vendas", category: "Livora" });
-    const rows = await receiptsOf(f, ctx);
-    expect(rows).toHaveLength(1);
-    const [category] = await categoriesOf(f);
-    expect(rows[0]).toMatchObject({
-      kind: "channel.created",
-      params: { name: "vendas", category: "Livora", categoryCreated: true },
-      after: { name: "vendas", categoryId: category?.id, categoryName: "Livora", categoryCreated: true },
-    });
-  });
-
-  test("without a category it behaves as before", async () => {
-    f = await setup();
-    const ctx = await runFor(f, f.owner.id, "cria o canal vendas");
-    expect(await call(f, ctx, "create_channel", { name: "vendas" })).toMatchObject({
-      content: "Created #vendas.",
-      data: { channel: { name: "vendas" } },
-    });
-    const rows = await receiptsOf(f, ctx);
-    expect(rows).toHaveLength(1);
-    expect(rows[0]).toMatchObject({ kind: "channel.created", params: { name: "vendas" }, after: { name: "vendas" } });
-    expect(await categoriesOf(f)).toEqual([]);
-    expect((await channelNamed(f, "vendas"))?.categoryId).toBeNull();
-  });
-
-  test("refuses a new category without manage_channels and creates neither", async () => {
-    f = await setup();
-    const bia = await addMember(f.db, f.org.id, "member", "bia");
-    const ctx = await runFor(f, bia.id, "cria o canal vendas na categoria Livora");
-    expect(await call(f, ctx, "create_channel", { name: "vendas", category: "Livora" })).toEqual({
-      content: "You can't create categories: it needs the right to manage channels. Nothing was created.",
-      isError: true,
-    });
-    expect(await categoriesOf(f)).toEqual([]);
-    expect(await channelNamed(f, "vendas")).toBeUndefined();
-    expect(await receiptsOf(f, ctx)).toEqual([]);
-  });
-
-  test("a taken channel name leaves no new category behind", async () => {
-    f = await setup();
-    const heard: string[] = [];
-    f.pubsub.subscribe(orgTopic(f.org.id), (e) => {
-      const type = (e as { event?: { type?: string } }).event?.type;
-      if (type?.startsWith("channels.")) heard.push(type);
-    });
-    const ctx = await runFor(f, f.owner.id, "cria o canal general na categoria Livora");
-    expect(await call(f, ctx, "create_channel", { name: "general", category: "Livora" })).toMatchObject({
-      isError: true,
-      content: "Failed: #general already exists",
-    });
-    expect(await call(f, ctx, "create_channel", { name: "Nome Ruim", category: "Livora" })).toMatchObject({
-      isError: true,
-    });
-    expect(await categoriesOf(f)).toEqual([]);
-    expect(await receiptsOf(f, ctx)).toEqual([]);
-    // A rolled back call tells no one: no layout and no list change went out.
-    expect(heard).toEqual([]);
-  });
-
-  test("three channels in turn with the same new category make it once", async () => {
-    f = await setup();
-    const ctx = await runFor(f, f.owner.id, "cria vendas, suporte e financeiro na categoria Livora");
-    for (const name of ["vendas", "suporte", "financeiro"])
-      expect((await call(f, ctx, "create_channel", { name, category: "Livora" })).isError).toBeUndefined();
-    expect((await categoriesOf(f)).map((c) => c.name)).toEqual(["Livora"]);
-    expect((await inCategory(f, "Livora")).sort()).toEqual(["financeiro", "suporte", "vendas"]);
-    const rows = await receiptsOf(f, ctx);
-    expect(rows.map((r) => r.kind)).toEqual(["channel.created", "channel.created", "channel.created"]);
-    expect(rows.map((r) => (r.params as { categoryCreated?: boolean }).categoryCreated === true)).toEqual([
-      true,
-      false,
-      false,
-    ]);
-  });
-
-  test("a category made earlier in the run is reused by create_channel whatever the case", async () => {
-    f = await setup();
-    const ctx = await runFor(f, f.owner.id, "cria a categoria Livora e um canal nela");
-    await call(f, ctx, "create_channel_category", { name: "Livora" });
-    const out = await call(f, ctx, "create_channel", { name: "vendas", category: "LIVORA" });
-    expect(out.isError).toBeUndefined();
-    expect((await categoriesOf(f)).map((c) => c.name)).toEqual(["Livora"]);
-    expect(await inCategory(f, "Livora")).toEqual(["vendas"]);
-    const rows = await receiptsOf(f, ctx);
-    expect(rows.map((r) => r.kind)).toEqual(["channel_category.created", "channel.created"]);
-    expect(rows[1]?.params).toEqual({ name: "vendas", category: "Livora" });
-  });
-
-  test("two parallel calls with the same new category make it once", async () => {
-    f = await setup();
-    const ctx = await runFor(f, f.owner.id, "cria vendas e suporte na categoria Livora");
-    const [a, b] = await Promise.all([
-      call(f, ctx, "create_channel", { name: "vendas", category: "Livora" }),
-      call(f, ctx, "create_channel", { name: "suporte", category: "livora" }),
-    ]);
-    expect([a.isError, b.isError]).toEqual([undefined, undefined]);
-    expect(await categoriesOf(f)).toHaveLength(1);
-    expect((await inCategory(f, "Livora")).sort()).toEqual(["suporte", "vendas"]);
-    const made = (await receiptsOf(f, ctx)).filter((r) => (r.params as { categoryCreated?: boolean }).categoryCreated);
-    expect(made).toHaveLength(1);
-  });
-
-  test("parallel calls keep the caps: five new categories make three, the rest are refused", async () => {
-    f = await setup();
-    const ctx = await runFor(f, f.owner.id, "cria cinco canais em cinco categorias");
-    const outs = await Promise.all(
-      [1, 2, 3, 4, 5].map((i) => call(f, ctx, "create_channel", { name: `canal-${i}`, category: `K${i}` })),
-    );
-    expect(outs.filter((o) => o.isError === undefined)).toHaveLength(MAX_CATEGORIES_PER_RUN);
-    const refused = outs.filter((o) => o.isError);
-    expect(refused).toHaveLength(2);
-    for (const o of refused)
-      expect(o.content).toBe(`You already created ${MAX_CATEGORIES_PER_RUN} categories in this turn.`);
-    expect(await categoriesOf(f)).toHaveLength(3);
-    expect(await receiptsOf(f, ctx)).toHaveLength(3);
-    const parallelTools = await Promise.all(
-      [1, 2, 3].map((i) => call(f, ctx, "create_channel_category", { name: `T${i}` })),
-    );
-    expect(parallelTools.every((o) => o.isError)).toBe(true);
-    expect(await categoriesOf(f)).toHaveLength(3);
-  });
-
-  test("parallel calls keep the caps: twelve channels make ten", async () => {
-    f = await setup();
-    const ctx = await runFor(f, f.owner.id, "cria doze canais");
-    const outs = await Promise.all(
-      Array.from({ length: 12 }, (_, i) => call(f, ctx, "create_channel", { name: `c-${i}` })),
-    );
-    expect(outs.filter((o) => o.isError === undefined)).toHaveLength(MAX_CHANNELS_PER_RUN);
-    expect(outs.filter((o) => o.isError)).toHaveLength(2);
-    expect(await receiptsOf(f, ctx)).toHaveLength(MAX_CHANNELS_PER_RUN);
-  });
-
-  test("sends the layout broadcast after the channel is placed", async () => {
-    f = await setup();
-    await createChannelCategory(f.db, f.owner.id, f.org.id, { name: "Livora" });
-    const placedWhenTold: Promise<string[]>[] = [];
-    const told: string[] = [];
-    f.pubsub.subscribe(orgTopic(f.org.id), (e) => {
-      const event = (e as { event?: { type?: string } }).event;
-      if (event?.type === "channels.layout") {
-        told.push("layout");
-        placedWhenTold.push(
-          listChannels(f.db, f.owner.id, f.org.id).then((all) =>
-            all.filter((c) => c.categoryId !== null).map((c) => c.name),
-          ),
-        );
-      }
-      if (event?.type === "channels.changed") told.push("changed");
-    });
-    const ctx = await runFor(f, f.owner.id, "cria o canal vendas na categoria Livora");
-    await call(f, ctx, "create_channel", { name: "vendas", category: "Livora" });
-    expect(told.filter((t) => t === "layout")).toHaveLength(1);
-    expect(await Promise.all(placedWhenTold)).toEqual([["vendas"]]);
-    // A call that rolls back (a taken name, into a category made for it) sends nothing more.
-    const before = told.length;
-    expect((await call(f, ctx, "create_channel", { name: "general", category: "Outra" })).isError).toBe(true);
-    expect(told).toHaveLength(before);
-    expect((await categoriesOf(f)).map((c) => c.name)).toEqual(["Livora"]);
-  });
-
-  test("refuses the fourth new category of a run, creating no channel for it", async () => {
-    f = await setup();
-    const ctx = await runFor(f, f.owner.id, "cria canais em quatro categorias");
-    for (let i = 0; i < MAX_CATEGORIES_PER_RUN; i++)
-      expect(
-        (await call(f, ctx, "create_channel", { name: `canal-${i}`, category: `Cat ${i}` })).isError,
-      ).toBeUndefined();
-    expect(await call(f, ctx, "create_channel", { name: "canal-extra", category: "Cat extra" })).toEqual({
-      content: `You already created ${MAX_CATEGORIES_PER_RUN} categories in this turn.`,
-      isError: true,
-    });
-    expect(await channelNamed(f, "canal-extra")).toBeUndefined();
-    // An existing one is still open to it.
-    expect((await call(f, ctx, "create_channel", { name: "canal-4", category: "cat 0" })).isError).toBeUndefined();
-  });
-});
-
-describe("undo and redo of categories", () => {
-  const deps = () => ({ db: f.db, pubsub: f.pubsub });
-  const channelsOf = async (names: string[]) =>
-    (await f.db.select().from(schema.channels).where(eq(schema.channels.orgId, f.org.id))).filter((c) =>
-      names.includes(c.name),
-    );
-  const linkedReply = async (ctx: ToolContext) => {
-    const reply = await insertMessage(f.db, {
-      orgId: f.org.id,
-      channelId: f.general.id,
-      threadId: replyThreadOf(ctx),
-      author: { type: "agent", agentId: f.agent.id, runId: ctx.runId, hop: 1 },
-      body: "Pronto.",
-    });
-    await linkRunActions(f.db, f.org.id, ctx.runId, reply.id);
-    return reply;
-  };
-  const receiptId = async (ctx: ToolContext, index: number) => (await receiptsOf(f, ctx))[index]?.id ?? "";
-
-  test("undoing a category receipt deletes the category and leaves its channels in no category", async () => {
-    f = await setup();
-    await createChannel(f.db, f.owner.id, f.org.id, { name: "vendas" });
-    await createChannel(f.db, f.owner.id, f.org.id, { name: "suporte" });
-    const ctx = await runFor(f, f.owner.id, "cria a categoria Livora com vendas e suporte");
-    await call(f, ctx, "create_channel_category", { name: "Livora", channels: ["vendas", "suporte"] });
-    const [category] = await categoriesOf(f);
-    expect((await channelsOf(["vendas", "suporte"])).map((c) => c.categoryId)).toEqual([
-      category?.id ?? null,
-      category?.id ?? null,
-    ]);
-    const view = await undoAgentAction(deps(), f.owner.id, f.org.id, await receiptId(ctx, 0));
-    expect(view.undoneAt).not.toBeNull();
-    expect(await categoriesOf(f)).toEqual([]);
-    const after = await channelsOf(["vendas", "suporte"]);
-    expect(after.map((c) => c.categoryId)).toEqual([null, null]);
-    expect(after.map((c) => c.archivedAt)).toEqual([null, null]);
-  });
-
-  test("redoing a category receipt makes it again with its channels", async () => {
-    f = await setup();
-    await createChannel(f.db, f.owner.id, f.org.id, { name: "vendas" });
-    await createChannel(f.db, f.owner.id, f.org.id, { name: "suporte" });
-    const ctx = await runFor(f, f.owner.id, "cria a categoria Livora com vendas e suporte");
-    await call(f, ctx, "create_channel_category", { name: "Livora", channels: ["suporte", "vendas"] });
-    const id = await receiptId(ctx, 0);
-    await undoAgentAction(deps(), f.owner.id, f.org.id, id);
-    await redoAgentAction(deps(), f.owner.id, f.org.id, id);
-    const [category] = await categoriesOf(f);
-    expect(category?.name).toBe("Livora");
-    const inside = (await listChannels(f.db, f.owner.id, f.org.id))
-      .filter((c) => c.categoryId === category?.id)
-      .map((c) => c.name);
-    expect(inside).toEqual(["suporte", "vendas"]);
-    // The new category is the one an undo deletes now.
-    await undoAgentAction(deps(), f.owner.id, f.org.id, id);
-    expect(await categoriesOf(f)).toEqual([]);
-    // A category made by hand under that name before the redo: nothing is overwritten.
-    await createChannelCategory(f.db, f.owner.id, f.org.id, { name: "livora" });
-    await expect(redoAgentAction(deps(), f.owner.id, f.org.id, id)).rejects.toMatchObject({
-      code: "action.changed_since",
-    });
-  });
-
-  test("undoing a category receipt whose category is already gone says so and changes nothing else", async () => {
-    f = await setup();
-    await createChannel(f.db, f.owner.id, f.org.id, { name: "vendas" });
-    const ctx = await runFor(f, f.owner.id, "cria a categoria Livora com vendas");
-    await call(f, ctx, "create_channel_category", { name: "Livora", channels: ["vendas"] });
-    const [category] = await categoriesOf(f);
-    await deleteChannelCategory(f.db, f.owner.id, f.org.id, category?.id ?? "");
-    await expect(undoAgentAction(deps(), f.owner.id, f.org.id, await receiptId(ctx, 0))).rejects.toMatchObject({
-      code: "action.target_gone",
-    });
-    expect((await channelsOf(["vendas"]))[0]).toMatchObject({ categoryId: null, archivedAt: null });
-    const [row] = await receiptsOf(f, ctx);
-    expect(row?.undoneAt).toBeNull();
-  });
-
-  test("undoing a channel made in a new category archives it and deletes the category", async () => {
-    f = await setup();
-    const ctx = await runFor(f, f.owner.id, "cria o canal vendas na categoria Livora");
-    await call(f, ctx, "create_channel", { name: "vendas", category: "Livora" });
-    const id = await receiptId(ctx, 0);
-    await undoAgentAction(deps(), f.owner.id, f.org.id, id);
-    expect((await channelNamed(f, "vendas"))?.archivedAt).not.toBeNull();
-    expect(await categoriesOf(f)).toEqual([]);
-    // With siblings in it, the category goes when the last of them does.
-    const crew = await runFor(f, f.owner.id, "cria dois canais na categoria Dupla");
-    await call(f, crew, "create_channel", { name: "alfa", category: "Dupla" });
-    await call(f, crew, "create_channel", { name: "beta", category: "Dupla" });
-    await undoAgentAction(deps(), f.owner.id, f.org.id, await receiptId(crew, 1));
-    expect((await categoriesOf(f)).map((c) => c.name)).toEqual(["Dupla"]);
-    await undoAgentAction(deps(), f.owner.id, f.org.id, await receiptId(crew, 0));
-    expect(await categoriesOf(f)).toEqual([]);
-  });
-
-  test("redoing a channel made in a new category brings back channel and category", async () => {
-    f = await setup();
-    const ctx = await runFor(f, f.owner.id, "cria o canal vendas na categoria Livora");
-    await call(f, ctx, "create_channel", { name: "vendas", category: "Livora" });
-    const id = await receiptId(ctx, 0);
-    await undoAgentAction(deps(), f.owner.id, f.org.id, id);
-    await redoAgentAction(deps(), f.owner.id, f.org.id, id);
-    const [category] = await categoriesOf(f);
-    expect(category?.name).toBe("Livora");
-    expect(await channelNamed(f, "vendas")).toMatchObject({ archivedAt: null, categoryId: category?.id });
-    // And its undo goes on to work with the new category.
-    await undoAgentAction(deps(), f.owner.id, f.org.id, id);
-    expect(await categoriesOf(f)).toEqual([]);
-    // Someone made the category by hand meanwhile: redo changes nothing.
-    await createChannelCategory(f.db, f.owner.id, f.org.id, { name: "LIVORA" });
-    await expect(redoAgentAction(deps(), f.owner.id, f.org.id, id)).rejects.toMatchObject({
-      code: "action.changed_since",
-    });
-    expect((await channelNamed(f, "vendas"))?.archivedAt).not.toBeNull();
-  });
-
-  test("undoing a channel made in a new category keeps the category while a sibling channel is in it", async () => {
-    f = await setup();
-    const ctx = await runFor(f, f.owner.id, "cria vendas e suporte na categoria Livora");
-    await call(f, ctx, "create_channel", { name: "vendas", category: "Livora" });
-    await call(f, ctx, "create_channel", { name: "suporte", category: "Livora" });
-    const first = await receiptId(ctx, 0);
-    await undoAgentAction(deps(), f.owner.id, f.org.id, first);
-    expect((await channelNamed(f, "vendas"))?.archivedAt).not.toBeNull();
-    expect((await categoriesOf(f)).map((c) => c.name)).toEqual(["Livora"]);
-    await redoAgentAction(deps(), f.owner.id, f.org.id, first);
-    expect(await categoriesOf(f)).toHaveLength(1);
-    expect((await channelNamed(f, "vendas"))?.archivedAt).toBeNull();
-    // Desfazer tudo goes newest first: the sibling, then the channel that made the category, which takes it along.
-    const reply = await linkedReply(ctx);
-    const done = await undoMessageActions(deps(), f.owner.id, f.org.id, reply.id);
-    expect(done.failed).toEqual([]);
-    expect(await categoriesOf(f)).toEqual([]);
-    expect((await channelsOf(["vendas", "suporte"])).map((c) => c.archivedAt !== null)).toEqual([true, true]);
-  });
-
-  test("undo in any order: the last of three channels in a new category takes the category along", async () => {
-    for (const order of [
-      [0, 1, 2],
-      [2, 1, 0],
-      [1, 0, 2],
-    ]) {
-      f = await setup();
-      const ctx = await runFor(f, f.owner.id, "cria vendas, suporte e financeiro na categoria Livora");
-      for (const name of ["vendas", "suporte", "financeiro"])
-        await call(f, ctx, "create_channel", { name, category: "Livora" });
-      const ids = await Promise.all([0, 1, 2].map((i) => receiptId(ctx, i)));
-      for (const [n, i] of order.entries()) {
-        await undoAgentAction(deps(), f.owner.id, f.org.id, ids[i] ?? "");
-        // While one of the three is live the category stays; with the last one gone it goes too.
-        expect(await categoriesOf(f)).toHaveLength(n < 2 ? 1 : 0);
-      }
-      expect((await channelsOf(["vendas", "suporte", "financeiro"])).every((c) => c.archivedAt !== null)).toBe(true);
-      await f.close();
-      f = undefined as unknown as Fixture;
-    }
-  });
-
-  test("an archived channel keeps its place in its category", async () => {
-    f = await setup();
-    await createChannelCategory(f.db, f.owner.id, f.org.id, { name: "Livora" });
-    const ctx = await runFor(f, f.owner.id, "cria o canal vendas na categoria Livora");
-    await call(f, ctx, "create_channel", { name: "vendas", category: "Livora" });
-    const [category] = await categoriesOf(f);
-    await undoAgentAction(deps(), f.owner.id, f.org.id, await receiptId(ctx, 0));
-    // Undone: archived, the category stays and so does the channel's place in it (ADR 0080 section 4).
-    expect(await channelNamed(f, "vendas")).toMatchObject({ categoryId: category?.id });
-    expect((await channelNamed(f, "vendas"))?.archivedAt).not.toBeNull();
-    expect(await categoriesOf(f)).toHaveLength(1);
-  });
-
-  test("undoing a receipt from before categories still archives the channel", async () => {
-    f = await setup();
-    const ctx = await runFor(f, f.owner.id, "cria o canal vendas");
-    await call(f, ctx, "create_channel", { name: "vendas" });
-    const [row] = await receiptsOf(f, ctx);
-    // As an older build wrote it: no category key anywhere.
-    expect(row?.params).toEqual({ name: "vendas" });
-    expect(row?.after).toEqual({ name: "vendas" });
-    await undoAgentAction(deps(), f.owner.id, f.org.id, row?.id ?? "");
-    expect((await channelNamed(f, "vendas"))?.archivedAt).not.toBeNull();
-    await redoAgentAction(deps(), f.owner.id, f.org.id, row?.id ?? "");
-    expect((await channelNamed(f, "vendas"))?.archivedAt).toBeNull();
-  });
-});
-
-describe("the request in the screenshot", () => {
-  test("one turn: a category and three channels in it, one receipt per channel, Desfazer tudo leaves nothing", async () => {
-    f = await setup();
-    const ctx = await runFor(f, f.owner.id, "crie os canais vendas, suporte e financeiro com a categoria Livora");
-    for (const name of ["vendas", "suporte", "financeiro"])
-      expect((await call(f, ctx, "create_channel", { name, category: "Livora" })).isError).toBeUndefined();
-    const [category, ...others] = await categoriesOf(f);
-    expect(category?.name).toBe("Livora");
-    expect(others).toEqual([]);
-    const inside = (await listChannels(f.db, f.owner.id, f.org.id)).filter((c) => c.categoryId === category?.id);
-    // Order inside a category nobody arranged is by name (ADR 0080 section 4): all three are in it.
-    expect(inside.map((c) => c.name)).toEqual(["financeiro", "suporte", "vendas"]);
-    const rows = await receiptsOf(f, ctx);
-    expect(rows.map((r) => [r.kind, (r.target as { title?: string }).title])).toEqual([
-      ["channel.created", "vendas"],
-      ["channel.created", "suporte"],
-      ["channel.created", "financeiro"],
-    ]);
-    expect(rows.map((r) => (r.params as { categoryCreated?: boolean }).categoryCreated === true)).toEqual([
-      true,
-      false,
-      false,
-    ]);
-
-    const reply = await insertMessage(f.db, {
-      orgId: f.org.id,
-      channelId: f.general.id,
-      threadId: replyThreadOf(ctx),
-      author: { type: "agent", agentId: f.agent.id, runId: ctx.runId, hop: 1 },
-      body: "Criei a categoria Livora com os três canais.",
-    });
-    await linkRunActions(f.db, f.org.id, ctx.runId, reply.id);
-    const undone = await undoMessageActions({ db: f.db, pubsub: f.pubsub }, f.owner.id, f.org.id, reply.id);
-    expect(undone.failed).toEqual([]);
-    expect(await categoriesOf(f)).toEqual([]);
-    for (const name of ["vendas", "suporte", "financeiro"])
-      expect((await channelNamed(f, name))?.archivedAt).not.toBeNull();
-  });
-
-  test("a member without manage_channels gets no category and no channel through any call", async () => {
-    f = await setup();
-    const bia = await addMember(f.db, f.org.id, "member", "bia");
-    const ctx = await runFor(f, bia.id, "crie os canais com a categoria Livora");
-    const calls = [
-      call(f, ctx, "create_channel_category", { name: "Livora" }),
-      call(f, ctx, "create_channel_category", { name: "Livora", channels: ["general"] }),
-      call(f, ctx, "create_channel", { name: "vendas", category: "Livora" }),
-      call(f, ctx, "create_channel", { name: "suporte", category: "livora", topic: "x" }),
-    ];
-    for (const out of await Promise.all(calls)) expect(out).toMatchObject({ isError: true });
-    expect(await categoriesOf(f)).toEqual([]);
-    expect(await channelNamed(f, "vendas")).toBeUndefined();
-    expect(await channelNamed(f, "suporte")).toBeUndefined();
-    expect((await channelNamed(f, "general"))?.categoryId).toBeNull();
-    expect(await receiptsOf(f, ctx)).toEqual([]);
   });
 });
 

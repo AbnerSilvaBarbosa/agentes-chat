@@ -87,6 +87,7 @@ const Bundle = z
       .array(
         z.object({
           key: Key,
+          builtin: z.literal("right_hand").optional(),
           name: z.string().max(1000),
           handle: z.string().max(200),
           role: z.string().max(10_000),
@@ -145,14 +146,16 @@ const Bundle = z
     todo: z
       .array(
         z.object({
-          kind: z.enum(["connection", "app", "secret", "model", "file", "webhook"]),
+          kind: z.enum(["connection", "app", "secret", "model", "file", "path", "webhook"]),
           label: z.string().max(500),
           url: z.string().max(2000).optional(),
           agents: z.array(Key).max(IMPORT_LIMITS.agents),
         }),
       )
       .max(1000),
-    leftOut: z.array(z.object({ kind: z.string().max(40), label: z.string().max(500) })).max(100_000),
+    leftOut: z
+      .array(z.object({ kind: z.string().max(40), label: z.string().max(500), reason: z.string().max(40).optional() }))
+      .max(100_000),
   })
   .openapi("MigrationBundle");
 

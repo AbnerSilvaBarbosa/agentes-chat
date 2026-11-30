@@ -4,23 +4,17 @@
     "send": "Envoyer"
   },
   "categories": {
-    "title": "Catégories",
-    "where": "Où #{{channel}} apparaît",
-    "whereHelp": "Change pour tout le monde. Les participants du canal restent les mêmes.",
-    "create": "Créer",
-    "endOfList": "Va à la fin de la liste pour tout le monde.",
-    "channelCount_one": "{{count}} canal",
-    "channelCount_many": "{{count}} canaux",
-    "channelCount_other": "{{count}} canaux",
-    "none": "Aucune catégorie pour l'instant.",
-    "manageHint": "Ordre, noms et suppression",
-    "deleteTitle": "Supprimer {{name}} ?",
-    "order": "Place dans la liste",
     "up": "Monter",
     "down": "Descendre",
-    "position": "{{at}} sur {{count}}.",
-    "channelPosition": "{{at}} sur {{count}}.",
-    "itsChannels": "Canaux"
+    "channelPosition": "{{at}} sur {{count}}."
+  },
+  "sections": {
+    "title": "Section",
+    "where": "Où #{{channel}} se trouve pour vous",
+    "whereHelp": "Seule votre liste change. Chacun range ses propres sections.",
+    "none": "Aucune section",
+    "order": "Place dans la section",
+    "tooLong": "40 caractères maximum."
   },
   "blocks": {
     "send": "Envoyer",
@@ -73,6 +67,19 @@
     "more": "Voir les {{count}} lignes",
     "gone": "Ce code n'est plus ouvert."
   },
+  "table": {
+    "label_one": "Tableau · {{count}} ligne",
+    "label_many": "Tableau · {{count}} lignes",
+    "label_other": "Tableau · {{count}} lignes",
+    "title": "Tableau",
+    "rows_one": "{{count}} ligne",
+    "rows_many": "{{count}} lignes",
+    "rows_other": "{{count}} lignes",
+    "copy": "Copier le tableau",
+    "copied": "Tableau copié",
+    "more": "Voir les {{count}} lignes",
+    "gone": "Ce tableau n'est plus ouvert."
+  },
   "time": {
     "today": "Aujourd'hui",
     "yesterday": "Hier",
@@ -99,7 +106,6 @@
   },
   "tabs": {
     "chats": "Discussions",
-    "threads": "Fils",
     "agents": "Agents",
     "activity": "Réception",
     "search": "Recherche",
@@ -122,6 +128,8 @@
     "directChat": "Discussion directe"
   },
   "approval": {
+    "cancelAheadTitle": "Annuler cette action programmée ?",
+    "cancelAheadText": "Elle ne s’exécute pas à l’heure prévue. Pour la faire plus tard, approuvez-la à nouveau quand l’agent le demande.",
     "asksIn": "demande votre approbation · #{{channel}}",
     "asksYou": "demande votre approbation",
     "expiresIn_one": "expire dans {{count}} min",
@@ -193,11 +201,11 @@
       "text": "Il est peut-être hors service ou en dehors de votre réseau. Vos discussions s'afficheront d'elles-mêmes dès son retour.",
       "kept": "Affichage de ce qui était déjà dans l'app."
     },
-    "pinned": "Épinglés",
+    "favorites": "Favoris",
     "recent": "Récents",
     "view": {
       "title": "Afficher les conversations",
-      "sectors": "Secteurs",
+      "sections": "Sections",
       "dms": "Messages directs",
       "channels": "Canaux"
     },
@@ -336,12 +344,16 @@
     "recording": "Enregistrement",
     "discard": "Supprimer",
     "send": "Envoyer",
-    "seeAll": "Tout voir"
+    "seeAll": "Tout voir",
+    "nowPlaying": "Message vocal",
+    "nowPlayingFile": "Audio"
   },
   "chat": {
+    "followUpCancelTitle": "Annuler le suivi de {{name}} {{when}} ?",
     "someone": "Quelqu'un",
     "handedTo": "Confié à {{name}}",
     "handedTo_female": "Confié à {{name}}",
+    "inBackground": "En arrière-plan",
     "pairAsked": "{{from}} a demandé",
     "messageTo": "Message à {{name}}",
     "messageIn": "Message dans {{channel}}",
@@ -791,8 +803,7 @@
     "section": {
       "missions": "Missions",
       "threads": "Fils"
-    },
-    "splitEmpty": "Vos fils s'ouvrent ici."
+    }
   },
   "agents": {
     "title": "Agents",
@@ -872,6 +883,7 @@
   },
   "agent": {
     "talk": "Discuter",
+    "responsible": "Responsable",
     "task": "Tâche",
     "owner": "responsable : {{name}}",
     "cantTalk": "Cet agent ne travaille pas avec vous.",
@@ -917,6 +929,15 @@
       "proposal_waiting_one": "{{names}} propose une amélioration",
       "proposal_waiting_many": "{{names}} proposent des améliorations",
       "proposal_waiting_other": "{{names}} proposent des améliorations",
+      "proposal_applied_one": "{{names}} a appliqué une amélioration",
+      "proposal_applied_many": "{{names}} a appliqué {{count}} améliorations",
+      "proposal_applied_other": "{{names}} a appliqué {{count}} améliorations",
+      "proposal_applied_agents_one": "{{names}} ont appliqué une amélioration",
+      "proposal_applied_agents_many": "{{names}} ont appliqué {{count}} améliorations",
+      "proposal_applied_agents_other": "{{names}} ont appliqué {{count}} améliorations",
+      "proposal_applied_auto_one": "Une amélioration a été appliquée automatiquement",
+      "proposal_applied_auto_many": "{{count}} améliorations ont été appliquées automatiquement",
+      "proposal_applied_auto_other": "{{count}} améliorations ont été appliquées automatiquement",
       "mention_one": "{{names}} vous a mentionné",
       "mention_many": "{{names}} vous ont mentionné",
       "mention_other": "{{names}} vous ont mentionné",
@@ -962,6 +983,8 @@
       "admin_ask_channel_agent": "{{names}} vous demande d'ajouter {{agent}} à #{{label}}",
       "admin_ask_create_agents": "{{names}} demande à pouvoir créer des agents",
       "admin_ask_webhook": "{{names}} vous demande de configurer le webhook {{service}} pour les routines",
+      "admin_ask_voice": "{{names}} vous demande d'activer les messages vocaux",
+      "admin_ask_connector": "{{names}} te demande de connecter {{service}}",
       "routine_paused_one": "Routine en pause",
       "routine_paused_many": "Routines en pause",
       "routine_paused_other": "Routines en pause",
@@ -1061,6 +1084,12 @@
       "computer_no_chrome_one": "Un ordinateur a besoin de Google Chrome. Téléchargez-le sur google.com/chrome",
       "computer_no_chrome_many": "Des ordinateurs ont besoin de Google Chrome. Téléchargez-le sur google.com/chrome",
       "computer_no_chrome_other": "Des ordinateurs ont besoin de Google Chrome. Téléchargez-le sur google.com/chrome",
+      "computer_down_one": "Un ordinateur ne répond pas",
+      "computer_down_many": "Un ordinateur ne répond pas",
+      "computer_down_other": "Un ordinateur ne répond pas",
+      "computer_back_one": "Un ordinateur est de retour",
+      "computer_back_many": "Un ordinateur est de retour",
+      "computer_back_other": "Un ordinateur est de retour",
       "app_created_one": "Une app d'IA a créé des choses pour vous",
       "app_created_many": "Une app d'IA a créé des choses pour vous",
       "app_created_other": "Une app d'IA a créé des choses pour vous"
@@ -1204,10 +1233,6 @@
     "issuesWithMe_one": "{{count}} avec vous",
     "issuesWithMe_many": "{{count}} avec vous",
     "issuesWithMe_other": "{{count}} avec vous",
-    "proposalsWaiting_one": "{{count}} en attente",
-    "proposalsWaiting_many": "{{count}} en attente",
-    "proposalsWaiting_other": "{{count}} en attente",
-    "drive": "Drive",
     "connectors": "Connecteurs et MCP",
     "preferences": "Préférences",
     "editProfile": "Modifier le profil",
@@ -1433,7 +1458,9 @@
       "priority": "Priorité",
       "assignee": "Qui s'en charge",
       "cancel": "Annuler la tâche",
-      "canceled": "#{{number}} annulée"
+      "canceled": "#{{number}} annulée",
+      "cancelTitle": "Annuler la tâche #{{number}} ?",
+      "cancelText": "Elle quitte les tâches ouvertes. Vous pourrez la rouvrir plus tard."
     },
     "nobody": "Personne",
     "you": "Vous",
@@ -1512,13 +1539,26 @@
     "uses_many": "Utilisé {{count}} fois",
     "uses_other": "Utilisé {{count}} fois",
     "confirmed": "Confirmé par une personne",
-    "confirm": "Confirmer",
-    "confirmedToast": "Confirmée",
     "details": "Détails techniques",
     "before": "Avant, c'était : {{text}}",
     "fix": "Corriger",
     "forgetTitle": "Oublier ce souvenir ?",
     "forgetText": "{{name}} cessera de l'utiliser dans les prochaines conversations."
+  },
+  "proposals": {
+    "title": "Améliorations des agents",
+    "emptyTitle": "Rien n'a encore changé",
+    "empty": "Quand un agent améliore ses instructions ou celles d'un collègue, le changement apparaît ici, avec Annuler.",
+    "more": "Afficher plus",
+    "reviewing": "Examen en cours…",
+    "appliedBy": "Appliqué par {{name}}",
+    "appliedBy_female": "Appliqué par {{name}}",
+    "appliedAuto": "Appliqué automatiquement",
+    "leftOutBy": "Écarté par {{name}}",
+    "leftOutBy_female": "Écarté par {{name}}",
+    "leftOut": "Écarté",
+    "undoneBy": "Annulé par {{name}}",
+    "undoneByYou": "Annulé par vous"
   },
   "wiki": {
     "map": "Carte des pages",
@@ -1564,7 +1604,40 @@
       "lastDay": "Dernier jour"
     }
   },
+  "calendar": {
+    "proposalBy": "Proposition de {{name}}",
+    "confirm": "Confirmer",
+    "due": "échéance",
+    "allDay": "toute la journée",
+    "until": "jusqu’à {{time}}",
+    "nothingThatDay": "Rien de prévu.",
+    "after": "Ensuite",
+    "showWeek": "Afficher seulement la semaine",
+    "showMonth": "Afficher le mois",
+    "day": "Jour",
+    "time": "Horaire",
+    "repeats": "Se répète",
+    "going": "Vous venez ?",
+    "participantsCount": "Participants · {{count}}",
+    "timeRange": "De {{from}} à {{to}}",
+    "dayRange": "Du {{from}} au {{to}}",
+    "noAnswer": "pas encore répondu",
+    "agentPrepares": "Prépare un résumé avant",
+    "task": "Tâche",
+    "conversation": "Conversation",
+    "deleteEvent": "Supprimer l’événement",
+    "deleteAsk": "Supprimer cet événement ?",
+    "starts": "Début",
+    "ends": "Fin",
+    "noRepeat": "Ne se répète pas",
+    "addPeople": "Ajouter une personne ou un agent"
+  },
   "coding": {
+    "removeTitle": "Retirer {{name}} de la session ?",
+    "removeText": "Cette personne ne voit plus la session ni sa conversation. Pour la rappeler, écrivez @ suivi de son nom dans la conversation.",
+    "removeConfirm": "Retirer de la session",
+    "leaveTitle": "Quitter la session ?",
+    "leaveText": "Elle disparaît de votre liste. Pour revenir, quelqu’un de la session doit vous y inviter.",
     "pill": "{{who}}. Voir le code",
     "seeChanges": "Voir les modifications",
     "project": "Projet",
@@ -1575,14 +1648,40 @@
     "next": {
       "pr": "Branche poussée, pas encore de pull request",
       "mergeLocal": "Prête à fusionner dans {{base}}"
+    },
+    "terminal": {
+      "keys": "Touches du terminal",
+      "keyboard": "Clavier",
+      "pasteHint": "Coller dans le terminal ce que vous avez copié",
+      "key": {
+        "CtrlC": "Contrôle-C, interrompre",
+        "CtrlD": "Contrôle-D, fin de l’entrée"
+      }
     }
   },
   "taskManager": {
     "loadFailed": "Impossible de charger les tâches.",
     "gone": "Cette tâche n'est plus là.",
-    "quiet": "Rien en cours",
-    "doneToday_one": "{{count}} terminée aujourd'hui",
-    "doneToday_other": "{{count}} terminées aujourd'hui",
+    "title": "En cours",
+    "sections": {
+      "you": "Vous attend",
+      "working": "En cours de travail",
+      "later": "Plus tard"
+    },
+    "computerBusy": "{{name}} est occupé.",
+    "wantsOk": "Veut votre accord",
+    "asked": "Vous a posé une question",
+    "routine": "Routine",
+    "asks": "Ce que demande {{name}}",
+    "approveNote": "{{name}} continue dès que vous approuvez.",
+    "answer": "Répondre dans la conversation",
+    "progress": "Avancement",
+    "allSteps_one": "Voir l’étape",
+    "allSteps_many": "Voir les {{count}} étapes",
+    "allSteps_other": "Voir les {{count}} étapes",
+    "stopAll_one": "Arrêter la tâche",
+    "stopAll_many": "Arrêter les {{count}} tâches",
+    "stopAll_other": "Arrêter les {{count}} tâches",
     "request": "Demande",
     "stopTitle": "Arrêter « {{title}} » ?",
     "stopBody": "{{name}} s'arrête maintenant et dit dans la conversation ce qui a déjà été fait."
@@ -2024,6 +2123,8 @@
       "name": "Nom",
       "renamed": "Il s'appelle maintenant {{name}}",
       "stop": "Arrêter {{name}}",
+      "stopTitle": "Arrêter {{name}} sur {{device}} ?",
+      "stopText": "Ce qui s’y exécute s’arrête maintenant. Vous pourrez redemander plus tard.",
       "stopped": "{{device}} est revenu de {{name}}",
       "forget": "Oublier ce téléphone",
       "forgetTitle": "Oublier {{name}} ?",
@@ -2173,10 +2274,12 @@
       "tool_request": "{{names}} vous demande d'activer {{tool}} sur votre {{device}}",
       "cli_request": "{{names}} vous demande d'installer {{tool}} sur votre {{device}}",
       "folder_request": "{{names}} vous demande le dossier {{path}} sur votre {{device}}",
+      "internet_shared": "Les agents ouvrent désormais les sites web via la connexion internet de {{device}}",
       "allowOnce": "Autoriser une fois",
       "always": "Toujours autoriser {{name}}",
       "no": "Non",
-      "stop": "Arrêter"
+      "stop": "Arrêter",
+      "stopTitle": "Arrêter d’utiliser {{device}} ?"
     },
     "wait": {
       "waiting": "En attente de {{device}}",
@@ -2383,6 +2486,8 @@
     "failed": "Impossible d'enregistrer. Réessayez."
   },
   "ai": {
+    "dontRunTitle": "Ne pas exécuter cette demande ?",
+    "dontRunText": "Elle est annulée et ne s’exécutera pas quand la limite reviendra.",
     "yourPlan": "Votre abonnement IA",
     "plansSub": "Claude, ChatGPT, Gemini, GLM et d'autres",
     "plansFoot": "Les agents réfléchissent avec votre abonnement, sans clé API. Il se connecte sur l'ordinateur de l'agent.",
@@ -2417,7 +2522,7 @@
     "stepOf": "{{step}} sur {{total}}"
   },
   "crash": {
-    "title": "Un problème est survenu sur cet écran",
+    "text": "Réessayez pour continuer.",
     "retry": "Réessayer"
   },
   "notFound": {
@@ -2894,11 +2999,12 @@
     },
     "formatAuto": "{{name}} choisit le meilleur",
     "newWidget": {
-      "alerts": "Alerte activée",
       "realData": "Vraies données",
       "editAsk": "Modifier la demande",
       "asked": "« {{ask}} »",
-      "autoFormat": "Affichage automatique"
+      "testReal": "Tester avec de vraies données",
+      "addHome": "Ajouter à l’accueil",
+      "addTo": "Ajouter à {{where}}"
     },
     "agentPick": {
       "search": "Rechercher des agents",
@@ -3356,7 +3462,8 @@
       "workspaceSub": "Clé d'API du workspace",
       "key": "Clé d'API",
       "keyDefault": "par défaut du workspace",
-      "api": "API"
+      "api": "API",
+      "asksMove": "{{agent}} ne l'utilise plus."
     },
     "missionAi": "IA",
     "missionLocked": "Qui fait le travail se choisit avant le démarrage. Le modèle peut changer à tout moment."

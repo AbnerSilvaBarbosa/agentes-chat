@@ -274,7 +274,7 @@ const Issue = z
     }),
     specPage: z.object({ id: z.uuid(), slug: z.string(), title: z.string().nullable() }).nullable().openapi({
       description:
-        "The wiki page holding its spec (ADR 0229); the title is null when the page is restricted, the field null when unset.",
+        "The wiki page holding its spec (ADR 0310); the title is null when the page is restricted, the field null when unset.",
     }),
     createdAt: z.string(),
     updatedAt: z.string(),
@@ -360,7 +360,7 @@ export function issueRoutes(deps: AppDeps) {
   const issues: IssueDeps = { db, pubsub: adapters.pubsub };
   const blobDeps = { ...issues, blobs: adapters.platformBlobs };
   const person = (userId: string) => ({ type: "person" as const, userId });
-  // A board's alert rules are routines (ADR 0220 addendum): made and deleted as the routines page does.
+  // A board's alert rules are routines (ADR 0301 addendum): made and deleted as the routines page does.
   const routines: RoutineDeps = {
     db,
     pubsub: adapters.pubsub,
@@ -397,10 +397,10 @@ export function issueRoutes(deps: AppDeps) {
           waiting: z
             .literal("person")
             .optional()
-            .openapi({ description: "Only the tasks in a column that waits for a person (ADR 0228)." }),
+            .openapi({ description: "Only the tasks in a column that waits for a person (ADR 0309)." }),
           columns: z.string().max(2000).optional().openapi({
             description:
-              "Only the tasks sitting in these columns, as keys joined by `|`: a column's name in lower case, or `stage:<stage>` for one with no name (ADR 0229 addendum).",
+              "Only the tasks sitting in these columns, as keys joined by `|`: a column's name in lower case, or `stage:<stage>` for one with no name (ADR 0310 addendum).",
           }),
         }),
       },
@@ -418,7 +418,7 @@ export function issueRoutes(deps: AppDeps) {
         assignee: query.assignee === "me" ? { type: "person", id: c.get("user").id } : undefined,
         waitingForPerson: query.waiting === "person" ? true : undefined,
         columnKeys: query.columns ? query.columns.split("|").filter(Boolean) : undefined,
-        // The member's own page leaves canceled tasks out, before the cap (ADR 0225).
+        // The member's own page leaves canceled tasks out, before the cap (ADR 0306).
         notStatus: query.assignee === "me" ? "canceled" : undefined,
       });
       return c.json({ issues: list }, 200);
@@ -1034,7 +1034,7 @@ export function issueRoutes(deps: AppDeps) {
       tags,
       security,
       summary:
-        "A company's Painel: its tasks' numbers over the last 7, 30 or 90 days, for the tasks you see (ADR 0226)",
+        "A company's Painel: its tasks' numbers over the last 7, 30 or 90 days, for the tasks you see (ADR 0307)",
       request: { params: SpaceParams, query: z.object({ days: z.string().optional() }) },
       responses: { 200: json(CompanyDashboardBody), ...errors },
     }),

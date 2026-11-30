@@ -1,3 +1,5 @@
+import { useChannelsPick } from "@agenteschat/client";
+import { groupFaceOf } from "@agenteschat/client/lib/group-conversations";
 import { markTerms } from "@agenteschat/client/lib/search-filters";
 import * as Clipboard from "expo-clipboard";
 import { type NativeStackNavigationOptions, Stack, useIsFocused } from "expo-router";
@@ -33,12 +35,13 @@ import {
   useTheme,
 } from "@/ui";
 import { withAlpha } from "@/ui/palette";
-import { usePane, usePaneHeader } from "@/ui/pane";
+import { usePane, usePaneHeader, useReadableSide } from "@/ui/pane";
 import { usePaneBack } from "@/ui/pane-back";
 import { useFontScale } from "@/ui/text-scale";
 import { leadBox } from "@/ui/type-scale";
 import { useBubblePart } from "./bubble-part";
-import { useColors } from "./hooks";
+import { GroupFace } from "./GroupFace";
+import { useColors, useOrgId } from "./hooks";
 
 /**
  * Small pieces the screens share that the design system doesn't have as
@@ -58,8 +61,39 @@ export function MentionCount({ count }: { count: number }) {
 }
 
 /**
- * The rounded square with an icon (channels, threads, missions, sheet titles): the system Settings' tile (`IconTile`,
- * the subject's color, the symbol in white). With `children` (a face, a mark of the caller's own), a neutral tile.
+ * A channel standing where a face would (Conversas' rows and pinned strip, Search, the conversation switcher, a
+ * channel's menu): who is in it, its agents first and then its people (`GroupFace`, ADR 0159, amendment of
+ * 2026-11-29), read off the channel list when `channelId` is given. Never a "#": a blue tile with a big "#" was the
+ * loudest thing on the list and said nothing about the channel. Until the list knows it (an older server, a channel it
+ * doesn't hold), a quiet tile cornered like a face (30%) with the people mark, or `icon` (a lock for a channel I'm not
+ * in), in faint.
+ */
+export function ChannelTile({ channelId, icon, size = 36 }: { channelId?: string; icon?: IconName; size?: number }) {
+  const c = useColors();
+  const orgId = useOrgId();
+  const face = useChannelsPick(orgId, (list) => {
+    const channel = channelId ? list.find((ch) => ch.id === channelId) : undefined;
+    return channel ? groupFaceOf(channel) : null;
+  });
+  if (face) return <GroupFace agentIds={face.agentIds} personIds={face.personIds} count={face.count} size={size} />;
+  return (
+    <View
+      style={[
+        styles.channelTile,
+        { width: size, height: size, borderRadius: Math.round(size * 0.3), backgroundColor: c.sunken },
+      ]}
+      accessibilityElementsHidden
+      importantForAccessibility="no-hide-descendants"
+    >
+      <Icon name={icon ?? "members"} size={Math.round(size * 0.4)} color={c.faint} />
+    </View>
+  );
+}
+
+/**
+ * The rounded square with an icon (threads, missions, sheet titles): the system Settings' tile (`IconTile`, the
+ * subject's color, the symbol in white). With `children` (a face, a mark of the caller's own), a neutral tile. A channel
+ * in place of a face is `ChannelTile`.
  */
 export function Tile({ icon, size = 36, children }: { icon?: IconName; size?: number; children?: ReactNode }) {
   const c = useColors();
@@ -94,6 +128,8 @@ export interface ActionItem {
   danger?: boolean;
   disabled?: boolean;
   onPress?: () => void;
+  /** As the finger lands, before the press: asks for what the row opens (`useWarm`), so its screen comes in full. */
+  onWarm?: () => void;
 }
 
 /** An action's icon: the system's symbol at about the label's size (17 points), alone, as the system's menus show it. */
@@ -141,6 +177,7 @@ const ActionRow = memo(function ActionRow({ item: it }: { item: ActionItem; lead
           : press
       }
       disabled={it.disabled || !it.onPress}
+      onTouchStart={it.onWarm}
       accessibilityRole={it.checked === undefined ? "button" : "switch"}
       {...(it.checked === undefined ? {} : { accessibilityState: { checked: it.checked } })}
       accessibilityLabel={it.hint ? `${it.label}. ${it.hint}` : it.label}
@@ -181,7 +218,8 @@ const ActionRow = memo(function ActionRow({ item: it }: { item: ActionItem; lead
         <View style={tall ? [styles.onLine, { minHeight: line.height }] : null}>{it.trailing}</View>
       ) : null}
       {it.checked === undefined ? null : (
-        <View style={onLine(28)}>
+        // Taller than the label's line: its middle on the line's, as `GroupedRow`'s switch.
+        <View style={tall ? { marginTop: line.middle - 14, marginBottom: line.height - line.middle - 14 } : null}>
           <ToggleSwitch value={it.checked} />
         </View>
       )}
@@ -623,8 +661,20 @@ export function Loaded({ children }: { children: ReactNode }) {
 /** A screen's one action, pinned under its scroll over the home indicator: always at hand, however long the list. */
 export function BottomBar({ bottom, children }: { bottom: number; children: ReactNode }) {
   const c = useColors();
+  // On a large screen its action keeps to the page's readable column (ADR 0212).
+  const side = useReadableSide();
   return (
-    <View style={[styles.bar, { paddingBottom: bottom + 10, backgroundColor: c.grouped, borderTopColor: c.line2 }]}>
+    <View
+      style={[
+        styles.bar,
+        {
+          paddingHorizontal: 16 + side,
+          paddingBottom: bottom + 10,
+          backgroundColor: c.grouped,
+          borderTopColor: c.line2,
+        },
+      ]}
+    >
       {children}
     </View>
   );
@@ -633,6 +683,7 @@ export function BottomBar({ bottom, children }: { bottom: number; children: Reac
 const styles = StyleSheet.create({
   bar: { paddingHorizontal: 16, paddingTop: 10, borderTopWidth: StyleSheet.hairlineWidth },
   tile: { alignItems: "center", justifyContent: "center" },
+  channelTile: { alignItems: "center", justifyContent: "center", borderCurve: "continuous" },
   action: {
     flexDirection: "row",
     alignItems: "center",

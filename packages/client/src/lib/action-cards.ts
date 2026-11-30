@@ -124,7 +124,31 @@ export interface ConnectAppCard {
   forUserId: string | null;
   connector?: string;
   url?: string;
+  /** A server by address: how it signs in and the scopes it asks, when it answered as the card was posted. */
+  signIn?: "oauth" | "key" | "open";
+  scopes?: string[];
+  /** Up to three people who may connect it for the team, for a reader who may not (`AdminAsk` asks them all). */
+  deciderIds?: string[];
   why: string;
+  /** Set once a connection settled the card (and woke its agent): that connection. */
+  connectionId?: string;
+}
+
+/**
+ * "Usar este proxy" (`offer_proxy`, ADR 0262): a proxy a person typed, saved with one click for the workspace's agents
+ * (`machineId` null) or one computer's. The card never holds its password. `savedAt` and where agents come out
+ * (`exit`) once saved.
+ */
+export interface ProxyCard {
+  kind: "proxy_setup";
+  forUserId: string | null;
+  label: string;
+  hasAuth: boolean;
+  machineId: string | null;
+  machineName: string | null;
+  why: string;
+  savedAt?: string;
+  exit?: { ip: string; country: string | null } | { failed: "unreachable" | "auth" | "refused" };
 }
 
 /** "Convidar pessoas" (`offer_invites`): the invite dialog with these addresses filled in, as members. */
@@ -136,13 +160,16 @@ export interface InviteCard {
 }
 
 /**
- * "Instalar skill" (`offer_install_skill`): the install dialog with the skill's GitHub link filled in, where a person
- * who manages skills picks it and installs it.
+ * "Instalar skill" (`offer_install_skill`): the install dialog with the skill read, from its GitHub link (`url`) or
+ * from a .zip sent in the conversation (`file`), where a person who manages skills picks it and installs it.
  */
 export interface InstallSkillCard {
   kind: "install_skill";
   forUserId: string | null;
-  url: string;
+  /** The skill's GitHub link; absent for a .zip (`file`). */
+  url?: string;
+  /** A .zip sent in the conversation: its Drive id, its name and the skills its SKILL.md files name. */
+  file?: { id: string; name: string; skills: string[] };
   why: string;
 }
 
@@ -204,6 +231,13 @@ export interface OpenPageCard {
   why: string;
 }
 
+/** "Ligar mensagens de voz" (`offer_voice_setup`): one click for the server's owner, an ask for anyone else. */
+export interface VoiceSetupCard {
+  kind: "voice_setup";
+  forUserId: string | null;
+  why: string;
+}
+
 /** An agent's event proposal (`propose_event`): the person who asked confirms it, which creates the event. */
 export interface CalendarProposalCard {
   kind: "calendar_proposal";
@@ -221,7 +255,7 @@ export function calendarProposalCardOf(meta: Record<string, unknown> | null | un
   return { kind: "calendar_proposal", proposal: p as CalendarProposal };
 }
 
-/** A PO's proposed card (`propose_card`, ADR 0229): the person who asked creates it, edits it or drops it. */
+/** A PO's proposed card (`propose_card`, ADR 0310): the person who asked creates it, edits it or drops it. */
 export interface CardProposalCard {
   kind: "card_proposal";
   proposal: CardProposalView;
@@ -245,8 +279,10 @@ export type ActionCard =
   | ApprovalsCard
   | MemberChangesCard
   | OpenPageCard
+  | VoiceSetupCard
   | ConnectAiCard
   | ConnectAppCard
+  | ProxyCard
   | InviteCard
   | InstallSkillCard
   | UpdateSkillsCard
@@ -501,15 +537,44 @@ export function actionCardOf(meta: Record<string, unknown> | null | undefined): 
   const forUserId = typeof card.forUserId === "string" ? card.forUserId : null;
   const why = typeof p.why === "string" ? p.why : "";
   if (card.kind === "connect_app") {
+    const settled = (raw as { connectionId?: unknown }).connectionId;
     return {
       kind: "connect_app",
       forUserId,
       ...(typeof p.connector === "string" ? { connector: p.connector } : {}),
       ...(typeof p.url === "string" && isHttpsUrl(p.url) ? { url: p.url } : {}),
+      ...(p.signIn === "oauth" || p.signIn === "key" || p.signIn === "open" ? { signIn: p.signIn } : {}),
+      ...(strings(p.scopes).length ? { scopes: strings(p.scopes).slice(0, 12) } : {}),
+      ...(strings(p.deciderIds).length ? { deciderIds: strings(p.deciderIds).slice(0, 3) } : {}),
       why,
+      ...(typeof settled === "string" ? { connectionId: settled } : {}),
+    };
+  }
+  if (card.kind === "proxy_setup") {
+    const r = raw as { savedAt?: unknown; exit?: { ip?: unknown; country?: unknown; failed?: unknown } };
+    if (typeof p.label !== "string") return null;
+    const failed = r.exit?.failed;
+    return {
+      kind: "proxy_setup",
+      forUserId,
+      label: p.label,
+      hasAuth: p.hasAuth === true,
+      machineId: typeof p.machineId === "string" ? p.machineId : null,
+      machineName: typeof p.machineName === "string" ? p.machineName : null,
+      why,
+      ...(typeof r.savedAt === "string" ? { savedAt: r.savedAt } : {}),
+      ...(typeof r.exit?.ip === "string"
+        ? { exit: { ip: r.exit.ip, country: typeof r.exit.country === "string" ? r.exit.country : null } }
+        : failed === "unreachable" || failed === "auth" || failed === "refused"
+          ? { exit: { failed } }
+          : {}),
     };
   }
   if (card.kind === "install_skill") {
+    if (typeof p.file === "string" && typeof p.name === "string") {
+      const skills = Array.isArray(p.skills) ? p.skills.filter((n): n is string => typeof n === "string") : [];
+      return { kind: "install_skill", forUserId, file: { id: p.file, name: p.name, skills }, why };
+    }
     return typeof p.url === "string" && isHttpsUrl(p.url)
       ? { kind: "install_skill", forUserId, url: p.url, why }
       : null;
@@ -537,6 +602,7 @@ export function actionCardOf(meta: Record<string, unknown> | null | undefined): 
     });
     return rows.length > 0 ? { kind: "member_changes", forUserId, rows, why } : null;
   }
+  if (card.kind === "voice_setup") return { kind: "voice_setup", forUserId, why };
   if (card.kind === "open_page") {
     if (!isAppPage(p.page)) return null;
     return {
@@ -585,13 +651,34 @@ export function connectAiDone(
  */
 export const connectAppDone = (
   card: ConnectAppCard,
-  items: readonly (Pick<ConnectedItem, "def" | "server"> & Partial<Pick<ConnectedItem, "needsReconnect">>)[],
-) => {
+  items: readonly (Pick<ConnectedItem, "def" | "server"> & Partial<Pick<ConnectedItem, "needsReconnect" | "id">>)[],
+) => connectAppItem(card, items) !== undefined;
+
+/** The connection that does what the card asks, working now (the one that settled it first), or undefined. */
+export const connectAppItem = <
+  T extends Pick<ConnectedItem, "def" | "server"> & Partial<Pick<ConnectedItem, "needsReconnect" | "id">>,
+>(
+  card: ConnectAppCard,
+  items: readonly T[],
+): T | undefined => {
   const working = items.filter((i) => !i.needsReconnect);
+  const settled = card.connectionId ? working.find((i) => i.id === card.connectionId) : undefined;
+  if (settled) return settled;
   return card.connector
-    ? working.some((i) => i.def?.id === card.connector)
-    : Boolean(card.url) && working.some((i) => serverCovers(i.server?.serverUrl, card.url));
+    ? working.find((i) => i.def?.id === card.connector)
+    : card.url
+      ? working.find((i) => serverCovers(i.server?.serverUrl, card.url))
+      : undefined;
 };
+
+/** How a server by address signs in and what it asks, in one line ("Signs in with an account · Asks for: read, write"). */
+export function connectSignInLine(t: TFunction, card: Pick<ConnectAppCard, "signIn" | "scopes">) {
+  if (!card.signIn) return "";
+  const how = t(`actionCard.connect_app.signIn_${card.signIn}`);
+  return card.scopes?.length
+    ? `${how} · ${t("actionCard.connect_app.scopes", { scopes: card.scopes.join(", ") })}`
+    : how;
+}
 
 const strings = (v: unknown) => (Array.isArray(v) ? v.filter((x): x is string => typeof x === "string") : []);
 
@@ -652,11 +739,19 @@ export const inviteDone = (card: InviteCard, invited: readonly string[]) => {
   return card.emails.every((e) => have.has(e.toLowerCase()));
 };
 
-/** Done once the library has a skill installed from the card's link. */
-export const installSkillDone = (card: InstallSkillCard, skills: readonly Pick<Skill, "sourceUrl">[]) =>
-  skills.some((s) => s.sourceUrl === card.url);
+/** Done once the library has a skill installed from the card's link, or every skill its .zip names. */
+export const installSkillDone = (card: InstallSkillCard, skills: readonly Pick<Skill, "sourceUrl" | "name">[]) =>
+  card.file
+    ? card.file.skills.length > 0 && card.file.skills.every((name) => skills.some((s) => s.name === name))
+    : skills.some((s) => s.sourceUrl === card.url);
 
-/** The install an agent's card opened: its own link and the agent that posted it (kept by the app that opened it). */
+/** What the card offers to install, as it shows: its link, or its .zip's name. */
+export const installSkillSource = (card: InstallSkillCard) => card.file?.name ?? card.url ?? "";
+
+/**
+ * The install an agent's card opened: its own link (or its .zip's Drive id) and the agent that posted it (kept by the
+ * app that opened it).
+ */
 export interface CardInstall {
   url: string;
   agentId: string;
@@ -797,6 +892,8 @@ export function actionCardDetail(card: WorkspaceActionCard, t: TFunction, locale
         text(input.topic),
         typeof input.private === "boolean" &&
           (t(input.private ? "channel.visibilityPrivate" : "channel.visibilityPublic") as string),
+        typeof input.reply_in_threads === "boolean" &&
+          (t(input.reply_in_threads ? "channel.replyInThreads" : "channel.replyInChannel") as string),
       );
     case "update_workspace":
       return parts(
@@ -832,6 +929,10 @@ export function actionCardDetail(card: WorkspaceActionCard, t: TFunction, locale
         .join("\n");
     case "remove_ai_key":
       return text(card.params.words.provider);
+    // What the level means, in the same line as its choice on the agent's page.
+    case "set_approvals_level":
+    case "set_agent_approvals_level":
+      return text(input.level) ? (t(`approvalsLevel.${text(input.level)}.text` as never) as string) : "";
     default:
       return "";
   }

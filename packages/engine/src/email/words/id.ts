@@ -45,6 +45,8 @@ export const words: EmailWords = {
       ),
     more: (n) => `${n} lainnya`,
     what: "agentes.chat adalah tempat orang dan agen AI bekerja bersama.",
+    arrive:
+      "Saat bergabung, kamu membuat agenmu sendiri: AI-mu menemukan tugas yang paling banyak menyita waktumu dan mengusulkan agen untuk mengerjakannya.",
     noteFrom: (inviter, note) => [{ b: inviter ? `${inviter}: ` : "Pesannya: " }, `“${note}”`],
     button: "Terima undangan",
     small: "Undangan berlaku 7 hari. Terima dengan alamat email ini.",
@@ -577,6 +579,50 @@ export const words: EmailWords = {
       why: () =>
         "Kamu menerima email ini karena ruang kerja ini di agentes.chat adalah milikmu. Kami hanya mengirim dua pemberitahuan seperti ini.",
     },
+    picked: {
+      first: {
+        subject: "Agen pertamamu sudah siap dan menunggumu",
+        preheader: "AI-mu sudah menemukan titik awalnya. Tinggal merekrut.",
+        headline: "Agen pertamamu sudah siap",
+        body: (ai, agent, _feminine, role, today) => [
+          ai ? `${ai} sudah menemukan titik awalnya: ` : "AI-mu sudah menemukan titik awalnya: ",
+          { b: agent },
+          ...(role ? [` (${role})`] : []),
+          ...(today > 0 ? [`, dengan ${today} hasil kerja siap untuk hari ini`] : []),
+          ". Tinggal merekrut.",
+        ],
+        button: "Rekrut tim",
+        personal: { subject: "Agen pertamamu sudah siap dan menunggumu", button: "Rekrut agen-agenmu" },
+      },
+      later: {
+        subject: (today) =>
+          today > 1
+            ? `${today} hasil kerja pertama belum dimulai`
+            : today === 1
+              ? "Hasil kerja pertama belum dimulai"
+              : "Agen pertamamu belum mulai bekerja",
+        preheader: "Rekrut hari ini, kerjanya mulai hari ini.",
+        headline: (today) =>
+          today > 1
+            ? `${today} hasil kerja pertama belum dimulai`
+            : today === 1
+              ? "Hasil kerja pertama belum dimulai"
+              : "Agen pertamamu belum mulai bekerja",
+        body: (agent, _feminine, today, org) =>
+          today > 0
+            ? ["Yang dikerjakan ", { b: agent }, " di hari pertama di ", { b: org }, ":"]
+            : [{ b: agent }, " masih menunggu paket ", { b: org }, " untuk mulai."],
+        start: (agent) => ["Rekrut hari ini, dan ", { b: agent }, " mulai hari ini."],
+        button: "Rekrut tim",
+        personal: {
+          body: (agent, _feminine, today) =>
+            today > 0
+              ? ["Yang dikerjakan ", { b: agent }, " di hari pertama:"]
+              : [{ b: agent }, " masih menunggu paketmu untuk mulai."],
+          button: "Rekrut agen-agenmu",
+        },
+      },
+    },
   },
   surface: {
     linked: {
@@ -603,6 +649,27 @@ export const words: EmailWords = {
       small: "Tautkan lagi di Pengaturan kalau itu kamu.",
       why: (surface) => `Kamu menerima email ini karena ${surface} pernah ditautkan ke akun agentes.chat kamu.`,
       picture: "Asistenmu, tidak lagi di ponselmu",
+    },
+    pinReset: {
+      subject: (surface) => `Pilih PIN ${surface} kamu`,
+      preheader: "Pilih PIN yang menyetujui tindakan dari aplikasi chat kamu.",
+      headline: (surface) => `Pilih PIN ${surface} kamu`,
+      body: (surface) =>
+        `Ada yang meminta tautan untuk memilih PIN yang kamu pakai untuk menyetujui tindakan dari ${surface}. Kalau itu kamu, pilih PIN di halaman yang dibuka tombol ini.`,
+      button: "Pilih PIN saya",
+      small: "Tautan ini berlaku sekali, selama satu jam. Kalau bukan kamu, abaikan email ini. Tidak ada yang berubah.",
+      why: (surface) => `Kamu menerima email ini karena ${surface} ditautkan ke akun agentes.chat kamu.`,
+    },
+    pinLocked: {
+      subject: (surface) => `PIN ${surface} kamu terkunci`,
+      preheader: "Tiga kali PIN salah berturut-turut. Menyetujui dari aplikasi chat kamu dijeda untuk sementara.",
+      headline: (surface) => `PIN ${surface} kamu terkunci`,
+      body: (surface, time) =>
+        `Seseorang memasukkan PIN yang salah tiga kali berturut-turut untuk menyetujui tindakan dari ${surface}. Menyetujui dari ${surface} dijeda selama ${time}.`,
+      lockedFor: ["15 menit", "1 jam", "24 jam"],
+      small: (surface) =>
+        `Kalau itu kamu, coba lagi nanti. Kalau bukan, putuskan tautan ${surface} di pengaturan notifikasi kamu, supaya tidak ada yang bisa menyetujui dari sana.`,
+      button: "Buka pengaturan notifikasi",
     },
   },
   supportReply: {

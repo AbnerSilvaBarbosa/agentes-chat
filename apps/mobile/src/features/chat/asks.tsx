@@ -10,14 +10,12 @@ import {
   type SecretRequest,
   useApproval,
   useBrowserHandoff,
-  useCardProposals,
 } from "@agenteschat/client";
 import { agentProposalOf, proposalStatus } from "@agenteschat/client/lib/action-cards";
 import { questionWaitsOn } from "@agenteschat/client/lib/agent-questions";
 import { askKindWords } from "@agenteschat/client/lib/approval-words";
 import { timeLeft } from "@agenteschat/client/lib/format";
 import { can } from "@agenteschat/client/lib/permissions";
-import { isOpen, messageProposalCards, proposalTarget, proposerOf } from "@agenteschat/client/lib/proposals";
 import { secretLabel } from "@agenteschat/client/lib/secret-requests";
 import { LinearGradient } from "expo-linear-gradient";
 import {
@@ -44,11 +42,13 @@ import {
   EventPill,
   EventPillAction,
   EventPillText,
+  FADE_OUT,
   Fuse,
   Icon,
   type IconName,
   InfoHint,
   MESSAGE_CARD_X,
+  motion,
   Text,
   useReducedMotion,
   useTheme,
@@ -107,6 +107,11 @@ const CARD_IN = FadeIn.duration(300);
 const PILL_IN = FadeIn.duration(160);
 /** What a card or a pill shows later, on screen (its details opened, how it ended): it fades in where it stands. */
 const PART_IN = FadeIn.duration(220);
+/*
+ * A card deciding (as the web's `useMorph`): its buttons fade out where they were and how it ended fades in 70ms later.
+ * Its height doesn't glide: the list sizes the row.
+ */
+const ANSWER_IN = FadeIn.duration(motion.base).delay(70);
 
 /** The entrance of a card or a pill: none in a conversation (see `CARD_IN`) or with reduced motion. */
 function useEntrance(entering: typeof CARD_IN) {
@@ -164,7 +169,6 @@ const AskProbe = memo(function AskProbe({ message: m, order }: { message: Messag
   const secret = secretRequestOf(m.meta);
   const handoff = browserHandoffOf(m.meta);
   const proposal = agentProposalOf(m.meta);
-  const changes = messageProposalCards(m.meta);
   const asked: PendingAsk | null =
     question?.status === "open" && questionWaitsOn(question, meId)
       ? { id: question.id, kind: "question", agentId: question.agentId, what: question.text, messageId: m.id, order }
@@ -185,9 +189,6 @@ const AskProbe = memo(function AskProbe({ message: m, order }: { message: Messag
       {proposal && m.author.id ? (
         <ProposalProbe card={proposal} agentId={m.author.id} messageId={m.id} order={order} />
       ) : null}
-      {changes.map((ids) => (
-        <ChangeProposalProbe key={ids.join(",")} ids={ids} messageId={m.id} order={order} />
-      ))}
     </>
   );
 });
@@ -286,31 +287,6 @@ function ProposalProbe({
   return <Report id={messageId} ask={ask} />;
 }
 
-/**
- * A proposal card of the agent's (a change to the context or to agents' instructions, roles or apps, for one agent or
- * several): one request while any of its rows waits on the person. Its id is the card's (`InstructionProposals`).
- */
-function ChangeProposalProbe({ ids, messageId, order }: { ids: string[]; messageId: string; order: number }) {
-  const { t } = useTranslation();
-  const { orgId, org } = useOrg();
-  const dir = useDirectory();
-  const rows = useCardProposals(orgId, ids);
-  const open = rows.find((p) => isOpen(p) && p.canDecide);
-  const id = ids.join(",");
-  const agentName = (a: string) => dir.anyAgent(a)?.name ?? t("channel.unknownAgent");
-  const ask = open
-    ? {
-        id,
-        kind: "proposal" as const,
-        agentId: proposerOf(open),
-        what: proposalTarget(t, open, agentName, org ?? ""),
-        messageId,
-        order,
-      }
-    : null;
-  return <Report id={id} ask={ask} />;
-}
-
 // ── What shows ───────────────────────────────────────────────────────────────
 
 /** What the conversation tells the requests' watch about its list. */
@@ -324,23 +300,44 @@ export interface AskView {
 }
 
 /**
+ * While the list moves, how often its waiting requests are measured at most (ms): each look measures the list's frame
+ * and every waiting card in the window, and a scroll asks every frame. A few frames apart, the line above the composer
+ * still follows a card leaving the screen as it goes.
+ */
+const ASK_LOOK_MS = 80;
+
+/**
  * Which waiting requests are out of view, for the line above the composer (the web's rule): a request shows while
- * 40 points of its card do, between the floating header and the composer. A look is asked for on a scroll (one a
- * frame), on layout and when the list's size changes; it measures only the waiting requests' cards, and the store
- * publishes only when the set changes. Nothing runs while no request waits. Returns the call that asks for a look.
+ * 40 points of its card do, between the floating header and the composer. A look is asked for on a scroll (one every
+ * `ASK_LOOK_MS` at most, and one after the last), on layout and when the list's size changes; it measures only the
+ * waiting requests' cards, and the store publishes only when the set changes. Nothing runs while no request waits.
+ * Returns the call that asks for a look.
  */
 export function useAskWatch(store: AskStore, view: AskView): () => void {
   const viewRef = useRef(view);
   viewRef.current = view;
   const frame = useRef<number | null>(null);
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const lastLook = useRef(0);
   const look = useRef(0);
   const watch = useCallback(() => {
-    if (frame.current !== null || !store.hasWaiting()) return;
-    frame.current = requestAnimationFrame(() => {
-      frame.current = null;
-      look.current += 1;
-      lookAtAsks(store, viewRef.current, look.current, () => look.current);
-    });
+    if (frame.current !== null || timer.current !== null || !store.hasWaiting()) return;
+    const lookNow = () => {
+      frame.current = requestAnimationFrame(() => {
+        frame.current = null;
+        lastLook.current = Date.now();
+        look.current += 1;
+        lookAtAsks(store, viewRef.current, look.current, () => look.current);
+      });
+    };
+    // While the list moves, a look at most every `ASK_LOOK_MS`; the last ask always gets one.
+    const wait = lastLook.current + ASK_LOOK_MS - Date.now();
+    if (wait <= 0) lookNow();
+    else
+      timer.current = setTimeout(() => {
+        timer.current = null;
+        lookNow();
+      }, wait);
   }, [store]);
   // A request came, or its card was drawn or went.
   useEffect(() => store.watch(watch), [store, watch]);
@@ -351,6 +348,7 @@ export function useAskWatch(store: AskStore, view: AskView): () => void {
   useEffect(
     () => () => {
       if (frame.current !== null) cancelAnimationFrame(frame.current);
+      if (timer.current !== null) clearTimeout(timer.current);
     },
     [],
   );
@@ -623,7 +621,7 @@ export function AskCard({
             {body ? <View style={styles.body}>{body}</View> : null}
             {answer ? (
               <Animated.View
-                entering={reduced ? undefined : PART_IN}
+                entering={reduced ? undefined : ANSWER_IN}
                 // Under the name line its hairline is enough: no second one.
                 style={[styles.edge, styles.answer, { borderTopColor: c.line }, line && !body ? styles.noTop : null]}
               >
@@ -652,10 +650,10 @@ export function AskCard({
                 {answer.actions ? <View style={styles.answerActs}>{answer.actions}</View> : null}
               </Animated.View>
             ) : ended ? null : (
-              <>
+              <Animated.View exiting={reduced ? undefined : FADE_OUT} style={styles.footSlot}>
                 {foot}
                 {waitsFor === "you" && expiry ? <View style={styles.expiryRow}>{expiry}</View> : null}
-              </>
+              </Animated.View>
             )}
             {bubbleHead ? (
               <Text variant="caption" tone="muted" style={styles.bubbleTime}>
@@ -1073,11 +1071,11 @@ export function WaitingHereBar({
 const BAR_SLOP = { top: 8, bottom: 8 };
 
 const styles = StyleSheet.create({
-  // The app's card (`useSurface`) with its cut corner at the bottom left, as the waiting cards.
-  card: { borderRadius: 20, borderBottomLeftRadius: 6 },
+  // The app's card (`useSurface`) with its cut corner at the top left, as the waiting cards.
+  card: { borderRadius: 20, borderTopLeftRadius: 6 },
   clip: {
     borderRadius: 20,
-    borderBottomLeftRadius: 6,
+    borderTopLeftRadius: 6,
     overflow: "hidden",
     paddingHorizontal: MESSAGE_CARD_X,
     paddingVertical: 14,
@@ -1119,6 +1117,8 @@ const styles = StyleSheet.create({
   noTop: { borderTopWidth: 0 },
   body: { gap: 8 },
   foot: { marginTop: 4, gap: 10 },
+  // The foot and its deadline, one part that fades out as the card is decided: the card's own gap between them.
+  footSlot: { gap: 8 },
   // How it ended, where the decision was: a strip edge to edge under a hairline, its mark on the words' first line.
   answer: { paddingTop: 12, gap: 4 },
   answerRow: { flexDirection: "row", alignItems: "flex-start", gap: 8 },

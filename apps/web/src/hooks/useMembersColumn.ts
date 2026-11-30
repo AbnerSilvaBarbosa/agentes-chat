@@ -41,7 +41,7 @@ export const useMembersColumn = () => useSideColumn(STORAGE_KEYS.membersColumn, 
 
 /**
  * The sidebar of a DM with an agent: a column on a wide window, else floating over the chat. `progress`: the PO chat's
- * progress panel in its place, with its own saved choice and open at first in every workspace (ADR 0229 addendum).
+ * progress panel in its place, with its own saved choice and open at first in every workspace (ADR 0310 addendum).
  */
 export const useDmSidebar = (progress = false) =>
   useSideColumn(

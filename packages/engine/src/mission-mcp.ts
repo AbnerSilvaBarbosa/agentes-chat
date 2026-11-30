@@ -16,6 +16,7 @@ import { kickRoomQueue } from "./computer-queue";
 import { getContextItems, personMayRead } from "./context/items";
 import { ValidationError } from "./errors";
 import { cutText } from "./format";
+import { readAtToolBoundary } from "./live-steer";
 import { fullMachinePath } from "./machine-access";
 import type { MachineMissionHooks } from "./machine-hub";
 import { createMachineSandboxProvider } from "./machine-provider";
@@ -390,7 +391,10 @@ export async function handleMissionMcpCall(
       input: frame.args,
     });
     if (!out.result.isError) {
-      return { ok: true, text: out.result.content, ...(out.result.images ? { images: out.result.images } : {}) };
+      // What people wrote meanwhile rides on the result: a turn that can't take messages live reads them now.
+      const heard = id.taskId ? null : await readAtToolBoundary(deps, id.runId).catch(() => null);
+      const text = heard ? `${out.result.content}\n\n${heard}` : out.result.content;
+      return { ok: true, text, ...(out.result.images ? { images: out.result.images } : {}) };
     }
     const code = out.code ?? "tool.failed";
     return refuse((id.taskId && TASK_CODES[code]) || code, out.result.content);

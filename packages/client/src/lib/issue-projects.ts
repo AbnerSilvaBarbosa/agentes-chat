@@ -107,7 +107,7 @@ export function boardFilterRows<P extends IssueProjectRef>(
 
 /**
  * How a board is written where the company isn't already the heading: its own name, and its company's before it when
- * two boards of the workspace share that name (ADR 0222: two companies may each have an "Entregas").
+ * two boards of the workspace share that name (ADR 0303: two companies may each have an "Entregas").
  */
 export function boardLabels(
   projects: IssueProjectRef[],

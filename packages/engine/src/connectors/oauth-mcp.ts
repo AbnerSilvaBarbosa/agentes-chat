@@ -22,8 +22,11 @@ export interface McpOAuthDeps extends ConnectorDeps {
 export type ServerProbe =
   /** Answered without credentials: no auth needed. */
   | { kind: "open" }
-  /** Needs OAuth, and we know where. */
-  | { kind: "oauth"; resource: string; issuer: string; scopes: string[] }
+  /**
+   * Needs OAuth, and we know where. `optional`: it also answered without credentials, and its metadata says where it
+   * signs in: such servers let some tools in anonymously and refuse the rest in the tool's answer.
+   */
+  | { kind: "oauth"; resource: string; issuer: string; scopes: string[]; optional?: true }
   /** Needs credentials we can't get by OAuth (or doesn't say): ask for an API key. */
   | { kind: "needs_key" };
 
@@ -110,21 +113,53 @@ export async function probeMcpServer(
   } catch {
     throw new ValidationError("Couldn't connect to the MCP server", "connector.mcp_unreachable");
   }
-  if (res.status !== 401 && res.status !== 403) {
-    if (res.ok) return { kind: "open" };
-    throw new ValidationError(`The MCP server answered ${res.status}`, "connector.mcp_status", { status: res.status });
-  }
-  const header = res.headers.get("www-authenticate") ?? "";
-  const fromHeader = /resource_metadata="([^"]+)"/.exec(header)?.[1];
   const base = new URL(serverUrl);
   const path = base.pathname.replace(/\/$/, "");
   const root = `${base.origin}/.well-known/oauth-protected-resource`;
+  if (res.status !== 401 && res.status !== 403) {
+    if (!res.ok) {
+      throw new ValidationError(`The MCP server answered ${res.status}`, "connector.mcp_status", {
+        status: res.status,
+      });
+    }
+    // Headers a person typed are how it signs in: they got in.
+    if (Object.keys(headers).length > 0) return { kind: "open" };
+    const signIn = await protectedResource(deps, serverUrl, [`${root}${path}`, root], root, []);
+    return signIn ? { ...signIn, optional: true } : { kind: "open" };
+  }
+  const header = res.headers.get("www-authenticate") ?? "";
+  const fromHeader = /resource_metadata="([^"]+)"/.exec(header)?.[1];
+  // The scopes this request needs (MCP authorization spec): asked for ahead of the metadata's `scopes_supported`.
+  const hinted = (/\bscope="([^"]*)"/.exec(header)?.[1] ?? "").split(/\s+/).filter(Boolean);
   const candidates = [...(fromHeader ? [fromHeader] : []), `${root}${path}`, root];
-  for (const url of candidates) {
+  const signIn = await protectedResource(deps, serverUrl, candidates, root, hinted);
+  if (signIn) return signIn;
+  // No protected-resource metadata (older servers, e.g. Atlassian or Zapier): the MCP spec's fallback
+  // is an authorization server at the server's own origin.
+  if (/^bearer\b/i.test(header)) {
+    const meta = await authServerMetadata(deps, base.origin).catch(() => null);
+    if (meta?.registration_endpoint) {
+      return { kind: "oauth", resource: canonicalResource(serverUrl), issuer: base.origin, scopes: hinted };
+    }
+  }
+  // It named where its OAuth is described, and none of it could be read: discovery failed, not "no OAuth".
+  if (fromHeader) throw discoveryFailed(fromHeader);
+  return { kind: "needs_key" };
+}
+
+/** The first protected-resource metadata (RFC 9728) at `candidates` that names an authorization server. */
+async function protectedResource(
+  deps: McpOAuthDeps,
+  serverUrl: string,
+  candidates: string[],
+  root: string,
+  hinted: string[],
+): Promise<Extract<ServerProbe, { kind: "oauth" }> | null> {
+  for (const url of new Set(candidates)) {
     const meta = await getJson(deps, url).catch(() => null);
     const servers = meta?.authorization_servers;
     if (Array.isArray(servers) && typeof servers[0] === "string") {
-      let scopes = scopesOf(meta);
+      let scopes = hinted.length > 0 ? hinted : scopesOf(meta);
       // Square lists its scopes only at the root, and refuses an authorization that asks for none.
       if (scopes.length === 0 && url !== root) {
         const top = await getJson(deps, root).catch(() => null);
@@ -136,27 +171,29 @@ export async function probeMcpServer(
       return { kind: "oauth", resource, issuer: servers[0], scopes };
     }
   }
-  // No protected-resource metadata (older servers, e.g. Atlassian or Zapier): the MCP spec's fallback
-  // is an authorization server at the server's own origin.
-  if (/^bearer\b/i.test(header)) {
-    const meta = await authServerMetadata(deps, base.origin).catch(() => null);
-    if (meta?.registration_endpoint) {
-      return { kind: "oauth", resource: canonicalResource(serverUrl), issuer: base.origin, scopes: [] };
-    }
-  }
-  return { kind: "needs_key" };
+  return null;
 }
 
-/** Authorization server metadata: RFC 8414 (with path insertion), then OpenID discovery. */
+/** The server signs in with OAuth, but where that sign-in is described couldn't be read (`url`: the first such place). */
+export const discoveryFailed = (url: string) =>
+  new ValidationError(`Couldn't read the OAuth details at ${url}`, "connector.oauth_discovery", {
+    host: new URL(url).host,
+  });
+
+/**
+ * Authorization server metadata, in the MCP authorization spec's order: RFC 8414 and OpenID discovery with the
+ * issuer's path inserted after `/.well-known/…`, OpenID discovery appended to the issuer, then the origin's own.
+ */
 export async function authServerMetadata(deps: McpOAuthDeps, issuer: string): Promise<AuthServerMetadata | null> {
   const u = new URL(issuer);
   const path = u.pathname.replace(/\/$/, "");
-  const candidates = [
+  const candidates = new Set([
     `${u.origin}/.well-known/oauth-authorization-server${path}`,
-    ...(path ? [`${u.origin}${path}/.well-known/openid-configuration`] : []),
     `${u.origin}/.well-known/openid-configuration${path}`,
+    `${u.origin}${path}/.well-known/openid-configuration`,
     `${u.origin}/.well-known/oauth-authorization-server`,
-  ];
+    `${u.origin}/.well-known/openid-configuration`,
+  ]);
   for (const url of candidates) {
     const meta = await getJson(deps, url).catch(() => null);
     if (meta && typeof meta.authorization_endpoint === "string" && typeof meta.token_endpoint === "string") {
@@ -221,7 +258,11 @@ export async function ensureOAuthClient(
   orgId: string,
   issuer: string,
   meta: AuthServerMetadata,
-  input: { redirectUri: string; scope: string | null },
+  /**
+   * `redirectUris`: the return addresses to register, `PUBLIC_URL`'s callback first (`oauthRedirectUris`). One a
+   * server refuses beside the first (an http loopback address, ADR 0265 §5) is left out of a second try.
+   */
+  input: { redirectUris: string[]; scope: string | null },
 ): Promise<OAuthClientRow | NotApproved | null> {
   const [existing] = await deps.db
     .select()
@@ -250,6 +291,7 @@ export async function ensureOAuthClient(
       : supported.includes("client_secret_post")
         ? "client_secret_post"
         : "client_secret_basic";
+  let redirectUris = input.redirectUris;
   const register = async (clientName: string) => {
     const res = await http(deps)(endpoint, {
       method: "POST",
@@ -258,7 +300,7 @@ export async function ensureOAuthClient(
       headers: { "content-type": "application/json", accept: "application/json" },
       body: JSON.stringify({
         client_name: clientName,
-        redirect_uris: [input.redirectUri],
+        redirect_uris: redirectUris,
         grant_types: ["authorization_code", "refresh_token"],
         response_types: ["code"],
         token_endpoint_auth_method: method,
@@ -267,10 +309,19 @@ export async function ensureOAuthClient(
     }).catch(() => null);
     return { res, refusal: res && !res.ok ? await res.text().catch(() => "") : "" };
   };
-  let { res, refusal } = await register("agentes.chat");
+  let name = "agentes.chat";
+  let { res, refusal } = await register(name);
   // Calendly takes only letters, digits, hyphens and spaces in a client's name. The others keep the brand's,
   // the name people see on the consent screen.
-  if (res?.status === 400 && /\b(client_)?name\b/i.test(refusal)) ({ res, refusal } = await register("agentes chat"));
+  if (res?.status === 400 && /\b(client_)?name\b/i.test(refusal)) {
+    name = "agentes chat";
+    ({ res, refusal } = await register(name));
+  }
+  // A server that takes https return addresses only: registered with `PUBLIC_URL`'s alone, as before the loopback one.
+  if (res?.status === 400 && redirectUris.length > 1) {
+    redirectUris = redirectUris.slice(0, 1);
+    ({ res, refusal } = await register(name));
+  }
   // RFC 7591: 400 for a redirect URI or metadata it won't take, 401 or 403 for a registration closed to us.
   if (res && [400, 401, 403].includes(res.status)) return { notApproved: true, ...refusalDetail(refusal) };
   if (!res?.ok) return null;
@@ -301,6 +352,7 @@ export async function ensureOAuthClient(
         kekId: sealed?.kekId ?? null,
         scope,
         tokenAuthMethod,
+        redirectUris,
       })
       .where(eq(oauthClients.id, existing.id))
       .returning();
@@ -320,6 +372,7 @@ export async function ensureOAuthClient(
       kekId: sealed?.kekId ?? null,
       scope,
       tokenAuthMethod,
+      redirectUris,
     })
     .onConflictDoNothing()
     .returning();

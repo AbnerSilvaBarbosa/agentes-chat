@@ -15,6 +15,7 @@ import {
   LogoMark,
   normalizeAppearance,
 } from "@agenteschat/ui";
+import { hasLightInk } from "@agenteschat/ui/org-logo";
 import { type ReactNode, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useHost } from "../app";
@@ -88,7 +89,7 @@ export function HelpLink({ slug, section, children }: { slug: HelpSlug; section?
   );
 }
 
-const ORG_TILE_PX = { sm: 16, md: 20, lg: 30 };
+const ORG_TILE_PX = { sm: 16, md: 20, lg: 32 };
 
 /**
  * An organization's tile: its logo when it has one (a `data:` URL from the runner), otherwise the pixel mark, as the
@@ -101,6 +102,7 @@ export function OrgTile({ logo, size = "md" }: { logo?: string | null; size?: "s
       <img
         className="dk-org dk-org--logo"
         data-size={size}
+        data-ink={hasLightInk(logo) ? "light" : undefined}
         src={logo}
         alt=""
         aria-hidden="true"
@@ -185,10 +187,15 @@ export function Stepper({
   );
 }
 
-/** A raised note at the top of the popover (paused, offline, update, a request). */
+/**
+ * A note on the popover (paused, offline, an update, an essential; ADR 0265 §7): a row of its grid, flat on the
+ * card. Its glyph in the lead column on the title's first line, in `tone`'s colour (never a tile); its words from the
+ * text edge; its buttons under them, or, with no line under the title, its one button at the row's end.
+ */
 export function Banner({
   icon,
   lead,
+  tone,
   title,
   children,
   actions,
@@ -197,26 +204,28 @@ export function Banner({
   icon?: IconName;
   /** In place of the icon (a pixel orbit, an agent). */
   lead?: ReactNode;
+  /** The glyph's colour: `warn` when it needs the person, muted otherwise. */
+  tone?: "warn" | "danger" | "ok";
   title: ReactNode;
   children?: ReactNode;
   actions?: ReactNode;
   shimmer?: boolean;
 }) {
   return (
-    <div className="dk-banner">
-      <div className="dk-banner__head">
-        <span className="dk-logo dk-logo--soft">{lead ?? (icon ? <Icon name={icon} size={16} /> : null)}</span>
-        <span className="dk-banner__text">
-          <b className={shimmer ? "dk-shimmer" : undefined}>{title}</b>
-          {children && <small>{children}</small>}
-        </span>
-      </div>
+    <div className="dk-banner" data-inline={(!children && !!actions) || undefined}>
+      <span className="dk-banner__lead" data-tone={tone}>
+        {lead ?? (icon ? <Icon name={icon} size={16} /> : null)}
+      </span>
+      <span className="dk-banner__text">
+        <b className={shimmer ? "dk-shimmer" : undefined}>{title}</b>
+        {children && <small>{children}</small>}
+      </span>
       {actions && <div className="dk-banner__acts">{actions}</div>}
     </div>
   );
 }
 
-/** A row of the popover's menu. */
+/** A row of the popover's menu: its glyph (or an organization's tile) in the lead column, every label on one edge. */
 export function MenuRow({
   icon,
   lead,
@@ -247,7 +256,7 @@ export function MenuRow({
       disabled={disabled}
       onClick={onClick}
     >
-      {lead ?? (icon && <Icon name={icon} size={16} />)}
+      {(lead || icon) && <span className="dk-mi__lead">{lead ?? (icon && <Icon name={icon} size={16} />)}</span>}
       <span className="dk-mi__label">{children}</span>
       {trailing && <span className="dk-mi__end">{trailing}</span>}
     </button>

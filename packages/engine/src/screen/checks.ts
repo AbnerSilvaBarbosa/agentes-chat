@@ -9,6 +9,7 @@ import {
   type ScreenImage,
   type ScreenObservation,
   screenText,
+  termScores,
 } from "./observation";
 
 /**
@@ -57,7 +58,7 @@ export interface ScreenJudgmentShadow {
 
 type ShadowLog = { info(message: string, data?: Record<string, unknown>): void; warn: ShadowLog["info"] };
 
-let judgments: { mode: ScreenJudgments; orgs: Set<string> | null; log?: ShadowLog } = { mode: "full", orgs: null };
+let judgments: { mode: ScreenJudgments; orgs: Set<string> | null; log?: ShadowLog } = { mode: "small", orgs: null };
 
 /** `mode` for the workspaces in `orgs` (every one when empty), `full` for the rest. `log` gets each shadowed judgment. */
 export function setScreenJudgments(mode: ScreenJudgments, orgs?: readonly string[] | null, log?: ShadowLog) {
@@ -284,7 +285,7 @@ const OPTION_CHARS = 120;
 /** A `small` find's options are line ids: a line's id in `state` and its option (`"L123": "line L123"`). */
 const ID_CHARS = 24;
 /** Windows asked at once, at most: on a longer page, those with the most of the question's words. */
-const MAX_WINDOWS = 12;
+const MAX_WINDOWS = 6;
 /** Lines of context kept around each hit. */
 const AROUND = 3;
 
@@ -318,23 +319,15 @@ function windowsOf(lines: string[], small: boolean): Window[] {
   return out;
 }
 
-const wordsOf = (s: string) =>
-  s
-    .toLowerCase()
-    .normalize("NFKD")
-    .replace(/[̀-ͯ]/g, "")
-    .split(/[^a-z0-9]+/)
-    .filter((w) => w.length > 2);
-
 /** All the windows, or on a page too long for that, the ones with the most of the question's words. */
 function windowsToAsk(windows: Window[], lines: string[], question: string): Window[] {
   if (windows.length <= MAX_WINDOWS) return windows;
-  const terms = [...new Set(wordsOf(question))];
+  const scores = termScores(
+    windows.map((w) => lines.slice(w.from, w.to).join("\n")),
+    question,
+  );
   return windows
-    .map((w, order) => {
-      const text = new Set(wordsOf(lines.slice(w.from, w.to).join(" ")));
-      return { w, order, score: terms.filter((t) => text.has(t)).length };
-    })
+    .map((w, order) => ({ w, order, score: scores[order] as number }))
     .sort((a, b) => b.score - a.score || a.order - b.order)
     .slice(0, MAX_WINDOWS)
     .sort((a, b) => a.order - b.order)

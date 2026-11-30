@@ -82,13 +82,10 @@ const onNarrowScreen = async (run: () => Promise<void>) => {
     window.matchMedia = matchMedia;
   }
 };
-/** The inbox's own entry in the sidebar. */
+/** The inbox's own entry in the sidebar: the list's first row (ADR 0218). */
 const sidebarEntry = () =>
-  document.querySelector(`#app-nav a[href="/org/${ORG_ID}/notifications"]`) as HTMLAnchorElement;
-/**
- * The fake backend with these notifications and no proposals: the seed's proposals would be rows among what waits
- * (ADR 0218), and these cases are about the notifications.
- */
+  document.querySelector(`#app-nav .sidebar__tools a[href="/org/${ORG_ID}/notifications"]`) as HTMLAnchorElement;
+/** The fake backend with these notifications and no proposals: these cases are about the notifications. */
 const seed = (notifications: AppNotification[], over: Partial<FakeState> = {}) =>
   seedState({ notifications, proposals: [], ...over });
 const yesterdayNoon = () => {
@@ -200,16 +197,102 @@ describe("Notificações", () => {
     await renderApp(`/org/${ORG_ID}/notifications`, { api });
     await settle(4);
     const title = screen().getByRole("heading", { level: 1, name: "Caixa de entrada" });
-    expect(title.nextElementSibling?.className).toBe("ac-pagehead__meta");
-    expect(title.nextElementSibling?.textContent).toBe("2 não lidas");
+    // The count's line, under the title, with the filter at its end.
+    const meta = title.closest(".ib-head")?.querySelector(".ac-pagehead__metaline > .ac-pagehead__meta");
+    expect(meta?.textContent).toBe("2 não lidas");
+  });
+
+  test("what waits on me is under the title from the list alone, when the badge count never comes", async () => {
+    const state = seed([notification({ id: "n-w", kind: "mention", waiting: true, readAt: ago(1) })]);
+    const api = createFakeApi(state);
+    api.notifications.count = () => new Promise(() => {});
+    await renderApp(`/org/${ORG_ID}/notifications`, { api });
+    await settle(8);
+    const meta = document.querySelector(".ib-head .ac-pagehead__metaline > .ac-pagehead__meta");
+    expect(meta?.textContent).toBe("1 coisa esperando você");
+  });
+
+  test("a long count line wraps beside the filter: nothing in it hides behind a hover", async () => {
+    const css = (
+      await Bun.file(new URL("../../../packages/ui/src/styles/components.css", import.meta.url).pathname).text()
+    ).replace(/\/\*[\s\S]*?\*\//g, "");
+    const rule = /\n\.ac-pagehead__metaline > \.ac-pagehead__meta \{([^}]*)\}/.exec(css)?.[1];
+    expect(rule).toBeDefined();
+    expect(rule).not.toMatch(/nowrap|ellipsis|overflow: hidden/);
+  });
+
+  test("a compact header: the title and Marcar tudo como lido on one row, the count and the filter on the next", async () => {
+    await go();
+    const head = document.querySelector(".ib-head") as HTMLElement;
+    // Two rows, no third one for the filter alone.
+    expect([...head.children].map((c) => c.className)).toEqual(["ac-pagehead__row", "ac-pagehead__metaline"]);
+    expect(head.querySelector(".ac-pagehead__bar")).toBeNull();
+    const titleRow = head.querySelector(".ac-pagehead__row") as HTMLElement;
+    expect(titleRow.querySelector("h1")?.textContent).toBe("Caixa de entrada");
+    expect(titleRow.querySelector(".ac-pagehead__actions .ib-readall")).not.toBeNull();
+    const line = head.querySelector(".ac-pagehead__metaline") as HTMLElement;
+    expect(line.firstElementChild?.textContent).toBe("1 coisa esperando você\u00a0· 3 não lidas");
+    expect(line.querySelector(".ac-pagehead__metaacts .ib-filter")?.textContent).toBe("Tudo");
+    const css = (await Bun.file(new URL("../src/pages/notifications.css", import.meta.url).pathname).text()).replace(
+      /\/\*[\s\S]*?\*\//g,
+      "",
+    );
+    // The title row wraps as every page's does (the kit's rule); Marcar tudo como lido stays beside it on a phone.
+    expect(css).not.toMatch(/\.ib-head \.ac-pagehead__(row|text|bar) \{/);
+    expect(css).toMatch(/\.ib-head \.ac-pagehead__actions \{[^}]*flex-basis: auto;/);
+  });
+
+  test("E on the last unread item: the filter keeps its words beside it, never alone under the title", async () => {
+    const state = seed([
+      notification({ id: "n-a", kind: "mention", updatedAt: ago(5) }),
+      notification({ id: "n-b", kind: "mention", updatedAt: ago(10), readAt: ago(8) }),
+    ]);
+    await renderApp(`/org/${ORG_ID}/notifications`, { api: createFakeApi(state) });
+    await settle(8);
+    const head = document.querySelector(".ib-head") as HTMLElement;
+    const line = () => head.querySelector(".ac-pagehead__metaline") as HTMLElement;
+    expect(line().firstElementChild?.textContent).toBe("1 não lida");
+    await open("n-a");
+    await key(row("n-a"), "e");
+    await settle(4);
+    expect(row("n-a")).toBeNull();
+    expect([...head.children].map((c) => c.className)).toEqual(["ac-pagehead__row", "ac-pagehead__metaline"]);
+    expect(head.querySelector(".ib-readall")).toBeNull();
+    expect(line().firstElementChild?.textContent).toBe("Nada novo por aqui.");
+    expect(line().querySelector(".ac-pagehead__metaacts .ib-filter")?.textContent).toBe("Tudo");
+    (globalThis as { geometrySnapshot?: () => void }).geometrySnapshot?.();
+  });
+
+  test("another filter keeps the list on screen, dimmed under a running bar, until its notifications land", async () => {
+    const { api } = await go();
+    const load = api.notifications.list;
+    let land = () => {};
+    api.notifications.list = (...args) =>
+      new Promise((done) => {
+        land = () => done(load(...args));
+      });
+    const menu = await filterMenu();
+    await click(menu.getByRole("menuitemradio", { name: /Reações/ }));
+    await act(() => new Promise((r) => setTimeout(r, 200)));
+    const kept = document.querySelector(".ib-list .ac-refreshing") as HTMLElement;
+    expect(kept.getAttribute("aria-busy")).toBe("true");
+    expect(kept.querySelector('[role="progressbar"]')?.getAttribute("aria-label")).toBe("Carregando…");
+    // The filter already says the new one; the rows are the last one's until the new ones come.
+    expect(document.querySelector(".ib-filter")?.textContent).toBe("Reações");
+    expect(rowIds()).toContain("n-q");
+    await act(async () => land());
+    await settle(4);
+    expect(rowIds()).toEqual(["n-rx"]);
+    expect(kept.hasAttribute("aria-busy")).toBe(false);
+    expect(kept.querySelector('[role="progressbar"]')).toBeNull();
   });
 
   test("what waits on top with the first of it open beside the list, the rest by day, the sidebar's entry and the tab title", async () => {
     const { state, router } = await go();
     const title = screen().getByRole("heading", { level: 1, name: "Caixa de entrada" });
     // What waits and how many are unread: one line under the title.
-    expect(title.nextElementSibling?.className).toBe("ac-pagehead__meta");
-    expect(title.nextElementSibling?.textContent).toBe("1 coisa esperando você · 3 não lidas");
+    const meta = title.closest(".ib-head")?.querySelector(".ac-pagehead__metaline > .ac-pagehead__meta");
+    expect(meta?.textContent).toBe("1 coisa esperando você\u00a0· 3 não lidas");
     const waiting = screen().getByRole("region", { name: "Esperando você" });
     // The groups' head: the title and how many, nothing else.
     expect(waiting.querySelector(".ac-grouphead")?.textContent).toBe("Esperando você1");
@@ -247,7 +330,9 @@ describe("Notificações", () => {
     expect(screen().getByRole("region", { name: "Ontem" }).contains(routine)).toBe(true);
     expect(routine.querySelector(".ib-row__sub")?.textContent).toContain("O orçamento do mês acabou");
     // The list ends with its last day: no note under it.
-    expect(document.querySelector(".ib-list")?.lastElementChild?.getAttribute("aria-label")).toBe("Ontem");
+    expect(document.querySelector(".ib-list .ac-refreshing")?.lastElementChild?.getAttribute("aria-label")).toBe(
+      "Ontem",
+    );
     // The sidebar's one entry (no bell): marked while something is unread, counting what waits. The tab counts the
     // unread.
     expect(sidebarEntry().getAttribute("data-unread")).toBe("true");
@@ -259,10 +344,13 @@ describe("Notificações", () => {
     expect((await open("n-routine")).textContent).toContain("Parou na etapa 4 de 5");
   });
 
-  test("the filters are a menu beside the title, each with its count; picking one changes the list", async () => {
+  test("the filters are a menu under the title, each with its count; picking one changes the list", async () => {
     await go();
-    const filter = () => document.querySelector(".ac-pagehead__actions .ib-filter") as HTMLElement;
+    // At the end of the count's line: beside the title, a long filter's name would squeeze it in the narrow column.
+    const filter = () => document.querySelector(".ib-head .ac-pagehead__metaline .ib-filter") as HTMLElement;
     expect(filter().textContent).toBe("Tudo");
+    expect(document.querySelector(".ac-pagehead__actions .ib-filter")).toBeNull();
+    expect(document.querySelector(".ac-pagehead__actions .ib-readall")).not.toBeNull();
     const menu = await filterMenu();
     const names = [/Tudo/, /Menções/, /Esperando você/, /Não lidas/, /Reações/, /Pedidos decididos/, /Concluídas/];
     const radios = names.map((name) => menu.getByRole("menuitemradio", { name }));
@@ -328,6 +416,38 @@ describe("Notificações", () => {
     // A finished run says nothing extra: no step strip, open either.
     expect((await open("n-done")).querySelector(".ib-read__say")?.textContent).toContain("Revisar o PR");
     expect(read().querySelector(".nt-steprow")).toBeNull();
+  });
+
+  test("a computer that isn't answering, then back: its name leads, since when or how long, what waited (ADR 0241)", async () => {
+    const since = new Date(Date.now() - 50 * 60_000).toISOString();
+    const items = [
+      notification({
+        id: "n-down",
+        kind: "computer_down",
+        actors: [],
+        source: { machineId: "m-ws", label: "Computador do workspace" },
+        latest: { since, runs: 3, calls: 7 },
+        updatedAt: ago(40),
+      }),
+      notification({
+        id: "n-back",
+        kind: "computer_back",
+        actors: [],
+        source: { machineId: "m-ws", label: "Computador do workspace" },
+        latest: { since, runs: 3, calls: 0 },
+        createdAt: new Date(Date.parse(since) + 42 * 60_000).toISOString(),
+        updatedAt: ago(8),
+      }),
+    ];
+    await go(seed(items));
+    expect(row("n-down").textContent).toContain("Computador do workspace não está respondendo");
+    expect(row("n-down").querySelector(".ib-row__sub")?.textContent).toMatch(
+      /^Computador · Desde \d{1,2}:\d{2} · Esperando: 3 pedidos a agentes e 7 chamadas de webhook/,
+    );
+    expect(row("n-back").textContent).toContain("Computador do workspace voltou");
+    expect(row("n-back").querySelector(".ib-row__sub")?.textContent).toContain(
+      "Voltou depois de 42 min · Esperaram: 3 pedidos a agentes",
+    );
   });
 
   test("an approval is the conversation's card: the agent's why, the action in its well, who asked behind Ver detalhes", async () => {
@@ -536,7 +656,7 @@ describe("Notificações", () => {
     await key(window, "j");
     await key(document.body, "Enter");
     await settle(4);
-    expect(router.state.location.pathname).toBe(`/org/${ORG_ID}/threads/m-1`);
+    expect(router.state.location.pathname).toBe(`/org/${ORG_ID}/c/${ENG_ID}`);
     cleanup();
 
     // J and a click both leave the focus on the row, a button: Enter there opens it too.
@@ -545,7 +665,7 @@ describe("Notificações", () => {
     expect((document.activeElement as HTMLElement).dataset.n).toBe("n-thread");
     await key(document.activeElement as Element, "Enter");
     await settle(4);
-    expect(again.router.state.location.pathname).toBe(`/org/${ORG_ID}/threads/m-1`);
+    expect(again.router.state.location.pathname).toBe(`/org/${ORG_ID}/c/${ENG_ID}`);
   });
 
   test("a body the server wrote reads in the person's language, in the row, open and in the snooze toast", async () => {
@@ -730,21 +850,21 @@ describe("Notificações", () => {
     const item = await open("n-thread");
     await click(within(item).getByRole("button", { name: "Abrir" }));
     await settle(4);
-    expect(router.state.location.pathname).toBe(`/org/${ORG_ID}/threads/m-1`);
+    expect(router.state.location.pathname).toBe(`/org/${ORG_ID}/c/${ENG_ID}`);
     expect(state.calls.find((c) => c.method === "notifications.read")?.args).toEqual([ORG_ID, "n-thread", true]);
     cleanup();
 
     const twice = await go();
     await act(async () => fireEvent.doubleClick(row("n-thread")));
     await settle(4);
-    expect(twice.router.state.location.pathname).toBe(`/org/${ORG_ID}/threads/m-1`);
+    expect(twice.router.state.location.pathname).toBe(`/org/${ORG_ID}/c/${ENG_ID}`);
     expect(twice.state.calls.find((c) => c.method === "notifications.read")?.args).toEqual([ORG_ID, "n-thread", true]);
     cleanup();
 
     const menu = await go();
     await open("n-thread");
     await fromMoreMenu(/^Abrir/);
-    expect(menu.router.state.location.pathname).toBe(`/org/${ORG_ID}/threads/m-1`);
+    expect(menu.router.state.location.pathname).toBe(`/org/${ORG_ID}/c/${ENG_ID}`);
   });
 
   test("live: a new notification lands from the WebSocket; a resolved one leaves; the sidebar's entry follows", async () => {
@@ -940,9 +1060,9 @@ describe("what the workspace itself tells: nobody's face, its own", () => {
 
   test("an unread row carries a dot under its time; Mark all as read is a button in the header while any is unread", async () => {
     const css = await Bun.file(new URL("../src/pages/notifications.css", import.meta.url).pathname).text();
-    // The dot is drawn by the row's end (no element of its own), and a proposal, which has no read state, has none.
+    // The dot is drawn by the row's end (no element of its own).
     expect(css).toMatch(
-      /\.ib-row\.is-unread:not\(\.ib-row--proposal\) \.ib-row__end::after \{[^}]*border-radius: 50%[^}]*background: var\(--danger\)/,
+      /\.ib-row\.is-unread \.ib-row__end::after \{[^}]*border-radius: 50%[^}]*background: var\(--danger\)/,
     );
     const { state } = await go();
     const button = () => document.querySelector<HTMLButtonElement>(".ib-head .ib-readall");
@@ -1324,7 +1444,7 @@ describe("a click on a browser notification (ADR 0071)", () => {
     const state = seed(inbox());
     const { router } = await renderApp(`/org/${ORG_ID}/notifications?open=n-thread`, { api: createFakeApi(state) });
     await settle(8);
-    expect(router.state.location.pathname).toBe(`/org/${ORG_ID}/threads/m-1`);
+    expect(router.state.location.pathname).toBe(`/org/${ORG_ID}/c/${ENG_ID}`);
     expect(state.calls.filter((c) => c.method === "notifications.read").map((c) => c.args)).toEqual([
       [ORG_ID, "n-thread", true],
     ]);
@@ -1591,7 +1711,7 @@ describe("one inbox (ADR 0218)", () => {
     expect(read()).toBeNull();
   });
 
-  test("a proposal I may decide is a row among what waits, in place of the notice that proposals wait, and opens with its change", async () => {
+  test("proposals are never rows, and an older notice that proposals wait is neither listed nor counted (ADR 0219)", async () => {
     const notice = notification({
       id: "n-proposals",
       kind: "proposal_waiting",
@@ -1599,54 +1719,45 @@ describe("one inbox (ADR 0218)", () => {
       actors: [{ type: "agent", id: ADA_ID }],
       latest: { title: "Manter PRs pequenos" },
     });
-    // The seed's two proposals: the first is mine to decide, the other not.
-    const state = seedState({ notifications: [notice] });
-    for (const p of state.proposals) p.canDecide = p.id === "prop-1";
+    // The seed's two proposals, their review still weighing them: nobody decides them.
+    const state = seedState({ notifications: [notice, ...inbox()] });
+    for (const p of state.proposals) p.canDecide = true;
     await go(state);
-    const waiting = screen().getByRole("region", { name: "Esperando você" });
-    expect(rowIds()).toEqual(["proposal:prop-1"]);
-    expect(waiting.querySelector(".ac-grouphead")?.textContent).toBe("Esperando você1");
-    // Counted once: the proposal, not the notice it stands for.
+    expect(rowIds().some((id) => id?.startsWith("proposal:"))).toBe(false);
+    expect(rowIds()).not.toContain("n-proposals");
+    // What waits is the question alone, counted once.
+    expect(screen().getByRole("region", { name: "Esperando você" }).querySelector(".ac-grouphead")?.textContent).toBe(
+      "Esperando você1",
+    );
     expect(document.querySelector(".ac-pagehead__meta")?.textContent).toContain("1 coisa esperando você");
     expect(sidebarEntry().querySelector(".ac-count")?.textContent).toBe("1");
-    const item = row("proposal:prop-1");
-    expect(waiting.contains(item)).toBe(true);
-    expect(item.querySelector(".ib-row__line")?.textContent).toBe("Ada propõe uma melhoria");
-    expect(item.querySelector(".ib-row__sub")?.textContent).toBe("Atualizar as instruções da Ada");
-    // The first of what waits: open by itself, with why and the change to accept or refuse.
-    expect(item.getAttribute("aria-current")).toBe("true");
-    expect(read().querySelector(".ib-read__who")?.textContent).toMatch(/^Ada · Propostas de melhoria · /);
-    expect(read().querySelector("h2.ib-read__title")?.textContent).toBe("Atualizar as instruções da Ada");
-    expect(read().querySelector(".ib-read__say")?.textContent).toBe(
-      "O João corrigiu a Ada três vezes pelo mesmo motivo.",
-    );
-    const card = openCard();
-    expect(card.getAttribute("data-ask-kind")).toBe("proposal");
-    expect(card.getAttribute("data-ask-id")).toBe("prop-1");
-    expect(card.querySelector(".rq__well")?.textContent).toContain("Abre PRs de até 300 linhas");
-    expect(within(card).getByRole("button", { name: "Recusar" })).toBeTruthy();
-    await click(within(card).getByRole("button", { name: "Aceitar mudança" }));
-    await settle(6);
-    expect(state.calls.find((c) => c.method === "proposals.accept")?.args.slice(0, 2)).toEqual([ORG_ID, "prop-1"]);
+    expect(row("n-q").getAttribute("aria-current")).toBe("true");
+    await pickFilter(/Esperando você/);
+    expect(rowIds()).toEqual(["n-q"]);
   });
 
-  test("a click on a proposal's row opens it in place of the item that was open; proposals stay out of the other filters", async () => {
-    const state = seedState({ notifications: inbox() });
-    await go(state);
-    // After what waits in the notifications, in the same group.
-    expect(rowIds().slice(0, 3)).toEqual(["n-q", "proposal:prop-1", "proposal:prop-2"]);
-    expect(screen().getByRole("region", { name: "Esperando você" }).querySelector(".ac-grouphead")?.textContent).toBe(
-      "Esperando você3",
+  test("what an agent applied itself is one row: who applied how many, the newest change; Abrir opens the history", async () => {
+    const applied = notification({
+      id: "n-applied",
+      kind: "proposal_applied",
+      actors: [{ type: "agent", id: ADA_ID }],
+      count: 2,
+      source: { agentId: ADA_ID, label: "Ada", proposalId: "prop-1" },
+      latest: { title: "Atualizar as instruções da Ada" },
+      updatedAt: ago(3),
+    });
+    const { router } = await go(seed([applied]));
+    expect(rowIds()).toEqual(["n-applied"]);
+    expect(row("n-applied").querySelector(".ib-row__line")?.textContent).toBe("Ada aplicou 2 melhorias");
+    expect(row("n-applied").querySelector(".ib-row__sub")?.textContent).toBe(
+      "Melhorias dos agentes · Atualizar as instruções da Ada",
     );
-    await open("proposal:prop-2");
-    expect(row("proposal:prop-2").getAttribute("aria-current")).toBe("true");
-    expect(row("n-q").getAttribute("aria-current")).toBeNull();
-    expect(openCard().getAttribute("data-ask-id")).toBe("prop-2");
-    expect(state.calls.some((c) => c.method === "notifications.read")).toBe(false);
-    await pickFilter(/Esperando você/);
-    expect(rowIds().sort()).toEqual(["n-q", "proposal:prop-1", "proposal:prop-2"]);
-    await pickFilter(/Não lidas/);
-    expect(rowIds().some((id) => id?.startsWith("proposal:"))).toBe(false);
+    // Nothing to decide: it opens beside the list with the newest change, and Open goes to Agent improvements.
+    expect(read().querySelector(".ib-read__say")?.textContent).toContain("Atualizar as instruções da Ada");
+    expect(within(read()).queryByRole("button", { name: /^Aceitar/ })).toBeNull();
+    await click(within(read()).getByRole("button", { name: "Abrir" }));
+    await settle(4);
+    expect(router.state.location.pathname).toBe(`/org/${ORG_ID}/proposals`);
   });
 
   test("the old pages' addresses land on the inbox: what waits on its filter, a request open by its id", async () => {

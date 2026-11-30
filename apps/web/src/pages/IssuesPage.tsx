@@ -61,6 +61,8 @@ import {
   MenuItem,
   MenuSeparator,
   PageHeader,
+  Refreshing,
+  ScrollArea,
   SearchField,
   TabPanel,
   Tabs,
@@ -121,6 +123,7 @@ import {
 import { lookOf } from "@/lib/look";
 import { inPlaceClick } from "@/lib/navigate";
 import { useOpenParam } from "@/lib/open-param";
+import { publicOrigin } from "@/lib/public-origin";
 import { type ToastText, useToast } from "@/lib/toast";
 import { BoardColumnsDialog } from "./BoardColumns";
 import { CompanyDashboard } from "./CompanyDashboard";
@@ -190,7 +193,7 @@ function useProjectParam(): [string | undefined, (value: string | undefined) => 
 }
 
 /**
- * `?all=1`: every task of the workspace, whatever its company or board (ADR 0223). Tarefas opens on the companies
+ * `?all=1`: every task of the workspace, whatever its company or board (ADR 0304). Tarefas opens on the companies
  * instead, so this is what a person picks to look at everything.
  */
 function useAllParam(): [boolean, (on: boolean) => void] {
@@ -218,7 +221,7 @@ function useAllParam(): [boolean, (on: boolean) => void] {
 }
 
 /**
- * `?waiting=person` beside `?all=1` (ADR 0228): only the tasks in a column flagged as one that waits for a person, the
+ * `?waiting=person` beside `?all=1` (ADR 0309): only the tasks in a column flagged as one that waits for a person, the
  * server filtering them ("Ver tudo" on Início opens this). Clearing it keeps the rest of the address; picking a company
  * or a board leaves it, as it leaves `all`.
  */
@@ -237,7 +240,7 @@ function useWaitingParam(): [boolean, () => void] {
 }
 
 /**
- * `?columns=a|b` beside `?space=<id>` (ADR 0229 addendum): the company's tasks in those columns, as the whole list of
+ * `?columns=a|b` beside `?space=<id>` (ADR 0310 addendum): the company's tasks in those columns, as the whole list of
  * tasks, the server filtering them ("Ver todos" in the PO chat's progress panel opens this). Each key is a column's
  * name in lower case, or `stage:<stage>` for a column with no name. Picking a company or a board leaves it.
  */
@@ -290,7 +293,7 @@ function useSpaceParam(): [string | undefined, (value: string | undefined) => vo
 }
 
 /**
- * The tab of a company's page (`?tab=painel`, ADR 0226): its boards, or its Painel. In the URL like the company itself,
+ * The tab of a company's page (`?tab=painel`, ADR 0307): its boards, or its Painel. In the URL like the company itself,
  * so the path above it and Back keep working; "Boards" is the address without it.
  */
 function useTabParam(): ["boards" | "painel", (value: "boards" | "painel") => void] {
@@ -313,7 +316,7 @@ function useTabParam(): ["boards" | "painel", (value: "boards" | "painel") => vo
  * (layout, grouping, order, what the cards show, filters) is theirs per workspace, on the server, so every device
  * opens it the same way; the search is not kept. A project's board is this same board with only its tasks, which the
  * server filters (the list is capped, so filtering here would leave a busy workspace's project half empty). `mine` is
- * the member's own page (`/my-tasks`, ADR 0225): the same board with only the tasks assigned to them, the server
+ * the member's own page (`/my-tasks`, ADR 0306): the same board with only the tasks assigned to them, the server
  * filtering that too, canceled ones left out, a new task theirs, and no assignee choice in "Filtro".
  */
 export function IssuesPage({ mine = false }: { mine?: boolean } = {}) {
@@ -363,7 +366,7 @@ export function IssuesPage({ mine = false }: { mine?: boolean } = {}) {
   });
   // A company's own page lists its boards: it asks for no tasks, and the board of one board is where tasks are read.
   const [allParam, setAllParam] = useAllParam();
-  // Tarefas opens on the companies; inside one, on its boards; in a board, on its kanban (ADR 0223).
+  // Tarefas opens on the companies; inside one, on its boards; in a board, on its kanban (ADR 0304).
   const [columnKeys, setColumnKeys] = useColumnsParam();
   const columnLabel = useColumnKeyLabel();
   const columnsOn = columnKeys.length > 0 && Boolean(spaceParam) && !projectParam && !mine;
@@ -371,15 +374,15 @@ export function IssuesPage({ mine = false }: { mine?: boolean } = {}) {
   const chrome = chromeFor(level);
   const onRootPage = level === "root";
   const onCompanyPage = level === "company";
-  // "Conversar com o PO" on a live company's page, only where the workspace has a PO (ADR 0229).
+  // "Conversar com o PO" on a live company's page, only where the workspace has a PO (ADR 0310).
   const po = usePoOverview(org.id).data;
   const poAgentId = onCompanyPage && spaceParam && po?.companies.some((c) => c.id === spaceParam) ? po.agentId : null;
-  // A company's page is two tabs: its boards, and its Painel (ADR 0226).
+  // A company's page is two tabs: its boards, and its Painel (ADR 0307).
   const onPainel = onCompanyPage && tabParam === "painel";
   // A board opened from a company's grid: its dialogs live with the page's, as the board of the URL's do.
   const [gridDialog, setGridDialog] = useState<"edit" | "delete" | null>(null);
   const [gridBoard, setGridBoard] = useState<IssueProjectRef | null>(null);
-  // "Colunas do board": the screen where columns are renamed, moved between stages and reordered (ADR 0223).
+  // "Colunas do board": the screen where columns are renamed, moved between stages and reordered (ADR 0304).
   const [columnsDialog, setColumnsDialog] = useState(false);
   // Tasks are read in a board or in the whole workspace, never on the companies' pages.
   const readsTasks = !onRootPage && !onCompanyPage;
@@ -407,7 +410,7 @@ export function IssuesPage({ mine = false }: { mine?: boolean } = {}) {
   const meAsActor: Actor = { type: "person", id: me.user.id };
   // A new task on a project's board starts in it. An archived project takes none, so its board offers none.
   const presetProject = project && !project.archived ? project.id : null;
-  // The way back up (ADR 0224): Tarefas, then the company when there is one, then the board when inside one.
+  // The way back up (ADR 0305): Tarefas, then the company when there is one, then the board when inside one.
   const home = `/org/${org.id}/issues`;
   const boardSpace = project?.spaceId ? projectsQuery.data?.spaces.find((sp) => sp.id === project.spaceId) : undefined;
   const pathSpace = onCompanyPage ? space : boardSpace;
@@ -752,96 +755,98 @@ export function IssuesPage({ mine = false }: { mine?: boolean } = {}) {
             {issues.isError && !issues.data && (
               <ErrorState error={issues.error} onRetry={() => void issues.refetch()} />
             )}
-            {readsTasks && noIssues && (
-              <EmptyState
-                size="page"
-                agent={look}
-                title={t(posts ? "issues.emptyTitle" : "issues.emptyViewerTitle")}
-                actions={
-                  posts && (
-                    <>
+            <Refreshing busy={issues.isPlaceholderData} label={t("common.loading")}>
+              {readsTasks && noIssues && (
+                <EmptyState
+                  size="page"
+                  agent={look}
+                  title={t(posts ? "issues.emptyTitle" : "issues.emptyViewerTitle")}
+                  actions={
+                    posts && (
+                      <>
+                        <Button variant="primary" icon="plus" onClick={() => setCreating({ columnId: null })}>
+                          {t("issues.new")}
+                        </Button>
+                        <AskAgentButton draft={t("issues.askFirst")} />
+                      </>
+                    )
+                  }
+                >
+                  {t(posts ? "issues.empty" : "issues.emptyViewer")}
+                </EmptyState>
+              )}
+              {readsTasks && nothingMine && !mineFiltered && !search && (
+                <EmptyState
+                  size="page"
+                  agent={look}
+                  title={t("issues.mine.emptyTitle")}
+                  actions={
+                    // Every task of the workspace: the address the board of Tarefas reads (`useAllParam`).
+                    <Link
+                      className="ac-link"
+                      to="/org/$orgId/issues"
+                      params={{ orgId: org.id }}
+                      search={{ all: "1" } as never}
+                    >
+                      {t("issues.allTasks")}
+                    </Link>
+                  }
+                >
+                  {t("issues.mine.empty")}
+                </EmptyState>
+              )}
+              {readsTasks && nothingMine && (mineFiltered || Boolean(search)) && (
+                <EmptyState size="panel">{t("issues.noResults")}</EmptyState>
+              )}
+              {readsTasks && emptyProject && (
+                <EmptyState
+                  size="panel"
+                  actions={
+                    adds &&
+                    presetProject && (
                       <Button variant="primary" icon="plus" onClick={() => setCreating({ columnId: null })}>
                         {t("issues.new")}
                       </Button>
-                      <AskAgentButton draft={t("issues.askFirst")} />
-                    </>
-                  )
-                }
-              >
-                {t(posts ? "issues.empty" : "issues.emptyViewer")}
-              </EmptyState>
-            )}
-            {readsTasks && nothingMine && !mineFiltered && !search && (
-              <EmptyState
-                size="page"
-                agent={look}
-                title={t("issues.mine.emptyTitle")}
-                actions={
-                  // Every task of the workspace: the address the board of Tarefas reads (`useAllParam`).
-                  <Link
-                    className="ac-link"
-                    to="/org/$orgId/issues"
-                    params={{ orgId: org.id }}
-                    search={{ all: "1" } as never}
-                  >
-                    {t("issues.allTasks")}
-                  </Link>
-                }
-              >
-                {t("issues.mine.empty")}
-              </EmptyState>
-            )}
-            {readsTasks && nothingMine && (mineFiltered || Boolean(search)) && (
-              <EmptyState size="panel">{t("issues.noResults")}</EmptyState>
-            )}
-            {readsTasks && emptyProject && (
-              <EmptyState
-                size="panel"
-                actions={
-                  adds &&
-                  presetProject && (
-                    <Button variant="primary" icon="plus" onClick={() => setCreating({ columnId: null })}>
-                      {t("issues.new")}
+                    )
+                  }
+                >
+                  {t(projectParam === NO_PROJECT ? "issues.noResults" : "issues.projects.empty")}
+                </EmptyState>
+              )}
+              {readsTasks && issues.isSuccess && filtered.length === 0 && (all.length > 0 || search) && (
+                <EmptyState
+                  size="panel"
+                  actions={
+                    <Button
+                      onClick={() => {
+                        setQ("");
+                        changeView({ assignees: [], priorities: [], labels: [], done: "all" });
+                      }}
+                    >
+                      {copy.clearAll}
                     </Button>
-                  )
-                }
-              >
-                {t(projectParam === NO_PROJECT ? "issues.noResults" : "issues.projects.empty")}
-              </EmptyState>
-            )}
-            {readsTasks && issues.isSuccess && filtered.length === 0 && (all.length > 0 || search) && (
-              <EmptyState
-                size="panel"
-                actions={
-                  <Button
-                    onClick={() => {
-                      setQ("");
-                      changeView({ assignees: [], priorities: [], labels: [], done: "all" });
-                    }}
-                  >
-                    {copy.clearAll}
-                  </Button>
-                }
-              >
-                {t("issues.noResults")}
-              </EmptyState>
-            )}
-            {readsTasks && columnsQuery.isError && !columns && (
-              <ErrorState error={columnsQuery.error} onRetry={() => void columnsQuery.refetch()} />
-            )}
-            {readsTasks && !viewLoading && filtered.length > 0 && columns && (
-              <IssuesBody
-                // A project's own board doesn't say its name again on every card.
-                view={projectParam ? { ...view, fields: { ...view.fields, project: false } } : view}
-                columns={columns}
-                issues={filtered}
-                all={all}
-                onChange={changeView}
-                openNumber={openNumber}
-                onOpen={toggle}
-                onNew={adds ? (columnId) => setCreating({ columnId }) : undefined}
-              />
-            )}
+                  }
+                >
+                  {t("issues.noResults")}
+                </EmptyState>
+              )}
+              {readsTasks && columnsQuery.isError && !columns && (
+                <ErrorState error={columnsQuery.error} onRetry={() => void columnsQuery.refetch()} />
+              )}
+              {readsTasks && !viewLoading && filtered.length > 0 && columns && (
+                <IssuesBody
+                  // A project's own board doesn't say its name again on every card.
+                  view={projectParam ? { ...view, fields: { ...view.fields, project: false } } : view}
+                  columns={columns}
+                  issues={filtered}
+                  all={all}
+                  onChange={changeView}
+                  openNumber={openNumber}
+                  onOpen={toggle}
+                  onNew={adds ? (columnId) => setCreating({ columnId }) : undefined}
+                />
+              )}
+            </Refreshing>
           </div>
           {opened && (
             <IssueDialog issue={opened} focusMessageId={focusParam ?? undefined} onClose={() => setOpenParam(null)} />
@@ -1332,7 +1337,11 @@ function StalledDialog({
       closeLabel={t("common.close")}
       width={560}
     >
-      <section className="ac-dialog__list issues-stalled__list" aria-label={t("issues.now.stalledTitle")}>
+      <ScrollArea
+        as="section"
+        className="ac-dialog__list issues-stalled__list"
+        aria-label={t("issues.now.stalledTitle")}
+      >
         {groups.map((g) => (
           <div key={g.agent.id} className="issues-stalled__group">
             <h3 className="issues-stalled__grouphead">
@@ -1375,7 +1384,7 @@ function StalledDialog({
             })}
           </div>
         ))}
-      </section>
+      </ScrollArea>
       <DialogFooter bar>
         {left.length > 0 ? (
           <Button
@@ -1831,7 +1840,7 @@ function useIssueMenu() {
         label: t("contextMenu.copyLink"),
         icon: "link",
         run: () =>
-          void copyText(`${window.location.origin}/org/${org.id}/issues/${i.number}`, () =>
+          void copyText(`${publicOrigin()}/org/${org.id}/issues/${i.number}`, () =>
             toast.show(t("contextMenu.linkCopied")),
           ),
       },

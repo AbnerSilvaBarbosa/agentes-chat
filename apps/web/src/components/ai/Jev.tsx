@@ -51,8 +51,10 @@ const TYPESAFE_KEYS = `${TYPESAFE_CONSOLE}/keys`;
 /** OpenRouter's pages for Jev through it: where its keys are made, and where credit is added. */
 const OPENROUTER_KEYS = "https://openrouter.ai/keys";
 const OPENROUTER_CREDITS = "https://openrouter.ai/settings/credits";
+/** OpenCode's console: where its keys are made and credit is added (ADR 0073 §11). */
+const OPENCODE_CONSOLE = "https://opencode.ai/console";
 
-/** Where Jev is called and paid: TypeSafe itself, or OpenRouter with an OpenRouter key. */
+/** Where Jev is called and paid: TypeSafe itself, or OpenRouter or OpenCode with a key made there. */
 type JevVia = NonNullable<JevKey["via"]>;
 /** What Jev costs (US$): per million tokens it reads, and about one pick of who answers. */
 const JEV_PRICE = 0.042;
@@ -126,7 +128,8 @@ export function JevSteps({
   // The way on is the first button until a key is typed.
   const first = key === "";
   const openRouter = via === "openrouter";
-  const n = replace || openRouter ? 0 : 1;
+  const opencode = via === "opencode";
+  const n = replace || openRouter || opencode ? 0 : 1;
   const price = {
     price: formatDecimal(i18n.language, JEV_PRICE),
     call: formatDecimal(i18n.language, JEV_CALL),
@@ -145,7 +148,19 @@ export function JevSteps({
           <StepTitle title={t("jev.openRouter.create")} hint={t("jev.openRouter.createHint", price)} />
         </Step>
       )}
-      {!replace && !openRouter && (
+      {opencode && (
+        <Step
+          n={1}
+          side={
+            <OpenPage href={OPENCODE_CONSOLE} primary={first}>
+              {t("jev.opencode.open")}
+            </OpenPage>
+          }
+        >
+          <StepTitle title={t("jev.opencode.create")} hint={t("jev.opencode.createHint", price)} />
+        </Step>
+      )}
+      {!replace && !openRouter && !opencode && (
         <Step
           n={1}
           side={
@@ -157,7 +172,7 @@ export function JevSteps({
           <StepTitle title={t("jev.steps.account")} hint={t("jev.steps.accountHint", price)} />
         </Step>
       )}
-      {!openRouter && (
+      {!openRouter && !opencode && (
         <Step
           n={n + 1}
           side={
@@ -179,7 +194,13 @@ export function JevSteps({
               value={value}
               autoComplete="off"
               spellCheck={false}
-              placeholder={t(openRouter ? "jev.openRouter.placeholder" : "jev.steps.placeholder")}
+              placeholder={t(
+                openRouter
+                  ? "jev.openRouter.placeholder"
+                  : opencode
+                    ? "jev.opencode.placeholder"
+                    : "jev.steps.placeholder",
+              )}
               // Settings opens the steps in place of the button pressed: the field takes the focus.
               autoFocus={focus ?? Boolean(onCancel)}
               invalid={Boolean(error)}
@@ -304,6 +325,7 @@ function JevCard({ routing }: { routing?: AiRouting["by"] }) {
   const env = view.source === "env";
   const chip = CHIP[view.state];
   const openRouter = view.via === "openrouter";
+  const opencode = view.via === "opencode";
   // The workspace's key is offered unless it is the one being replaced (one refused, say).
   const offered = steps === "replace" && workspaceKey?.keyHint === view.hint ? undefined : workspaceKey;
   const open = (kind: "set" | "replace") => {
@@ -323,14 +345,26 @@ function JevCard({ routing }: { routing?: AiRouting["by"] }) {
   };
   // A refused key in the words of whoever refused it: an OpenRouter key goes to OpenRouter, whichever row it was in.
   const failed = (openRouterKey: boolean) => (e: unknown) =>
-    setError(errorCode(e) === "jev_key_invalid" && openRouterKey ? t("jev.openRouter.invalid") : errorText(t, e));
+    setError(
+      errorCode(e) === "jev_key_invalid"
+        ? via === "opencode"
+          ? t("jev.opencode.invalid")
+          : openRouterKey
+            ? t("jev.openRouter.invalid")
+            : errorText(t, e)
+        : errorText(t, e),
+    );
   const submit = () => {
     const key = draft.trim();
     if (via === "openrouter" && !keyLooksValid("openrouter", key)) {
       setError(t("jev.openRouter.shape"));
       return;
     }
-    save.mutate(key, { onSuccess: close, onError: failed(key.startsWith("sk-or-")) });
+    // An OpenCode key has no shape of its own: it is said where it is from.
+    save.mutate(via === "opencode" ? { apiKey: key, via: "opencode" } : key, {
+      onSuccess: close,
+      onError: failed(key.startsWith("sk-or-")),
+    });
   };
   const turnOn = (credential: Credential) =>
     save.mutate({ orgId: org.id, credentialId: credential.id }, { onSuccess: close, onError: failed(true) });
@@ -423,17 +457,24 @@ function JevCard({ routing }: { routing?: AiRouting["by"] }) {
           description: t("jev.via.openrouterText"),
           children: offered && !paste ? ready(offered) : stepsOf(replace, "openrouter"),
         },
+        {
+          value: "opencode",
+          leading: <ProviderLogo id="opencode" size="sm" />,
+          title: t("jev.via.opencode"),
+          description: t("jev.via.opencodeText"),
+          children: stepsOf(replace && view.via === "opencode", "opencode"),
+        },
       ]}
     />
   );
   const site =
     view.state === "invalid" ? (
-      <OpenPage href={openRouter ? OPENROUTER_KEYS : TYPESAFE_KEYS}>
-        {t(openRouter ? "jev.openRouter.open" : "jev.steps.openKeys")}
+      <OpenPage href={opencode ? OPENCODE_CONSOLE : openRouter ? OPENROUTER_KEYS : TYPESAFE_KEYS}>
+        {t(opencode ? "jev.opencode.open" : openRouter ? "jev.openRouter.open" : "jev.steps.openKeys")}
       </OpenPage>
     ) : view.state === "no_credit" ? (
-      <OpenPage href={openRouter ? OPENROUTER_CREDITS : TYPESAFE_CONSOLE}>
-        {t(openRouter ? "jev.openRouter.open" : "jev.steps.openSite")}
+      <OpenPage href={opencode ? OPENCODE_CONSOLE : openRouter ? OPENROUTER_CREDITS : TYPESAFE_CONSOLE}>
+        {t(opencode ? "jev.opencode.open" : openRouter ? "jev.openRouter.open" : "jev.steps.openSite")}
       </OpenPage>
     ) : null;
   const ghost = (
@@ -474,10 +515,22 @@ function JevCard({ routing }: { routing?: AiRouting["by"] }) {
   );
   const note = env
     ? view.state === "invalid"
-      ? t(openRouter ? "jev.openRouter.line.envInvalid" : "jev.line.envInvalid")
+      ? t(
+          opencode
+            ? "jev.opencode.line.envInvalid"
+            : openRouter
+              ? "jev.openRouter.line.envInvalid"
+              : "jev.line.envInvalid",
+        )
       : t("jev.line.env")
     : view.state === "invalid" || view.state === "no_credit"
-      ? t(openRouter ? `jev.openRouter.line.${view.state}` : `jev.line.${view.state}`)
+      ? t(
+          opencode
+            ? `jev.opencode.line.${view.state}`
+            : openRouter
+              ? `jev.openRouter.line.${view.state}`
+              : `jev.line.${view.state}`,
+        )
       : null;
   const facts = [
     view.hint && t("settings.keyEndsIn", { hint: view.hint }),
@@ -522,7 +575,9 @@ function JevCard({ routing }: { routing?: AiRouting["by"] }) {
           <>
             <div className="ac-list__row jev__key">
               <span className="list-col">
-                <span className="ai-accounts__name">{t(openRouter ? "jev.openRouter.keyName" : "jev.keyName")}</span>
+                <span className="ai-accounts__name">
+                  {t(opencode ? "jev.opencode.keyName" : openRouter ? "jev.openRouter.keyName" : "jev.keyName")}
+                </span>
                 <span className="small muted">
                   {facts.map((fact, i) => (
                     <Fragment key={String(fact)}>

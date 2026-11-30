@@ -58,6 +58,20 @@ describe("the agents' Live Activity (ADR 0210)", () => {
       expect([region, layout.includes(region)]).toEqual([region, true]);
   });
 
+  test("a timer's box is as wide as what it shows, on one line; a paused agent shows when it runs again, no timer", () => {
+    const layout = src("src/features/live-activity/AgentsActivity.tsx");
+    // "59:59" under an hour, "9:59:59" under ten, "99:59:59" past that: a box for "59:59" broke a timer past an hour
+    // in two on the Lock Screen and cut it in the closed island.
+    expect(layout).toContain("const ems = elapsed < HOUR_MS ? 3.2 : elapsed < 10 * HOUR_MS ? 4.3 : 5;");
+    expect(layout).toContain('frame({ width: Math.ceil(size * ems), alignment: "trailing" })');
+    expect(layout).toContain("minimumScaleFactor(0.75)");
+    // Paused: the server's word, then the time the system draws in the phone's own zone and format; an hourglass in
+    // the closed island.
+    expect(layout).toContain('{props?.resumeWord ?? ""}');
+    expect(layout).toContain('dateStyle="time"');
+    expect(layout).toContain('systemName="hourglass"');
+  });
+
   test("the app registers its push-to-start token and every running activity's token, and stops when off", () => {
     const hook = src("src/features/live-activity/useLiveActivity.ios.ts");
     expect(hook).toContain("void api.push.liveActivityOff(id).catch(() => undefined);");

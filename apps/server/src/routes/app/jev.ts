@@ -5,6 +5,7 @@ import {
   type JevKeyView,
   jevMonth,
   NotFoundError,
+  opencodeKey,
   pinnedOwner,
   requirePermission,
   ValidationError,
@@ -22,9 +23,9 @@ const Jev = z
       .enum(["env", "settings"])
       .nullable()
       .openapi({ description: "`env`: `TYPESAFE_API_KEY`, read-only here. `settings`: added here. Null: none." }),
-    via: z.enum(["typesafe", "openrouter"]).nullable().openapi({
+    via: z.enum(["typesafe", "openrouter", "opencode"]).nullable().openapi({
       description:
-        "Who the key is from: Jev is called and paid through TypeSafe, or through OpenRouter with an OpenRouter key. Null: no key, or a saved one this server can't open.",
+        "Who the key is from: Jev is called and paid through TypeSafe, through OpenRouter with an OpenRouter key, or through OpenCode with an OpenCode key. Null: no key, or a saved one this server can't open.",
     }),
     hint: z.string().nullable().openapi({ description: "The key's last 4 characters. The key is never returned." }),
     state: z.enum(["off", "ok", "invalid", "no_credit"]).openapi({
@@ -41,7 +42,11 @@ const ApiKey = z.union([
   z.object({
     apiKey: z.string().trim().min(8).max(512).openapi({
       description:
-        "A TypeSafe key, or an OpenRouter key (`sk-or-…`), checked with a tiny Jev call before it is stored. Printable ASCII with no spaces, else 422 `jev_key_invalid` before any check, like a key that is refused.",
+        "A TypeSafe key, an OpenRouter key (`sk-or-…`) or, with `via`, an OpenCode key, checked with a tiny Jev call before it is stored. Printable ASCII with no spaces, else 422 `jev_key_invalid` before any check, like a key that is refused.",
+    }),
+    via: z.literal("opencode").optional().openapi({
+      description:
+        "`opencode`: the key is an OpenCode console key (it has no shape of its own, so it is said here); Jev is then called through OpenCode with the model `OPENCODE_JEV_MODEL`.",
     }),
   }),
   z.object({
@@ -99,13 +104,13 @@ export function jevRoutes(deps: AppDeps) {
       path: "/jev",
       tags,
       summary: "Add or replace the Jev key",
-      description: `${notFound} A TypeSafe key, or an OpenRouter key (pasted, or the workspace's own) that calls the same Jev through OpenRouter. Checked first: a refused key is not stored (422 \`jev_key_invalid\`). 409 \`jev_key_env\` while \`TYPESAFE_API_KEY\` is set. Recorded in every workspace's audit log, with the key's last 4 characters.`,
+      description: `${notFound} A TypeSafe key, an OpenRouter key (pasted, or the workspace's own) that calls the same Jev through OpenRouter, or an OpenCode key (said with \`via\`) that calls it through OpenCode. Checked first: a refused key is not stored (422 \`jev_key_invalid\`). 409 \`jev_key_env\` while \`TYPESAFE_API_KEY\` is set. Recorded in every workspace's audit log, with the key's last 4 characters.`,
       security,
       request: { body: body(ApiKey) },
       responses: {
         200: json(Jev),
         ...errors,
-        422: errorResponse("TypeSafe or OpenRouter refused the key, or it can't be one (`jev_key_invalid`)"),
+        422: errorResponse("TypeSafe, OpenRouter or OpenCode refused the key, or it can't be one (`jev_key_invalid`)"),
         ...tooMany,
       },
     }),
@@ -116,7 +121,7 @@ export function jevRoutes(deps: AppDeps) {
       const input = c.req.valid("json");
       let apiKey: string;
       let from: { orgId: string; credentialId: string } | undefined;
-      if ("apiKey" in input) apiKey = input.apiKey;
+      if ("apiKey" in input) apiKey = input.via === "opencode" ? opencodeKey(input.apiKey) : input.apiKey;
       else {
         // The workspace's own OpenRouter key: its admins may already spend it, so its owner may hand it to Jev.
         await requirePermission(db, user.id, input.orgId, "manage_credentials");

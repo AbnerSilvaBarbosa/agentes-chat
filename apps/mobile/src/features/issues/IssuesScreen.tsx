@@ -12,14 +12,7 @@ import { liveProjectFilter, NO_PROJECT } from "@agenteschat/client/lib/issue-pro
 import { assigneeNames } from "@agenteschat/client/lib/issues";
 import { Fragment, memo, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import {
-  RefreshControl,
-  ScrollView,
-  type ScrollViewInstance,
-  StyleSheet,
-  useWindowDimensions,
-  View,
-} from "react-native";
+import { RefreshControl, ScrollView, type ScrollViewInstance, StyleSheet, View } from "react-native";
 import Animated, { FadeIn, FadeOut, LayoutAnimationConfig, LinearTransition } from "react-native-reanimated";
 import { useOrg } from "@/providers/org";
 import {
@@ -29,6 +22,7 @@ import {
   Icon,
   LIST_PREVIEW,
   ListRow,
+  Refreshing,
   SCREEN_X,
   SearchField,
   SectionHeader,
@@ -38,9 +32,11 @@ import {
   textLineOf,
   useFontScale,
   useReducedMotion,
+  useRevealCount,
 } from "@/ui";
 import { mediaRowAxis } from "@/ui/media-row";
 import { router } from "@/ui/navigation";
+import { useContentWidth, useReadableSide } from "@/ui/pane";
 import { useRowDirectory } from "../chat/row-data";
 import { mayCreate } from "../new/logic";
 import { Face } from "../shared/Face";
@@ -154,10 +150,14 @@ export function IssuesScreen() {
             <SkeletonList rows={4} />
           ) : issues.isError && !issues.data ? (
             <LoadFailed onRetry={() => void issues.refetch()} />
-          ) : view === "board" ? (
-            <Board issues={list} columns={columns.data ?? []} mayNew={mayNew} project={shown} />
           ) : (
-            <TaskList issues={list} project={shown} onAllProjects={() => setFilter("")} />
+            <Refreshing busy={issues.isPlaceholderData} label={t("common.loading")}>
+              {view === "board" ? (
+                <Board issues={list} columns={columns.data ?? []} mayNew={mayNew} project={shown} />
+              ) : (
+                <TaskList issues={list} project={shown} onAllProjects={() => setFilter("")} />
+              )}
+            </Refreshing>
           )}
         </>
       )}
@@ -189,6 +189,8 @@ function TaskList({
       : issues;
     return taskListSections(shown, meId);
   }, [issues, query, meId]);
+  // A screenful of rows while the list slides in, the rest once it is in (each row has a face to draw).
+  const reveal = useRevealCount();
   let row = 0;
   return (
     <>
@@ -218,15 +220,19 @@ function TaskList({
           <EmptyState size="inline" title={t("mobile.issues.columnEmpty")} />
         )
       ) : (
-        sections.map((s) => (
-          <Fragment key={s.key}>
-            <SectionHeader title={t(`mobile.issues.list.${s.key}`)} count={s.items.length} />
-            {s.items.map((i, n) => {
-              row += 1;
-              return <TaskRow key={i.id} issue={i} divider={n > 0} live={row <= LIVE_CARDS} project={project === ""} />;
-            })}
-          </Fragment>
-        ))
+        sections.map((s) =>
+          row >= reveal ? null : (
+            <Fragment key={s.key}>
+              <SectionHeader title={t(`mobile.issues.list.${s.key}`)} count={s.items.length} />
+              {s.items.map((i, n) => {
+                row += 1;
+                return row > reveal ? null : (
+                  <TaskRow key={i.id} issue={i} divider={n > 0} live={row <= LIVE_CARDS} project={project === ""} />
+                );
+              })}
+            </Fragment>
+          ),
+        )
       )}
     </>
   );
@@ -317,7 +323,9 @@ function Board({
   project: string;
 }) {
   const { t } = useTranslation();
-  const { width } = useWindowDimensions();
+  // The width the pager lays out in: the readable column on a large screen (ADR 0212), the pane's in a split; the
+  // window's on a phone.
+  const width = useContentWidth() - 2 * useReadableSide();
   const unreadList = useUnreadTasks(useOrgId()).data;
   // Each task's unread replies and mentions of me (ADR 0145), read once for the board: a card that reads the whole list
   // itself is drawn again, every card, whenever any task's count changes.

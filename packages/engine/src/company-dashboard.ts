@@ -6,7 +6,7 @@ import { taskSeenSql } from "./task-access";
 import { canViewCost } from "./usage";
 
 /**
- * A company's Painel (ADR 0226): the numbers of the tasks on its boards, for one viewer and one period. Read when the
+ * A company's Painel (ADR 0307): the numbers of the tasks on its boards, for one viewer and one period. Read when the
  * tab opens, from rows that exist (`issues`, `issue_activity`); nothing is stored.
  */
 

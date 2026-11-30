@@ -12,12 +12,12 @@ import { listNames } from "@agenteschat/client/lib/activity";
 import { managesAgent } from "@agenteschat/client/lib/audience";
 import { failedRunFix, filesTextOnlyOf, runFailureLine } from "@agenteschat/client/lib/errors";
 import { sentAtLine } from "@agenteschat/client/lib/format";
-import { mayConnectAi, plansNotYoursOf } from "@agenteschat/client/lib/no-ai";
+import { agentGrammar } from "@agenteschat/client/lib/grammar";
+import { mayConnectAi, noAiReceiptLine, plansNotYoursOf } from "@agenteschat/client/lib/no-ai";
 import { can } from "@agenteschat/client/lib/permissions";
 import { deciderOf, everyoneLineOf } from "@agenteschat/client/lib/routing";
 import { helpUrl } from "@agenteschat/client/lib/server";
 import { memo, useEffect, useState } from "react";
-import { useTranslation } from "react-i18next";
 import { Pressable, StyleSheet, View } from "react-native";
 import Animated, { FadeIn } from "react-native-reanimated";
 import { useOrg } from "@/providers/org";
@@ -49,6 +49,7 @@ import {
   markOf,
   phaseKey,
   type ReceiptLine,
+  type ReceiptMarkView,
   receiptLine,
   receiptRows,
   receiptShows,
@@ -56,10 +57,11 @@ import {
 import { requestComposerText } from "./composer-request";
 import { useQuietInset } from "./look";
 import { useRowDirectory, useRowMeId } from "./row-data";
+import { useRowEnv } from "./row-env";
 
 /** Under a reply whose picture or PDF reached its AI as text only: "Trocar modelo", for who may change the agent. */
 export function FilesTextOnlyFix({ message: m }: { message: Message }) {
-  const { t } = useTranslation();
+  const { t } = useRowEnv();
   const meId = useRowMeId();
   const dir = useRowDirectory();
   const agentId = m.author.id;
@@ -99,7 +101,7 @@ export const AgentReceiptLine = memo(function AgentReceiptLine({
   /** Its promise settles when the retry did what it could (the line shows it is trying until then). */
   onRetry: (m: Message) => Promise<unknown> | undefined;
 }) {
-  const { t, i18n } = useTranslation();
+  const { t, language } = useRowEnv();
   const { orgId, org } = useOrg();
   const meId = useRowMeId();
   const dir = useRowDirectory();
@@ -116,12 +118,23 @@ export const AgentReceiptLine = memo(function AgentReceiptLine({
   const name = (id: string) => dir.agentById.get(id)?.name ?? t("channel.unknownAgent");
   const say = (w: ReceiptLine["label"]) =>
     t(w.key, { count: w.agents.length, names: listNames(t, w.agents.map(name)) });
-  const label = say(line.label);
+  const only = line.faces.length === 1 && line.more === 0 ? line.faces[0] : undefined;
+  const noAi = line.words?.key === "noAi.receipt";
+  // Every plan here serves only someone else: the agent's card has the way out, so the line only says whose.
+  const notYours = noAi ? plansNotYoursOf(aiStatus, only) : null;
+  // What is really in the way, when its run said (a plan it has that can't think now, its CLI missing…).
+  const noAiLine = noAi && only ? noAiReceiptLine(receipt?.failures?.[only]) : null;
+  const noAiText = notYours
+    ? t("noAi.notYours.receipt", notYours)
+    : noAiLine && only
+      ? t(noAiLine.key, { ...agentGrammar(name(only)), model: noAiLine.model })
+      : null;
+  const label = noAiText ?? say(line.label);
   // One agent failed: why, in place of only saying that it did (the web's line on its failed run).
   const failedAgent =
     line.words?.key === "receipts.failed" && line.words.agents.length === 1 ? line.words.agents[0] : null;
   const failure = failedAgent ? receipt?.failures?.[failedAgent] : undefined;
-  const why = failedAgent && failure ? runFailureLine(t, name(failedAgent), failure, i18n.language) : null;
+  const why = failedAgent && failure ? runFailureLine(t, name(failedAgent), failure, language) : null;
   const fix =
     failedAgent && failure
       ? failedRunFix(failure.code, {
@@ -130,16 +143,14 @@ export const AgentReceiptLine = memo(function AgentReceiptLine({
           owner: ownsIn(dir.memberById, meId, dir.agentById.get(failedAgent)),
         })
       : null;
-  const only = line.faces.length === 1 && line.more === 0 ? line.faces[0] : undefined;
-  // Every plan here serves only someone else: the agent's card has the way out, so the line only says whose.
-  const notYours = line.words?.key === "noAi.receipt" ? plansNotYoursOf(aiStatus, only) : null;
   // Retry sends my words again: only under my own message. Connect: for who can connect one.
   const action =
     line.action === "retry"
       ? mine
         ? "retry"
         : null
-      : line.action === "connect" && (notYours || !mayConnectAi(only ? dir.agentById.get(only) : null, meId, org))
+      : line.action === "connect" &&
+          (notYours || noAiLine?.connect === false || !mayConnectAi(only ? dir.agentById.get(only) : null, meId, org))
         ? null
         : line.action;
   const connect = () => {
@@ -204,7 +215,7 @@ export const AgentReceiptLine = memo(function AgentReceiptLine({
             numberOfLines={why ? undefined : 2}
             style={styles.words}
           >
-            {why ?? (notYours ? t("noAi.notYours.receipt", notYours) : say(line.words))}
+            {why ?? noAiText ?? say(line.words)}
           </Text>
         ) : null}
       </Pressable>
@@ -253,7 +264,7 @@ export const EveryoneLine = memo(function EveryoneLine({
   receipt: MessageReceipt | undefined;
   mine: boolean;
 }) {
-  const { t } = useTranslation();
+  const { t } = useRowEnv();
   const dir = useRowDirectory();
   const inset = useQuietInset();
   const name = (id: string) => dir.agentById.get(id)?.name ?? t("channel.unknownAgent");
@@ -318,17 +329,34 @@ export const ReceiptMark = memo(function ReceiptMark({
   /** Over a solid bubble: the mark's color in place of the page's. */
   ink?: string;
 }) {
-  const { t } = useTranslation();
+  // Only what decides whether there is a mark is read here: most rows wear none, and the mark's own reads (the
+  // words, the sheet, the toast, the directory) mount with one (`ShownMark`).
   const orgId = useOrgId();
+  const steer = useSteerState(orgId, m.channelId, mine ? m.id : "");
+  const view = markOf(steer, seenBy, receipt);
+  if (!view) return null;
+  return <ShownMark message={m} view={view} receipt={receipt} {...(ink ? { ink } : {})} />;
+});
+
+/** The mark `ReceiptMark` found: faces and our small marks; a tap says its words (the agents' sheet, or a note). */
+function ShownMark({
+  message: m,
+  view,
+  receipt,
+  ink,
+}: {
+  message: Message;
+  view: ReceiptMarkView;
+  receipt?: MessageReceipt | undefined;
+  ink?: string;
+}) {
+  const { t } = useRowEnv();
   const dir = useRowDirectory();
   const c = useColors();
   const tint = ink ?? c.muted;
   const reduced = useReducedMotion();
   const sheet = useSheet();
   const toast = useToast();
-  const steer = useSteerState(orgId, m.channelId, mine ? m.id : "");
-  const view = markOf(steer, seenBy, receipt);
-  if (!view) return null;
   const label = markLabel(t, view, {
     agent: (id) => dir.agentById.get(id)?.name ?? t("channel.unknownAgent"),
     person: (id) => dir.nameOf({ type: "person", id }) || t("mobile.chat.someone"),
@@ -373,7 +401,7 @@ export const ReceiptMark = memo(function ReceiptMark({
       </Pressable>
     </Animated.View>
   );
-});
+}
 
 function Mark({ mark, color }: { mark: ReceiptLine["mark"]; color: string }) {
   if (mark === "none") return null;
@@ -404,7 +432,7 @@ function ReceiptsSheet({
   action: "retry" | "connect" | null;
   onAction: () => void;
 }) {
-  const { t, i18n } = useTranslation();
+  const { t, language } = useRowEnv();
   const { orgId, org } = useOrg();
   const dir = useRowDirectory();
   const sheet = useSheet();
@@ -470,10 +498,10 @@ function ReceiptsSheet({
       {mentionNeeded ? (
         <>
           <Note icon="info">{t("receipts.mentionNeededHint")}</Note>
-          <OpenPage href={helpUrl("who-answers", i18n.language)} label={t("routing.how")} />
+          <OpenPage href={helpUrl("who-answers", language)} label={t("routing.how")} />
         </>
       ) : null}
-      <Note icon="clock">{sentAtLine(t, i18n.language, m.createdAt)}</Note>
+      <Note icon="clock">{sentAtLine(t, language, m.createdAt)}</Note>
       {action ? (
         <Button
           variant={action === "connect" ? "primary" : "secondary"}

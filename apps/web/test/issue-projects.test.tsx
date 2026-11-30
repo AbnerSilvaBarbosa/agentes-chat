@@ -55,7 +55,7 @@ async function withProjects() {
   return { state, api, clinic, bakery, long, old };
 }
 
-/** Every task of the workspace: the level where the Board chip lives (the root lists companies, ADR 0223). */
+/** Every task of the workspace: the level where the Board chip lives (the root lists companies, ADR 0304). */
 const ALL = "?all=1";
 const go = async (api = createFakeApi(seedState()), search = ALL) => {
   const r = await renderApp(`/org/${ORG_ID}/issues${search}`, { api });

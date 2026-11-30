@@ -9,6 +9,7 @@ import {
   useMachines,
   useModels,
 } from "@agenteschat/client";
+import { ownsAgentMe } from "@agenteschat/client/lib/agent-owner";
 import { accountInLine, listsExisting } from "@agenteschat/client/lib/ai-accounts";
 import { managesAgent } from "@agenteschat/client/lib/audience";
 import { CUSTOM_PROVIDER } from "@agenteschat/client/lib/endpoints";
@@ -23,6 +24,7 @@ import {
   agentPlan,
   aiStateOf,
   allAgents,
+  connectsPlanFor,
   defaultChoice,
   defaultTarget,
   type ExistingSignIn,
@@ -35,6 +37,7 @@ import {
   planLabel,
   planMark,
   planOfAccount,
+  planOffSystem,
   planTitle,
   signsInOnce,
   signsInPerAgent,
@@ -304,7 +307,7 @@ export function ConnectAiDialog({
   const mayAddKey = can(org, "manage_credentials");
   const hold = usePlanHold();
   // The team's right hand thinks with each person's own AI (ADR 0137 §11): everyone's to connect for their DM.
-  const mine = dir.agents.filter((a) => a.ownerUserId === me.user.id || isRightHand(a));
+  const mine = dir.agents.filter((a) => ownsAgentMe(a, me.user.id) || isRightHand(a));
   // An agent's card names whom to choose from. Opened for one agent, it is for that agent alone: the title names it,
   // so no For offers another. Anywhere else every agent of the viewer's stays a choice.
   const named = request.agentIds?.length ? request.agentIds : null;
@@ -371,7 +374,7 @@ export function ConnectAiDialog({
   // "All agents" from a conversation: its agent first, then the person's other agents that can't think either, on
   // the same computer (a plan signs in on one computer). The right hand is everyone's to connect (ADR 0137 §11) and
   // has no computer, so it is always for it alone.
-  const chatOn = askedNow !== undefined && (askedNow.ownerUserId === me.user.id || isRightHand(askedNow));
+  const chatOn = askedNow !== undefined && (ownsAgentMe(askedNow, me.user.id) || isRightHand(askedNow));
   const chatNow = {
     on: chatOn,
     set:
@@ -431,8 +434,8 @@ export function ConnectAiDialog({
   // In the order asked for: the conversation's agent leads "All agents", so its computer is the one a plan signs in on.
   const pooled = pool
     ? pool.flatMap((id) => {
-        const a = mine.find((x) => x.id === id);
-        return a ? [a] : [];
+        const a = dir.agentById.get(id);
+        return a && connectsPlanFor(a, me.user.id) ? [a] : [];
       })
     : mine;
   const agents = pooled.map((a) => ({
@@ -483,7 +486,7 @@ export function ConnectAiDialog({
   };
   // With no set, the agent whose computer the panel reads, "All agents" too (they're on that one's computer).
   const reader = heldReader ?? defaultTarget({ ...aimed, set: [] });
-  const theirs = one !== undefined && one.ownerUserId !== me.user.id && !rightHand;
+  const theirs = one !== undefined && !ownsAgentMe(one, me.user.id) && !rightHand;
   // The one agent the dialog is for: what the person already has comes first for it while it has no AI. Who manages
   // it sees the accounts of someone else's agent, locked, and may give it a workspace key (ADR 0041 §4).
   const forId = one?.id ?? (agents.length === 1 ? agents[0]?.id : undefined);
@@ -493,9 +496,10 @@ export function ConnectAiDialog({
   const credentials = useCredentials(org.id, mayUseKeys && forId !== undefined);
   // No agent of theirs yet, and it isn't opened for someone else's: a plan signs in for the agents they create.
   const bare = agents.length === 0 && !theirs && !named && !team;
-  const bareGates = useGatesWithoutAgent(org.id, bare);
+  const bareGates = useGatesWithoutAgent(org.id, bare, poll);
   const gateOf = (c: PlanChoice): PlanGate =>
     agents.length > 0 ? gates.gateOf(c) : bare ? bareGates.at(c).gate : { state: "loading" };
+  const offSystem = (c: PlanChoice) => planOffSystem(t, gateOf(c));
   const [used, setUsed] = useState<ExistingUsed | null>(null);
   const [login, setLogin] = useState<ExistingSignIn | null>(null);
   // Where a plain plan panel is (its list of the person's accounts, or another sign-in): the title asks it.
@@ -661,13 +665,14 @@ export function ConnectAiDialog({
     );
   };
 
-  // Someone else's agent, or no agent of theirs among those: who connects a plan instead.
+  // Someone else's agent they don't manage, or no agent of theirs among those: who connects a plan instead.
   const owner = one?.ownerUserId ? dir.memberById.get(one.ownerUserId)?.name : undefined;
-  const locked = theirs
-    ? noAiLockedLine(t, one.name, owner)
-    : named && agents.length === 0
-      ? t("noAi.lockedAdmins")
-      : undefined;
+  const locked =
+    theirs && !mayUseKeys
+      ? noAiLockedLine(t, one.name, owner)
+      : named && agents.length === 0
+        ? t("noAi.lockedAdmins")
+        : undefined;
   // Over a draft a Settings page opens in a new tab: the draft behind this dialog stays.
   const toSettings = (section: "usage") => {
     if (request.forNewAgent || request.overDraft) {
@@ -1132,7 +1137,13 @@ export function ConnectAiDialog({
                 )}
               </>
             ) : (
-              <ConnectChoices mayAddKey={mayAddKey} dims={dims} perAgent={perAgent} onPick={(next) => pick(next)} />
+              <ConnectChoices
+                mayAddKey={mayAddKey}
+                dims={dims}
+                offSystem={offSystem}
+                perAgent={perAgent}
+                onPick={(next) => pick(next)}
+              />
             )}
           </div>
         )}
@@ -1342,7 +1353,7 @@ export function ConnectAiDialog({
                 )}
               </>
             ) : (
-              <ConnectChoices mayAddKey={mayAddKey} dims={dims} onPick={(next) => pick(next)} />
+              <ConnectChoices mayAddKey={mayAddKey} dims={dims} offSystem={offSystem} onPick={(next) => pick(next)} />
             )}
           </div>
         )}
@@ -1445,6 +1456,7 @@ export function ConnectAiDialog({
               <ConnectChoices
                 mayAddKey={mayAddKey}
                 dims={(c) => (agents.length > 0 || bare) && gateDims(gateOf(c))}
+                offSystem={offSystem}
                 onPick={(next) => {
                   setPicked(next);
                   setLogin(null);
@@ -1532,6 +1544,7 @@ export function ConnectAiDialog({
                 setPickedTarget(defaultTarget({ agents: planAgents, hasAi, set: setOf(next) }));
             }}
             dims={(c) => (agents.length > 0 || bare) && gateDims(gateOf(c))}
+            offSystem={offSystem}
             busy={add.isPending}
             keySelect={keySelect}
             panel={panel}

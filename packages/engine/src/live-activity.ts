@@ -61,8 +61,11 @@ export type LiveActivityStep =
   | { kind: "ask"; text: string | null; title: string | null };
 
 export interface LiveActivityItem {
-  /** `working`: a run they are behind; otherwise a request waiting for them. */
-  kind: "working" | AskKind;
+  /**
+   * `working`: a run they are behind; `paused`: one of those waiting for its plan's or its budget's limit to reset
+   * (`pausedOf`); otherwise a request waiting for them.
+   */
+  kind: "working" | "paused" | AskKind;
   agentId: string;
   agentName: string;
   orgId: string;
@@ -72,8 +75,10 @@ export interface LiveActivityItem {
   channelId: string | null;
   threadId: string | null;
   messageId: string | null;
-  /** Since when, ms since the epoch: a run's start, a request's making. */
+  /** Since when, ms since the epoch: a run's start, a request's making. It orders them; a paused run has no timer. */
   since: number;
+  /** A paused run's: when it runs again (its limit's reset, ms since the epoch); null when that isn't known. */
+  resumesAt?: number | null;
   step: LiveActivityStep;
 }
 
@@ -90,14 +95,19 @@ export interface LiveActivityProps {
   tone: LiveActivityTone;
   headline: string;
   trailing: string | null;
+  /** The word before a paused agent's time ("runs at"), once for every line; only when an agent shown has a time. */
+  resumeWord?: string;
   agents: {
     id: string;
     name: string;
     face: string | null;
     step: string;
     since: number;
-    state: "working" | "waiting" | "done";
+    /** `paused`: waiting for its plan's or budget's limit to reset, with no timer. */
+    state: "working" | "paused" | "waiting" | "done";
     where: string;
+    /** A paused agent's: when it runs again (ms since the epoch), null when that isn't known. Only on a paused one. */
+    resumesAt?: number | null;
   }[];
   more: number;
   url: string;
@@ -136,6 +146,8 @@ type RunRow = {
   on_machine: boolean | string;
   outage: boolean | string;
   wait_code: string | null;
+  /** The wait's `resetsAt` (an ISO time): when the plan's or the budget's limit resets, when known. */
+  resets_at: string | null;
   line_run_id: string | null;
   line_source: string | null;
   line_kind: string | null;
@@ -180,6 +192,20 @@ function stepOfRun(r: RunRow): LiveActivityStep {
 }
 
 /**
+ * Whether a run of theirs is paused: waiting for its plan's or its budget's limit to reset (the limit itself, or long
+ * work paused near it, ADR 0118), not working, so the island counts no time for it (from when the work began it read
+ * as hours of work). `resumesAt`: that reset when it is known and still ahead; one gone by while the line drains says
+ * no time rather than a past one. Null for any other run: a wait for its computer, an answer, an approval or its AI
+ * (an outage) is no pause, as `stepOfRun` words them.
+ */
+function pausedOf(r: RunRow, now: Date): { resumesAt: number | null } | null {
+  if (r.status !== "waiting_input" || truthy(r.outage)) return null;
+  if (r.wait_code !== "plan_limit" && r.wait_code !== "budget") return null;
+  const reset = Date.parse(r.resets_at ?? "");
+  return { resumesAt: reset > now.getTime() ? reset : null };
+}
+
+/**
  * The runs still on in a workspace that `userId` is behind, at most one per agent (its latest), with where each shows:
  * up the hand-offs to the conversation the person reads (`anchorsSql`), as the agents' lists show them. A running run
  * whose worker stopped beating doesn't count. One statement, then who is behind each (`runAuthority`, whose walks the
@@ -195,6 +221,7 @@ async function runsOf(db: Database, userId: string, orgId: string, orgName: stri
         case when coalesce(r.state, r.transcript)->'waitingForBrain'->>'code' = 'usage_pause'
           then (case when coalesce(r.state, r.transcript)->'waitingForBrain'->>'source' = 'budget' then 'budget' else 'plan_limit' end)
           else coalesce(r.state, r.transcript)->'waitingForBrain'->>'code' end as wait_code,
+        coalesce(r.state, r.transcript)->'waitingForBrain'->>'resetsAt' as resets_at,
         g.status_run_id as line_run_id, g.status_source as line_source, g.status_kind as line_kind,
         g.status_subject as line_subject, g.status_text as line_text,
         c.id as channel_id, c.kind as channel_kind, c.name as channel_name, a.thread_root_id,
@@ -229,8 +256,9 @@ async function runsOf(db: Database, userId: string, orgId: string, orgName: stri
   for (const r of mine) {
     const since = ms(r.started_at) ?? (ms(r.created_at) as number);
     const placed = truthy(r.placed) && readable.has(r.channel_id);
+    const paused = pausedOf(r, now);
     const item: LiveActivityItem = {
-      kind: "working",
+      kind: paused ? "paused" : "working",
       agentId: r.agent_id,
       agentName: r.agent_name,
       orgId,
@@ -239,6 +267,7 @@ async function runsOf(db: Database, userId: string, orgId: string, orgName: stri
       threadId: placed && r.thread_root_id !== r.anchor_trigger_id ? r.thread_root_id : null,
       messageId: placed ? r.anchor_trigger_id : null,
       since,
+      ...(paused ? { resumesAt: paused.resumesAt } : {}),
       step: stepOfRun(r),
     };
     const best = byAgent.get(r.agent_id);
@@ -396,8 +425,10 @@ function stepWords(locale: PushLocale, item: LiveActivityItem): string {
 
 /**
  * The content state's props (ADR 0210 §5) for what `state` holds, in `locale`, with faces in the phone's widgets
- * directory. A request waiting leads ("Iris pede aprovação", "Aprovar?"); otherwise one agent's name and its timer, or
- * how many work. Null when nothing is left (`liveActivityDoneProps` says "done").
+ * directory. A request waiting leads ("Iris pede aprovação", "Aprovar?"); otherwise one agent's name, or how many work,
+ * with the first agent's timer at the closed island's end (a word there stretched the island). Null when nothing is left (`liveActivityDoneProps` says "done").
+ * A paused agent counts among those at work (as one waiting for its computer does) but has no timer: its line ends
+ * with when it runs again, the phone drawing the time after `resumeWord` in its own zone and format.
  */
 export function liveActivityProps(
   state: LiveActivityState,
@@ -414,25 +445,25 @@ export function liveActivityProps(
     secret: [s.liveActivitySecret(name), s.liveActivitySecretShort],
   } as const;
   const count = state.items.length;
-  const [headline, trailing] =
-    first.kind === "working"
-      ? count > 1
-        ? [s.liveActivityWorking(count), s.liveActivityWorking(count)]
-        : [name, null]
-      : asks[first.kind];
+  const ask = first.kind === "working" || first.kind === "paused" ? null : asks[first.kind];
+  const [headline, trailing]: readonly [string, string | null] =
+    ask ?? (count > 1 ? [s.liveActivityWorking(count), null] : [name, null]);
+  const resumes = shown.some((item) => item.kind === "paused" && typeof item.resumesAt === "number");
   return {
     v: 1,
-    tone: first.kind === "working" ? "working" : "waiting",
+    tone: ask ? "waiting" : "working",
     headline: clip(headline, 60),
     trailing: trailing === null ? null : clip(trailing, 24),
+    ...(resumes ? { resumeWord: clip(s.liveActivityResumesAt, 24) } : {}),
     agents: shown.map((item) => ({
       id: item.agentId,
       name: clip(item.agentName, 40),
       face: liveActivityFace(options.widgetsDir, item.agentId),
       step: clip(stepWords(options.locale, item), 100),
       since: item.since,
-      state: item.kind === "working" ? "working" : "waiting",
+      state: item.kind === "working" || item.kind === "paused" ? item.kind : "waiting",
       where: clip(item.where, 40),
+      ...(item.kind === "paused" ? { resumesAt: item.resumesAt ?? null } : {}),
     })),
     more: count - shown.length,
     url: liveActivityUrl(first),
@@ -447,7 +478,7 @@ export function liveActivityDoneProps(last: LiveActivityProps | null, locale: Pu
     tone: "done",
     headline: done,
     trailing: done,
-    agents: (last?.agents ?? []).map((a) => ({ ...a, step: done, state: "done" })),
+    agents: (last?.agents ?? []).map(({ resumesAt: _, ...a }) => ({ ...a, step: done, state: "done" })),
     more: 0,
     url: last?.url ?? "agenteschat://island",
   };

@@ -35,7 +35,11 @@ nothing kept clear of a display's sides.
 3. **Free orientation on a large screen.** The app stays upright on a phone's screen and turns freely on a screen
    whose shortest side is 600 points or more (`LARGE_SCREEN`), which people hold and set down every way; opening or
    closing the device moves the app to the other screen's rule. A screen that holds an orientation of its own (the
-   agent's computer, ADR 0098) keeps it while it shows.
+   agent's computer, ADR 0098) keeps it while it shows. The same rules make the app an iPad app (`ios.supportsTablet`,
+   every orientation, Split View): an iPad is a large screen with no fold, so it gets the free orientation and the two
+   panes by its window's width, and the Mac runs the iPad app in a window that resizes. On any large width a screen's
+   content keeps to a readable column (`READABLE_MAX`, 720 points, `useReadableSide` of its window or pane), its sides
+   opening into margins while a cover's sky still runs edge to edge.
 4. **Two panes on regular width, split at the fold.** Screens that are a list and its detail (Conversations, Threads,
    Agents, You and the workspace's settings) show both side by side on a regular-width window, as on the web, each on
    the same pieces (`SplitPanes`: the detail drawn afresh per item inside its own error boundary; `PageSplitScreen` for
@@ -109,3 +113,12 @@ nothing kept clear of a display's sides.
 - A grid that takes its column count from its width rounds it to an even number where the window has a fold
   (`useWindowFold().hasFold`, never fewer than two), so the fold falls between columns and nothing reshuffles as the
   device bends. The app's grids today have fixed even counts (Drive and a dashboard two, the stickers four).
+
+## Addendum (2026-11-29): Threads is one pushed list
+
+The Drive took Threads' place in the phone's tab bar (ADR 0035, addendum of 2026-11-29), so Threads is now a screen
+pushed over the tabs (`/conversations/threads`) and keeps one pane on every window, a large one included (§4): its list
+keeps to the readable column and a thread or mission opens pushed, as anywhere else. Its split store, its own empty
+line and its half of the handoff are gone. Every conversation pushed over the tabs, one opened from Threads included,
+is now Conversas' to take into its pane when the device opens (§8); Conversations, Agents, You and the workspace's
+settings keep their two panes as before.

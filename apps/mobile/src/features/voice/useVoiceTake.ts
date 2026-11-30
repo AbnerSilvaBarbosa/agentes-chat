@@ -1,22 +1,26 @@
 import { type ArtifactRef, newClientId } from "@agenteschat/client";
+import { can } from "@agenteschat/client/lib/permissions";
 import { playSound } from "@agenteschat/client/lib/sounds";
 import { VOICE_MAX_MS, VOICE_MIN_MS } from "@agenteschat/client/lib/voice";
 import { Skia } from "@shopify/react-native-skia";
 import { useQueryClient } from "@tanstack/react-query";
 import {
+  AudioModule,
+  type AudioRecorder,
   getRecordingPermissionsAsync,
   type RecordingOptions,
   RecordingPresets,
   requestRecordingPermissionsAsync,
-  useAudioRecorder,
 } from "expo-audio";
 import { File, Paths } from "expo-file-system";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { AccessibilityInfo, Alert, AppState, Linking } from "react-native";
+import { AccessibilityInfo, Alert, AppState, Linking, Platform } from "react-native";
 import { useSharedValue } from "react-native-reanimated";
 import { appAudio, voiceAudio } from "@/lib/audio-mode";
+import { paysHere } from "@/lib/store";
 import { allowFeedbackWhileRecording } from "@/lib/voice-session";
+import { useOrgMaybe } from "@/providers/org";
 import { haptics, useToast } from "@/ui";
 import { levelOf, peaksOf, START_SOUND_MS, secondsLeft, takeBack } from "./logic";
 import { joinM4a } from "./m4a";
@@ -32,6 +36,22 @@ const RECORDING: RecordingOptions = {
   bitRate: 48_000,
   isMeteringEnabled: true,
 };
+/**
+ * `RECORDING` as the native recorder takes it: what `useAudioRecorder` hands it (expo-audio's `createRecordingOptions`,
+ * not exported), the platform's own options laid over the common ones.
+ */
+function nativeRecording(options: RecordingOptions) {
+  return {
+    extension: options.extension,
+    sampleRate: options.sampleRate,
+    numberOfChannels: options.numberOfChannels,
+    bitRate: options.bitRate,
+    isMeteringEnabled: options.isMeteringEnabled ?? false,
+    directory: options.directory,
+    fileName: options.fileName,
+    ...(Platform.OS === "ios" ? options.ios : options.android),
+  };
+}
 const TICK_MS = 50;
 const REVIEW_ID = "voice-take";
 /** How much of the wave's height is drawn while recording. */
@@ -62,6 +82,13 @@ export interface VoiceTarget {
   authorId: string;
   /** Whether this person may record now (`/voice/allowed`); null while unknown. */
   allowed: boolean | null;
+  /** Not allowed because the workspace has no plan in force (`reason: "plan"`). */
+  needsPlan?: boolean;
+  /**
+   * Asked as the hold starts, before anything records: true when the app showed something instead (the first take
+   * where voice doesn't become text yet, `VoiceSetupSheet`), and the next hold records.
+   */
+  ask?: () => boolean;
   afterSend: () => void;
   /**
    * Right before a take goes: what goes with it, the text typed beside it and the files waiting above the field, once
@@ -81,6 +108,26 @@ const removeFile = (uri: string) => {
   } catch {}
 };
 
+/** Tells the sender why a recording can't go: the plan says where it is chosen, in words only (App Store 3.1.1). */
+export function useSayVoiceRefusal() {
+  const { t } = useTranslation();
+  const toast = useToast();
+  const mayPay = paysHere(can(useOrgMaybe()?.org ?? null, "manage_billing"));
+  return useCallback(
+    (reason: VoiceRefusal) =>
+      toast(
+        reason === "plan"
+          ? {
+              title: t("voice.plan"),
+              subtitle: t(mayPay ? "connectAi.billingWeb" : "standing.billing.askAdmin"),
+              icon: "x",
+            }
+          : { title: t(reason === "limit" ? "voice.limit" : "voice.notSent"), icon: "x" },
+      ),
+    [mayPay, t, toast],
+  );
+}
+
 /**
  * One recording, from the press to the send. A wave and a clock tick twenty times a second on a timer: the wave goes
  * straight to Skia through a shared value, and only a new second renders.
@@ -93,7 +140,26 @@ export function useVoiceTake(target: VoiceTarget) {
   const { t, i18n } = useTranslation();
   const toast = useToast();
   const qc = useQueryClient();
-  const recorder = useAudioRecorder(RECORDING);
+  const sayRefusal = useSayVoiceRefusal();
+  // The native recorder, made the first time it is needed (the finger landing on the microphone, `warm`), not as the
+  // conversation opens: making one sets up the audio session, and it held every conversation's first render (and so
+  // its push) for a tenth of a second to seconds. Released with the composer.
+  const recorderRef = useRef<AudioRecorder | null>(null);
+  const recorderNow = useCallback((): AudioRecorder => {
+    if (!recorderRef.current) recorderRef.current = new AudioModule.AudioRecorder(nativeRecording(RECORDING));
+    return recorderRef.current;
+  }, []);
+  useEffect(
+    () => () => {
+      try {
+        recorderRef.current?.release();
+      } catch {
+        // Already gone with the native module.
+      }
+      recorderRef.current = null;
+    },
+    [],
+  );
   const [phase, setPhaseState] = useState<VoicePhase>("idle");
   const [seconds, setSeconds] = useState(0);
   const [listening, setListening] = useState(false);
@@ -149,11 +215,11 @@ export function useVoiceTake(target: VoiceTarget) {
   const refused = useCallback(
     (reason: VoiceRefusal, item?: VoiceSend) => {
       haptics.warning();
-      toast({ title: t(reason === "limit" ? "voice.limit" : "voice.notSent"), icon: "x" });
+      sayRefusal(reason);
       const back = item ? takeBack(item, targetRef.current) : null;
       if (back) targetRef.current.takeBack?.(back);
     },
-    [t, toast],
+    [sayRefusal],
   );
 
   const stopTimer = useCallback(() => {
@@ -164,13 +230,14 @@ export function useVoiceTake(target: VoiceTarget) {
   /** Ends the stretch in progress, if any, and keeps its file. */
   const finishStretch = useCallback(async () => {
     stopTimer();
-    if (!recorder.getStatus().isRecording && liveMs.current === 0) return;
+    const recorder = recorderRef.current;
+    if (!recorder || (!recorder.getStatus().isRecording && liveMs.current === 0)) return;
     const ms = liveMs.current;
     await recorder.stop();
     if (recorder.uri && ms > 0) stretches.current.push({ uri: recorder.uri, ms });
     doneMs.current += ms;
     liveMs.current = 0;
-  }, [recorder, stopTimer]);
+  }, [stopTimer]);
 
   /** Back to nothing recorded; the app's own sounds get the audio session back (what plays after waits for it). */
   const reset = useCallback(() => {
@@ -359,7 +426,7 @@ export function useVoiceTake(target: VoiceTarget) {
   );
 
   const tick = useCallback(() => {
-    const status = recorder.getStatus();
+    const status = recorderNow().getStatus();
     const phaseNow = phaseRef.current;
     // A call or Siri took the microphone: what was said is kept, paused, also from under a finger.
     if (!status.isRecording && status.durationMillis > 0 && (phaseNow === "hold" || phaseNow === "locked")) {
@@ -382,22 +449,22 @@ export function useVoiceTake(target: VoiceTarget) {
     if (ms < VOICE_MAX_MS) return;
     if (phaseNow === "hold") void send();
     else void pause();
-  }, [pause, setWave, recorder, send]);
+  }, [pause, setWave, recorderNow, send]);
 
   /** Records from now: `ready` when the recorder got ready while the finger was down (`warm`). */
   const record = useCallback(
     async (ready = false) => {
       if (!ready) {
         await voiceAudio(true);
-        await recorder.prepareToRecordAsync();
+        await recorderNow().prepareToRecordAsync();
       }
       // Again after the recorder set the session up itself: the take's haptics reach the hand.
       allowFeedbackWhileRecording();
-      recorder.record();
+      recorderNow().record();
       progress.value = 1;
       timer.current = setInterval(tick, TICK_MS);
     },
-    [progress, recorder, tick],
+    [progress, recorderNow, tick],
   );
 
   /**
@@ -409,12 +476,12 @@ export function useVoiceTake(target: VoiceTarget) {
     if (phaseRef.current !== "idle" || starting.current || warming.current) return;
     if (granted.current !== true || targetRef.current.allowed === false || playingId() !== null) return;
     warming.current = voiceAudio(true)
-      .then(() => recorder.prepareToRecordAsync())
+      .then(() => recorderNow().prepareToRecordAsync())
       .then(
         () => true,
         () => false,
       );
-  }, [recorder]);
+  }, [recorderNow]);
 
   /** The finger lifted before the hold: nothing was recorded, and the app's sounds get the session back. */
   const cool = useCallback(() => {
@@ -429,9 +496,10 @@ export function useVoiceTake(target: VoiceTarget) {
   /** The hold reached its time. A first use only asks: the next hold records. */
   const start = useCallback(async () => {
     if (phaseRef.current !== "idle" || starting.current) return;
+    if (targetRef.current.ask?.()) return;
     if (targetRef.current.allowed === false) {
       haptics.warning();
-      toast({ title: t("voice.limit"), icon: "x" });
+      sayRefusal(targetRef.current.needsPlan ? "plan" : "limit");
       return;
     }
     starting.current = true;
@@ -472,7 +540,7 @@ export function useVoiceTake(target: VoiceTarget) {
     } finally {
       starting.current = false;
     }
-  }, [cancel, record, reset, send, setPhase, t, toast]);
+  }, [cancel, record, reset, sayRefusal, send, setPhase, t, toast]);
 
   /** The finger came up: a hold sends; a lock already took over. */
   const release = useCallback(() => {
@@ -564,12 +632,12 @@ export function useVoiceTake(target: VoiceTarget) {
     () => () => {
       stopTimer();
       if (phaseRef.current !== "idle" || warming.current) {
-        void recorder.stop().catch(() => undefined);
+        void recorderRef.current?.stop().catch(() => undefined);
         for (const s of stretches.current) removeFile(s.uri);
         void appAudio();
       }
     },
-    [recorder, stopTimer],
+    [stopTimer],
   );
 
   // The permission read ahead, so a hold that is allowed starts with no wait on the system.

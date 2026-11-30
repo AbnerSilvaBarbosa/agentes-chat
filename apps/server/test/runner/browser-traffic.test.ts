@@ -100,7 +100,13 @@ test("one socket to the browser endpoint: each target attached as Chrome tells o
   );
   cdp.attach("worker-1", "worker");
   const network = { maxPostDataSize: 1, maxResourceBufferSize: 1, maxTotalBufferSize: 1 };
-  expect(cdp.sent.slice(1).map(({ method, params, sessionId }) => ({ method, params, sessionId }))).toEqual([
+  // The tab's passkey refusal is its own test's; here, what every session gets.
+  expect(
+    cdp.sent
+      .slice(1)
+      .filter((m) => !m.method.startsWith("WebAuthn."))
+      .map(({ method, params, sessionId }) => ({ method, params, sessionId })),
+  ).toEqual([
     { method: "Network.enable", params: network, sessionId: "page-1" },
     { method: "Target.setAutoAttach", params: RELATED, sessionId: "page-1" },
     { method: "Network.enable", params: network, sessionId: "frame-1" },
@@ -110,7 +116,13 @@ test("one socket to the browser endpoint: each target attached as Chrome tells o
   ]);
   // It never resumes or pauses a target, and asks for nothing else.
   expect(new Set(cdp.sent.map((m) => m.method))).toEqual(
-    new Set(["Target.setDiscoverTargets", "Target.setAutoAttach", "Network.enable"]),
+    new Set([
+      "Target.setDiscoverTargets",
+      "Target.setAutoAttach",
+      "Network.enable",
+      "WebAuthn.enable",
+      "WebAuthn.addVirtualAuthenticator",
+    ]),
   );
   // Auto-attach only under a target: at the browser's level it holds the release of a press that opens a window.
   expect(cdp.sent.every((m) => m.method !== "Target.setAutoAttach" || m.sessionId)).toBe(true);
@@ -536,4 +548,87 @@ test("a phone is mobile with touch and Chrome on Android of the same version; a 
   // Chrome's version unknown: the size and touch, never a made-up version.
   const unknown = emulationCommands({ device: "phone", width: 390, height: 844 }, null);
   expect(unknown[2]).toEqual({ method: "Emulation.setUserAgentOverride", params: { userAgent: "" } });
+});
+
+test("every tab refuses passkeys at once: a virtual authenticator that never consents, before anything else; frames and workers get none", () => {
+  const { cdp } = counter();
+  cdp.onopen?.();
+  const webAuthn = (sessionId: string) =>
+    cdp.sent
+      .filter((m) => m.sessionId === sessionId && m.method.startsWith("WebAuthn."))
+      .map(({ method, params }) => ({ method, params }));
+  cdp.attach("page-1");
+  expect(cdp.sent.find((m) => m.sessionId === "page-1")?.method).toBe("WebAuthn.enable");
+  expect(webAuthn("page-1")).toEqual([
+    { method: "WebAuthn.enable", params: { enableUI: false } },
+    {
+      method: "WebAuthn.addVirtualAuthenticator",
+      params: {
+        options: {
+          protocol: "ctap2",
+          ctap2Version: "ctap2_1",
+          transport: "internal",
+          hasResidentKey: true,
+          hasUserVerification: true,
+          isUserVerified: false,
+          isUserConsenting: false,
+        },
+      },
+    },
+  ]);
+  cdp.event("Target.attachedToTarget", { sessionId: "frame-1", targetInfo: { type: "iframe" } }, "page-1");
+  cdp.attach("worker-1", "service_worker");
+  expect(webAuthn("frame-1")).toEqual([]);
+  expect(webAuthn("worker-1")).toEqual([]);
+});
+
+test("each frame of each tab runs an expression in an isolated world: a tab's frames on its session, another site's on its own", async () => {
+  const { c, cdp } = counter();
+  cdp.onopen?.();
+  cdp.attach("page-1");
+  cdp.attach("frame-x", "iframe");
+  cdp.attach("worker-1", "worker");
+  const asked = c.eachFrame("probe()", 1_000);
+  const trees: string[] = [];
+  const answer = async () => {
+    for (let i = 0; i < 20; i++) {
+      await Bun.sleep(1);
+      for (const m of cdp.sent.splice(0)) {
+        if (m.method === "Page.getFrameTree") {
+          trees.push(String(m.sessionId));
+          const frameTree =
+            m.sessionId === "page-1"
+              ? { frame: { id: "top" }, childFrames: [{ frame: { id: "same-site" } }] }
+              : { frame: { id: "other-site" } };
+          cdp.reply(m.id, { frameTree });
+        } else if (m.method === "Page.createIsolatedWorld") {
+          const ids: Record<string, number> = { top: 1, "same-site": 2, "other-site": 3 };
+          expect(m.params.worldName).toBe("agentes-frames");
+          cdp.reply(m.id, { executionContextId: ids[String(m.params.frameId)] ?? 0 });
+        } else if (m.method === "Runtime.evaluate") {
+          expect(m.params).toMatchObject({ expression: "probe()", returnByValue: true });
+          // Only the other site's frame holds a field; one that throws says nothing (its details may quote the value).
+          if (m.params.contextId === 2) {
+            cdp.onmessage?.({
+              data: JSON.stringify({ id: m.id, result: { result: {}, exceptionDetails: { text: "x" } } }),
+            });
+          } else cdp.reply(m.id, { result: { value: m.params.contextId === 3 ? { focus: true } : null } });
+        }
+      }
+    }
+  };
+  await answer();
+  const found = await asked;
+  expect(found).toEqual([{ at: { sessionId: "frame-x", contextId: 3 }, value: { focus: true } }]);
+  // A worker has no frames: never asked.
+  expect(trees.sort()).toEqual(["frame-x", "page-1"]);
+  const typed = c.inFrame({ sessionId: "frame-x", contextId: 3 }, "fill()", 1_000);
+  await Bun.sleep(1);
+  const call = cdp.sent.find((m) => m.method === "Runtime.evaluate");
+  expect(call).toMatchObject({ sessionId: "frame-x", params: { contextId: 3, expression: "fill()" } });
+  cdp.reply(call?.id ?? 0, { result: { value: { typed: true } } });
+  expect(await typed).toEqual({ typed: true });
+  // An error or no answer: null.
+  const failed = c.inFrame({ sessionId: "frame-x", contextId: 9 }, "fill()", 20);
+  expect(await failed).toBeNull();
 });

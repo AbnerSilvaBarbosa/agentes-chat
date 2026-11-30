@@ -10,8 +10,11 @@ import {
   type JevState,
   jevStateOf,
   jevViaOf,
+  opencodeJevModel,
+  opencodeKey,
   openRouterJevModel,
   sealSecret,
+  setOpencodeJevModel,
 } from "../src";
 import { type Fixture, SECRET, setup } from "./fixtures";
 
@@ -433,5 +436,66 @@ describe("Jev through OpenRouter (ADR 0073 §9)", () => {
     expect(await key.view()).toEqual({ source: "env", via: "openrouter", hint: "beef", state: "ok" });
     expect(await live(key, or.fetch)).toBe("answered");
     expect(or.calls[0]?.url).toBe("https://openrouter.ai/api/alpha/decisions");
+  });
+});
+
+describe("Jev through OpenCode (ADR 0073 §11)", () => {
+  const call = (key: string, fetch: typeof globalThis.fetch, model = "jev-latest") =>
+    callJev(key, {
+      body: { model, state: "a message", questions: {} },
+      headers: { "TypeSafe-Danger-Zone-Images": "true" },
+      timeoutMs: 2000,
+      fetch,
+    });
+  afterEach(() => setOpencodeJevModel("jev-1.14"));
+
+  test("an OpenCode key sends the same request to OpenCode's System One endpoint, under the chosen release", async () => {
+    const oc = recorder();
+    await call(opencodeKey("oc_secret"), oc.fetch);
+    const [sent] = oc.calls;
+    expect(sent?.url).toBe("https://opencode.ai/inference/systemone/v1/systemone");
+    // The key reaches OpenCode as OpenCode knows it, without the word it is kept under.
+    expect(sent?.headers.get("authorization")).toBe("Bearer oc_secret");
+    expect(sent?.body).toEqual({ model: "jev-1.14", state: "a message", questions: {} });
+    // TypeSafe's own switch stays with TypeSafe.
+    expect(sent?.headers.get("typesafe-danger-zone-images")).toBeNull();
+
+    setOpencodeJevModel("gemini-decision-1");
+    await call(opencodeKey("oc_secret"), oc.fetch, "jev-preview");
+    expect(oc.calls[1]?.body.model).toBe("gemini-decision-1");
+    // A release named in the call stays as named.
+    await call(opencodeKey("oc_secret"), oc.fetch, "jev-1.13");
+    expect(oc.calls[2]?.body.model).toBe("jev-1.13");
+  });
+
+  test("who a key is from, and the aliases OpenCode doesn't have", () => {
+    expect(jevViaOf("opencode:oc_abc")).toBe("opencode");
+    expect(jevViaOf(opencodeKey("oc_abc"))).toBe("opencode");
+    expect(opencodeKey("opencode:oc_abc")).toBe("opencode:oc_abc");
+    expect(jevViaOf("sk-or-v1-abc")).toBe("openrouter");
+    expect(opencodeJevModel("jev-latest")).toBe("jev-1.14");
+    expect(opencodeJevModel("jev-1.13-free")).toBe("jev-1.13-free");
+  });
+
+  test("an OpenCode key is checked there, saved, and shown as OpenCode's; a refused one is never stored", async () => {
+    f = await setup();
+    const oc = recorder();
+    const key = jevKey(oc.fetch);
+    await key.ready();
+    expect(await key.save(opencodeKey("oc_secret_7a1e"), f.owner.id)).toEqual({
+      source: "settings",
+      via: "opencode",
+      hint: "7a1e",
+      state: "ok",
+    });
+    expect(oc.calls.map((c) => [c.url, c.body.model])).toEqual([
+      ["https://opencode.ai/inference/systemone/v1/systemone", "jev-1.14"],
+    ]);
+
+    const refused = jevKey(recorder(401).fetch);
+    await expect(refused.save(opencodeKey("oc_made_up"), f.owner.id)).rejects.toMatchObject({
+      code: "jev_key_invalid",
+      message: "OpenCode didn't accept this key.",
+    });
   });
 });

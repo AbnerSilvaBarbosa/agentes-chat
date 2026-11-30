@@ -44,6 +44,7 @@ export const words: EmailWords = {
     ],
     more: (n) => `另外${n}个`,
     what: "agentes.chat 是成员和 AI 智能体一起工作的地方。",
+    arrive: "加入后，你会创建自己的智能体：你的 AI 会找出最占用你时间的任务，并为它推荐一个智能体。",
     noteFrom: (inviter, note) => [{ b: inviter ? `${inviter}：` : "附言：" }, `“${note}”`],
     button: "接受邀请",
     small: "邀请 7 天内有效。请用这个邮箱地址接受。",
@@ -521,6 +522,48 @@ export const words: EmailWords = {
       },
       why: () => "你收到这封邮件，是因为 agentes.chat 上的这个工作区是你的。此类提醒只发送两次。",
     },
+    picked: {
+      first: {
+        subject: "你的第一个智能体已就绪，正在等你",
+        preheader: "你的 AI 找到了起点。只差招聘了。",
+        headline: "你的第一个智能体已就绪",
+        body: (ai, agent, _feminine, role, today) => [
+          `你的 ${ai ?? "AI"} 找到了起点：`,
+          { b: agent },
+          ...(role ? [`（${role}）`] : []),
+          ...(today > 0 ? [`，今天就能交付 ${today} 项成果`] : []),
+          "。只差招聘了。",
+        ],
+        button: "招聘团队",
+        personal: { subject: "你的第一个智能体已就绪，正在等你", button: "招聘你的智能体" },
+      },
+      later: {
+        subject: (today) =>
+          today > 1
+            ? `前 ${today} 项成果还没有开始`
+            : today === 1
+              ? "第一项成果还没有开始"
+              : "你的第一个智能体还没有开始工作",
+        preheader: "今天招聘，今天就开始工作。",
+        headline: (today) =>
+          today > 1
+            ? `前 ${today} 项成果还没有开始`
+            : today === 1
+              ? "第一项成果还没有开始"
+              : "你的第一个智能体还没有开始工作",
+        body: (agent, _feminine, today, org) =>
+          today > 0
+            ? [{ b: agent }, " 在 ", { b: org }, " 第一天交付的成果："]
+            : [{ b: agent }, " 还在等待 ", { b: org }, " 的套餐开始。"],
+        start: (agent) => ["今天招聘，", { b: agent }, " 今天就开始。"],
+        button: "招聘团队",
+        personal: {
+          body: (agent, _feminine, today) =>
+            today > 0 ? [{ b: agent }, " 第一天交付的成果："] : [{ b: agent }, " 还在等待你的套餐开始。"],
+          button: "招聘你的智能体",
+        },
+      },
+    },
   },
   surface: {
     linked: {
@@ -542,6 +585,27 @@ export const words: EmailWords = {
       small: "如果是你，请在设置中重新关联。",
       why: (surface) => `你收到这封邮件，是因为 ${surface} 曾关联到你的 agentes.chat 账号。`,
       picture: "你的助手，已不在你的手机上",
+    },
+    pinReset: {
+      subject: (surface) => `设置你的 ${surface} PIN`,
+      preheader: "设置用于在聊天应用中批准操作的 PIN。",
+      headline: (surface) => `设置你的 ${surface} PIN`,
+      body: (surface) =>
+        `有人请求了一个链接，用于设置你在 ${surface} 上批准操作时使用的 PIN。如果是你本人，请在此按钮打开的页面上设置。`,
+      button: "设置我的 PIN",
+      small: "此链接一小时内只能使用一次。如果不是你本人操作，请忽略这封邮件。什么都不会改变。",
+      why: (surface) => `你收到这封邮件，是因为 ${surface} 已关联到你的 agentes.chat 账号。`,
+    },
+    pinLocked: {
+      subject: (surface) => `你的 ${surface} PIN 已锁定`,
+      preheader: "连续三次输入了错误的 PIN。通过聊天应用批准已暂停。",
+      headline: (surface) => `你的 ${surface} PIN 已锁定`,
+      body: (surface, time) =>
+        `有人为了在 ${surface} 上批准一项操作，连续三次输入了错误的 PIN。通过 ${surface} 批准已暂停 ${time}。`,
+      lockedFor: ["15 分钟", "1 小时", "24 小时"],
+      small: (surface) =>
+        `如果是你本人，请稍后再试。如果不是，请在通知设置中取消关联 ${surface}，这样就没有人能通过它批准操作。`,
+      button: "打开通知设置",
     },
   },
   supportReply: {

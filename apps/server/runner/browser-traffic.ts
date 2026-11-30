@@ -49,6 +49,17 @@ import { urlCarries } from "./vault";
  * found"), and what it requests pauses on its page's session (measured on Chrome
  * for Testing 155 and 157, nested workers too): it isn't asked. reCAPTCHA starts
  * one, so a sign-in page with it could never be guarded otherwise.
+ *
+ * It also refuses passkeys and security keys on every tab (ADR 0040 addendum): a
+ * headless Chrome has no authenticator and no prompt anyone sees, so a page's
+ * `navigator.credentials.get()` or `create()` waited forever ("Verifying your
+ * identity…" on Google's and ChatGPT's sign-in) and the site never offered its
+ * other ways in. Each tab gets a virtual authenticator that never consents
+ * (`NO_PASSKEYS`): both calls fail at once with `NotAllowedError`, so nothing is
+ * signed in with nor enrolled on a key that would vanish with this browser.
+ * Measured 2026-11-18 on Chrome for Testing 156: rejected within 40 ms, popups
+ * too; back to hanging once this socket closed (Chrome drops a session's
+ * authenticators when it detaches).
  */
 
 /** What Chrome tells of at the browser's level: every target but its own UI and the tabs' wrappers. */
@@ -71,6 +82,24 @@ const AUTO_ATTACH_RELATED = {
 };
 /** Bodies never cross the socket, and Chrome buffers none of them for this client. */
 const NETWORK = { maxPostDataSize: 1, maxResourceBufferSize: 1, maxTotalBufferSize: 1 };
+/** A virtual authenticator that refuses every request (`isUserConsenting: false`), with Chrome's own UI off. */
+const NO_PASSKEYS: CdpCommand[] = [
+  { method: "WebAuthn.enable", params: { enableUI: false } },
+  {
+    method: "WebAuthn.addVirtualAuthenticator",
+    params: {
+      options: {
+        protocol: "ctap2",
+        ctap2Version: "ctap2_1",
+        transport: "internal",
+        hasResidentKey: true,
+        hasUserVerification: true,
+        isUserVerified: false,
+        isUserConsenting: false,
+      },
+    },
+  },
+];
 /** The GET guard pauses every request before it is sent (its address is all it reads). */
 const FETCH = { patterns: [{ urlPattern: "*", requestStage: "Request" }] };
 /** How long a guard waits for Chrome to acknowledge `Fetch.enable` on its sessions before it gives up. */
@@ -119,7 +148,34 @@ export interface TrafficCounter {
    * Null ends it on every tab.
    */
   emulate(commands: CdpCommand[] | null): void;
+  /**
+   * Runs `expression` in an isolated world (`FRAME_WORLD`) of every frame of every tab: a tab's own frames on its
+   * session, a frame of another site on its own. The page's scripts share the DOM there but can't patch what the
+   * expression reads. Answers each value that isn't null, with where it ran, for `inFrame`.
+   */
+  eachFrame(expression: string, timeoutMs?: number): Promise<{ at: FrameWorld; value: unknown }[]>;
+  /** Runs `expression` where `eachFrame` ran it: its value, null when it threw or Chrome didn't answer. */
+  inFrame(at: FrameWorld, expression: string, timeoutMs?: number): Promise<unknown>;
   close(): void;
+}
+
+/** One frame's isolated world: the DevTools session of its tab or out-of-process frame, and its context there. */
+export interface FrameWorld {
+  sessionId: string;
+  contextId: number;
+}
+
+/** The isolated world `eachFrame` runs in: one per frame, made again on each call (Chrome reuses nothing by name). */
+const FRAME_WORLD = "agentes-frames";
+/** How long one DevTools call of `eachFrame` waits for Chrome. */
+const FRAME_CALL_MS = 3_000;
+
+/** The ids of a frame tree's frames (`Page.getFrameTree`): a tab's own, never an out-of-process frame's. */
+function frameIds(node: unknown): string[] {
+  if (!isObject(node)) return [];
+  const frame = isObject(node.frame) && typeof node.frame.id === "string" ? [node.frame.id] : [];
+  const children = Array.isArray(node.childFrames) ? node.childFrames : [];
+  return [...frame, ...children.flatMap(frameIds)];
 }
 
 export interface CdpCommand {
@@ -303,6 +359,40 @@ export function countChromeTraffic(
   };
   /** Dedicated workers: no `Fetch` to enable there. */
   const workers = new Set<string>();
+  /** Tabs and out-of-process frames: where `eachFrame` looks. */
+  const framed = new Set<string>();
+  /** One call and Chrome's result; null on an error, a closed socket or no answer within `ms`. */
+  const ask = (method: string, params: Params, sessionId: string, ms: number) =>
+    new Promise<Params | null>((resolve) => {
+      if (closed || !socket) return resolve(null);
+      const timer = setTimeout(() => resolve(null), ms);
+      (timer as { unref?: () => void }).unref?.();
+      send(
+        method,
+        params,
+        sessionId,
+        (result) => {
+          clearTimeout(timer);
+          resolve(result);
+        },
+        (failed) => {
+          if (!failed) return;
+          clearTimeout(timer);
+          resolve(null);
+        },
+      );
+    });
+  const evaluate = async (at: FrameWorld, expression: string, ms: number) => {
+    const r = await ask(
+      "Runtime.evaluate",
+      { expression, contextId: at.contextId, returnByValue: true },
+      at.sessionId,
+      ms,
+    );
+    // An exception's details are never read: they may quote the expression.
+    if (!r || r.exceptionDetails !== undefined || !isObject(r.result)) return null;
+    return r.result.value ?? null;
+  };
   const targets = () => [...sessions.keys()].filter((id) => id !== "" && !workers.has(id));
   const live = () => guards.filter((g) => g.until > Date.now());
   const disarm = () => {
@@ -431,9 +521,10 @@ export function countChromeTraffic(
             target.targetId,
             typeof target.openerId === "string" && target.openerId !== "" && target.canAccessOpener !== false,
           );
-          for (const c of emulation ?? []) send(c.method, c.params, p.sessionId);
+          for (const c of [...NO_PASSKEYS, ...(emulation ?? [])]) send(c.method, c.params, p.sessionId);
         }
         if (target.type === "worker") workers.add(p.sessionId);
+        if (target.type === "page" || target.type === "iframe") framed.add(p.sessionId);
         send("Network.enable", NETWORK, p.sessionId);
         // A page or frame that opens while a password is guarded is guarded too; the next guard waits for it.
         if (fetchOn && target.type !== "worker") enableFetchOn(p.sessionId);
@@ -465,6 +556,7 @@ export function countChromeTraffic(
           sessions.delete(p.sessionId);
           pages.delete(p.sessionId);
           workers.delete(p.sessionId);
+          framed.delete(p.sessionId);
           fetchStates.delete(p.sessionId);
           if (closed) onPageClosed?.(closed);
         }
@@ -524,6 +616,7 @@ export function countChromeTraffic(
       fetchStates.clear();
       sessions.clear();
       pages.clear();
+      framed.clear();
       answers.clear();
       acks.clear();
     };
@@ -568,6 +661,25 @@ export function countChromeTraffic(
     emulate(commands) {
       emulation = commands;
       for (const id of pages.keys()) for (const c of commands ?? CLEAR_EMULATION) send(c.method, c.params, id);
+    },
+    async eachFrame(expression, ms = FRAME_CALL_MS) {
+      const found: { at: FrameWorld; value: unknown }[] = [];
+      await Promise.all(
+        [...framed].map(async (sessionId) => {
+          const tree = await ask("Page.getFrameTree", {}, sessionId, ms);
+          for (const frameId of frameIds(tree?.frameTree)) {
+            const world = await ask("Page.createIsolatedWorld", { frameId, worldName: FRAME_WORLD }, sessionId, ms);
+            if (typeof world?.executionContextId !== "number") continue;
+            const at = { sessionId, contextId: world.executionContextId };
+            const value = await evaluate(at, expression, ms);
+            if (value !== null) found.push({ at, value });
+          }
+        }),
+      );
+      return found;
+    },
+    inFrame(at, expression, ms = FRAME_CALL_MS) {
+      return evaluate(at, expression, ms);
     },
     close() {
       try {

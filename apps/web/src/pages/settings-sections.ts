@@ -1,10 +1,11 @@
 import type { AuthConfig, OrgSummary } from "@agenteschat/client";
 import { selfHosted, showsAbout } from "@agenteschat/client/lib/about";
 import { can } from "@agenteschat/client/lib/permissions";
-import { personalSettingsShort } from "@agenteschat/client/lib/personal-view";
-import { settingsEntry, teamSettings } from "@agenteschat/client/lib/settings-nav";
+import { personalSettingsShort, settingsSectionNameKey } from "@agenteschat/client/lib/personal-view";
+import { settingsEntry, settingsNav, teamSettings } from "@agenteschat/client/lib/settings-nav";
 import { isPersonal } from "@agenteschat/client/lib/workspace-mode";
 import type { IconName } from "@agenteschat/ui";
+import type { TFunction } from "i18next";
 
 // Apart from the settings page so the shell (⌘K, the sidebar) and the settings routes' guards can read
 // the sections without loading the page itself.
@@ -23,6 +24,7 @@ export type SettingsSection =
   | "audit"
   | "access"
   | "connectors"
+  | "integrations"
   | "skills"
   | "storage"
   | "devices"
@@ -73,14 +75,14 @@ export const SETTINGS_SECTIONS: {
   // Only where a billing service runs (ADR 0079), for who may open it.
   { id: "billing", icon: "coin", allowed: (o, server) => !!server?.billingUrl && can(o, "manage_billing") },
   { id: "connectors", icon: "plug", allowed: () => true },
-  // Every member keeps skills of their own there; the team's library is changed by who manages agents.
-  { id: "skills", icon: "bulb", allowed: () => true },
+  // Integration apps (ADR 0251): a tab of Connectors, for who manages connectors.
+  { id: "integrations", icon: "bolt", allowed: (o) => can(o, "manage_connectors") },
   // Every member keeps their own logins, keys and contacts there; team items show to who they're shared with (ADR 0144).
   { id: "vault", icon: "lock", allowed: () => true },
   { id: "access", icon: "agent", allowed: (o) => can(o, "manage_agents") },
   // Every member sees the devices and can connect one (ADR 0025): computers and the phones they reach.
   { id: "devices", icon: "computer", allowed: (o) => can(o, "read") },
-  // The status sets a board starts from (ADR 0221): every member reads them, who may create tasks changes them.
+  // The status sets a board starts from (ADR 0302): every member reads them, who may create tasks changes them.
   { id: "tasks", icon: "layers", allowed: (o) => can(o, "read") },
   { id: "storage", icon: "drive", allowed: (o) => can(o, "configure") },
   { id: "import", icon: "archiveBox", allowed: (o) => can(o, "create_agents") },
@@ -123,6 +125,45 @@ export function settingsNavEntry(
 ): SettingsSection {
   const entry = settingsEntry(current, new Set(open), short);
   return isSettingsSection(entry) ? entry : current;
+}
+
+/** One line of the settings list: its section, words, icon and address. */
+export interface SettingsNavItem {
+  id: SettingsSection;
+  label: string;
+  icon: IconName;
+  path: string;
+}
+
+/**
+ * The settings list as the page shows it, and as the desktop app's layer shows it above This {{device}} (ADR 0265 §2):
+ * the short list, then Advanced, each line with its words (a team's Workspace, People and Connectors hold more than the
+ * section they open on), icon and address. Pure: the same model in both places.
+ */
+export function settingsNavModel(
+  t: TFunction,
+  org: OrgSummary,
+  server: AuthConfig | undefined,
+  others?: number,
+): { main: SettingsNavItem[]; advanced: SettingsNavItem[] } {
+  const visible = SETTINGS_SECTIONS.filter((s) => s.allowed(org, server));
+  const nav = settingsNav(visible, settingsShort(org, server, others));
+  const personal = isPersonal(org);
+  const label = (id: SettingsSection) =>
+    !personal && id === "general"
+      ? t("settings.group.org")
+      : !personal && id === "members"
+        ? t("settings.section.membersPersonal")
+        : !personal && id === "connectors"
+          ? t("access.kind.connectors")
+          : t(settingsSectionNameKey(org, id));
+  const item = (s: (typeof SETTINGS_SECTIONS)[number]): SettingsNavItem => ({
+    id: s.id,
+    label: label(s.id),
+    icon: s.icon,
+    path: `/org/${org.id}/settings/${s.id}`,
+  });
+  return { main: nav.main.map(item), advanced: nav.advanced.map(item) };
 }
 
 /**

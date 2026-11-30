@@ -159,12 +159,12 @@ describe("its words (ADR 0210 §5)", () => {
     expect(Object.keys(one?.agents[0] ?? {})).toEqual(["id", "name", "face", "step", "since", "state", "where"]);
   });
 
-  test("several at work: how many, at the island's end too; in English, an approval names its action", () => {
+  test("several at work: how many on top, the first one's timer at the island's end; in English, an approval names its action", () => {
     const two = { items: [dev, { ...dev, agentId: id(3), agentName: "Lia" }] };
     expect(liveActivityProps(two, { locale: "pt-BR", widgetsDir: WIDGETS })).toMatchObject({
       tone: "working",
       headline: "2 trabalhando",
-      trailing: "2 trabalhando",
+      trailing: null,
       more: 0,
     });
     const en = liveActivityProps(waiting, { locale: "en", widgetsDir: WIDGETS });
@@ -179,6 +179,41 @@ describe("its words (ADR 0210 §5)", () => {
     );
     expect(liveActivityProps({ items: [] }, { locale: "pt-BR", widgetsDir: WIDGETS })).toBeNull();
     expect(liveActivityDoneProps(null, "en")).toMatchObject({ tone: "done", headline: "Done", agents: [], more: 0 });
+  });
+
+  test("an agent paused on its plan has no timer: its line ends with when it runs again, and a request still leads", () => {
+    const reset = 1_800_005_400_000;
+    const paused = {
+      ...dev,
+      kind: "paused" as const,
+      resumesAt: reset,
+      step: { kind: "status" as const, status: "waiting_plan", subject: null },
+    };
+    const options = { locale: "pt-BR" as const, widgetsDir: WIDGETS };
+    // Alone it is no "done": its name on top, no request's word at the end, the word before its time once.
+    const alone = liveActivityProps({ items: [paused] }, options);
+    expect(alone).toMatchObject({ tone: "working", headline: "Dev", trailing: null, resumeWord: "roda às" });
+    expect(alone?.agents[0]).toMatchObject({ state: "paused", step: "Esperando o plano", resumesAt: reset });
+    const keys = ["v", "tone", "headline", "trailing", "resumeWord", "agents", "more", "url"];
+    expect(Object.keys(alone ?? {})).toEqual(keys);
+    const agentKeys = ["id", "name", "face", "step", "since", "state", "where", "resumesAt"];
+    expect(Object.keys(alone?.agents[0] ?? {})).toEqual(agentKeys);
+    expect(liveActivityProps({ items: [paused] }, { ...options, locale: "en" })?.resumeWord).toBe("runs at");
+    // Its reset unknown: no word and no time.
+    const unknown = liveActivityProps({ items: [{ ...paused, resumesAt: null }] }, options);
+    expect(unknown).not.toHaveProperty("resumeWord");
+    expect(unknown?.agents[0]).toMatchObject({ state: "paused", resumesAt: null });
+    // A request waiting still comes first with its word; the paused agent keeps its own end; one at work, its timer.
+    const items = [...waiting.items.slice(0, 1), paused, { ...dev, agentId: id(3) }];
+    const three = liveActivityProps({ items }, options);
+    expect(three).toMatchObject({ tone: "waiting", headline: "Iris pede aprovação", trailing: "Aprovar?" });
+    expect(three?.agents.map((a) => [a.state, a.resumesAt])).toEqual([
+      ["waiting", undefined],
+      ["paused", reset],
+      ["working", undefined],
+    ]);
+    // Done: nothing of the pause is left.
+    expect(liveActivityDoneProps(alone, "pt-BR")).toEqual(expected.done);
   });
 
   test("a face is a file URL in the widgets directory, given as a path or a URL", () => {
@@ -242,6 +277,55 @@ describe("what it shows", () => {
     });
     await f.db.update(agentRuns).set({ status: "done" }).where(eq(agentRuns.id, run.id));
     expect((await liveActivityStateOf(f.db, f.owner.id)).items).toEqual([]);
+  });
+
+  test("a run waiting for its plan or budget to reset is paused, with when it runs again; other waits are work", async () => {
+    f = await setup();
+    const { run } = await anaAsksDev();
+    const park = (transcript: Record<string, unknown>) =>
+      f.db.update(agentRuns).set({ status: "waiting_input", transcript }).where(eq(agentRuns.id, run.id));
+    const first = async () => (await liveActivityStateOf(f.db, f.owner.id)).items[0];
+    const plan = { kind: "claude_code", machineId: "", code: "plan_limit", waitId: "w1" };
+    const reset = Date.now() + 90 * 60_000;
+
+    // At its plan's limit, with the reset the plan said (`waitingForBrain.resetsAt`, an ISO time).
+    await park({ waitingForBrain: { ...plan, resetsAt: new Date(reset).toISOString() } });
+    expect(await first()).toMatchObject({
+      kind: "paused",
+      resumesAt: reset,
+      step: { kind: "status", status: "waiting_plan", subject: null },
+    });
+    const props = liveActivityProps(await liveActivityStateOf(f.db, f.owner.id), {
+      locale: "pt-BR",
+      widgetsDir: WIDGETS,
+    });
+    expect(props).toMatchObject({ tone: "working", headline: "Dev", trailing: null, resumeWord: "roda às" });
+    expect(props?.agents[0]).toMatchObject({ state: "paused", resumesAt: reset, step: "Esperando o plano" });
+
+    // Its reset unknown, or gone by while the line drains: paused, with no time.
+    await park({ waitingForBrain: plan });
+    expect(await first()).toMatchObject({ kind: "paused", resumesAt: null });
+    await park({ waitingForBrain: { ...plan, resetsAt: new Date(Date.now() - 60_000).toISOString() } });
+    expect(await first()).toMatchObject({ kind: "paused", resumesAt: null });
+
+    // Long work paused near its budget (ADR 0118): paused until the budget renews.
+    const renews = Date.now() + 3 * 86_400_000;
+    await park({
+      waitingForBrain: { ...plan, code: "usage_pause", source: "budget", resetsAt: new Date(renews).toISOString() },
+    });
+    expect(await first()).toMatchObject({
+      kind: "paused",
+      resumesAt: renews,
+      step: { kind: "status", status: "waiting_budget", subject: null },
+    });
+
+    // In line for its computer, or its AI down: still at work, no pause.
+    await park({ waitingForBrain: { ...plan, code: "busy" } });
+    const busy = await first();
+    expect(busy).toMatchObject({ kind: "working", step: { kind: "status", status: "queued_computer" } });
+    expect(busy).not.toHaveProperty("resumesAt");
+    await park({ outage: { since: Date.now(), n: 1 } });
+    expect(await first()).toMatchObject({ kind: "working", step: { kind: "status", status: "provider_down" } });
   });
 
   test("a request waiting goes first and stands for its agent's work; a worker gone quiet doesn't count", async () => {
