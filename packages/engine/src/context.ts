@@ -65,9 +65,6 @@ import { missionBrief } from "./mission-brief";
 import { handoffGuidance, noticeForOthers, noticeText } from "./notices";
 import { openRequestsBlock, openRequestsOf } from "./open-requests";
 import { parkedOnBlock } from "./parked-asks";
-import { parsePoChatKey, poScopeOf } from "./po-chat";
-import { poChatBrief } from "./po-chat-context";
-import { specBriefOfRun } from "./po-specs";
 import { reachNote, reachOf } from "./reach";
 import {
   answersForEveryone,
@@ -890,10 +887,9 @@ export async function buildRunContext(
         .then((d) => ({ computers: d.computers.filter((c) => c.id !== agent.machineId), phones: d.phones }))
         .catch(() => null)
     : null;
-  // A routine's run keeps to its own task, as with "Your recent work" below. A PO chat has no such block: its company's
-  // cards are in the chat's own block, and another company's never reach the prompt (ADR 0310).
+  // A routine's run keeps to its own task, as with "Your recent work" below.
   const openTasks =
-    options.routine || run.background || (channel?.kind === "dm" && parsePoChatKey(channel.dmKey))
+    options.routine || run.background
       ? null
       : openTasksBrief(db, run.orgId, agent.id, run.channelId, options.issueTools === true, personal).catch(() => null);
   // Its background work in this conversation (ADR 0121): a new run knows it, to pass messages on or stop it.
@@ -1094,13 +1090,6 @@ export async function buildRunContext(
   // One statement, two parts: what agents already did in this thread (or DM),
   // and this agent's own work in other conversations the requester is in.
   const requester = trigger.authorUserId;
-  // A PO chat (ADR 0310): its company's boards, cards and rules, read for the person behind the run, every turn.
-  const poKey = channel.kind === "dm" ? parsePoChatKey(channel.dmKey) : null;
-  const poBrief = poKey
-    ? await poScopeOf(db, run.orgId, run.channelId).then(
-        (scope) => scope && poChatBrief(db, run.orgId, scope, requester ?? poKey.userId),
-      )
-    : null;
   // Another agent's request made for a person: this agent's work with that person elsewhere counts too.
   const workedFor = requester ?? samePerson?.personId ?? null;
   // A quote reply ("why did the clone hang?"): what the run behind the quoted message did counts as here.
@@ -1275,15 +1264,11 @@ export async function buildRunContext(
   const taskHere = root ? taskConversationOf(root.meta) : null;
   const workIssueId = issueWork && issueWork.agentId === agent.id ? issueWork.issueId : null;
   const taskAsked = taskHere ? await assignedTo(db, run.orgId, taskHere.issueId, agent.id) : false;
-  // A PO's spec run (ADR 0310) reads its spec brief in place of the generic task block, only on its own start message.
-  const specText = taskHere ? await specBriefOfRun(db, run, trigger).catch(() => null) : null;
-  const issueBrief =
-    specText ??
-    (workIssueId
-      ? await issueWorkBrief(db, run.orgId, workIssueId, { inConversation: false, personal }).catch(() => null)
-      : taskHere
-        ? await issueWorkBrief(db, run.orgId, taskHere.issueId, { asked: taskAsked, personal }).catch(() => null)
-        : null);
+  const issueBrief = workIssueId
+    ? await issueWorkBrief(db, run.orgId, workIssueId, { inConversation: false, personal }).catch(() => null)
+    : taskHere
+      ? await issueWorkBrief(db, run.orgId, taskHere.issueId, { asked: taskAsked, personal }).catch(() => null)
+      : null;
   // A live file's conversation (ADR 0199): the file in focus, read from the artifact now.
   const fileBrief =
     root && channel.kind === "file"
@@ -1608,7 +1593,6 @@ export async function buildRunContext(
     // Per turn and read whole, like memory: it changes between runs, and a live computer session keeps the
     // system prompt it started with.
     ...(openTasks ? await openTasks.then((text) => (text ? [{ turn: true, found: true, text }] : [])) : []),
-    ...(poBrief ? [{ turn: true, found: true, text: poBrief }] : []),
     ...(works ? await works.then((text) => (text ? [{ turn: true, found: true, text }] : [])) : []),
     ...(heldElsewhere ? await heldElsewhere.then((text) => (text ? [{ turn: true, found: true, text }] : [])) : []),
     ...(openRequests ? await openRequests.then((text) => (text ? [{ turn: true, found: true, text }] : [])) : []),

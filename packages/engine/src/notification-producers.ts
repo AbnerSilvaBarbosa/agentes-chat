@@ -29,23 +29,14 @@ import {
   unaskedGroup,
 } from "./notifications";
 import { maySql, type RolePermission } from "./permissions";
-import { parsePoChatKey } from "./po-chat";
 import { replyThreadOf } from "./runs";
 import { secretLabelOf } from "./secrets";
 import { stretchCardOf } from "./stretch";
 import { adminChannelSql, fileConversationReaderSql, taskReadersAmong } from "./task-access";
 
-/**
- * Where a DM notice opens: the DM, and for a PO chat (ADR 0310) the company too, so the apps open the PO chat of that
- * company instead of the agent's plain DM.
- */
-function dmSource(
-  channel: { kind: string; dmKey: string | null } | undefined,
-  channelId: string,
-): { dmId?: string; poSpaceId?: string } {
-  if (channel?.kind !== "dm") return {};
-  const po = parsePoChatKey(channel.dmKey);
-  return po ? { dmId: channelId, poSpaceId: po.spaceId } : { dmId: channelId };
+/** Where a DM notice opens: the DM it was posted in. */
+function dmSource(channel: { kind: string } | undefined, channelId: string): { dmId?: string } {
+  return channel?.kind === "dm" ? { dmId: channelId } : {};
 }
 
 /**

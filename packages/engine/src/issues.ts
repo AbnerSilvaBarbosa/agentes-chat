@@ -59,7 +59,6 @@ import { notifyIssueChanged } from "./notification-producers";
 import { can, getMembership, requireActiveMembership } from "./organizations";
 import { runReadOutsideById } from "./outside";
 import { membersWhoMaySql } from "./permissions";
-import { poScopeOf } from "./po-chat";
 import { queueTaskCheck, queueTaskEnd, tellTaskEnd } from "./right-hand-follow";
 import { fireRoutineEvent, MAX_MOVE_HOPS } from "./routines";
 import { agentSearchChannels, enqueueIndex, registerDocumentBuilder } from "./search";
@@ -97,8 +96,7 @@ export interface WorkActor {
   id: string;
 }
 export type IssueSource =
-  /** `proposalId`: a card a person confirmed from the PO's proposal (ADR 0310), so a second confirm finds it. */
-  | { type: "manual"; proposalId?: string }
+  | { type: "manual" }
   | { type: "message"; channelId: string; messageId: string }
   | { type: "agent"; agentId: string; workId?: string; channelId?: string; messageId?: string }
   | { type: "webhook"; provider: string };
@@ -142,8 +140,6 @@ export interface IssueView {
   backgroundWork: WorkView | null;
   /** Its conversation (ADR 0145), once someone wrote or opened it: replies, who took part, an agent at work. */
   conversation: TaskConversationSummary | null;
-  /** The wiki page that holds its spec (ADR 0310); `title` is null for a restricted page, the whole field when unset or trashed. */
-  specPage: { id: string; slug: string; title: string | null } | null;
   createdAt: string;
   updatedAt: string;
 }
@@ -233,8 +229,6 @@ export type IssuePatch = Partial<{
   projectId: string | null;
   /** Null removes it. */
   githubUrl: string | null;
-  /** The wiki page holding its spec (ADR 0310); null unlinks. */
-  specPageId: string | null;
   /**
    * The whole list of acceptance criteria, in order: an `id` keeps that criterion (and whether it is checked), one
    * without is new, and a criterion left out is removed.
@@ -656,14 +650,13 @@ async function views(db: Database, rows: IssueRow[], reader?: string): Promise<I
     : [];
   const byId = new Map(files.map((f) => [f.id, f]));
   const orgId = rows[0]?.orgId;
-  const [columns, tied, projects, specPages] = await Promise.all([
+  const [columns, tied, projects] = await Promise.all([
     orgId ? allColumns(db, orgId) : [],
     tiedPeople(db, rows),
     projectsById(
       db,
       rows.map((r) => r.projectId),
     ),
-    specPagesOf(db, rows),
   ]);
   return rows.map((r) => ({
     id: r.id,
@@ -694,28 +687,9 @@ async function views(db: Database, rows: IssueRow[], reader?: string): Promise<I
     blocked: r.blocked ?? null,
     backgroundWork: works.get(r.id) ?? null,
     conversation: conversations.get(r.id) ?? null,
-    specPage: (r.specPageId && specPages.get(r.specPageId)) || null,
     createdAt: r.createdAt.toISOString(),
     updatedAt: r.updatedAt.toISOString(),
   }));
-}
-
-/** The spec pages these cards link, in one query: a restricted page keeps its title out, a trashed one is not there. */
-async function specPagesOf(db: Database, rows: IssueRow[]) {
-  const ids = [...new Set(rows.flatMap((r) => (r.specPageId ? [r.specPageId] : [])))];
-  const out = new Map<string, { id: string; slug: string; title: string | null }>();
-  if (ids.length === 0) return out;
-  const pages = await db
-    .select({
-      id: schema.wikiPages.id,
-      slug: schema.wikiPages.slug,
-      title: schema.wikiPages.title,
-      restricted: schema.wikiPages.restricted,
-    })
-    .from(schema.wikiPages)
-    .where(and(inArray(schema.wikiPages.id, ids), isNull(schema.wikiPages.deletedAt)));
-  for (const p of pages) out.set(p.id, { id: p.id, slug: p.slug, title: p.restricted ? null : p.title });
-  return out;
 }
 
 /** The people of the private conversations these tasks are tied to, by channel. */
@@ -1335,27 +1309,6 @@ export async function updateIssue(
       data: { project: project?.name ?? null },
     });
   }
-  if (patch.specPageId !== undefined && patch.specPageId !== current.specPageId) {
-    if (patch.specPageId) {
-      const [page] = await db
-        .select({ id: schema.wikiPages.id })
-        .from(schema.wikiPages)
-        .where(
-          and(
-            eq(schema.wikiPages.id, patch.specPageId),
-            eq(schema.wikiPages.orgId, orgId),
-            isNull(schema.wikiPages.deletedAt),
-          ),
-        );
-      if (!page) throw new NotFoundError("Wiki page not found");
-    }
-    set.specPageId = patch.specPageId;
-    events.push({
-      text: patch.specPageId ? "linked the spec page" : "removed the spec link",
-      event: "spec_linked",
-      data: { pageId: patch.specPageId },
-    });
-  }
   if (patch.githubUrl !== undefined) {
     const url = checkGithubUrl(patch.githubUrl);
     if (url !== current.githubUrl) {
@@ -1588,18 +1541,6 @@ async function linkRun(deps: IssueDeps, actor: IssueActor, issue: IssueRow, opts
   await startedWork(deps, issue, actor.agentId, [actor.runId], opts);
 }
 
-/**
- * The workspace's PO writes specs and never develops (ADR 0310): its work on a card leaves the card's status and
- * column alone, or a card a person put in "Especificar" would jump to the developers' column and end as "Feito".
- */
-async function isPoAgent(db: Executor, orgId: string, agentId: string) {
-  const [row] = await db
-    .select({ poAgentId: schema.organizationSettings.poAgentId })
-    .from(schema.organizationSettings)
-    .where(eq(schema.organizationSettings.orgId, orgId));
-  return row?.poAgentId === agentId;
-}
-
 async function startedWork(
   deps: IssueDeps,
   issue: IssueRow,
@@ -1613,7 +1554,6 @@ async function startedWork(
     .set({ issueId: issue.id })
     .where(and(inArray(agentRuns.id, runIds), isNull(agentRuns.issueId), eq(agentRuns.orgId, issue.orgId)));
   if (!start) return;
-  if (await isPoAgent(deps.db, issue.orgId, agentId)) return;
   const [current] = await deps.db.select().from(issues).where(eq(issues.id, issue.id));
   const isMineToStart =
     current?.status === "todo" && (await isAssigned(deps.db, current.id, { type: "agent", id: agentId }));
@@ -2245,8 +2185,6 @@ export async function linkIssueToWork(
       found && !found.restricted && (found.channelId === null || found.channelId === work.channelId) ? found.id : null;
   }
   issueId ??= run.issueId;
-  // A PO chat makes no card nobody confirmed (ADR 0310): the work goes without one, the PO may propose it.
-  if (!issueId && (await poScopeOf(deps.db, run.orgId, run.channelId))) return null;
   if (!issueId) {
     const created = await createIssue(deps, actor, run.orgId, {
       title: work.title,
@@ -2300,8 +2238,6 @@ export async function setWorkIssueState(
     if (view.state && view.state !== "working")
       blocked = { reason: view.state, since: current.blocked?.since ?? now.toISOString() };
   }
-  // The PO's work on a card never moves it (ADR 0310): the status and the column stay where a person put them.
-  if (await isPoAgent(deps.db, work.orgId, work.agentId)) status = current.status;
   const author: WorkActor = { type: "agent", id: work.agentId };
   const row = await deps.db.transaction(async (tx) => {
     const [updated] = await tx

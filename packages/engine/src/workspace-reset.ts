@@ -220,7 +220,6 @@ export const RESET_ERASES = [
   "missions",
   "notifications",
   "outcomes",
-  "po_card_proposals",
   "poll_votes",
   "polls",
   "right_hand_decisions",

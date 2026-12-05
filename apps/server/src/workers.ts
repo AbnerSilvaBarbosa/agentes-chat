@@ -62,7 +62,6 @@ import {
   queueApprovalDigests,
   queueSurfaceNudges,
   reapRoutineRuns,
-  reapSpecs,
   recheckStuckPlans,
   reconcileComposioAccounts,
   reconcileComposioConnectors,
@@ -253,8 +252,6 @@ export const WORKER_INTERVALS_MS = {
   wikiPurge: 6 * 3600_000,
   /** Each workspace's next daily consolidation, queued ahead at its own time of day (`enqueueConsolidations`). */
   consolidation: 3600_000,
-  /** Spec runs of a PO that ended without their hook being heard, and queued specs a start held back (ADR 0310). */
-  specs: 60_000,
   /** How often watched IMAP folders are looked at (each is checked every `MAIL_POLL_SECONDS`). */
   mailPoll: 30_000,
   /** Telegram bots on a server the internet doesn't reach: `getUpdates` (ADR 0170 §5). */
@@ -492,12 +489,6 @@ export function startWorkers(deps: WorkerDeps) {
     if (expired > 0) log.info("agent consultations expired", { expired });
     const asks = await expireAgentProposalAsks({ db, pubsub: deps.pubsub });
     if (asks > 0) log.info("expired agent proposals left the inbox", { asks });
-  });
-
-  // A PO's spec run that ended unheard is settled, and held specs start (ADR 0310).
-  every("specs", WORKER_INTERVALS_MS.specs, async () => {
-    const settled = await reapSpecs({ db, pubsub: deps.pubsub });
-    if (settled > 0) log.info("spec runs settled by the tick", { settled });
   });
 
   every("folderRequests", WORKER_INTERVALS_MS.approvals, async () => {

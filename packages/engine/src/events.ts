@@ -28,7 +28,6 @@ import {
 } from "./message-preview";
 import type { MessageView, ReactionCount } from "./messages";
 import { isQuietNotice } from "./notices";
-import type { CardProposalView } from "./po-proposals";
 import { stripSentinel } from "./reply-policy";
 import type { TeamProposalCard } from "./team-proposals";
 import { redactCredentials } from "./tool-detail";
@@ -607,14 +606,6 @@ export type ChannelEvent =
       threadId: string | null;
       messageId: string;
       proposal: CalendarProposalView;
-    }
-  /** A PO's card proposal was decided or its spec moved on (ADR 0310): its card (`meta.cardProposal`) as it is now. */
-  | {
-      type: "card.proposal.updated";
-      channelId: string;
-      threadId: string | null;
-      messageId: string;
-      proposal: CardProposalView;
     }
   /** An event (or some of its occurrences: `scope`) was deleted. */
   | {

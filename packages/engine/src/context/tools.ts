@@ -36,8 +36,6 @@ import type { ReplyRef } from "../messages";
 import { quietNoticeSql } from "../notices";
 import { can, getMembership } from "../organizations";
 import { personWords, runReadOutsideById, UNASKED_DESTINATION, unaskedDestination } from "../outside";
-import { poScopeOf } from "../po-chat";
-import { keepHitsToCompany } from "../po-spec-brief";
 import {
   personBehindCall,
   relayedRefusal,
@@ -223,11 +221,10 @@ export function createContextToolSource(deps: ContextDeps): ToolSource {
         additionalProperties: false,
       },
       async execute(input, ctx) {
-        const [{ channels, own: ownScope, asker }, person, reader, po] = await Promise.all([
+        const [{ channels, own: ownScope, asker }, person, reader] = await Promise.all([
           recallScope(ctx),
           personRequester(ctx),
           rightHandReader(ctx),
-          poScopeOf(ctx.db, ctx.orgId, ctx.channelId, ctx.runId),
         ]);
         const dm = await agentsDmReads(ctx.db, ctx.orgId, ctx.channelId, () => readerOfCall(ctx));
         // Only where no person reads the answer: a channel never gets what someone said in their DM.
@@ -253,10 +250,7 @@ export function createContextToolSource(deps: ContextDeps): ToolSource {
                 limit,
                 wordsOnly,
               })
-          )
-            .then(async (found) => wikiHitsForAgent(ctx.db, await wikiActorOfCall(ctx), found))
-            // A PO chat reads its company only (ADR 0310): other companies' cards and specs are not hits.
-            .then((found) => (po ? keepHitsToCompany(ctx.db, ctx.orgId, po, found) : found)),
+          ).then(async (found) => wikiHitsForAgent(ctx.db, await wikiActorOfCall(ctx), found)),
           kinds
             ? []
             : ownPastSteps(ctx.db, ctx.orgId, ctx.agentId, ctx.runId, ownScope ?? channels, str(input.query), dm),
