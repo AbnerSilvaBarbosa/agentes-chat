@@ -416,9 +416,11 @@ describe("Issues (board and list)", () => {
     const strip = dialog.querySelector(".issue-new__props") as HTMLElement;
     expect(strip.classList.contains("ac-props")).toBe(true);
     expect(strip.previousElementSibling?.getAttribute("aria-label")).toBe("Título");
-    expect([...strip.querySelectorAll("button")].map((b) => b.getAttribute("aria-label")?.replace(/:.*$/, ""))).toEqual(
-      ["Board", "Responsável", "Prioridade", "Quem vê", "Prazo"],
-    );
+    expect(
+      [...strip.querySelectorAll("button")].map(
+        (b) => b.getAttribute("aria-label")?.replace(/:.*$/, "") ?? b.textContent,
+      ),
+    ).toEqual(["Board", "Responsável", "Prioridade", "Tipo", "Tem tela", "Quem vê", "Prazo"]);
     const add = within(dialog).getByPlaceholderText("Adicionar critério");
     await type(add, "PDF com o logo");
     await key(add, "Enter");
@@ -536,6 +538,8 @@ describe("Issue detail", () => {
       "Coluna",
       "Responsável",
       "Prioridade",
+      "Tipo",
+      "Tem tela",
       "Prazo",
       "Quem vê",
     ]);

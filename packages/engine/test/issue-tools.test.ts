@@ -293,8 +293,8 @@ describe("what agents can do with cards", () => {
     for (const t of tools) expect(fields(t.name).some((k) => /approv/i.test(k))).toBe(false);
     // The create tool says what each type's spec holds.
     const create = tools.find((t) => t.name === "create_issue")?.description ?? "";
-    expect(create).toContain("how to reproduce");
-    expect(create).toContain("how to measure it before and after");
+    expect(create).toContain("steps to reproduce");
+    expect(create).toContain("how to measure before and after");
     expect(create).toContain("what is left out");
   });
 

@@ -130,9 +130,9 @@ const size = (r: ModelRequest) =>
  * and code for a platform the agent can't run (its line in "# How you work", `write_file`'s syntax check and `append`)
  * adds 389 (51,953 on the Cloud), and a connected app's tools before its site in the browser adds 112 (52,065 on the
  * Cloud), and `list_boards`, the Tarefas boards read next to `list_issues` (its line in the issue group and its
- * definition), adds about 240 (52,303 on the Cloud); the ceiling leaves a little room above them.
+ * definition), adds about 240 (52,303 on the Cloud), and a card's type, screen, design link and documentation (the fields of `create_issue`, `update_issue` and `list_issues` and one line of the context, ADR 0313) add about 210 (52,560 on the Cloud); the ceiling leaves a little room above them.
  */
-const OI_CEILING_CHARS = 52_350;
+const OI_CEILING_CHARS = 52_750;
 
 test("a DM 'oi' stays under the size ceiling", async () => {
   const [request] = await play(TURNS.find((t) => t.id === "greet-dm") as ScriptedTurn);

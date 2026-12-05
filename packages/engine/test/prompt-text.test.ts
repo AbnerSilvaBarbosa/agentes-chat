@@ -55,6 +55,6 @@ test("an agent that can update cards is told how a card's type, screen and crite
   const [request] = f.provider.calls.map((c) => c.request);
   if (!request) throw new Error("no call");
   const text = JSON.stringify(words(request).system);
-  expect(text).toContain("never the approval");
+  expect(text).toContain("that a person approves, never you");
   expect(text).toContain("skip_reason");
 });

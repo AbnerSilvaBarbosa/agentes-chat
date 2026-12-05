@@ -518,7 +518,7 @@ const TYPES = ["feature", "bug", "optimization"];
  * What a card's description holds for each type (ADR 0313): guidance for the writer, never a check on saving.
  */
 const SPEC_TEMPLATES =
-  "Write the spec in the description, sized to the card's type. Bug: how to reproduce, the expected result, and the acceptance criteria. Feature: the goal, what is left out, the acceptance criteria, and whether it has a screen (has_screen). Optimization: the goal and how to measure it before and after. The acceptance criteria are the card's subtasks: write each as one checkable line.";
+  "Spec in the description by type. Bug: steps to reproduce, expected result. Feature: goal, what is left out, has_screen. Optimization: goal, how to measure before and after. Criteria are the subtasks: one checkable line each.";
 
 /** The wiki page `ref` names (its id, its slug, or `[[slug]]`), in this workspace; null: none. */
 async function docPageOf(deps: IssueDeps, orgId: string, ref: string) {
@@ -752,8 +752,7 @@ export function createIssueToolSource(deps: ArtifactDeps): ToolSource {
           },
           doc_pending: {
             type: "boolean",
-            description:
-              "Only the cards waiting for documentation: in a done column named Produção and with no documentation page linked.",
+            description: "Only the cards waiting for documentation: in a done column named Produção with none linked.",
           },
           project: {
             type: "string",
@@ -984,7 +983,7 @@ export function createIssueToolSource(deps: ArtifactDeps): ToolSource {
           doc_page: {
             type: "string",
             maxLength: 200,
-            description: 'The wiki page that documents this card, by slug or id; "" unlinks it.',
+            description: 'The wiki doc for this card, by slug or id; "" unlinks it.',
           },
           skip_reason: {
             type: "string",
