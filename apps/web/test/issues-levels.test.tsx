@@ -87,7 +87,9 @@ describe("the header's action follows the level", () => {
     expect(headerActions()).toEqual(["Novo board", "Opções da empresa Clínica Teo"]);
     expect(anywhere("Nova tarefa")).toHaveLength(0);
     await click(
-      within(document.querySelector(".ac-pagehead__actions") as HTMLElement).getByRole("button", { name: "Novo board" }),
+      within(document.querySelector(".ac-pagehead__actions") as HTMLElement).getByRole("button", {
+        name: "Novo board",
+      }),
     );
     await settle(3);
     expect(screen().getByRole("dialog", { name: "Novo board" })).toBeTruthy();
