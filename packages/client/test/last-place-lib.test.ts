@@ -75,7 +75,7 @@ describe("the last place in Tarefas", () => {
     expect(placeSearch({ project: "p1" })).toEqual({ project: "p1" });
     expect(placeSearch({ space: "s1", tab: "painel" })).toEqual({ space: "s1", tab: "painel" });
     expect(placeSearch({ space: "s1" })).toEqual({ space: "s1" });
-    expect(placeSearch({ all: true })).toEqual({ all: true });
+    expect(placeSearch({ all: true })).toEqual({ all: "1" });
     expect(placeSearch({})).toEqual({});
   });
 
@@ -86,6 +86,7 @@ describe("the last place in Tarefas", () => {
     expect(placeStillValid({ space: "s1" }, data)).toBe(true);
     expect(placeStillValid({ space: "s2" }, data)).toBe(false);
     expect(placeStillValid({ all: true }, data)).toBe(true);
+    expect(placeStillValid({ project: "none" }, data)).toBe(true);
     expect(placeStillValid({}, data)).toBe(true);
   });
 });

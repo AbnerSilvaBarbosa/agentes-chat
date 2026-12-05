@@ -37,6 +37,14 @@ import {
   sortIssues,
   withColumnWidth,
 } from "@agenteschat/client/lib/issues-view";
+import {
+  type PlaceStore,
+  placeSearch,
+  placeStillValid,
+  readPlace,
+  type TasksPlace,
+  writePlace,
+} from "@agenteschat/client/lib/last-place";
 import { can } from "@agenteschat/client/lib/permissions";
 import { shownSteps } from "@agenteschat/client/lib/work";
 import {
@@ -312,6 +320,17 @@ function useTabParam(): ["boards" | "painel", (value: "boards" | "painel") => vo
   return [value === "painel" ? "painel" : "boards", set];
 }
 
+/** The browser's own store for the last place; `null` where it is missing or blocked. */
+function browserStore(): PlaceStore | null {
+  try {
+    return typeof window === "undefined" ? null : window.localStorage;
+  } catch {
+    return null;
+  }
+}
+
+const placeSearchHas = (place: TasksPlace) => Boolean(place.project || place.space || place.all);
+
 /**
  * Tarefas (issues in the code): agents working now, then the tasks as a board or a list, grouped by stage (the org's
  * custom columns in fixed stages), by assignee or by priority, with a details dialog. How the person looks at them
@@ -373,7 +392,57 @@ export function IssuesPage({ mine = false }: { mine?: boolean } = {}) {
   const columnLabel = useColumnKeyLabel();
   const columnsOn = columnKeys.length > 0 && Boolean(spaceParam) && !projectParam && !mine;
   const level = levelOf({ project: projectParam, space: spaceParam, all: allParam, columns: columnsOn, mine });
+  const [waitingParam, clearWaiting] = useWaitingParam();
   const chrome = chromeFor(level);
+  // Where the person was last (ADR 0314): opening Tarefas with no place in the address goes there, once, and every
+  // later change of place is kept. The browser's store can be blocked: the page then opens on the companies as before.
+  const placeStore = useMemo(browserStore, []);
+  const navigate = useNavigate();
+  const [saved] = useState(() => (mine ? {} : readPlace(placeStore, org.id, me.user.id)));
+  const addressHasPlace = Boolean(
+    projectParam || spaceParam || allParam || columnsOn || openParam || waitingParam || tabParam === "painel",
+  );
+  const [restoring, setRestoring] = useState(() => !mine && !addressHasPlace && placeSearchHas(saved));
+  useEffect(() => {
+    if (!restoring) return;
+    if (projectsQuery.isError) return setRestoring(false);
+    if (!projectsQuery.isSuccess) return;
+    if (placeStillValid(saved, projectsQuery.data)) {
+      void navigate({
+        to: "/org/$orgId/issues",
+        params: { orgId: org.id },
+        search: placeSearch(saved) as never,
+        replace: true,
+      });
+    } else {
+      // Gone, archived or no longer seen: the companies, and the old place is forgotten.
+      writePlace(placeStore, org.id, me.user.id, {});
+    }
+    setRestoring(false);
+  }, [
+    restoring,
+    projectsQuery.isError,
+    projectsQuery.isSuccess,
+    projectsQuery.data,
+    saved,
+    navigate,
+    org.id,
+    me.user.id,
+    placeStore,
+  ]);
+  useEffect(() => {
+    if (mine || restoring) return;
+    const place: TasksPlace = projectParam
+      ? { project: projectParam }
+      : spaceParam
+        ? { space: spaceParam, ...(tabParam === "painel" ? { tab: "painel" as const } : {}) }
+        : allParam
+          ? { all: true }
+          : {};
+    // A link to one task from outside (`?open=`) on the companies' list says nothing of where the person works.
+    if (openParam && !placeSearchHas(place)) return;
+    writePlace(placeStore, org.id, me.user.id, place);
+  }, [mine, restoring, projectParam, spaceParam, allParam, tabParam, openParam, placeStore, org.id, me.user.id]);
   const onRootPage = level === "root";
   const onCompanyPage = level === "company";
   // A company's page is two tabs: its boards, and its Painel (ADR 0307).
@@ -389,7 +458,6 @@ export function IssuesPage({ mine = false }: { mine?: boolean } = {}) {
   // Tasks are read in a board or in the whole workspace, never on the companies' pages.
   const readsTasks = !onRootPage && !onCompanyPage;
   // The filter is a level of "Todas as tarefas": a board or a company has its own tasks to read.
-  const [waitingParam, clearWaiting] = useWaitingParam();
   const waitingOn = waitingParam && level === "all";
   // Only the cards of one kind (ADR 0313); the server filters, so it is a choice of this visit, not of the saved view.
   const [typeFilter, setTypeFilter] = useState<IssueType | "none" | "">("");
@@ -688,7 +756,7 @@ export function IssuesPage({ mine = false }: { mine?: boolean } = {}) {
                 <IssueFilters view={view} issues={all} onChange={changeView} assignee={chrome.assignee !== false} />
               </Toolbar>
             )}
-            {onRootPage && (
+            {onRootPage && !restoring && (
               <SpaceList
                 data={projectsQuery.data}
                 mayCreate={posts}

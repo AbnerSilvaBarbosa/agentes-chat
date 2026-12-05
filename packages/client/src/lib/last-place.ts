@@ -1,4 +1,5 @@
 import type { IssueProjects } from "../api/types";
+import { NO_PROJECT } from "./issue-projects";
 
 /**
  * Where a person was in Tarefas (ADR 0314): a company, a board, "all the tasks" or the companies' list, kept by person
@@ -55,18 +56,19 @@ export function writePlace(store: PlaceStore | null, orgId: string, userId: stri
 }
 
 /** The search parameters a place opens at (`{}`: the companies' list). */
-export function placeSearch(place: TasksPlace): { space?: string; project?: string; all?: true; tab?: "painel" } {
+export function placeSearch(place: TasksPlace): { space?: string; project?: string; all?: "1"; tab?: "painel" } {
   if (place.project) return { project: place.project };
   if (place.space) return { space: place.space, ...(place.tab ? { tab: place.tab } : {}) };
-  if (place.all) return { all: true };
+  if (place.all) return { all: "1" };
   return {};
 }
 
 /**
  * Whether the place can still be opened against what the server lists now: a company or board that is gone (deleted,
- * or one the person no longer sees) or archived is not. "All the tasks" always can.
+ * or one the person no longer sees) or archived is not. "All the tasks" and the tasks with no board always can.
  */
 export function placeStillValid(place: TasksPlace, data: IssueProjects): boolean {
+  if (place.project === NO_PROJECT) return true;
   if (place.project) return data.projects.some((p) => p.id === place.project && !p.archived);
   if (place.space) return data.spaces.some((s) => s.id === place.space && !s.archived);
   return true;
