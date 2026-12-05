@@ -29,9 +29,11 @@ import {
   PROJECT_NAME_MAX,
   ROLE_COLORS,
   type RoutineDeps,
+  releaseIssue,
   removeBoardAlert,
   SPACE_NAME_MAX,
   saveColumnTemplate,
+  setColumnNeedsDesign,
   setColumnWaits,
   setCriterion,
   setIssueAudience,
@@ -203,6 +205,13 @@ const Conversation = ConversationRef.extend({
   working: z.boolean().openapi({ description: "An agent's turn is live in it." }),
 });
 
+const IssueType = z.enum(["feature", "bug", "optimization"]);
+const DesignUrl = z
+  .string()
+  .max(1000)
+  .nullable()
+  .openapi({ description: "The design's https link; `null` or an empty text removes it (ADR 0313)." });
+
 const Issue = z
   .object({
     id: z.uuid(),
@@ -213,6 +222,14 @@ const Issue = z
     columnId: z.uuid().nullable().openapi({ description: "Its board column, always one of its stage." }),
     boardRank: z.number().openapi({ description: "Order inside the column, lowest first." }),
     priority: Priority,
+    type: IssueType.nullable().openapi({
+      description: "Feature, bug or optimization; null on a card made before the types existed (ADR 0313).",
+    }),
+    hasScreen: z.boolean().openapi({ description: "The work has a screen: its design needs a person's approval." }),
+    designUrl: z.string().nullable(),
+    designApprovedAt: z.string().nullable().openapi({ description: "When a person approved the design." }),
+    designApprovedBy: z.string().nullable().openapi({ description: "The person (user id) who approved it." }),
+    docPageId: z.uuid().nullable().openapi({ description: "The wiki page that documents the card." }),
     project: ProjectRef.nullable(),
     assignees: z.array(Actor).openapi({
       description:
@@ -312,6 +329,9 @@ const Column = z
     waitsForPerson: z
       .boolean()
       .openapi({ description: "A task sitting here waits for a person to act on it: Início lists it." }),
+    needsDesign: z.boolean().openapi({
+      description: "A card with a screen reaches this column only with its design approved by a person (ADR 0313).",
+    }),
   })
   .openapi("IssueColumn");
 const Columns = z.object({
@@ -322,7 +342,14 @@ const ColumnTemplate = z
     id: z.uuid(),
     name: z.string(),
     columns: z
-      .array(z.object({ name: z.string(), stage: Status, waitsForPerson: z.boolean().optional() }))
+      .array(
+        z.object({
+          name: z.string(),
+          stage: Status,
+          waitsForPerson: z.boolean().optional(),
+          needsDesign: z.boolean().optional(),
+        }),
+      )
       .openapi({ description: "In the order the board shows them." }),
     seeded: z.boolean().openapi({ description: "One of the two the workspace started with, which it may not delete." }),
   })
@@ -331,6 +358,7 @@ const TemplateColumn = z.object({
   name: z.string().max(200),
   stage: Status,
   waitsForPerson: z.boolean().optional().openapi({ description: "Only `true` is kept." }),
+  needsDesign: z.boolean().optional().openapi({ description: "Only `true` is kept (ADR 0313)." }),
 });
 const ColumnParams = OrgParams.extend({ columnId: z.uuid() });
 const BoardAlert = z
@@ -394,6 +422,14 @@ export function issueRoutes(deps: AppDeps) {
             .literal("person")
             .optional()
             .openapi({ description: "Only the tasks in a column that waits for a person (ADR 0309)." }),
+          type: z
+            .union([IssueType, z.literal("none")])
+            .optional()
+            .openapi({ description: "Only cards of that type; `none`: the ones with no type yet (ADR 0313)." }),
+          docPending: z.enum(["1"]).optional().openapi({
+            description:
+              "`1`: only the cards waiting for documentation: in a done column named Produção, with no documentation page (ADR 0313).",
+          }),
           columns: z.string().max(2000).optional().openapi({
             description:
               "Only the tasks sitting in these columns, as keys joined by `|`: a column's name in lower case, or `stage:<stage>` for one with no name (ADR 0310 addendum).",
@@ -413,6 +449,8 @@ export function issueRoutes(deps: AppDeps) {
         spaceId: query.spaceId,
         assignee: query.assignee === "me" ? { type: "person", id: c.get("user").id } : undefined,
         waitingForPerson: query.waiting === "person" ? true : undefined,
+        type: query.type,
+        docPending: query.docPending === "1" ? true : undefined,
         columnKeys: query.columns ? query.columns.split("|").filter(Boolean) : undefined,
         // The member's own page leaves canceled tasks out, before the cap (ADR 0306).
         notStatus: query.assignee === "me" ? "canceled" : undefined,
@@ -485,6 +523,9 @@ export function issueRoutes(deps: AppDeps) {
             criteria: z.array(z.string().max(500)).max(50).optional(),
             assignees: Assignees.optional(),
             priority: Priority.optional(),
+            type: IssueType.nullable().optional(),
+            hasScreen: z.boolean().optional(),
+            designUrl: DesignUrl.optional(),
             dueDate: DueDate.optional(),
             labels: z.array(z.string().max(40)).max(20).optional(),
             projectId: ProjectId.optional(),
@@ -534,6 +575,15 @@ export function issueRoutes(deps: AppDeps) {
               .openapi({ description: "Move to a board column; the issue takes that column's stage." }),
             boardRank: z.number().optional().openapi({ description: "Its order inside the column (lowest first)." }),
             priority: Priority.optional(),
+            type: IssueType.nullable().optional().openapi({ description: "`null` takes the type off." }),
+            hasScreen: z.boolean().optional(),
+            designUrl: DesignUrl.optional().openapi({
+              description:
+                "A new link takes the approval of the earlier design back; the approval is only ever given by `release`.",
+            }),
+            docPageId: z.uuid().nullable().optional().openapi({
+              description: "The wiki page that documents the card; `null` unlinks it. A page of this workspace.",
+            }),
             assignees: Assignees.optional().openapi({
               description: "The whole new list, in order: whoever is left out leaves the task.",
             }),
@@ -647,7 +697,7 @@ export function issueRoutes(deps: AppDeps) {
       tags,
       security,
       summary:
-        "Rename a column, move it inside its stage (`index`), move it to another stage, or flag it as one that waits for a person",
+        "Rename a column, move it inside its stage (`index`), move it to another stage, or flag it as one that waits for a person or that needs an approved design",
       request: {
         params: ColumnParams,
         body: body(
@@ -660,9 +710,13 @@ export function issueRoutes(deps: AppDeps) {
             waitsForPerson: z.boolean().optional().openapi({
               description: "Flags the column as one whose tasks wait for a person, or clears it.",
             }),
+            needsDesign: z.boolean().optional().openapi({
+              description:
+                "Flags the column as one a card with a screen reaches only with its design approved, or clears it (ADR 0313).",
+            }),
             projectId: z.uuid().nullable().optional().openapi({
               description:
-                "With `waitsForPerson`: the board the dialog is open on. A board that follows the workspace's columns takes its own copy first.",
+                "With `waitsForPerson` or `needsDesign`: the board the dialog is open on. A board that follows the workspace's columns takes its own copy first.",
             }),
           }),
         ),
@@ -671,7 +725,7 @@ export function issueRoutes(deps: AppDeps) {
     }),
     async (c) => {
       const { orgId, columnId } = c.req.valid("param");
-      const { waitsForPerson, projectId, ...edit } = c.req.valid("json");
+      const { waitsForPerson, needsDesign, projectId, ...edit } = c.req.valid("json");
       const userId = c.get("user").id;
       let columns: Awaited<ReturnType<typeof updateIssueColumn>> | undefined;
       if (edit.name !== undefined || edit.index !== undefined || edit.stage !== undefined) {
@@ -679,6 +733,9 @@ export function issueRoutes(deps: AppDeps) {
       }
       if (waitsForPerson !== undefined) {
         columns = await setColumnWaits(issues, userId, orgId, columnId, waitsForPerson, projectId ?? null);
+      }
+      if (needsDesign !== undefined) {
+        columns = await setColumnNeedsDesign(issues, userId, orgId, columnId, needsDesign, projectId ?? null);
       }
       // An empty body changes nothing: it still answers with the columns, and is refused to those who may not edit.
       columns ??= await updateIssueColumn(issues, userId, orgId, columnId, {});
@@ -1127,6 +1184,27 @@ export function issueRoutes(deps: AppDeps) {
         c.req.param("file"),
       ),
     ),
+  );
+
+  app.openapi(
+    createRoute({
+      method: "post",
+      path: "/organizations/{orgId}/issues/{issueId}/release",
+      tags,
+      security,
+      summary: "Send a card on: approve its design, set its priority and move it to the queue (a person only)",
+      description:
+        "A card with a screen needs its design link first; the approval is recorded as yours. The card goes to its board's queue column: the one that needs a design, else the first after the column that waits for a person. `high` is Enviar para dev, `low` is Priorizar depois (ADR 0313).",
+      request: {
+        params: IssueParams,
+        body: body(z.object({ priority: z.enum(["high", "low"]) })),
+      },
+      responses: { 200: json(Issue), ...errors },
+    }),
+    async (c) => {
+      const { orgId, issueId } = c.req.valid("param");
+      return c.json(await releaseIssue(issues, person(c.get("user").id), orgId, issueId, c.req.valid("json")), 200);
+    },
   );
 
   app.openapi(
