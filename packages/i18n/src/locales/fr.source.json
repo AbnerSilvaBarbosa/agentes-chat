@@ -20945,6 +20945,72 @@
   "issues.priorityFilter": {
     "value": "Priority"
   },
+  "issues.typeFilter": {
+    "value": "Type"
+  },
+  "issues.type.label": {
+    "value": "Type"
+  },
+  "issues.type.feature": {
+    "value": "Feature"
+  },
+  "issues.type.bug": {
+    "value": "Bug"
+  },
+  "issues.type.optimization": {
+    "value": "Optimization"
+  },
+  "issues.type.none": {
+    "value": "No type"
+  },
+  "issues.hasScreen": {
+    "value": "Has a screen"
+  },
+  "issues.screenState.none": {
+    "value": "Screen, no design"
+  },
+  "issues.screenState.design": {
+    "value": "Screen, design"
+  },
+  "issues.screenState.approved": {
+    "value": "Screen approved"
+  },
+  "issues.design.title": {
+    "value": "Design"
+  },
+  "issues.design.link": {
+    "value": "Design link"
+  },
+  "issues.design.invalid": {
+    "value": "Paste a link that starts with https://."
+  },
+  "issues.design.needsLink": {
+    "value": "Add the design link: sending to dev needs it."
+  },
+  "issues.design.readyHint": {
+    "value": "Sending to dev approves this design."
+  },
+  "issues.design.approved": {
+    "value": "Design approved on {{date}}"
+  },
+  "issues.doc.label": {
+    "value": "Doc"
+  },
+  "issues.doc.pending": {
+    "value": "Doc pending"
+  },
+  "issues.doc.open": {
+    "value": "Open the documentation"
+  },
+  "issues.release.label": {
+    "value": "Review"
+  },
+  "issues.release.toDev": {
+    "value": "Send to dev"
+  },
+  "issues.release.later": {
+    "value": "Prioritize later"
+  },
   "issues.labelFilter": {
     "value": "Label"
   },
@@ -21496,6 +21562,12 @@
   },
   "issues.columns.waitsHint": {
     "value": "Tasks in this column show up on Home as waiting for someone to act on them."
+  },
+  "issues.columns.needsDesign": {
+    "value": "Needs design"
+  },
+  "issues.columns.needsDesignHint": {
+    "value": "A card with a screen only gets here after a person approves its design."
   },
   "issues.columns.entry.todo": {
     "value": "New tasks land here."
@@ -41033,6 +41105,12 @@
   },
   "errors.issue.assigneeOutside": {
     "value": "This person can't see this task. Add them to who sees it first."
+  },
+  "errors.issue.designRequired": {
+    "value": "This card has a screen but no design link yet. Add the link, then send it to dev."
+  },
+  "errors.issue.noQueueColumn": {
+    "value": "This board has no column to send the card to. Mark one as needing design, or add a column after the one that waits for a person."
   },
   "errors.issue.projectNameTaken": {
     "value": "This company already has a board with that name."

@@ -8973,6 +8973,38 @@
     "columnFilter": "Colonna",
     "columnFilterClear": "Rimuovi il filtro Colonna",
     "priorityFilter": "Priorità",
+    "typeFilter": "Tipo",
+    "type": {
+      "label": "Tipo",
+      "feature": "Funzionalità",
+      "bug": "Bug",
+      "optimization": "Ottimizzazione",
+      "none": "Senza tipo"
+    },
+    "hasScreen": "Ha una schermata",
+    "screenState": {
+      "none": "Schermata senza design",
+      "design": "Schermata con design",
+      "approved": "Schermata approvata"
+    },
+    "design": {
+      "title": "Design",
+      "link": "Link del design",
+      "invalid": "Incolla un link che inizia con https://.",
+      "needsLink": "Aggiungi il link del design: l'invio ai dev ne ha bisogno.",
+      "readyHint": "Inviare ai dev approva questo design.",
+      "approved": "Design approvato il {{date}}"
+    },
+    "doc": {
+      "label": "Doc",
+      "pending": "Doc in sospeso",
+      "open": "Apri la documentazione"
+    },
+    "release": {
+      "label": "Revisione",
+      "toDev": "Invia ai dev",
+      "later": "Dai priorità dopo"
+    },
     "labelFilter": "Etichetta",
     "table": {
       "task": "Attività",
@@ -9190,6 +9222,8 @@
       "onlyOne": "Ogni fase ha bisogno di almeno una colonna.",
       "waits": "Attende una persona",
       "waitsHint": "Le attività in questa colonna compaiono nella Home come in attesa che qualcuno agisca.",
+      "needsDesign": "Richiede design",
+      "needsDesignHint": "Una scheda con schermata arriva qui solo dopo che una persona ha approvato il suo design.",
       "entry": {
         "todo": "Le nuove attività arrivano qui.",
         "in_progress": "Le attività arrivano qui quando un agente inizia.",
@@ -17311,6 +17345,8 @@
     },
     "issue": {
       "assigneeOutside": "Questa persona non vede questa attività. Aggiungila prima a Chi lo vede.",
+      "designRequired": "Questa scheda ha una schermata ma non ancora il link del design. Aggiungi il link, poi inviala ai dev.",
+      "noQueueColumn": "Questa bacheca non ha una colonna a cui inviare la scheda. Segnane una come che richiede design o aggiungi una colonna dopo quella che aspetta una persona.",
       "projectNameTaken": "Questa azienda ha già una bacheca con questo nome.",
       "spaceImageType": "Usa un'immagine PNG, JPEG o WebP, fino a {{maxMb}} MB.",
       "spaceImageTooLarge": "L'immagine supera {{maxMb}} MB. Usa un'immagine PNG, JPEG o WebP fino a {{maxMb}} MB.",

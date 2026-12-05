@@ -8689,6 +8689,38 @@
     "columnFilter": "Kolom",
     "columnFilterClear": "Filter Kolom wissen",
     "priorityFilter": "Prioriteit",
+    "typeFilter": "Type",
+    "type": {
+      "label": "Type",
+      "feature": "Feature",
+      "bug": "Bug",
+      "optimization": "Optimalisatie",
+      "none": "Zonder type"
+    },
+    "hasScreen": "Heeft een scherm",
+    "screenState": {
+      "none": "Scherm zonder ontwerp",
+      "design": "Scherm met ontwerp",
+      "approved": "Scherm goedgekeurd"
+    },
+    "design": {
+      "title": "Ontwerp",
+      "link": "Ontwerplink",
+      "invalid": "Plak een link die begint met https://.",
+      "needsLink": "Voeg de ontwerplink toe: doorsturen naar dev heeft die nodig.",
+      "readyHint": "Doorsturen naar dev keurt dit ontwerp goed.",
+      "approved": "Ontwerp goedgekeurd op {{date}}"
+    },
+    "doc": {
+      "label": "Doc",
+      "pending": "Doc open",
+      "open": "Documentatie openen"
+    },
+    "release": {
+      "label": "Review",
+      "toDev": "Doorsturen naar dev",
+      "later": "Later prioriteren"
+    },
     "labelFilter": "Label",
     "table": {
       "task": "Taak",
@@ -8902,6 +8934,8 @@
       "onlyOne": "Elke fase heeft minstens één kolom nodig.",
       "waits": "Wacht op een persoon",
       "waitsHint": "Taken in deze kolom staan op Start als wachtend op iemand die ermee aan de slag gaat.",
+      "needsDesign": "Heeft ontwerp nodig",
+      "needsDesignHint": "Een kaart met een scherm komt hier pas aan nadat een persoon het ontwerp heeft goedgekeurd.",
       "entry": {
         "todo": "Nieuwe taken komen hier terecht.",
         "in_progress": "Taken komen hier terecht als een agent begint.",
@@ -16783,6 +16817,8 @@
     },
     "issue": {
       "assigneeOutside": "Deze persoon ziet deze taak niet. Voeg die eerst toe bij Wie het ziet.",
+      "designRequired": "Deze kaart heeft een scherm maar nog geen ontwerplink. Voeg de link toe en stuur de kaart dan door naar dev.",
+      "noQueueColumn": "Dit bord heeft geen kolom om de kaart naartoe te sturen. Markeer er een als heeft ontwerp nodig, of voeg een kolom toe na de kolom die op een persoon wacht.",
       "projectNameTaken": "Dit bedrijf heeft al een bord met die naam.",
       "spaceImageType": "Gebruik een PNG-, JPEG- of WebP-afbeelding van maximaal {{maxMb}} MB.",
       "spaceImageTooLarge": "De afbeelding is groter dan {{maxMb}} MB. Gebruik een PNG-, JPEG- of WebP-afbeelding van maximaal {{maxMb}} MB.",

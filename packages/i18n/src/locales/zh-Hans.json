@@ -8347,6 +8347,38 @@
     "columnFilter": "列",
     "columnFilterClear": "清除“列”筛选",
     "priorityFilter": "优先级",
+    "typeFilter": "类型",
+    "type": {
+      "label": "类型",
+      "feature": "功能",
+      "bug": "缺陷",
+      "optimization": "优化",
+      "none": "无类型"
+    },
+    "hasScreen": "有界面",
+    "screenState": {
+      "none": "有界面，无设计",
+      "design": "有界面，有设计",
+      "approved": "界面已批准"
+    },
+    "design": {
+      "title": "设计",
+      "link": "设计链接",
+      "invalid": "请粘贴以 https:// 开头的链接。",
+      "needsLink": "请添加设计链接：发送给开发需要它。",
+      "readyHint": "发送给开发会批准此设计。",
+      "approved": "设计已于 {{date}} 批准"
+    },
+    "doc": {
+      "label": "文档",
+      "pending": "文档待办",
+      "open": "打开文档"
+    },
+    "release": {
+      "label": "审核",
+      "toDev": "发送给开发",
+      "later": "稍后处理"
+    },
     "labelFilter": "标签",
     "table": {
       "task": "任务",
@@ -8556,6 +8588,8 @@
       "onlyOne": "每个阶段至少需要一列。",
       "waits": "等待人处理",
       "waitsHint": "这一列中的任务会在首页显示为等待有人处理。",
+      "needsDesign": "需要设计",
+      "needsDesignHint": "带界面的卡片只有在有人批准设计后才会进入这里。",
       "entry": {
         "todo": "新任务会出现在这里。",
         "in_progress": "智能体开始工作后，任务会移到这里。",
@@ -16153,6 +16187,8 @@
     },
     "issue": {
       "assigneeOutside": "这个人看不到这个任务。请先把他加入“谁能看到”。",
+      "designRequired": "这张卡片有界面，但还没有设计链接。请先添加链接，再发送给开发。",
+      "noQueueColumn": "此看板没有可发送卡片的列。请把一列标记为需要设计，或在等待某人的列之后添加一列。",
       "projectNameTaken": "这家公司已经有同名的看板。",
       "spaceImageType": "请使用 PNG、JPEG 或 WebP 图片，最大 {{maxMb}} MB。",
       "spaceImageTooLarge": "图片超过 {{maxMb}} MB。请使用最大 {{maxMb}} MB 的 PNG、JPEG 或 WebP 图片。",

@@ -343,6 +343,8 @@ const KNOWN = {
   "org.not_restorable": "errors.org.notRestorable",
   "account.not_restorable": "errors.account.notRestorable",
   "issue.assignee_outside": "errors.issue.assigneeOutside",
+  "issue.design_required": "errors.issue.designRequired",
+  "issue.no_queue_column": "errors.issue.noQueueColumn",
   "issue_column.stage_full": "errors.issue.stageFull",
   "issue_project.name_taken": "errors.issue.projectNameTaken",
   "issue_space.archived": "errors.issue.spaceArchived",

@@ -9311,6 +9311,30 @@ export const en = {
     columnFilter: "Column",
     columnFilterClear: "Clear the Column filter",
     priorityFilter: "Priority",
+    typeFilter: "Type",
+    type: {
+      label: "Type",
+      feature: "Feature",
+      bug: "Bug",
+      optimization: "Optimization",
+      none: "No type",
+    },
+    hasScreen: "Has a screen",
+    screenState: {
+      none: "Screen, no design",
+      design: "Screen, design",
+      approved: "Screen approved",
+    },
+    design: {
+      title: "Design",
+      link: "Design link",
+      invalid: "Paste a link that starts with https://.",
+      needsLink: "Add the design link: sending to dev needs it.",
+      readyHint: "Sending to dev approves this design.",
+      approved: "Design approved on {{date}}",
+    },
+    doc: { label: "Doc", pending: "Doc pending", open: "Open the documentation" },
+    release: { label: "Review", toDev: "Send to dev", later: "Prioritize later" },
     labelFilter: "Label",
     table: {
       task: "Task",
@@ -9515,6 +9539,8 @@ export const en = {
       onlyOne: "Each stage needs at least one column.",
       waits: "Waits for a person",
       waitsHint: "Tasks in this column show up on Home as waiting for someone to act on them.",
+      needsDesign: "Needs design",
+      needsDesignHint: "A card with a screen only gets here after a person approves its design.",
       entry: {
         todo: "New tasks land here.",
         in_progress: "Tasks land here when an agent starts.",
@@ -17265,6 +17291,9 @@ export const en = {
     },
     issue: {
       assigneeOutside: "This person can't see this task. Add them to who sees it first.",
+      designRequired: "This card has a screen but no design link yet. Add the link, then send it to dev.",
+      noQueueColumn:
+        "This board has no column to send the card to. Mark one as needing design, or add a column after the one that waits for a person.",
       projectNameTaken: "This company already has a board with that name.",
       spaceImageType: "Use a PNG, JPEG or WebP image, up to {{maxMb}} MB.",
       spaceImageTooLarge: "The image is over {{maxMb}} MB. Use a PNG, JPEG or WebP image up to {{maxMb}} MB.",

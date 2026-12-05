@@ -8905,6 +8905,38 @@
     "columnFilter": "Columna",
     "columnFilterClear": "Quitar el filtro Columna",
     "priorityFilter": "Prioridad",
+    "typeFilter": "Tipo",
+    "type": {
+      "label": "Tipo",
+      "feature": "Funcionalidad",
+      "bug": "Error",
+      "optimization": "Optimización",
+      "none": "Sin tipo"
+    },
+    "hasScreen": "Tiene pantalla",
+    "screenState": {
+      "none": "Pantalla sin diseño",
+      "design": "Pantalla con diseño",
+      "approved": "Pantalla aprobada"
+    },
+    "design": {
+      "title": "Diseño",
+      "link": "Enlace del diseño",
+      "invalid": "Pega un enlace que empiece por https://.",
+      "needsLink": "Añade el enlace del diseño: enviar a dev lo necesita.",
+      "readyHint": "Enviar a dev aprueba este diseño.",
+      "approved": "Diseño aprobado el {{date}}"
+    },
+    "doc": {
+      "label": "Doc",
+      "pending": "Doc pendiente",
+      "open": "Abrir la documentación"
+    },
+    "release": {
+      "label": "Revisión",
+      "toDev": "Enviar a dev",
+      "later": "Priorizar después"
+    },
     "labelFilter": "Etiqueta",
     "table": {
       "task": "Tarea",
@@ -9122,6 +9154,8 @@
       "onlyOne": "Cada etapa necesita al menos una columna.",
       "waits": "Espera a una persona",
       "waitsHint": "Las tareas de esta columna aparecen en Inicio como en espera de que alguien actúe.",
+      "needsDesign": "Necesita diseño",
+      "needsDesignHint": "Una tarjeta con pantalla solo llega aquí cuando una persona aprueba su diseño.",
       "entry": {
         "todo": "Las tareas nuevas llegan aquí.",
         "in_progress": "Las tareas llegan aquí cuando un agente empieza.",
@@ -17212,6 +17246,8 @@
     },
     "issue": {
       "assigneeOutside": "Esta persona no ve esta tarea. Agrégala primero a Quién lo ve.",
+      "designRequired": "Esta tarjeta tiene pantalla pero aún no tiene el enlace del diseño. Añade el enlace y luego envíala a dev.",
+      "noQueueColumn": "Este tablero no tiene una columna a la que enviar la tarjeta. Marca una como que necesita diseño o añade una columna después de la que espera a una persona.",
       "projectNameTaken": "Esta empresa ya tiene un tablero con ese nombre.",
       "spaceImageType": "Usa una imagen PNG, JPEG o WebP de hasta {{maxMb}} MB.",
       "spaceImageTooLarge": "La imagen pesa más de {{maxMb}} MB. Usa una imagen PNG, JPEG o WebP de hasta {{maxMb}} MB.",

@@ -9261,6 +9261,38 @@
     "columnFilter": "Kolumna",
     "columnFilterClear": "Wyczyść filtr kolumny",
     "priorityFilter": "Priorytet",
+    "typeFilter": "Typ",
+    "type": {
+      "label": "Typ",
+      "feature": "Funkcja",
+      "bug": "Błąd",
+      "optimization": "Optymalizacja",
+      "none": "Bez typu"
+    },
+    "hasScreen": "Ma ekran",
+    "screenState": {
+      "none": "Ekran bez projektu",
+      "design": "Ekran z projektem",
+      "approved": "Ekran zatwierdzony"
+    },
+    "design": {
+      "title": "Projekt",
+      "link": "Link do projektu",
+      "invalid": "Wklej link zaczynający się od https://.",
+      "needsLink": "Dodaj link do projektu: wysłanie do dev go wymaga.",
+      "readyHint": "Wysłanie do dev zatwierdza ten projekt.",
+      "approved": "Projekt zatwierdzony {{date}}"
+    },
+    "doc": {
+      "label": "Dok.",
+      "pending": "Dok. oczekuje",
+      "open": "Otwórz dokumentację"
+    },
+    "release": {
+      "label": "Przegląd",
+      "toDev": "Wyślij do dev",
+      "later": "Zaplanuj na później"
+    },
     "labelFilter": "Etykieta",
     "table": {
       "task": "Zadanie",
@@ -9482,6 +9514,8 @@
       "onlyOne": "Każdy etap potrzebuje co najmniej jednej kolumny.",
       "waits": "Czeka na osobę",
       "waitsHint": "Zadania w tej kolumnie pojawiają się na Starcie jako oczekujące na działanie kogoś.",
+      "needsDesign": "Wymaga projektu",
+      "needsDesignHint": "Karta z ekranem trafia tu dopiero po tym, jak osoba zatwierdzi jej projekt.",
       "entry": {
         "todo": "Tu trafiają nowe zadania.",
         "in_progress": "Tu trafiają zadania, gdy agent zaczyna pracę.",
@@ -17882,6 +17916,8 @@
     },
     "issue": {
       "assigneeOutside": "Ta osoba nie widzi tego zadania. Najpierw dodaj ją do Kto to widzi.",
+      "designRequired": "Ta karta ma ekran, ale nie ma jeszcze linku do projektu. Dodaj link, a potem wyślij ją do dev.",
+      "noQueueColumn": "Ta tablica nie ma kolumny, do której można wysłać kartę. Oznacz jedną kolumnę jako wymagającą projektu albo dodaj kolumnę po tej, która czeka na osobę.",
       "projectNameTaken": "Ta firma ma już tablicę o tej nazwie.",
       "spaceImageType": "Użyj obrazu PNG, JPEG lub WebP o rozmiarze do {{maxMb}} MB.",
       "spaceImageTooLarge": "Obraz przekracza {{maxMb}} MB. Użyj obrazu PNG, JPEG lub WebP o rozmiarze do {{maxMb}} MB.",

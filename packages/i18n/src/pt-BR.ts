@@ -9257,6 +9257,30 @@ export const ptBR = {
     columnFilter: "Coluna",
     columnFilterClear: "Remover o filtro Coluna",
     priorityFilter: "Prioridade",
+    typeFilter: "Tipo",
+    type: {
+      label: "Tipo",
+      feature: "Feature",
+      bug: "Bug",
+      optimization: "Otimização",
+      none: "Sem tipo",
+    },
+    hasScreen: "Tem tela",
+    screenState: {
+      none: "Tela sem design",
+      design: "Tela com design",
+      approved: "Tela aprovada",
+    },
+    design: {
+      title: "Design",
+      link: "Link do design",
+      invalid: "Cole um link que começa com https://.",
+      needsLink: "Coloque o link do design: enviar para dev precisa dele.",
+      readyHint: "Enviar para dev aprova este design.",
+      approved: "Design aprovado em {{date}}",
+    },
+    doc: { label: "Doc", pending: "Doc pendente", open: "Abrir a documentação" },
+    release: { label: "Revisão", toDev: "Enviar para dev", later: "Priorizar depois" },
     labelFilter: "Rótulo",
     table: {
       task: "Tarefa",
@@ -9460,6 +9484,8 @@ export const ptBR = {
       onlyOne: "Cada etapa precisa de pelo menos uma coluna.",
       waits: "Espera uma pessoa",
       waitsHint: "As tarefas desta coluna aparecem no Início como esperando alguém agir sobre elas.",
+      needsDesign: "Precisa de design",
+      needsDesignHint: "Um card com tela só chega aqui depois que uma pessoa aprova o design.",
       entry: {
         todo: "Tarefas novas entram aqui.",
         in_progress: "Entram aqui quando um agente começa.",
@@ -17219,6 +17245,9 @@ export const ptBR = {
     },
     issue: {
       assigneeOutside: "Essa pessoa não vê esta tarefa. Inclua ela em Quem vê primeiro.",
+      designRequired: "Este card tem tela, mas ainda não tem o link do design. Coloque o link e envie para dev.",
+      noQueueColumn:
+        "Este board não tem coluna para receber o card. Marque uma como precisa de design ou crie uma depois da que espera uma pessoa.",
       projectNameTaken: "Esta empresa já tem um board com esse nome.",
       spaceImageType: "Use uma imagem PNG, JPEG ou WebP de até {{maxMb}} MB.",
       spaceImageTooLarge: "A imagem passa de {{maxMb}} MB. Use uma imagem PNG, JPEG ou WebP de até {{maxMb}} MB.",

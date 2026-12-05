@@ -366,7 +366,11 @@
       "issues.spaces.boardsInside",
       "issues.dashboard.boards",
       "issues.dashboard.total",
-      "jev.via.opencode"
+      "jev.via.opencode",
+      "issues.type.feature",
+      "issues.type.bug",
+      "issues.design.title",
+      "issues.doc.label"
     ],
     "es": [
       "surface.nudge.hours",
@@ -678,7 +682,8 @@
       "onboarding.areas.list.marketing.title",
       "onboarding.areas.list.marketing.role",
       "issues.dashboard.total",
-      "jev.via.opencode"
+      "jev.via.opencode",
+      "issues.doc.label"
     ],
     "fr": [
       "devices.threads",
@@ -1230,7 +1235,12 @@
       "empty.appVersion",
       "issues.spaces.image",
       "issues.dashboard.total",
-      "jev.via.opencode"
+      "jev.via.opencode",
+      "issues.typeFilter",
+      "issues.type.label",
+      "issues.type.bug",
+      "issues.design.title",
+      "issues.doc.label"
     ],
     "de": [
       "devices.permission.names.automation",
@@ -1764,7 +1774,10 @@
       "issues.dashboard.boards",
       "issues.dashboard.tab",
       "issues.dashboard.median",
-      "jev.via.opencode"
+      "jev.via.opencode",
+      "issues.type.feature",
+      "issues.type.bug",
+      "issues.design.title"
     ],
     "it": [
       "devices.threads",
@@ -2190,7 +2203,10 @@
       "onboarding.areas.list.marketing.role",
       "issues.dashboard.tab",
       "issues.dashboard.leadTime",
-      "jev.via.opencode"
+      "jev.via.opencode",
+      "issues.type.bug",
+      "issues.design.title",
+      "issues.doc.label"
     ],
     "nl": [
       "devices.threads",
@@ -2900,7 +2916,13 @@
       "issues.mine.summary",
       "issues.dashboard.tab",
       "issues.dashboard.open",
-      "jev.via.opencode"
+      "jev.via.opencode",
+      "issues.typeFilter",
+      "issues.type.label",
+      "issues.type.feature",
+      "issues.type.bug",
+      "issues.doc.label",
+      "issues.release.label"
     ],
     "ja": [
       "live.sheet.args.k",
@@ -3822,7 +3844,8 @@
       "issues.dashboard.leadTime",
       "issues.dashboard.median",
       "issues.dashboard.total",
-      "jev.via.opencode"
+      "jev.via.opencode",
+      "issues.type.bug"
     ],
     "tr": [
       "live.canvas.inspector.model",

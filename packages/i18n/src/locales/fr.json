@@ -8958,6 +8958,38 @@
     "columnFilter": "Colonne",
     "columnFilterClear": "Retirer le filtre Colonne",
     "priorityFilter": "Priorité",
+    "typeFilter": "Type",
+    "type": {
+      "label": "Type",
+      "feature": "Fonctionnalité",
+      "bug": "Bug",
+      "optimization": "Optimisation",
+      "none": "Sans type"
+    },
+    "hasScreen": "A un écran",
+    "screenState": {
+      "none": "Écran sans design",
+      "design": "Écran avec design",
+      "approved": "Écran approuvé"
+    },
+    "design": {
+      "title": "Design",
+      "link": "Lien du design",
+      "invalid": "Collez un lien qui commence par https://.",
+      "needsLink": "Ajoutez le lien du design : l'envoi aux devs en a besoin.",
+      "readyHint": "Envoyer aux devs approuve ce design.",
+      "approved": "Design approuvé le {{date}}"
+    },
+    "doc": {
+      "label": "Doc",
+      "pending": "Doc en attente",
+      "open": "Ouvrir la documentation"
+    },
+    "release": {
+      "label": "Revue",
+      "toDev": "Envoyer aux devs",
+      "later": "Prioriser plus tard"
+    },
     "labelFilter": "Étiquette",
     "table": {
       "task": "Tâche",
@@ -9175,6 +9207,8 @@
       "onlyOne": "Chaque étape a besoin d'au moins une colonne.",
       "waits": "Attend une personne",
       "waitsHint": "Les tâches de cette colonne apparaissent dans Accueil comme en attente d'une action de quelqu'un.",
+      "needsDesign": "Besoin d'un design",
+      "needsDesignHint": "Une carte avec un écran n'arrive ici qu'après l'approbation de son design par une personne.",
       "entry": {
         "todo": "Les nouvelles tâches arrivent ici.",
         "in_progress": "Les tâches arrivent ici quand un agent commence.",
@@ -17291,6 +17325,8 @@
     },
     "issue": {
       "assigneeOutside": "Cette personne ne voit pas cette tâche. Ajoutez-la d'abord à Qui le voit.",
+      "designRequired": "Cette carte a un écran mais pas encore de lien de design. Ajoutez le lien, puis envoyez-la aux devs.",
+      "noQueueColumn": "Ce tableau n'a aucune colonne où envoyer la carte. Marquez-en une comme nécessitant un design, ou ajoutez une colonne après celle qui attend une personne.",
       "projectNameTaken": "Cette entreprise a déjà un tableau portant ce nom.",
       "spaceImageType": "Utilisez une image PNG, JPEG ou WebP, jusqu'à {{maxMb}} Mo.",
       "spaceImageTooLarge": "L'image dépasse {{maxMb}} Mo. Utilisez une image PNG, JPEG ou WebP jusqu'à {{maxMb}} Mo.",

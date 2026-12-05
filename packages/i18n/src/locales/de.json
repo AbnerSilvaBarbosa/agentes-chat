@@ -8654,6 +8654,38 @@
     "columnFilter": "Spalte",
     "columnFilterClear": "Filter „Spalte“ entfernen",
     "priorityFilter": "Priorität",
+    "typeFilter": "Typ",
+    "type": {
+      "label": "Typ",
+      "feature": "Feature",
+      "bug": "Bug",
+      "optimization": "Optimierung",
+      "none": "Ohne Typ"
+    },
+    "hasScreen": "Hat einen Screen",
+    "screenState": {
+      "none": "Screen ohne Design",
+      "design": "Screen mit Design",
+      "approved": "Screen freigegeben"
+    },
+    "design": {
+      "title": "Design",
+      "link": "Design-Link",
+      "invalid": "Füge einen Link ein, der mit https:// beginnt.",
+      "needsLink": "Füge den Design-Link hinzu: Für Dev freigeben braucht ihn.",
+      "readyHint": "Für Dev freigeben gibt dieses Design frei.",
+      "approved": "Design freigegeben am {{date}}"
+    },
+    "doc": {
+      "label": "Doku",
+      "pending": "Doku offen",
+      "open": "Dokumentation öffnen"
+    },
+    "release": {
+      "label": "Prüfung",
+      "toDev": "Für Dev freigeben",
+      "later": "Später priorisieren"
+    },
     "labelFilter": "Label",
     "table": {
       "task": "Aufgabe",
@@ -8867,6 +8899,8 @@
       "onlyOne": "Jede Phase braucht mindestens eine Spalte.",
       "waits": "Wartet auf eine Person",
       "waitsHint": "Aufgaben in dieser Spalte erscheinen auf der Startseite als wartend auf jemanden, der handelt.",
+      "needsDesign": "Braucht Design",
+      "needsDesignHint": "Eine Karte mit Screen kommt erst hierher, wenn eine Person ihr Design freigegeben hat.",
       "entry": {
         "todo": "Neue Aufgaben landen hier.",
         "in_progress": "Aufgaben landen hier, wenn ein Agent beginnt.",
@@ -16718,6 +16752,8 @@
     },
     "issue": {
       "assigneeOutside": "Diese Person sieht diese Aufgabe nicht. Füge sie zuerst bei Wer es sieht hinzu.",
+      "designRequired": "Diese Karte hat einen Screen, aber noch keinen Design-Link. Füge den Link hinzu und gib sie dann für Dev frei.",
+      "noQueueColumn": "Dieses Board hat keine Spalte, in die die Karte geschickt werden kann. Markiere eine als „braucht Design“ oder füge eine Spalte nach der hinzu, die auf eine Person wartet.",
       "projectNameTaken": "Dieses Unternehmen hat bereits ein Board mit diesem Namen.",
       "spaceImageType": "Nimm ein PNG-, JPEG- oder WebP-Bild bis {{maxMb}} MB.",
       "spaceImageTooLarge": "Das Bild ist größer als {{maxMb}} MB. Nimm ein PNG-, JPEG- oder WebP-Bild bis {{maxMb}} MB.",

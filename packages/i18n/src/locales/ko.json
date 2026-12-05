@@ -8307,6 +8307,38 @@
     "columnFilter": "열",
     "columnFilterClear": "열 필터 지우기",
     "priorityFilter": "우선순위",
+    "typeFilter": "유형",
+    "type": {
+      "label": "유형",
+      "feature": "기능",
+      "bug": "버그",
+      "optimization": "최적화",
+      "none": "유형 없음"
+    },
+    "hasScreen": "화면 있음",
+    "screenState": {
+      "none": "화면 있음, 디자인 없음",
+      "design": "화면 있음, 디자인 있음",
+      "approved": "화면 승인됨"
+    },
+    "design": {
+      "title": "디자인",
+      "link": "디자인 링크",
+      "invalid": "https://로 시작하는 링크를 붙여 넣으세요.",
+      "needsLink": "디자인 링크를 추가하세요. 개발로 보내려면 필요합니다.",
+      "readyHint": "개발로 보내면 이 디자인이 승인됩니다.",
+      "approved": "{{date}}에 디자인 승인됨"
+    },
+    "doc": {
+      "label": "문서",
+      "pending": "문서 대기",
+      "open": "문서 열기"
+    },
+    "release": {
+      "label": "검토",
+      "toDev": "개발로 보내기",
+      "later": "나중에 우선하기"
+    },
     "labelFilter": "라벨",
     "table": {
       "task": "작업",
@@ -8516,6 +8548,8 @@
       "onlyOne": "각 단계에는 열이 하나 이상 있어야 해요.",
       "waits": "사람 대기",
       "waitsHint": "이 열의 작업은 누군가 처리해야 하는 작업으로 홈에 보여요.",
+      "needsDesign": "디자인 필요",
+      "needsDesignHint": "화면이 있는 카드는 사람이 디자인을 승인한 뒤에야 여기에 들어옵니다.",
       "entry": {
         "todo": "새 작업이 여기에 들어와요.",
         "in_progress": "에이전트가 시작하면 작업이 여기에 들어와요.",
@@ -16078,6 +16112,8 @@
     },
     "issue": {
       "assigneeOutside": "이 사람은 이 작업을 볼 수 없어요. 먼저 볼 수 있는 사람에 추가하세요.",
+      "designRequired": "이 카드에는 화면이 있지만 디자인 링크가 아직 없습니다. 링크를 추가한 다음 개발로 보내세요.",
+      "noQueueColumn": "이 보드에는 카드를 보낼 열이 없습니다. 디자인이 필요한 열을 지정하거나 사람을 기다리는 열 뒤에 열을 추가하세요.",
       "projectNameTaken": "이 회사에는 같은 이름의 보드가 이미 있어요.",
       "spaceImageType": "PNG, JPEG, WebP 이미지를 사용하세요. 최대 {{maxMb}}MB예요.",
       "spaceImageTooLarge": "이미지가 {{maxMb}}MB를 넘어요. 최대 {{maxMb}}MB의 PNG, JPEG, WebP 이미지를 사용하세요.",

@@ -8345,6 +8345,38 @@
     "columnFilter": "Kolom",
     "columnFilterClear": "Hapus filter Kolom",
     "priorityFilter": "Prioritas",
+    "typeFilter": "Tipe",
+    "type": {
+      "label": "Tipe",
+      "feature": "Fitur",
+      "bug": "Bug",
+      "optimization": "Optimasi",
+      "none": "Tanpa tipe"
+    },
+    "hasScreen": "Punya layar",
+    "screenState": {
+      "none": "Layar tanpa desain",
+      "design": "Layar dengan desain",
+      "approved": "Layar disetujui"
+    },
+    "design": {
+      "title": "Desain",
+      "link": "Tautan desain",
+      "invalid": "Tempel tautan yang diawali https://.",
+      "needsLink": "Tambahkan tautan desain: Kirim ke dev memerlukannya.",
+      "readyHint": "Kirim ke dev menyetujui desain ini.",
+      "approved": "Desain disetujui pada {{date}}"
+    },
+    "doc": {
+      "label": "Dok",
+      "pending": "Dok tertunda",
+      "open": "Buka dokumentasi"
+    },
+    "release": {
+      "label": "Tinjauan",
+      "toDev": "Kirim ke dev",
+      "later": "Prioritaskan nanti"
+    },
     "labelFilter": "Label",
     "table": {
       "task": "Tugas",
@@ -8554,6 +8586,8 @@
       "onlyOne": "Tiap tahap butuh minimal satu kolom.",
       "waits": "Menunggu seseorang",
       "waitsHint": "Tugas di kolom ini tampil di Beranda sebagai menunggu seseorang menanganinya.",
+      "needsDesign": "Perlu desain",
+      "needsDesignHint": "Kartu dengan layar hanya sampai di sini setelah seseorang menyetujui desainnya.",
       "entry": {
         "todo": "Tugas baru masuk ke sini.",
         "in_progress": "Tugas masuk ke sini saat agen mulai mengerjakan.",
@@ -16144,6 +16178,8 @@
     },
     "issue": {
       "assigneeOutside": "Orang ini tidak bisa melihat tugas ini. Tambahkan dulu ke Siapa yang melihat.",
+      "designRequired": "Kartu ini punya layar tetapi belum ada tautan desain. Tambahkan tautan, lalu kirim ke dev.",
+      "noQueueColumn": "Papan ini tidak punya kolom tujuan kartu. Tandai satu kolom sebagai perlu desain, atau tambahkan kolom setelah kolom yang menunggu seseorang.",
       "projectNameTaken": "Perusahaan ini sudah punya papan dengan nama itu.",
       "spaceImageType": "Pakai gambar PNG, JPEG, atau WebP, maks. {{maxMb}} MB.",
       "spaceImageTooLarge": "Gambar lebih dari {{maxMb}} MB. Pakai gambar PNG, JPEG, atau WebP maks. {{maxMb}} MB.",

@@ -8598,6 +8598,38 @@
     "columnFilter": "Sütun",
     "columnFilterClear": "Sütun filtresini temizle",
     "priorityFilter": "Öncelik",
+    "typeFilter": "Tür",
+    "type": {
+      "label": "Tür",
+      "feature": "Özellik",
+      "bug": "Hata",
+      "optimization": "Optimizasyon",
+      "none": "Türsüz"
+    },
+    "hasScreen": "Ekranı var",
+    "screenState": {
+      "none": "Ekran var, tasarım yok",
+      "design": "Ekran ve tasarım var",
+      "approved": "Ekran onaylandı"
+    },
+    "design": {
+      "title": "Tasarım",
+      "link": "Tasarım bağlantısı",
+      "invalid": "https:// ile başlayan bir bağlantı yapıştır.",
+      "needsLink": "Tasarım bağlantısını ekle: Geliştirmeye gönder bunu gerektirir.",
+      "readyHint": "Geliştirmeye göndermek bu tasarımı onaylar.",
+      "approved": "Tasarım {{date}} tarihinde onaylandı"
+    },
+    "doc": {
+      "label": "Dok",
+      "pending": "Dok bekliyor",
+      "open": "Dokümantasyonu aç"
+    },
+    "release": {
+      "label": "İnceleme",
+      "toDev": "Geliştirmeye gönder",
+      "later": "Sonra önceliklendir"
+    },
     "labelFilter": "Etiket",
     "table": {
       "task": "Görev",
@@ -8811,6 +8843,8 @@
       "onlyOne": "Her aşamanın en az bir sütunu olmalı.",
       "waits": "Bir kişiyi bekler",
       "waitsHint": "Bu sütundaki görevler, biri harekete geçsin diye Ana sayfada bekleyen olarak görünür.",
+      "needsDesign": "Tasarım gerekir",
+      "needsDesignHint": "Ekranlı bir kart, bir kişi tasarımını onayladıktan sonra buraya gelir.",
       "entry": {
         "todo": "Yeni görevler buraya gelir.",
         "in_progress": "Bir ajan başladığında görevler buraya gelir.",
@@ -16638,6 +16672,8 @@
     },
     "issue": {
       "assigneeOutside": "Bu kişi bu görevi göremiyor. Önce onu Kimler görüyor listesine ekleyin.",
+      "designRequired": "Bu kartın ekranı var ama henüz tasarım bağlantısı yok. Bağlantıyı ekle, sonra geliştirmeye gönder.",
+      "noQueueColumn": "Bu panoda kartın gönderileceği bir sütun yok. Bir sütunu tasarım gerekir olarak işaretle ya da bir kişiyi bekleyen sütunun arkasına yeni bir sütun ekle.",
       "projectNameTaken": "Bu şirkette bu adda bir pano zaten var.",
       "spaceImageType": "PNG, JPEG veya WebP biçiminde, en fazla {{maxMb}} MB bir görsel kullanın.",
       "spaceImageTooLarge": "Görsel {{maxMb}} MB'ı aşıyor. PNG, JPEG veya WebP biçiminde, en fazla {{maxMb}} MB bir görsel kullanın.",
