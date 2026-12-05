@@ -621,6 +621,7 @@ export function createMockPlanning(
           filters.waiting !== "person" || (livePlace(s, i) !== null && waitingOf(s, i) !== null);
         const keys = filters.columns?.length ? new Set(filters.columns.map((k) => k.trim().toLowerCase())) : null;
         const inColumns = (i: Issue) => !keys || keys.has(columnKeyOf(s, i));
+        const ofType = (i: Issue) => !filters.type || (filters.type === "none" ? !i.type : i.type === filters.type);
         return clone(
           s.issues
             .filter(
@@ -629,6 +630,7 @@ export function createMockPlanning(
                 assignedToMe(i) &&
                 waits(i) &&
                 inColumns(i) &&
+                ofType(i) &&
                 (!q || `${i.title} #${i.number}`.toLowerCase().includes(q)),
             )
             .sort((a, b) => b.number - a.number)
@@ -654,6 +656,9 @@ export function createMockPlanning(
           columnId: boardOrder(s.columns).find((c) => c.stage === "todo")?.id ?? null,
           boardRank: -ctx.now().getTime(),
           priority: input.priority ?? "normal",
+          type: input.type ?? null,
+          hasScreen: input.hasScreen ?? false,
+          designUrl: input.designUrl ?? null,
           project: s.projects.find((p) => p.id === input.projectId) ?? null,
           assignees: input.assignees ?? [],
           labels: input.labels ?? [],
@@ -930,6 +935,7 @@ export function createMockPlanning(
           }
           target.waitsForPerson = patch.waitsForPerson;
         }
+        if (patch.needsDesign !== undefined) col.needsDesign = patch.needsDesign;
         if (patch.index !== undefined) {
           const sib = s.columns.filter((c) => c.stage === col.stage && c !== col);
           sib.splice(Math.max(0, Math.min(patch.index, sib.length)), 0, col);

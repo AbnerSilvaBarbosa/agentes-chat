@@ -197,7 +197,7 @@ describe("the status-set editor in Configurações › Tarefas", () => {
     // The moved column is the second of its new stage and still on.
     expect(
       within(stage("Em andamento"))
-        .getAllByRole("switch")
+        .getAllByRole("switch", { name: "Espera uma pessoa" })
         .map((s) => s.getAttribute("aria-checked")),
     ).toEqual(["false", "true"]);
 
@@ -223,14 +223,14 @@ describe("the status-set editor in Configurações › Tarefas", () => {
     await act(async () => fireEvent.submit(form));
     await settle(4);
     expect(names("A fazer")).toEqual(["Backlog", "Triagem"]);
-    await click(within(stage("A fazer")).getAllByRole("switch")[0] as HTMLElement);
+    await click(within(stage("A fazer")).getAllByRole("switch", { name: "Espera uma pessoa" })[0] as HTMLElement);
     await settle(4);
     await click(within(stage("A fazer")).getAllByRole("button", { name: "Mover para a direita" })[0] as HTMLElement);
     await settle(4);
     expect(names("A fazer")).toEqual(["Triagem", "Backlog"]);
     expect(
       within(stage("A fazer"))
-        .getAllByRole("switch")
+        .getAllByRole("switch", { name: "Espera uma pessoa" })
         .map((s) => s.getAttribute("aria-checked")),
     ).toEqual(["false", "true"]);
     expect(saved(state).columns.find((c) => c.name === "Backlog")?.waitsForPerson).toBe(true);
