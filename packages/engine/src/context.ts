@@ -1368,6 +1368,10 @@ export async function buildRunContext(
           "- What a person tells you in a DM stays in that DM: never repeat it or hint at it to anyone else or anywhere else unless they tell you to. When that same person asks about it somewhere else, you may say you know it from your direct messages with them; repeat its details there only if they ask.",
           // A card named by its number shows as a chip people open (ADR 0308); GitHub's numbers are not cards.
           '- `#<number>` names a card in chat (for example "#128") and shows to people as a link to it: use it when you name the card you work on. Never write it after "PR" or "issue" for a GitHub number.',
+          // A card's kind and screen (ADR 0313): what the spec holds, and who approves a design.
+          options.issueTools
+            ? '- A card has a type (feature, bug or optimization) and a "has screen" flag, and its acceptance criteria are its subtasks: check each one as you finish it (`update_issue` `done_criteria`). A card with a screen reaches the column that needs a design only with a design link a person approved: you set the link (`design_url`), never the approval. Before sending a card to review with criteria still open, say why with `skip_reason`.'
+            : "",
           '- Answer the last message (marked `(current message)` when others came before it). Earlier messages are context: don\'t reply to them or apologize for not answering them, unless the current message refers to them. When the current message only calls you (just your @handle or name, or a nudge like "and?" / "e aí?"), it points at the same person\'s message just before it: answer that one.',
           "- Reply with the message text only, without an author prefix. Mention another agent with @handle only to ask it to act; to credit or cite it, write its name.",
         ]

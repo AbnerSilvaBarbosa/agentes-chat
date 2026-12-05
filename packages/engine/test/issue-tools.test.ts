@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, test } from "bun:test";
+import { schema } from "@agenteschat/db";
 import {
   applyColumnTemplate,
   createAgent,
@@ -283,6 +284,92 @@ describe("what agents can do with cards", () => {
     );
     expect(fields("list_issues")).toEqual(expect.arrayContaining(["company", "project"]));
     expect(tools.map((t) => t.name)).toContain("list_boards");
+    expect(fields("create_issue")).toEqual(expect.arrayContaining(["type", "has_screen"]));
+    expect(fields("update_issue")).toEqual(
+      expect.arrayContaining(["type", "has_screen", "design_url", "doc_page", "skip_reason"]),
+    );
+    expect(fields("list_issues")).toEqual(expect.arrayContaining(["type", "doc_pending"]));
+    // Nothing an agent can call sets the approval of a design.
+    for (const t of tools) expect(fields(t.name).some((k) => /approv/i.test(k))).toBe(false);
+    // The create tool says what each type's spec holds.
+    const create = tools.find((t) => t.name === "create_issue")?.description ?? "";
+    expect(create).toContain("how to reproduce");
+    expect(create).toContain("how to measure it before and after");
+    expect(create).toContain("what is left out");
+  });
+
+  test("create_issue and update_issue carry the type, the screen, the design link and the documentation page", async () => {
+    f = await setup();
+    const { run } = await agentTools(f);
+    const made = await run("create_issue", { title: "Tela de login", type: "feature", has_screen: true });
+    expect(made.isError).toBe(false);
+    const id = issueOf(made.data);
+    const card = await getIssue(f.db, person(f.owner.id), f.org.id, { id });
+    expect(card).toMatchObject({ type: "feature", hasScreen: true });
+    const untyped = await run("create_issue", { title: "Sem tipo" });
+    expect(untyped.content).toContain("No type yet");
+
+    const designed = await run("update_issue", { issue: id, design_url: "https://design.example/login", type: "bug" });
+    expect(designed.isError).toBe(false);
+    expect(designed.content).toContain("design awaiting approval");
+    expect(await getIssue(f.db, person(f.owner.id), f.org.id, { id })).toMatchObject({
+      type: "bug",
+      designUrl: "https://design.example/login",
+      designApprovedAt: null,
+    });
+
+    const [page] = await f.db
+      .insert(schema.wikiPages)
+      .values({
+        orgId: f.org.id,
+        slug: "login",
+        title: "Login",
+        createdByType: "person",
+        createdById: f.owner.id,
+        updatedByType: "person",
+        updatedById: f.owner.id,
+      })
+      .returning();
+    const linked = await run("update_issue", { issue: id, doc_page: "[[login]]" });
+    expect(linked.isError).toBe(false);
+    expect((await getIssue(f.db, person(f.owner.id), f.org.id, { id })).docPageId).toBe(page?.id ?? "");
+    const missing = await run("update_issue", { issue: id, doc_page: "nope" });
+    expect(missing.isError).toBe(true);
+    expect((await run("update_issue", { issue: id, doc_page: "" })).isError).toBe(false);
+    expect((await getIssue(f.db, person(f.owner.id), f.org.id, { id })).docPageId).toBeNull();
+  });
+
+  test("update_issue stops a card with open criteria on its way to review unless skip_reason says why", async () => {
+    f = await setup();
+    await pipeline(f);
+    const { run } = await agentTools(f);
+    const made = await run("create_issue", {
+      title: "Cobrança",
+      type: "feature",
+      project: "CRM",
+      column: "Backlog",
+      criteria: ["a", "b"],
+    });
+    const id = issueOf(made.data);
+    const refused = await run("update_issue", { issue: id, column: "QA" });
+    expect(refused.isError).toBe(true);
+    expect(refused.content).toContain("skip_reason");
+    expect((await getIssue(f.db, person(f.owner.id), f.org.id, { id })).status).toBe("todo");
+    const sent = await run("update_issue", { issue: id, column: "QA", skip_reason: "b depends on staging" });
+    expect(sent.isError).toBe(false);
+    expect((await getIssue(f.db, person(f.owner.id), f.org.id, { id })).status).toBe("in_review");
+  });
+
+  test("list_issues filters by type and by documentation pending", async () => {
+    f = await setup();
+    await pipeline(f);
+    const { run } = await agentTools(f);
+    await run("create_issue", { title: "Um bug", type: "bug" });
+    await run("create_issue", { title: "Uma feature", type: "feature" });
+    const bugs = await run("list_issues", { type: "bug" });
+    expect(bugs.content).toContain("Um bug");
+    expect(bugs.content).not.toContain("Uma feature");
+    expect((await run("list_issues", { doc_pending: true })).content).toBe("No issues.");
   });
 
   test("list_issues on one card shows its comments, with who wrote them", async () => {

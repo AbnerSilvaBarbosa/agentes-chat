@@ -67,6 +67,10 @@ export function issueSnapshot(i: IssueView): Record<string, unknown> {
     description: i.description,
     status: i.status,
     priority: i.priority,
+    type: i.type,
+    hasScreen: i.hasScreen,
+    designUrl: i.designUrl,
+    docPageId: i.docPageId,
     assignees: i.assignees.map((a) => ({ type: a.type, id: a.id })),
     labels: i.labels,
     project: i.project?.id ?? null,
@@ -108,6 +112,10 @@ async function applyIssueFields(
   if ("description" in values) patch.description = String(values.description ?? "");
   if ("status" in values) patch.status = values.status as IssueView["status"];
   if ("priority" in values) patch.priority = values.priority as IssueView["priority"];
+  if ("type" in values) patch.type = (values.type as IssueView["type"]) ?? null;
+  if ("hasScreen" in values) patch.hasScreen = values.hasScreen === true;
+  if ("designUrl" in values) patch.designUrl = (values.designUrl as string | null) ?? null;
+  if ("docPageId" in values) patch.docPageId = (values.docPageId as string | null) ?? null;
   if ("assignees" in values) patch.assignees = (values.assignees as WorkActor[] | null) ?? [];
   if ("labels" in values) patch.labels = (values.labels as string[]) ?? [];
   if ("project" in values) patch.projectId = (values.project as string | null) ?? null;

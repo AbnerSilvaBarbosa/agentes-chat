@@ -43,3 +43,18 @@ test("an API-brain run's words: the same system text, messages and tools as befo
   if (!request) throw new Error("no call");
   expect(words(request)).toMatchSnapshot();
 });
+
+test("an agent that can update cards is told how a card's type, screen and criteria work", async () => {
+  f = await setup({ issueTools: true, reply: () => ({ chunks: ["ok"] }) });
+  await grantScopes(f.db, f.org.id, f.agent.id, [
+    { connectionId: null, scope: "issues:read" },
+    { connectionId: null, scope: "issues:write" },
+  ]);
+  await postPersonMessage({ db: f.db, pubsub: f.pubsub }, f.owner.id, f.org.id, f.general.id, { body: "@dev oi" });
+  await drainOutbox(f.db, f.handlers);
+  const [request] = f.provider.calls.map((c) => c.request);
+  if (!request) throw new Error("no call");
+  const text = JSON.stringify(words(request).system);
+  expect(text).toContain("never the approval");
+  expect(text).toContain("skip_reason");
+});
