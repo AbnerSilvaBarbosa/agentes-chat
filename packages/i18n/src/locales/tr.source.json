@@ -21353,6 +21353,30 @@
       "other": "{{count}} boards"
     }
   },
+  "issues.spaces.cardOptions": {
+    "value": "Options for the company {{name}}"
+  },
+  "issues.spaces.cardNone": {
+    "value": "Nothing open"
+  },
+  "issues.spaces.cardAgents": {
+    "value": {
+      "one": "{{count}} with an agent",
+      "other": "{{count}} with agents"
+    }
+  },
+  "issues.spaces.cardWaiting": {
+    "value": {
+      "one": "{{count}} waiting for you",
+      "other": "{{count}} waiting for you"
+    }
+  },
+  "issues.spaces.cardLate": {
+    "value": {
+      "one": "{{count}} late",
+      "other": "{{count}} late"
+    }
+  },
   "issues.spaces.image": {
     "value": "Image"
   },
