@@ -81,8 +81,11 @@ export const issueColumnTemplates = pgTable(
       .notNull()
       .references(() => organizations.id, { onDelete: "cascade" }),
     name: text().notNull(),
-    /** `[{ name, stage, waitsForPerson? }]`, in the order the board shows them. */
-    columns: jsonb().$type<{ name: string; stage: string; waitsForPerson?: boolean }[]>().notNull().default([]),
+    /** `[{ name, stage, waitsForPerson?, needsDesign? }]`, in the order the board shows them. */
+    columns: jsonb()
+      .$type<{ name: string; stage: string; waitsForPerson?: boolean; needsDesign?: boolean }[]>()
+      .notNull()
+      .default([]),
     createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [uniqueIndex("issue_column_templates_org_name").on(t.orgId, sql`lower(${t.name})`)],

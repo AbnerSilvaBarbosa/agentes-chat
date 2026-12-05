@@ -87,10 +87,14 @@ const {
   agentRunSteps,
   notifications,
   organizationMembers,
+  wikiPages,
 } = schema;
 
 export type IssueStatus = "todo" | "in_progress" | "in_review" | "done" | "canceled";
 export type IssuePriority = "low" | "normal" | "high";
+/** What kind of work a card is (ADR 0313); cards made before the kinds existed have none. */
+export type IssueType = "feature" | "bug" | "optimization";
+export const ISSUE_TYPES: readonly IssueType[] = ["feature", "bug", "optimization"];
 export interface WorkActor {
   type: "person" | "agent";
   id: string;
@@ -113,6 +117,16 @@ export interface IssueView {
   /** Order inside the column, lowest first. */
   boardRank: number;
   priority: IssuePriority;
+  /** Feature, bug or optimization; null on a card made before the kinds existed (ADR 0313). */
+  type: IssueType | null;
+  /** The work has a screen: it needs a design a person approved before it reaches a column that needs one (ADR 0313). */
+  hasScreen: boolean;
+  /** The design's link, and who approved it and when (only a person approves); null while there is none. */
+  designUrl: string | null;
+  designApprovedAt: string | null;
+  designApprovedBy: string | null;
+  /** The wiki page that documents the work; null: documentation pending once the card is in production. */
+  docPageId: string | null;
   /** Its one project (ADR 0171), or none. */
   project: IssueProjectRef | null;
   /** Who has it (ADR 0188), in order: people and agents. The first agent answers what names nobody in its conversation. */
@@ -205,6 +219,10 @@ export interface IssueInput {
   criteria?: string[];
   assignees?: WorkActor[];
   priority?: IssuePriority;
+  /** Feature, bug or optimization (ADR 0313). */
+  type?: IssueType | null;
+  hasScreen?: boolean;
+  designUrl?: string | null;
   dueDate?: string | null;
   labels?: string[];
   githubUrl?: string | null;
@@ -221,6 +239,13 @@ export type IssuePatch = Partial<{
   columnId: string;
   boardRank: number;
   priority: IssuePriority;
+  /** Null takes the kind off (ADR 0313). */
+  type: IssueType | null;
+  hasScreen: boolean;
+  /** The design's link; changing it takes the approval back, as the person approved another design. Null removes it. */
+  designUrl: string | null;
+  /** The wiki page that documents the work; null unlinks it. Only a page of the workspace. */
+  docPageId: string | null;
   /** The whole list, in order: whoever is left out leaves the task. */
   assignees: WorkActor[];
   dueDate: string | null;
@@ -251,6 +276,48 @@ const WORKSPACE_SCOPE: TaskScope = { channelId: null, restricted: false, audienc
 
 const STATUSES: readonly IssueStatus[] = ["todo", "in_progress", "in_review", "done", "canceled"];
 const PRIORITIES: readonly IssuePriority[] = ["low", "normal", "high"];
+
+function checkType(type: IssueType | null | undefined) {
+  if (type == null) return null;
+  if (!ISSUE_TYPES.includes(type)) throw new ValidationError("invalid type");
+  return type;
+}
+
+/** A design's link as stored: people open it, so only an https address goes in. */
+function checkDesignUrl(value: string | null | undefined) {
+  const url = value?.trim();
+  if (!url) return null;
+  if (url.length > 1000 || !isHttpsUrl(url)) throw new ValidationError("The design link must be an https:// address");
+  return url;
+}
+
+/** A documentation page must be one of the workspace's. */
+async function checkDocPage(db: Database, orgId: string, id: string | null | undefined) {
+  if (!id) return null;
+  const [page] = await db
+    .select({ id: wikiPages.id })
+    .from(wikiPages)
+    .where(and(eq(wikiPages.id, id), eq(wikiPages.orgId, orgId), isNull(wikiPages.deletedAt)));
+  if (!page) throw new ValidationError("That wiki page does not exist");
+  return page.id;
+}
+
+/**
+ * The design gate (ADR 0313): a card with a screen reaches a column that needs a design only with a link and a
+ * person's approval, whoever moves it. The error names what is missing.
+ */
+function requireDesign(card: Pick<IssueRow, "hasScreen" | "designUrl" | "designApprovedAt">) {
+  if (!card.hasScreen) return;
+  const missing: string[] = [];
+  if (!card.designUrl) missing.push("design link");
+  if (!card.designApprovedAt) missing.push("approval of the design by a person");
+  if (missing.length === 0) return;
+  throw new ValidationError(
+    `A card with a screen needs its design before it can go there: missing ${missing.join(" and ")}`,
+    "issue.design_required",
+    { missing: missing.join(", ") },
+  );
+}
 const STATUS_WORDS: Record<IssueStatus, string> = {
   todo: "To do",
   in_progress: "In progress",
@@ -667,6 +734,12 @@ async function views(db: Database, rows: IssueRow[], reader?: string): Promise<I
     columnId: columnOf(columns, r)?.id ?? null,
     boardRank: r.boardRank,
     priority: r.priority,
+    type: r.type,
+    hasScreen: r.hasScreen,
+    designUrl: r.designUrl,
+    designApprovedAt: r.designApprovedAt?.toISOString() ?? null,
+    designApprovedBy: r.designApprovedBy,
+    docPageId: r.docPageId,
     project: (r.projectId && projects.get(r.projectId)) || null,
     assignees: assignees.get(r.id) ?? [],
     labels: r.labels,
@@ -936,6 +1009,8 @@ export async function createIssue(
   const uploaded = await ownFiles(db, actor, orgId, input.attachmentIds);
   const files = await withLinked(db, orgId, uploaded, input.linkFileIds);
   if (input.priority && !PRIORITIES.includes(input.priority)) throw new ValidationError("invalid priority");
+  const type = checkType(input.type);
+  const designUrl = checkDesignUrl(input.designUrl);
   const criteria = (input.criteria ?? [])
     .map((text) => text.trim().slice(0, 500))
     .filter(Boolean)
@@ -966,6 +1041,8 @@ export async function createIssue(
   const project = input.projectId ? await projectForTask(db, orgId, input.projectId) : null;
   // Born in a column (ADR 0176): it takes that column's stage, and no `issue.moved` fires for a card starting there.
   const bornIn = input.columnId ? await columnForMove(db, orgId, input.columnId, input.projectId ?? null) : null;
+  // A new card has no approved design: one born in a column that needs it is refused.
+  if (bornIn?.needsDesign) requireDesign({ hasScreen: input.hasScreen === true, designUrl, designApprovedAt: null });
   const author = actorOf(actor);
   const source: IssueSource =
     input.source ?? (actor.type === "agent" ? { type: "agent", agentId: actor.agentId } : { type: "manual" });
@@ -983,6 +1060,9 @@ export async function createIssue(
         title,
         description: (input.description ?? "").slice(0, 50_000),
         priority: input.priority ?? "normal",
+        type,
+        hasScreen: input.hasScreen === true,
+        designUrl,
         boardRank: topRank(),
         ...(bornIn ? { status: bornIn.stage, columnId: bornIn.id } : {}),
         projectId: project?.id ?? null,
@@ -1112,6 +1192,9 @@ export async function getIssueDetail(
   return { ...view, subIssues };
 }
 
+/** The names (`columnKey`) of the column a card is documented from (ADR 0313). */
+const DOC_COLUMN_KEYS = new Set(["produção", "producao"]);
+
 /** Issues the actor can see, open first then by most recent update. */
 export async function listIssues(
   db: Database,
@@ -1133,6 +1216,13 @@ export async function listIssues(
     waitingForPerson?: boolean;
     /** Only the tasks sitting in a column with one of these keys (`columnKey`), on any board of the workspace. */
     columnKeys?: string[];
+    /** Only cards of that kind (ADR 0313); `none`: the ones with no kind yet. */
+    type?: IssueType | "none";
+    /**
+     * Only the cards whose documentation is pending (ADR 0313): in a done-stage column named Produção (any case, with
+     * or without the accent) and with no documentation page linked.
+     */
+    docPending?: boolean;
     limit?: number;
   } = {},
 ): Promise<IssueView[]> {
@@ -1141,6 +1231,12 @@ export async function listIssues(
   const keys = filters.columnKeys ? new Set(filters.columnKeys.map((k) => k.trim().toLowerCase())) : null;
   const columnIds = keys ? (await allColumns(db, orgId)).filter((c) => keys.has(columnKey(c))).map((c) => c.id) : null;
   if (columnIds && columnIds.length === 0) return [];
+  const pendingIds = filters.docPending
+    ? (await allColumns(db, orgId))
+        .filter((c) => c.stage === "done" && DOC_COLUMN_KEYS.has(columnKey(c)))
+        .map((c) => c.id)
+    : null;
+  if (pendingIds && pendingIds.length === 0) return [];
   const rows = await db
     .select()
     .from(issues)
@@ -1178,6 +1274,18 @@ export async function listIssues(
                 columnIds.map((id) => sql`${id}::uuid`),
                 sql`, `,
               )}))`
+          : undefined,
+        filters.type === "none" ? isNull(issues.type) : filters.type ? eq(issues.type, filters.type) : undefined,
+        pendingIds
+          ? and(
+              isNull(issues.docPageId),
+              sql`exists (select 1 from ${issues} d
+                ${effectiveColumnSql("d")}
+                where d.id = ${issues.id} and col.id in (${sql.join(
+                  pendingIds.map((id) => sql`${id}::uuid`),
+                  sql`, `,
+                )}))`,
+            )
           : undefined,
         q
           ? or(
@@ -1237,6 +1345,11 @@ export async function updateIssue(
     addFiles?: string[];
     /** Files to unlink: Desfazer on an agent's attach. */
     removeFiles?: string[];
+    /**
+     * Why criteria are still open as the card goes to review (ADR 0313): an agent that moves a card there with open
+     * criteria is refused without it, and the reason is posted as a comment on the card.
+     */
+    skipReason?: string;
   },
 ): Promise<IssueView> {
   const { db } = deps;
@@ -1282,6 +1395,52 @@ export async function updateIssue(
   }
   if (patch.boardRank !== undefined && Number.isFinite(patch.boardRank)) set.boardRank = patch.boardRank;
   else if (set.columnId !== undefined) set.boardRank = topRank();
+  if (patch.type !== undefined) {
+    const type = checkType(patch.type);
+    if (type !== current.type) {
+      set.type = type;
+      events.push({
+        text: type ? `set the type to ${type}` : "removed the type",
+        event: "type_changed",
+        data: { type },
+      });
+    }
+  }
+  if (patch.hasScreen !== undefined && patch.hasScreen !== current.hasScreen) {
+    set.hasScreen = patch.hasScreen;
+    events.push({
+      text: patch.hasScreen ? "marked it as having a screen" : "marked it as having no screen",
+      event: "screen_changed",
+      data: { hasScreen: patch.hasScreen },
+    });
+  }
+  if (patch.designUrl !== undefined) {
+    const url = checkDesignUrl(patch.designUrl);
+    if (url !== current.designUrl) {
+      set.designUrl = url;
+      // Another design is not the one a person approved.
+      if (current.designApprovedAt) {
+        set.designApprovedAt = null;
+        set.designApprovedBy = null;
+      }
+      events.push({
+        text: url ? "set the design link" : "removed the design link",
+        event: "design_link",
+        data: { url },
+      });
+    }
+  }
+  if (patch.docPageId !== undefined) {
+    const pageId = await checkDocPage(db, orgId, patch.docPageId);
+    if (pageId !== current.docPageId) {
+      set.docPageId = pageId;
+      events.push({
+        text: pageId ? "linked the documentation page" : "unlinked the documentation page",
+        event: "doc_page",
+        data: { pageId },
+      });
+    }
+  }
   if (patch.priority && patch.priority !== current.priority) {
     set.priority = patch.priority;
     events.push({ text: "changed the priority", event: "priority_changed", data: { to: patch.priority } });
@@ -1357,6 +1516,27 @@ export async function updateIssue(
       data: { from: current.status, to: "in_review", auto: true },
     });
   }
+  // The design gate (ADR 0313): into a column that needs a design only with one a person approved, whoever moves it.
+  if (column?.needsDesign && column.id !== current.columnId) {
+    requireDesign({
+      hasScreen: set.hasScreen ?? current.hasScreen,
+      designUrl: set.designUrl === undefined ? current.designUrl : set.designUrl,
+      designApprovedAt: set.designApprovedAt === undefined ? current.designApprovedAt : set.designApprovedAt,
+    });
+  }
+  // Criteria before review (ADR 0313): an agent hands a card to QA with its criteria checked, or says why not. A
+  // person is never stopped.
+  const toReview =
+    status === "in_review" && (status !== current.status || (!!column && column.id !== current.columnId));
+  const open = toReview ? (set.criteria ?? current.criteria).filter((c) => !c.done) : [];
+  const skipReason = patch.skipReason?.trim().slice(0, 2000);
+  if (open.length > 0 && actor.type === "agent" && !skipReason) {
+    throw new ValidationError(
+      `${open.length} acceptance criteria are still open: check each one as you finish it, or pass skip_reason to say why they stay open before moving it to review`,
+      "issue.criteria_open",
+      { count: open.length },
+    );
+  }
   const added = await liveFiles(
     db,
     orgId,
@@ -1396,6 +1576,16 @@ export async function updateIssue(
         : null;
     return { row: updated, ended };
   });
+  // The reason for criteria left open is read in the card's conversation, by whoever reviews it.
+  if (open.length > 0 && skipReason) {
+    await commentIssue(
+      deps,
+      actor,
+      orgId,
+      row.id,
+      `Sent to review with ${open.length} open criteria: ${skipReason}`,
+    ).catch(() => {});
+  }
   // A status or column set here is the agent's own word: starting work must not undo it (todo back to in progress).
   await linkRun(deps, actor, row, { start: !patch.status && !patch.columnId });
   // A new agent assignee joins the task's conversation (ADR 0145): a mention there reaches it.
@@ -1415,6 +1605,55 @@ export async function updateIssue(
   // After the inbox, so the row of this change is there to be done for them. Its job tells it if this fails.
   if (ended) await tellTaskEnd(deps, orgId, ended).catch(() => {});
   return view;
+}
+
+/**
+ * The person's go-ahead on a card (ADR 0313): records the approval of its design when it has a screen (a design link
+ * is needed), sets its priority and moves it to the queue column of its board: the column that needs a design, else
+ * the first one after the column that waits for a person. A person only: an agent never approves a design.
+ */
+export async function releaseIssue(
+  deps: IssueDeps,
+  actor: IssueActor,
+  orgId: string,
+  issueId: string,
+  input: { priority: "high" | "low" },
+): Promise<IssueView> {
+  const { db } = deps;
+  if (actor.type !== "person") throw new ForbiddenError("Only a person releases a card");
+  if (input.priority !== "high" && input.priority !== "low") throw new ValidationError("invalid priority");
+  const current = await findVisible(db, actor, orgId, { id: issueId });
+  if (current.hasScreen) {
+    if (!current.designUrl) {
+      throw new ValidationError("Add the design link before releasing a card with a screen", "issue.design_required", {
+        missing: "design link",
+      });
+    }
+  }
+  const columns = await boardColumnsOf(db, orgId, current.projectId);
+  const waitsAt = columns.findIndex((c) => c.waitsForPerson);
+  const queue = columns.find((c) => c.needsDesign) ?? (waitsAt >= 0 ? columns[waitsAt + 1] : undefined);
+  if (!queue) {
+    throw new ValidationError("The board has no queue column to send the card to", "issue.no_queue_column");
+  }
+  const author = actorOf(actor);
+  if (current.hasScreen && !current.designApprovedAt) {
+    const when = new Date();
+    await db.transaction(async (tx) => {
+      await tx
+        .update(issues)
+        .set({ designApprovedAt: when, designApprovedBy: actor.userId, updatedAt: when })
+        .where(eq(issues.id, current.id));
+      await addActivity(tx, current, {
+        kind: "event",
+        author,
+        text: "approved the design",
+        event: "design_approved",
+        data: { url: current.designUrl },
+      });
+    });
+  }
+  return updateIssue(deps, actor, orgId, issueId, { priority: input.priority, columnId: queue.id });
 }
 
 const reload = async (db: Database, row: IssueRow) => (await db.select().from(issues).where(eq(issues.id, row.id)))[0];

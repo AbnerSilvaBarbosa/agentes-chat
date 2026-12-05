@@ -21,13 +21,16 @@ export interface IssueColumnView {
   projectId: string | null;
   /** A task sitting here waits for a person to act on it (ADR 0309). */
   waitsForPerson: boolean;
+  /** A card with a screen reaches it only with its design approved (ADR 0313). */
+  needsDesign: boolean;
 }
 
-/** One column of a set; `waitsForPerson` is only ever present as `true` (ADR 0309). */
+/** One column of a set; `waitsForPerson` and `needsDesign` are only ever present as `true` (ADR 0309, 0313). */
 export interface TemplateColumn {
   name: string;
   stage: IssueStatus;
   waitsForPerson?: boolean;
+  needsDesign?: boolean;
 }
 
 /** A set of columns a board can be created from (ADR 0302). */
@@ -49,6 +52,7 @@ const view = (c: ColumnRow): IssueColumnView => ({
   position: c.position,
   projectId: c.projectId,
   waitsForPerson: c.waitsForPerson,
+  needsDesign: c.needsDesign,
 });
 const stageOrder = (s: IssueStatus) => BOARD_STAGES.indexOf(s);
 const sortColumns = (rows: ColumnRow[]) =>
@@ -164,6 +168,7 @@ export async function ensureBoardColumns(db: Database, orgId: string, projectId:
           name: c.name,
           position: c.position,
           waitsForPerson: c.waitsForPerson,
+          needsDesign: c.needsDesign,
         })),
       )
       .returning();
@@ -359,6 +364,32 @@ export async function setColumnWaits(
   waits: boolean,
   projectId: string | null = null,
 ): Promise<IssueColumnView[]> {
+  return setColumnFlag(deps, userId, orgId, columnId, { waitsForPerson: waits }, projectId);
+}
+
+/**
+ * Flags a column as one a card with a screen reaches only with its design approved by a person, or clears it
+ * (ADR 0313). Copy-on-write for a board that follows the workspace's set, exactly like `setColumnWaits`.
+ */
+export async function setColumnNeedsDesign(
+  deps: ColumnDeps,
+  userId: string,
+  orgId: string,
+  columnId: string,
+  needsDesign: boolean,
+  projectId: string | null = null,
+): Promise<IssueColumnView[]> {
+  return setColumnFlag(deps, userId, orgId, columnId, { needsDesign }, projectId);
+}
+
+async function setColumnFlag(
+  deps: ColumnDeps,
+  userId: string,
+  orgId: string,
+  columnId: string,
+  flag: { waitsForPerson: boolean } | { needsDesign: boolean },
+  projectId: string | null,
+): Promise<IssueColumnView[]> {
   await requirePoster(deps.db, userId, orgId);
   const column = (
     await deps.db
@@ -401,7 +432,7 @@ export async function setColumnWaits(
       });
     }
   }
-  await deps.db.update(issueColumns).set({ waitsForPerson: waits }).where(eq(issueColumns.id, target.id));
+  await deps.db.update(issueColumns).set(flag).where(eq(issueColumns.id, target.id));
   return announce(deps, orgId);
 }
 
@@ -592,6 +623,7 @@ export async function applyColumnTemplate(
           name: c.name.trim().slice(0, 40) || null,
           position: i,
           waitsForPerson: c.waitsForPerson === true,
+          needsDesign: c.needsDesign === true,
         })),
       )
       .returning();
@@ -630,6 +662,7 @@ export async function saveColumnTemplate(
     name: c.name ?? c.stage,
     stage: c.stage,
     ...(c.waitsForPerson ? { waitsForPerson: true } : {}),
+    ...(c.needsDesign ? { needsDesign: true } : {}),
   }));
   if (columns.length === 0) throw new ValidationError("There are no columns to save");
   const [row] = await deps.db
@@ -678,7 +711,12 @@ function templateColumns(columns: TemplateColumn[]) {
       });
     }
     seen.add(clean.toLowerCase());
-    return { name: clean, stage: c.stage, ...(c.waitsForPerson === true ? { waitsForPerson: true } : {}) };
+    return {
+      name: clean,
+      stage: c.stage,
+      ...(c.waitsForPerson === true ? { waitsForPerson: true } : {}),
+      ...(c.needsDesign === true ? { needsDesign: true } : {}),
+    };
   });
 }
 
