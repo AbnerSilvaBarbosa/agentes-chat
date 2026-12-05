@@ -2332,21 +2332,11 @@ html:not([data-pointer]) .task-talk__summary:focus-visible {
   position: relative;
   min-width: 0;
 }
+/* The "…" of a card is always in view (ADR 0314): a menu that shows on hover can't be found, or opened on a touch screen. */
 .space-board-wrap > .ac-btn {
   position: absolute;
   top: var(--action-clear);
   right: var(--action-clear);
-  opacity: 0;
-}
-.space-board-wrap:hover > .ac-btn:not(:disabled),
-.space-board-wrap:focus-within > .ac-btn {
-  opacity: 1;
-}
-/* No hover on a touch screen: the options stay in view, or they could not be opened. */
-@media (hover: none) {
-  .space-board-wrap > .ac-btn {
-    opacity: 1;
-  }
 }
 .space-board {
   display: flex;
@@ -2420,6 +2410,43 @@ html:not([data-pointer]) .task-talk__summary:focus-visible {
   font-size: 12px;
   color: var(--muted);
   opacity: 0.85;
+}
+/* A card of Tarefas (ADR 0314): the mark takes the 48 control's box beside the name, and the numbers wrap under it, never
+   on a row of their own that scrolls. The name leaves room for the "…" at the corner. */
+.space-board--big {
+  gap: var(--space-3);
+  min-height: calc(var(--control-h-lg) + var(--space-4) * 2);
+}
+.space-board--big .space-board__name {
+  align-items: center;
+  gap: var(--space-3);
+  padding-right: var(--control-h-md);
+  font-size: 16px;
+}
+.space-board--big .space-board__name :is(.ac-colordot, .space-mark, .ac-icon) {
+  --dot-box: var(--control-h-lg);
+  --dot-size: var(--space-6);
+}
+.space-board--big .space-board__name > .ac-icon {
+  width: var(--control-h-lg);
+  height: var(--control-h-lg);
+  padding: var(--space-3);
+}
+.space-board--big .space-mark > img {
+  border-radius: var(--space-2);
+}
+.space-board__facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 12.5px;
+  color: var(--muted);
+}
+.space-board__late {
+  color: var(--danger);
 }
 
 /* Colunas do board (ADR 0304): uma seção por etapa, uma linha por coluna. */

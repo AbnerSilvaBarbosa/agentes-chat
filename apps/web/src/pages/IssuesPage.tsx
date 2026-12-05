@@ -6,6 +6,7 @@ import type {
   IssueListColumn,
   IssuePriority,
   IssueProjectRef,
+  IssueSpaceRef,
   IssueStatus,
   IssuesView,
   IssueType,
@@ -148,6 +149,7 @@ import {
   SpaceDialog,
   SpaceList,
   SpaceMark,
+  SpaceMenu,
 } from "./IssueProjects";
 import { DisplayButton, IssueFilters, PRIORITY_ICON, TypeFilter } from "./IssuesToolbar";
 import { type CardMove, type DropResult, type IssueDrag, useIssueDrag } from "./issue-drag";
@@ -379,6 +381,9 @@ export function IssuesPage({ mine = false }: { mine?: boolean } = {}) {
   // A board opened from a company's grid: its dialogs live with the page's, as the board of the URL's do.
   const [gridDialog, setGridDialog] = useState<"edit" | "delete" | null>(null);
   const [gridBoard, setGridBoard] = useState<IssueProjectRef | null>(null);
+  // The same for a company opened from the companies' list: its card's "…" (ADR 0314).
+  const [gridSpaceDialog, setGridSpaceDialog] = useState<"edit" | "delete" | null>(null);
+  const [gridSpace, setGridSpace] = useState<IssueSpaceRef | null>(null);
   // "Colunas do board": the screen where columns are renamed, moved between stages and reordered (ADR 0304).
   const [columnsDialog, setColumnsDialog] = useState(false);
   // Tasks are read in a board or in the whole workspace, never on the companies' pages.
@@ -522,10 +527,25 @@ export function IssuesPage({ mine = false }: { mine?: boolean } = {}) {
                       </Button>
                     )
                   : chrome.action === "board"
-                    ? addsBoard && (
-                        <Button variant="primary" icon="plus" onClick={() => setProjectDialog("new")}>
-                          {t("issues.projects.new")}
-                        </Button>
+                    ? (addsBoard || (space && posts)) && (
+                        <span className="issues-head__actions">
+                          {addsBoard && (
+                            <Button variant="primary" icon="plus" onClick={() => setProjectDialog("new")}>
+                              {t("issues.projects.new")}
+                            </Button>
+                          )}
+                          {space && posts && (
+                            <SpaceMenu
+                              space={space}
+                              pending={spaceAction.isPending}
+                              onEdit={() => setSpaceDialog("edit")}
+                              onArchive={() =>
+                                spaceAction.mutate({ type: "update", spaceId: space.id, archived: !space.archived })
+                              }
+                              onDelete={() => setSpaceDialog("delete")}
+                            />
+                          )}
+                        </span>
                       )
                     : !noIssues &&
                       adds && (
@@ -562,7 +582,7 @@ export function IssuesPage({ mine = false }: { mine?: boolean } = {}) {
                 </TabPanel>
               </Tabs>
             )}
-            {!onPainel && (
+            {chrome.tools && (
               <Toolbar
                 label={t("issues.filters")}
                 search={
@@ -617,26 +637,6 @@ export function IssuesPage({ mine = false }: { mine?: boolean } = {}) {
                             </MenuItem>
                             <MenuItem icon="trash" danger onSelect={() => setProjectDialog("delete")}>
                               {t("issues.projects.delete")}
-                            </MenuItem>
-                          </>
-                        )}
-                        {space && posts && (
-                          <>
-                            <MenuSeparator />
-                            <MenuItem icon="edit" onSelect={() => setSpaceDialog("edit")}>
-                              {t("issues.spaces.edit")}
-                            </MenuItem>
-                            <MenuItem
-                              icon="archive"
-                              disabled={spaceAction.isPending}
-                              onSelect={() =>
-                                spaceAction.mutate({ type: "update", spaceId: space.id, archived: !space.archived })
-                              }
-                            >
-                              {t(space.archived ? "issues.spaces.unarchive" : "issues.spaces.archive")}
-                            </MenuItem>
-                            <MenuItem icon="trash" danger onSelect={() => setSpaceDialog("delete")}>
-                              {t("issues.spaces.delete")}
                             </MenuItem>
                           </>
                         )}
@@ -695,6 +695,25 @@ export function IssuesPage({ mine = false }: { mine?: boolean } = {}) {
                 onOpen={(id) => setSpaceParam(id)}
                 onAll={() => setAllParam(true)}
                 onNew={posts ? () => setSpaceDialog("new") : undefined}
+                onEdit={
+                  posts
+                    ? (sp) => {
+                        setGridSpace(sp);
+                        setGridSpaceDialog("edit");
+                      }
+                    : undefined
+                }
+                onArchive={
+                  posts ? (sp) => spaceAction.mutate({ type: "update", spaceId: sp.id, archived: true }) : undefined
+                }
+                onDelete={
+                  posts
+                    ? (sp) => {
+                        setGridSpace(sp);
+                        setGridSpaceDialog("delete");
+                      }
+                    : undefined
+                }
               />
             )}
             {onCompanyPage && !onPainel && (
@@ -880,6 +899,16 @@ export function IssuesPage({ mine = false }: { mine?: boolean } = {}) {
               project={gridBoard}
               onClose={() => setGridDialog(null)}
               onDeleted={() => setGridDialog(null)}
+            />
+          )}
+          {gridSpaceDialog === "edit" && gridSpace && (
+            <SpaceDialog space={gridSpace} onClose={() => setGridSpaceDialog(null)} />
+          )}
+          {gridSpaceDialog === "delete" && gridSpace && (
+            <DeleteSpaceDialog
+              space={gridSpace}
+              onClose={() => setGridSpaceDialog(null)}
+              onDeleted={() => setGridSpaceDialog(null)}
             />
           )}
           {spaceDialog === "new" && (

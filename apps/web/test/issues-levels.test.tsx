@@ -27,7 +27,7 @@ const visit = async (api: Awaited<ReturnType<typeof setup>>["api"], search: stri
 /** The names of the buttons at the end of the page title's line. */
 const headerActions = () =>
   [...(document.querySelector(".ac-pagehead__actions")?.querySelectorAll("button") ?? [])].map(
-    (b) => b.textContent?.replace(/N$/, "").trim() ?? "",
+    (b) => b.textContent?.replace(/N$/, "").trim() || (b.getAttribute("aria-label") ?? ""),
   );
 const anywhere = (name: string) => screen().queryAllByRole("button", { name: new RegExp(`^${name}`) });
 
@@ -42,10 +42,16 @@ describe("the level rule", () => {
   });
 
   test("chromeFor gives each level its action and filters", () => {
-    expect(chromeFor("root")).toEqual({ action: "company", filters: { space: false, board: false } });
-    expect(chromeFor("company")).toEqual({ action: "board", filters: { space: false, board: false } });
+    expect(chromeFor("root")).toEqual({ action: "company", tools: false, filters: { space: false, board: false } });
+    expect(chromeFor("company")).toEqual({ action: "board", tools: false, filters: { space: false, board: false } });
     expect(chromeFor("board").action).toBe("task");
-    expect(chromeFor("all")).toEqual({ action: "task", filters: { space: true, board: true } });
+    expect(chromeFor("all")).toEqual({ action: "task", tools: true, filters: { space: true, board: true } });
+  });
+
+  test("the search, the filters and the display choice belong to the levels that list tasks (ADR 0314)", () => {
+    expect(chromeFor("root").tools).toBe(false);
+    expect(chromeFor("company").tools).toBe(false);
+    for (const level of ["board", "all", "mine"] as const) expect(chromeFor(level).tools).toBe(true);
   });
 
   test("the member's own page is a level of its own: the task action, and no assignee choice", () => {
@@ -77,9 +83,12 @@ describe("the header's action follows the level", () => {
   test("company page header offers Novo board and no Nova tarefa", async () => {
     const { api, clinic } = await setup();
     await visit(api, `?space=${clinic.id}`);
-    expect(headerActions()).toEqual(["Novo board"]);
+    // The company's own "…" sits beside it (ADR 0314).
+    expect(headerActions()).toEqual(["Novo board", "Opções da empresa Clínica Teo"]);
     expect(anywhere("Nova tarefa")).toHaveLength(0);
-    await click(within(document.querySelector(".ac-pagehead__actions") as HTMLElement).getByRole("button"));
+    await click(
+      within(document.querySelector(".ac-pagehead__actions") as HTMLElement).getByRole("button", { name: "Novo board" }),
+    );
     await settle(3);
     expect(screen().getByRole("dialog", { name: "Novo board" })).toBeTruthy();
   });
@@ -113,7 +122,7 @@ describe("an archived company", () => {
     const { api, clinic } = await setup();
     await api.issues.updateSpace(ORG_ID, clinic.id, { archived: true });
     await visit(api, `?space=${clinic.id}`);
-    expect(headerActions()).toEqual([]);
+    expect(headerActions()).toEqual(["Opções da empresa Clínica Teo"]);
     expect(anywhere("Novo board")).toHaveLength(0);
     // Its boards are still listed.
     expect(screen().getByText("Site novo")).toBeTruthy();
@@ -213,5 +222,56 @@ describe("the filters follow the level", () => {
     // Picking the company opens its page: its boards, with the path and no select left in the toolbar.
     expect(screen().getByRole("navigation", { name: "Caminho" }).textContent).toContain("Clínica Teo");
     expect(has("Empresa")).toBe(false);
+  });
+});
+
+describe("the toolbar belongs to the levels that list tasks (ADR 0314)", () => {
+  const toolbar = () => document.querySelector(".ac-toolbar");
+  const searchBox = () => screen().queryAllByPlaceholderText("Buscar tarefas");
+
+  test("the companies' list and a company's boards have no search, filter or display choice", async () => {
+    const { api, clinic } = await setup();
+    await visit(api, "");
+    expect(searchBox()).toHaveLength(0);
+    expect(anywhere("Filtro")).toHaveLength(0);
+    expect(anywhere("Quadro")).toHaveLength(0);
+    expect(toolbar()).toBeNull();
+    cleanup();
+    await visit(api, `?space=${clinic.id}`);
+    expect(searchBox()).toHaveLength(0);
+    expect(anywhere("Filtro")).toHaveLength(0);
+    expect(toolbar()).toBeNull();
+  });
+
+  test("a board and all the tasks keep them", async () => {
+    const { api, site } = await setup();
+    await visit(api, `?project=${site.id}`);
+    expect(searchBox()).toHaveLength(1);
+    expect(anywhere("Filtro")).toHaveLength(1);
+    cleanup();
+    await visit(api, "?all=1");
+    expect(searchBox()).toHaveLength(1);
+  });
+
+  const openMenu = async (name: string) => {
+    const trigger = screen().getByRole("button", { name });
+    trigger.focus();
+    await act(async () => fireEvent.keyDown(trigger, { key: "Enter" }));
+    await settle(3);
+  };
+
+  test("a company is changed from its page header and from its card", async () => {
+    const { api, clinic } = await setup();
+    await visit(api, "");
+    await openMenu("Opções da empresa Clínica Teo");
+    await click(screen().getByRole("menuitem", { name: "Editar empresa" }));
+    await settle(3);
+    expect(screen().getByRole("dialog", { name: "Editar empresa" })).toBeTruthy();
+    cleanup();
+    await visit(api, `?space=${clinic.id}`);
+    await openMenu("Opções da empresa Clínica Teo");
+    await click(screen().getByRole("menuitem", { name: "Editar empresa" }));
+    await settle(3);
+    expect(screen().getByRole("dialog", { name: "Editar empresa" })).toBeTruthy();
   });
 });

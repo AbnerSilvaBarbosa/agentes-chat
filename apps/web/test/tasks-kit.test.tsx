@@ -115,7 +115,7 @@ describe("the Tarefas screens hold to the kit", () => {
     expect(document.querySelectorAll(".space-board-wrap").length).toBe(21);
     cleanup();
     await visit(api, "/issues");
-    expect(screen().getByRole("button", { name: new RegExp(long.slice(0, 20)) })).toBeTruthy();
+    expect(screen().getByRole("button", { name: new RegExp(`^${long.slice(0, 20)}`) })).toBeTruthy();
   });
 
   test("a board card's options button sits inside the card's corner", async () => {

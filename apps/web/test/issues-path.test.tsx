@@ -67,7 +67,7 @@ describe("the path above a company's page and a board", () => {
     // The root draws the companies' cards and no path.
     expect(heading()).toBe("Tarefas");
     expect(document.querySelectorAll(".space-board").length).toBeGreaterThan(0);
-    expect(screen().getByRole("button", { name: /Clínica Teo/ })).toBeTruthy();
+    expect(screen().getByRole("button", { name: /^Clínica Teo/ })).toBeTruthy();
     expect(screen().queryByRole("navigation", { name: "Caminho" })).toBeNull();
   });
 

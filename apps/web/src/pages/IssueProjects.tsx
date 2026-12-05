@@ -33,7 +33,7 @@ import {
   MenuItem,
   Select,
 } from "@agenteschat/ui";
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useFilterCopy } from "@/components/filters";
 import { useOrg } from "@/components/org-context";
@@ -592,6 +592,110 @@ export function useProjectOptions(current: IssueProjectRef | null | undefined, m
  * A company's own page (ADR 0302): its boards, each with the tasks open in it, and "Novo board" beside them. Picking a
  * board opens its kanban; the company itself holds no task, so this is where a person chooses what to look at.
  */
+/** The numbers on a card of Tarefas (ADR 0314): only the ones that are not zero, "Nada em aberto" when none is. */
+function EntityFacts({
+  open,
+  agents,
+  waiting,
+  late,
+  boards,
+}: {
+  open: number;
+  agents: number;
+  waiting: number;
+  late: number;
+  boards?: number;
+}) {
+  const { t } = useTranslation();
+  const items: { key: string; text: string; late?: boolean }[] = [];
+  if (open > 0) items.push({ key: "open", text: t("issues.spaces.boardCount", { count: open }) });
+  if (agents > 0) items.push({ key: "agents", text: t("issues.spaces.cardAgents", { count: agents }) });
+  if (waiting > 0) items.push({ key: "waiting", text: t("issues.spaces.cardWaiting", { count: waiting }) });
+  if (late > 0) items.push({ key: "late", text: t("issues.spaces.cardLate", { count: late }), late: true });
+  return (
+    <>
+      <ul className="space-board__facts">
+        {items.length === 0 ? (
+          <li>{t("issues.spaces.cardNone")}</li>
+        ) : (
+          items.map((i) => (
+            <li key={i.key} className={i.late ? "space-board__late" : undefined}>
+              {i.text}
+            </li>
+          ))
+        )}
+      </ul>
+      {boards !== undefined && (
+        <span className="space-board__boards">{t("issues.spaces.boardsInside", { count: boards })}</span>
+      )}
+    </>
+  );
+}
+
+/**
+ * A company's or a board's card (ADR 0314): the mark and the name on one line, the numbers under them, and the "…"
+ * at the corner when the reader may change it. The card is one button; the menu is beside it, never inside.
+ */
+function EntityCard({
+  mark,
+  name,
+  facts,
+  boards,
+  onOpen,
+  menu,
+}: {
+  mark: ReactNode;
+  name: string;
+  facts?: { open: number; agents: number; waiting: number; late: number };
+  boards?: number;
+  onOpen: () => void;
+  menu?: ReactNode;
+}) {
+  return (
+    <div className="space-board-wrap">
+      <button type="button" className="space-board space-board--big" onClick={onOpen}>
+        <span className="space-board__name">
+          {mark}
+          {name}
+        </span>
+        {facts && <EntityFacts {...facts} boards={boards} />}
+      </button>
+      {menu}
+    </div>
+  );
+}
+
+/** "Editar", "Arquivar" and "Excluir" of a company, in the "…" of its card and of its page's header. */
+export function SpaceMenu({
+  space,
+  pending,
+  onEdit,
+  onArchive,
+  onDelete,
+}: {
+  space: IssueSpaceRef;
+  pending?: boolean;
+  onEdit: () => void;
+  onArchive: () => void;
+  onDelete: () => void;
+}) {
+  const { t } = useTranslation();
+  const label = t("issues.spaces.cardOptions", { name: space.name });
+  return (
+    <Menu align="end" label={label} trigger={<Button size="sm" iconOnly icon="more" aria-label={label} />}>
+      <MenuItem icon="edit" onSelect={onEdit}>
+        {t("issues.spaces.edit")}
+      </MenuItem>
+      <MenuItem icon="archive" disabled={pending} onSelect={onArchive}>
+        {t(space.archived ? "issues.spaces.unarchive" : "issues.spaces.archive")}
+      </MenuItem>
+      <MenuItem icon="trash" danger onSelect={onDelete}>
+        {t("issues.spaces.delete")}
+      </MenuItem>
+    </Menu>
+  );
+}
+
 export function SpaceBoards({
   space,
   data,
@@ -628,38 +732,39 @@ export function SpaceBoards({
       ) : (
         <div className="space-boards__grid">
           {boards.map((b) => (
-            <div key={b.id} className="space-board-wrap">
-              <button type="button" className="space-board" onClick={() => onOpen(b.id)}>
-                <span className="space-board__name">
-                  <ColorDot color={b.color} />
-                  {b.name}
-                </span>
-                <span className="space-board__count">{t("issues.spaces.boardCount", { count: b.open })}</span>
-              </button>
-              {onEdit && (
-                <Menu
-                  label={t("issues.projects.boardOptions", { name: b.name })}
-                  trigger={
-                    <Button
-                      size="sm"
-                      iconOnly
-                      icon="more"
-                      aria-label={t("issues.projects.boardOptions", { name: b.name })}
-                    />
-                  }
-                >
-                  <MenuItem icon="edit" onSelect={() => onEdit(b)}>
-                    {t("issues.projects.edit")}
-                  </MenuItem>
-                  <MenuItem icon="archive" onSelect={() => onArchive?.(b)}>
-                    {t("issues.projects.archive")}
-                  </MenuItem>
-                  <MenuItem icon="trash" danger onSelect={() => onDelete?.(b)}>
-                    {t("issues.projects.delete")}
-                  </MenuItem>
-                </Menu>
-              )}
-            </div>
+            <EntityCard
+              key={b.id}
+              mark={<ColorDot color={b.color} />}
+              name={b.name}
+              facts={b}
+              onOpen={() => onOpen(b.id)}
+              menu={
+                onEdit && (
+                  <Menu
+                    align="end"
+                    label={t("issues.projects.boardOptions", { name: b.name })}
+                    trigger={
+                      <Button
+                        size="sm"
+                        iconOnly
+                        icon="more"
+                        aria-label={t("issues.projects.boardOptions", { name: b.name })}
+                      />
+                    }
+                  >
+                    <MenuItem icon="edit" onSelect={() => onEdit(b)}>
+                      {t("issues.projects.edit")}
+                    </MenuItem>
+                    <MenuItem icon="archive" onSelect={() => onArchive?.(b)}>
+                      {t("issues.projects.archive")}
+                    </MenuItem>
+                    <MenuItem icon="trash" danger onSelect={() => onDelete?.(b)}>
+                      {t("issues.projects.delete")}
+                    </MenuItem>
+                  </Menu>
+                )
+              }
+            />
           ))}
           {mayCreate && onNew && (
             <button type="button" className="space-board space-board--new" onClick={onNew}>
@@ -674,9 +779,9 @@ export function SpaceBoards({
 }
 
 /**
- * Tarefas opens here (ADR 0304): the companies, each with the open tasks in its boards and how many boards it has, the
- * boards in no company after them, and "todas as tarefas" for the workspace's whole board. Picking a company opens its
- * boards; picking a board opens its kanban.
+ * Tarefas opens here (ADR 0304): the companies, each a card with the numbers of its boards, the boards in no company
+ * after them, and "todas as tarefas" for the workspace's whole board. Picking a company opens its boards; picking a
+ * board opens its kanban. Who may create tasks changes a company from its card (ADR 0314).
  */
 export function SpaceList({
   data,
@@ -684,33 +789,46 @@ export function SpaceList({
   onOpen,
   onAll,
   onNew,
+  onEdit,
+  onArchive,
+  onDelete,
 }: {
   data: IssueProjects | undefined;
   mayCreate: boolean;
   onOpen: (spaceId: string) => void;
   onAll: () => void;
   onNew?: () => void;
+  onEdit?: (space: IssueSpaceRef) => void;
+  onArchive?: (space: IssueSpaceRef) => void;
+  onDelete?: (space: IssueSpaceRef) => void;
 }) {
   const { t } = useTranslation();
   const spaces = (data?.spaces ?? []).filter((sp) => !sp.archived);
   const boards = data?.projects ?? [];
   const loose = boards.filter((b) => !b.spaceId && !b.archived);
+  const sum = (key: "open" | "agents" | "waiting" | "late") => loose.reduce((n, b) => n + b[key], 0);
   return (
     <div className="space-boards">
       <div className="space-boards__grid">
         {spaces.map((sp) => (
-          <button key={sp.id} type="button" className="space-board" onClick={() => onOpen(sp.id)}>
-            <span className="space-board__name">
-              <SpaceMark space={sp} />
-              {sp.name}
-            </span>
-            <span className="space-board__count">{t("issues.spaces.boardCount", { count: sp.open })}</span>
-            <span className="space-board__boards">
-              {t("issues.spaces.boardsInside", {
-                count: boards.filter((b) => b.spaceId === sp.id && !b.archived).length,
-              })}
-            </span>
-          </button>
+          <EntityCard
+            key={sp.id}
+            mark={<SpaceMark space={sp} />}
+            name={sp.name}
+            facts={sp}
+            boards={sp.boards}
+            onOpen={() => onOpen(sp.id)}
+            menu={
+              onEdit && (
+                <SpaceMenu
+                  space={sp}
+                  onEdit={() => onEdit(sp)}
+                  onArchive={() => onArchive?.(sp)}
+                  onDelete={() => onDelete?.(sp)}
+                />
+              )
+            }
+          />
         ))}
         {mayCreate && onNew && (
           <button type="button" className="space-board space-board--new" onClick={onNew}>
@@ -719,22 +837,14 @@ export function SpaceList({
           </button>
         )}
         {loose.length > 0 && (
-          <button type="button" className="space-board" onClick={onAll}>
-            <span className="space-board__name">
-              <ColorDot />
-              {t("issues.spaces.none")}
-            </span>
-            <span className="space-board__count">
-              {t("issues.spaces.boardCount", { count: loose.reduce((n, b) => n + b.open, 0) })}
-            </span>
-          </button>
+          <EntityCard
+            mark={<ColorDot />}
+            name={t("issues.spaces.none")}
+            facts={{ open: sum("open"), agents: sum("agents"), waiting: sum("waiting"), late: sum("late") }}
+            onOpen={onAll}
+          />
         )}
-        <button type="button" className="space-board" onClick={onAll}>
-          <span className="space-board__name">
-            <Icon name="layers" />
-            {t("issues.allTasks")}
-          </span>
-        </button>
+        <EntityCard mark={<Icon name="layers" />} name={t("issues.allTasks")} onOpen={onAll} />
       </div>
     </div>
   );

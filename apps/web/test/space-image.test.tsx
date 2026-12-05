@@ -139,7 +139,7 @@ const newCompany = async () => {
 const editCompany = async (api: ReturnType<typeof createFakeApi>, spaceId: string) => {
   await renderApp(`/org/${ORG_ID}/issues?space=${spaceId}`, { api });
   await settle(8);
-  await pressEnter(screen().getByRole("button", { name: "Mais opções" }));
+  await pressEnter(screen().getByRole("button", { name: /^Opções da empresa/ }));
   await click(screen().getByRole("menuitem", { name: "Editar empresa" }));
   await settle(3);
   return screen().getByRole("dialog", { name: "Editar empresa" });

@@ -978,23 +978,30 @@ export function createMockPlanning(
       },
       projects: async (orgId) => {
         const s = await store(orgId);
-        const open = (id: string | null) =>
-          s.issues.filter((i) => (i.project?.id ?? null) === id && i.status !== "done" && i.status !== "canceled")
-            .length;
+        const openIn = (id: string | null) =>
+          s.issues.filter((i) => (i.project?.id ?? null) === id && i.status !== "done" && i.status !== "canceled");
+        const open = (id: string | null) => openIn(id).length;
+        const today = new Date().toISOString().slice(0, 10);
+        const factsOf = (id: string) => ({
+          agents: openIn(id).filter((i) => i.assignees.some((a) => a.type === "agent")).length,
+          waiting: 0,
+          late: openIn(id).filter((i) => i.dueDate && i.dueDate < today).length,
+        });
         const byName = [...s.projects].sort(
           (a, b) => Number(a.archived) - Number(b.archived) || a.name.localeCompare(b.name),
         );
-        const boards = byName.map((p) => ({ ...p, open: open(p.id), agents: 0, waiting: 0, late: 0 }));
-        const inSpace = (id: string) => boards.filter((p) => p.spaceId === id).reduce((sum, p) => sum + p.open, 0);
+        const boards = byName.map((p) => ({ ...p, open: open(p.id), ...factsOf(p.id) }));
+        const sumIn = (id: string, key: "open" | "agents" | "waiting" | "late") =>
+          boards.filter((p) => p.spaceId === id).reduce((sum, p) => sum + p[key], 0);
         const spaces = [...s.spaces]
           .sort((a, b) => Number(a.archived) - Number(b.archived) || a.name.localeCompare(b.name))
           .map((sp) => ({
             ...sp,
-            open: inSpace(sp.id),
+            open: sumIn(sp.id, "open"),
             boards: boards.filter((p) => p.spaceId === sp.id && !p.archived).length,
-            agents: 0,
-            waiting: 0,
-            late: 0,
+            agents: sumIn(sp.id, "agents"),
+            waiting: sumIn(sp.id, "waiting"),
+            late: sumIn(sp.id, "late"),
           }));
         return clone({ spaces, projects: boards, unfiled: open(null) });
       },

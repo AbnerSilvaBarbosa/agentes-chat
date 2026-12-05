@@ -30,7 +30,9 @@ const visit = async (api: Setup["api"], search: string) => {
 /** "Novo board" from a company's page: the button at the end of the page title's line. */
 const fromCompany = async (s: Setup) => {
   await visit(s.api, `?space=${s.clinic.id}`);
-  await click(within(document.querySelector(".ac-pagehead__actions") as HTMLElement).getByRole("button"));
+  await click(
+    within(document.querySelector(".ac-pagehead__actions") as HTMLElement).getByRole("button", { name: "Novo board" }),
+  );
   await settle(3);
   return screen().getByRole("dialog", { name: "Novo board" });
 };

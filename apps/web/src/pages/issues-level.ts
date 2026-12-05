@@ -28,6 +28,8 @@ export interface IssuesChrome {
   action: "company" | "board" | "task";
   /** The toolbar's Empresa and Board selects: only where the page shows tasks of more than one place. */
   filters: { space: boolean; board: boolean };
+  /** The search, the filters and the Quadro/Lista choice (ADR 0314): only where the page lists tasks. */
+  tools: boolean;
   /** `false`: "Filtro" offers no assignee choice, the page being that filter. Unset: it does. */
   assignee?: false;
 }
@@ -35,14 +37,14 @@ export interface IssuesChrome {
 export function chromeFor(level: IssuesLevel): IssuesChrome {
   switch (level) {
     case "root":
-      return { action: "company", filters: { space: false, board: false } };
+      return { action: "company", tools: false, filters: { space: false, board: false } };
     case "company":
-      return { action: "board", filters: { space: false, board: false } };
+      return { action: "board", tools: false, filters: { space: false, board: false } };
     case "board":
-      return { action: "task", filters: { space: false, board: false } };
+      return { action: "task", tools: true, filters: { space: false, board: false } };
     case "all":
-      return { action: "task", filters: { space: true, board: true } };
+      return { action: "task", tools: true, filters: { space: true, board: true } };
     case "mine":
-      return { action: "task", filters: { space: true, board: true }, assignee: false };
+      return { action: "task", tools: true, filters: { space: true, board: true }, assignee: false };
   }
 }
