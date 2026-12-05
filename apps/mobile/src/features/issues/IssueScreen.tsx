@@ -14,6 +14,7 @@ import {
   useIssueColumns,
   useTaskUnread,
 } from "@agenteschat/client";
+import { docPending } from "@agenteschat/client/lib/card-flow";
 import { errorText } from "@agenteschat/client/lib/errors";
 import { capitalize, dueLabel, relativeTime } from "@agenteschat/client/lib/format";
 import { isGithubLink } from "@agenteschat/client/lib/github-link";
@@ -315,6 +316,17 @@ function Head({ issue: i }: { issue: Issue }) {
   const whoSees = useWhoSeesLabel();
   const pickers = useIssuePickers(i);
   const audience = i.audience ?? { mode: "everyone" as const };
+  // The card's kind and its documentation, read only here: the web screens change them (ADR 0313).
+  const flowLine = [
+    i.type ? t(`issues.type.${i.type}`) : null,
+    i.docPageId
+      ? t("issues.doc.label")
+      : docPending(i, pickers.column ? [pickers.column] : [])
+        ? t("issues.doc.pending")
+        : null,
+  ]
+    .filter(Boolean)
+    .join(" · ");
   return (
     <View style={styles.head}>
       <Text variant="display2" accessibilityRole="header" style={styles.bigTitle} maxFontSizeMultiplier={1.4}>
@@ -323,6 +335,11 @@ function Head({ issue: i }: { issue: Issue }) {
       {line ? (
         <Text variant="small" tone="faint">
           {line}
+        </Text>
+      ) : null}
+      {flowLine ? (
+        <Text variant="small" tone="faint">
+          {flowLine}
         </Text>
       ) : null}
       <View style={styles.chips}>
