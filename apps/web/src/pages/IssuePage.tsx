@@ -95,6 +95,7 @@ import { useToast } from "@/lib/toast";
 import { useIssueRealtime } from "@/realtime/context";
 import { AssigneeFaces, AssigneesField } from "./IssueAssignees";
 import { IssueDeleteButton, IssueDeleteProvider, useIssueDeleting } from "./IssueDelete";
+import { DocLink, IssueDesign, ReviewBar, ScreenToggle, TypeSelect } from "./IssueFlow";
 import { NEW_PROJECT, ProjectDialog, useProjectOptions } from "./IssueProjects";
 import { PRIORITY_ICON } from "./IssuesToolbar";
 import "./issues.css";
@@ -357,6 +358,7 @@ export function IssueDetails({
         {variant === "page" && <IssueTitle issue={i} onSaved={flashSaved} />}
       </header>
       <PropsLine issue={i} />
+      <ReviewBar issue={i} />
       <Tabs
         value={tab}
         onValueChange={setTab}
@@ -389,6 +391,7 @@ export function IssueDetails({
               </div>
             )}
           </DetailsSection>
+          <IssueDesign issue={i} />
           <IssueCriteria issue={i} onSaved={flashSaved} />
           <IssueSubIssues issue={i} />
           <DetailsSection title={t("issues.conversation.button")}>
@@ -1054,6 +1057,8 @@ function PropsLine({ issue: i }: { issue: Issue }) {
           options={f.priority.options}
         />,
       )}
+      {prop(t("issues.type.label"), <TypeSelect issue={i} />)}
+      {prop(t("issues.hasScreen"), <ScreenToggle issue={i} />)}
       {prop(
         t("issues.due"),
         <DatePicker
@@ -1095,6 +1100,7 @@ function PropsLine({ issue: i }: { issue: Issue }) {
           {l}
         </span>
       ))}
+      <DocLink issue={i} />
       <GithubLink issue={i} />
     </div>
   );

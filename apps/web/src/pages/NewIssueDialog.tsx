@@ -1,4 +1,4 @@
-import type { Actor, Issue, IssueColumn, IssuePriority } from "@agenteschat/client";
+import type { Actor, Issue, IssueColumn, IssuePriority, IssueType } from "@agenteschat/client";
 import { useIssueAction, useIssueProjects, useStartAgentOnTask } from "@agenteschat/client";
 import { errorText } from "@agenteschat/client/lib/errors";
 import { FIELD_LIMITS } from "@agenteschat/client/lib/field-limits";
@@ -41,6 +41,7 @@ import { useEdited } from "@/hooks/useEdited";
 import { useFileDrop } from "@/hooks/useFileDrop";
 import { usePersonalView } from "@/hooks/usePersonalView";
 import { useTextLimit } from "@/hooks/useTextLimit";
+import { ISSUE_TYPES, TYPE_ICON } from "@/lib/issue-type";
 import { columnIdOf, columnsOf, PRIORITIES, splitCriteria, useColumnTitle } from "@/lib/issues";
 import { useToast } from "@/lib/toast";
 import { AssigneesField } from "./IssueAssignees";
@@ -130,6 +131,9 @@ export function NewIssueDialog({
   const [draftCriterion, setDraftCriterion] = useState("");
   const [priority, setPriority] = useState<IssuePriority>("normal");
   const [due, setDue] = useState<string | null>(null);
+  // What kind of card it is (Feature unless said otherwise) and whether it has a screen (ADR 0313).
+  const [type, setType] = useState<IssueType>("feature");
+  const [hasScreen, setHasScreen] = useState(false);
   const [another, setAnother] = useState(false);
   const [audience, setAudience] = useState<AudienceChoice>(EVERYONE);
   // Alone in a personal workspace there is nobody else to see it: "Who sees it" leaves the form while it says
@@ -175,6 +179,8 @@ export function NewIssueDialog({
     if (!keepChoices) {
       setAssignees([]);
       setPriority("normal");
+      setType("feature");
+      setHasScreen(false);
       setAudience(EVERYONE);
       setWide(false);
     }
@@ -217,6 +223,8 @@ export function NewIssueDialog({
           criteria: body.criteria,
           assignees: assignees.filter((a) => a !== starter),
           priority,
+          type,
+          hasScreen,
           dueDate: due,
           ...(chosenProject ? { projectId: chosenProject.id } : {}),
           audience,
@@ -344,6 +352,38 @@ export function NewIssueDialog({
           </MenuItem>
         ))}
       </Menu>
+      <Menu
+        label={t("issues.type.label")}
+        trigger={
+          <Button
+            size="sm"
+            icon={TYPE_ICON[type]}
+            aria-label={`${t("issues.type.label")}: ${t(`issues.type.${type}`)}`}
+          >
+            {t(`issues.type.${type}`)}
+          </Button>
+        }
+      >
+        {ISSUE_TYPES.map((k) => (
+          <MenuCheckboxItem
+            key={k}
+            closes
+            checked={k === type}
+            onCheckedChange={() => setType(k)}
+            leading={<Icon name={TYPE_ICON[k]} size={16} />}
+          >
+            {t(`issues.type.${k}`)}
+          </MenuCheckboxItem>
+        ))}
+      </Menu>
+      <Button
+        size="sm"
+        icon={hasScreen ? "check" : "frame"}
+        aria-pressed={hasScreen}
+        onClick={() => setHasScreen((on) => !on)}
+      >
+        {t("issues.hasScreen")}
+      </Button>
       {whoSeesShown && <WhoSeesButton value={audience} onClick={() => setChoosing(true)} />}
       <DueDate value={due} onChange={setDue} />
       {todoColumns.length > 1 && chosenColumn && (
