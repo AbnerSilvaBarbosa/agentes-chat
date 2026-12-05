@@ -105,6 +105,27 @@ describe("messages partitioning", () => {
   });
 });
 
+describe("card flow columns", () => {
+  test("a card starts with no type, no screen and no design; a column does not need one", async () => {
+    const { org } = await seed();
+    const [issue] = await db
+      .insert(schema.issues)
+      .values({ orgId: org.id, number: 1, title: "x", createdByType: "person", createdById: "u" })
+      .returning();
+    expect(issue?.type).toBeNull();
+    expect(issue?.hasScreen).toBe(false);
+    expect(issue?.designUrl).toBeNull();
+    expect(issue?.designApprovedAt).toBeNull();
+    expect(issue?.docPageId).toBeNull();
+    const [column] = await db
+      .insert(schema.issueColumns)
+      .values({ orgId: org.id, stage: "todo", position: 0 })
+      .returning();
+    expect(column?.needsDesign).toBe(false);
+    await db.update(schema.issues).set({ type: "bug" }).where(sql`id = ${issue?.id}`);
+  });
+});
+
 describe("constraints", () => {
   test("a message author is either a person or an agent", async () => {
     const { org, channel } = await seed();

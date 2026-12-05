@@ -22,6 +22,8 @@ import { organizations } from "./tenancy";
 
 export const issueStatusEnum = pgEnum("issue_status", ["todo", "in_progress", "in_review", "done", "canceled"]);
 export const issuePriorityEnum = pgEnum("issue_priority", ["low", "normal", "high"]);
+/** What kind of work a card is; null on cards made before the kinds existed (ADR 0313). */
+export const issueTypeEnum = pgEnum("issue_type", ["feature", "bug", "optimization"]);
 
 /** Next issue number per organization (#1, #2…), taken atomically. */
 export const issueCounters = pgTable("issue_counters", {
@@ -58,6 +60,8 @@ export const issueColumns = pgTable(
     position: doublePrecision().notNull(),
     /** A task sitting here waits for a person to act on it; Início lists it (ADR 0309). */
     waitsForPerson: boolean().notNull().default(false),
+    /** A card with a screen reaches this column only with its design approved by a person (ADR 0313). */
+    needsDesign: boolean().notNull().default(false),
     createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [index().on(t.orgId, t.stage, t.position), index().on(t.projectId)],
@@ -172,6 +176,19 @@ export const issues = pgTable(
      */
     columnSince: timestamp({ withTimezone: true }).notNull().defaultNow(),
     priority: issuePriorityEnum().notNull().default("normal"),
+    /** Feature, bug or optimization; null for a card made before the kinds existed (ADR 0313). */
+    type: issueTypeEnum(),
+    /** The work has a screen: it needs a design a person approved before it reaches a column that needs one (ADR 0313). */
+    hasScreen: boolean().notNull().default(false),
+    /** The design's link, and who approved it and when; only a person approves (`releaseIssue`). */
+    designUrl: text(),
+    designApprovedAt: timestamp({ withTimezone: true }),
+    designApprovedBy: text(),
+    /**
+     * The wiki page that documents the work (ADR 0313). No foreign key: a page that goes away leaves the card as
+     * "documentation pending" again.
+     */
+    docPageId: uuid(),
     /** Its project; deleting the project clears it, the task stays. */
     projectId: uuid().references(() => issueProjects.id, { onDelete: "set null" }),
     /**
