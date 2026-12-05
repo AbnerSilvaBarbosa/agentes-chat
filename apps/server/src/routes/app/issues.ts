@@ -93,6 +93,13 @@ const SpaceRef = z
   .openapi("IssueSpaceRef");
 const Space = SpaceRef.extend({
   open: z.number().int().openapi({ description: "Open tasks in its boards that you see." }),
+  agents: z.number().int().openapi({ description: "Of the open tasks, those with an agent among their assignees." }),
+  waiting: z
+    .number()
+    .int()
+    .openapi({ description: "Of the open tasks, those waiting for a person (a flagged column)." }),
+  late: z.number().int().openapi({ description: "Of the open tasks, those past their due date." }),
+  boards: z.number().int().openapi({ description: "Boards it has, archived ones left out." }),
 }).openapi("IssueSpace");
 const SpaceId = z.uuid().nullable().openapi({
   description: "The space the board joins (`null`: outside every space). An archived space takes no board.",
@@ -187,6 +194,12 @@ const ProjectRef = z
   .openapi("IssueProjectRef");
 const Project = ProjectRef.extend({
   open: z.number().int().openapi({ description: "Open tasks in it that you see." }),
+  agents: z.number().int().openapi({ description: "Of the open tasks, those with an agent among their assignees." }),
+  waiting: z
+    .number()
+    .int()
+    .openapi({ description: "Of the open tasks, those waiting for a person (a flagged column)." }),
+  late: z.number().int().openapi({ description: "Of the open tasks, those past their due date." }),
 }).openapi("IssueProject");
 const ProjectId = z
   .uuid()

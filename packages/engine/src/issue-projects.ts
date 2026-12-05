@@ -1,8 +1,10 @@
 import type { BlobStore, PubSub } from "@agenteschat/adapters";
-import { and, asc, type Database, eq, inArray, isNull, schema, sql } from "@agenteschat/db";
+import { and, asc, type Database, eq, inArray, isNull, rowsOf, schema, sql } from "@agenteschat/db";
 import { readImage } from "./avatars";
+import { workspaceTimezone } from "./company-dashboard";
 import { ForbiddenError, isUniqueViolation, NotFoundError, ValidationError } from "./errors";
 import { publishOrgEvent } from "./events";
+import { effectiveColumnSql, waitingSql } from "./issue-columns";
 import { assertStorageRoom } from "./limits";
 import { can, getMembership, requireActiveMembership } from "./organizations";
 import { ROLE_COLORS } from "./permissions";
@@ -32,9 +34,23 @@ export interface IssueSpaceRef {
   archived: boolean;
 }
 
+/**
+ * What the cards of Tarefas say about a board or a company (ADR 0314), over the open tasks the reader sees: how many
+ * have an agent among their assignees, how many wait for a person (a flagged column, ADR 0309) and how many are late.
+ */
+export interface IssueFacts {
+  agents: number;
+  waiting: number;
+  late: number;
+}
+
+const NO_FACTS: IssueFacts = { agents: 0, waiting: 0, late: 0 };
+
 /** A space in the boards menu. `open`: the open tasks in its boards that the reader sees. */
-export interface IssueSpaceView extends IssueSpaceRef {
+export interface IssueSpaceView extends IssueSpaceRef, IssueFacts {
   open: number;
+  /** The boards it has, archived ones left out. */
+  boards: number;
 }
 
 /** A task's project as its card shows it. */
@@ -48,7 +64,7 @@ export interface IssueProjectRef {
 }
 
 /** A project in the projects menu. `open`: the open tasks in it that the reader sees. */
-export interface IssueProjectView extends IssueProjectRef {
+export interface IssueProjectView extends IssueProjectRef, IssueFacts {
   open: number;
 }
 
@@ -149,31 +165,49 @@ export async function listIssueProjects(
   orgId: string,
 ): Promise<{ spaces: IssueSpaceView[]; projects: IssueProjectView[]; unfiled: number }> {
   await requireActiveMembership(db, userId, orgId);
+  const tz = await workspaceTimezone(db, orgId);
   const [rows, spaceList, counts] = await Promise.all([
     projectRows(db, orgId),
     spaceRows(db, orgId),
-    db
-      .select({ projectId: issues.projectId, open: sql<number>`count(*)::int` })
-      .from(issues)
-      .where(
-        and(
-          eq(issues.orgId, orgId),
-          sql`${issues.status} not in ('done', 'canceled')`,
-          taskSeenSql("issues", sql`${userId}::text`),
-        ),
-      )
-      .groupBy(issues.projectId),
+    // One grouped read: the column of each task is only read to know whether it waits for a person.
+    db.execute(sql`select i.project_id as "projectId", count(*)::int as open,
+        count(*) filter (where exists (
+          select 1 from ${schema.issueAssignees} a where a.issue_id = i.id and a.assignee_type = 'agent'))::int as agents,
+        count(*) filter (where ${waitingSql("i")})::int as waiting,
+        count(*) filter (where i.due_date < (now() at time zone ${tz})::date)::int as late
+      from ${issues} i ${effectiveColumnSql("i")}
+      where i.org_id = ${orgId}::uuid and i.status not in ('done', 'canceled')
+        and ${taskSeenSql("i", sql`${userId}::text`)}
+      group by i.project_id`),
   ]);
-  const open = new Map(counts.map((c) => [c.projectId, c.open]));
-  const projects = rows.map((p) => ({ ...projectRef(p), open: open.get(p.id) ?? 0 }));
-  const inSpace = new Map<string, number>();
+  const read = rowsOf<{ projectId: string | null; open: number; agents: number; waiting: number; late: number }>(
+    counts,
+  );
+  const facts = new Map(read.map((c) => [c.projectId, c]));
+  const factsOf = (id: string | null): IssueFacts & { open: number } => {
+    const c = facts.get(id);
+    return c ? { open: c.open, agents: c.agents, waiting: c.waiting, late: c.late } : { open: 0, ...NO_FACTS };
+  };
+  const projects = rows.map((p) => ({ ...projectRef(p), ...factsOf(p.id) }));
+  const inSpace = new Map<string, IssueFacts & { open: number }>();
   for (const p of projects) {
-    if (p.spaceId) inSpace.set(p.spaceId, (inSpace.get(p.spaceId) ?? 0) + p.open);
+    if (!p.spaceId) continue;
+    const sum = inSpace.get(p.spaceId) ?? { open: 0, ...NO_FACTS };
+    inSpace.set(p.spaceId, {
+      open: sum.open + p.open,
+      agents: sum.agents + p.agents,
+      waiting: sum.waiting + p.waiting,
+      late: sum.late + p.late,
+    });
   }
   return {
-    spaces: spaceList.map((s) => ({ ...spaceRef(s), open: inSpace.get(s.id) ?? 0 })),
+    spaces: spaceList.map((s) => ({
+      ...spaceRef(s),
+      ...(inSpace.get(s.id) ?? { open: 0, ...NO_FACTS }),
+      boards: projects.filter((p) => p.spaceId === s.id && !p.archived).length,
+    })),
     projects,
-    unfiled: open.get(null) ?? 0,
+    unfiled: factsOf(null).open,
   };
 }
 
@@ -239,7 +273,7 @@ export async function createIssueProject(
   await requirePoster(deps.db, userId, orgId);
   const row = await insertProject(deps.db, orgId, input);
   await announce(deps, orgId);
-  return { ...projectRef(row), open: 0 };
+  return { ...projectRef(row), open: 0, ...NO_FACTS };
 }
 
 /** Renames, recolours, archives or brings back a project. */
@@ -335,7 +369,7 @@ export async function createIssueSpace(
   const [row] = await deps.db.insert(issueSpaces).values({ orgId, name, color }).onConflictDoNothing().returning();
   if (!row) throw spaceNameTaken(name);
   await announce(deps, orgId);
-  return { ...spaceRef(row), open: 0 };
+  return { ...spaceRef(row), open: 0, boards: 0, ...NO_FACTS };
 }
 
 /** Renames, recolours, archives or brings back a space. Its boards and their tasks stay as they are. */

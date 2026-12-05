@@ -296,7 +296,7 @@ describe("task spaces", () => {
     await createIssue(deps, ana, f.org.id, { title: "Fora", projectId: loose.id });
 
     const list = await listIssueProjects(f.db, f.owner.id, f.org.id);
-    expect(list.spaces).toEqual([{ ...acme, open: 2 }]);
+    expect(list.spaces).toEqual([{ ...acme, open: 2, boards: 2 }]);
     expect(list.projects.find((p) => p.name === "CRM")?.open).toBe(1);
 
     // The company's board is every task of every board in it.
