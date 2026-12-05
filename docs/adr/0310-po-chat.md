@@ -1,6 +1,6 @@
 # 0310. The PO chat: one conversation per company with the workspace's PO
 
-- Status: Accepted
+- Status: Superseded by ADR 0312 (2026-12-05). The PO chat, the card proposals, the automatic spec runs and the progress panel were removed; the agent that played the PO is an ordinary agent and specs live in the card. Kept as the history of that model.
 - Date: 2026-11-15
 - Extends: ADR 0300 and 0304 (companies and boards), ADR 0151 (who sees which task), ADR 0023 (the wiki), ADR 0053 (unattended runs), ADR 0309 (the factory on Início)
 
