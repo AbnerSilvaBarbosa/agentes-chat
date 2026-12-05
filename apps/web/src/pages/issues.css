@@ -837,7 +837,9 @@ html:not([data-pointer]) .issue-list__row:focus-visible {
     white-space: nowrap;
     overflow-wrap: normal;
   }
-  .issue-table .issue-card__facts > [data-fact="number"] {
+  .issue-table
+    .issue-card__facts
+    > :is([data-fact="number"], [data-fact="type"], [data-fact="screen"], [data-fact="doc"]) {
     display: none;
   }
   /* A mark with its words, as one line that can end in "…": the mark sits in the line, on its middle. */
@@ -2450,6 +2452,33 @@ html:not([data-pointer]) .task-talk__summary:focus-visible {
   display: flex;
   gap: var(--space-2);
   flex: none;
+}
+/* A card's flow marks in the list's title cell (ADR 0313): icons alone before the title, only where the table has no
+   column for them. Stacked, the card's own facts say them in words. */
+.issue-list__flow {
+  display: none;
+}
+.issue-table .issue-list__flow {
+  display: inline-flex;
+  gap: var(--space-1);
+  margin-inline-end: var(--space-2);
+  vertical-align: top;
+}
+.issue-list__mark {
+  width: auto;
+}
+.issue-list__mark > svg {
+  align-self: center;
+  margin-block-start: 0;
+}
+/* The review bar and the design's state on an open card (ADR 0313). */
+.issue-review {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+.issue-design__state {
+  margin: var(--space-2) 0 0;
 }
 /* "Espera uma pessoa" (ADR 0309): the switch and its label, as wide as its words. */
 .board-columns__waits {

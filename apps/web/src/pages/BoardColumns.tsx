@@ -37,6 +37,8 @@ export interface EditorColumn {
   stage: IssueStatus;
   /** A task sitting here waits for a person (ADR 0309). */
   waits?: boolean;
+  /** A card with a screen reaches it only with its design approved (ADR 0313). */
+  needsDesign?: boolean;
 }
 
 /**
@@ -55,6 +57,7 @@ export function ColumnEditor({
   onAdd,
   onDelete,
   onWaits,
+  onNeedsDesign,
 }: {
   /** In board order: by stage, then position. */
   columns: EditorColumn[];
@@ -76,6 +79,8 @@ export function ColumnEditor({
    * The switch "Espera uma pessoa" on each column (ADR 0309). Without it, or read only, the rows show no switch.
    */
   onWaits?: (id: string, on: boolean) => void;
+  /** The switch "Precisa de design" (ADR 0313), shown like "Espera uma pessoa". */
+  onNeedsDesign?: (id: string, on: boolean) => void;
 }) {
   const { t } = useTranslation();
   const [adding, setAdding] = useState<IssueStatus | null>(null);
@@ -130,6 +135,22 @@ export function ColumnEditor({
                         <label htmlFor={`column-waits-${c.id}`}>{t("issues.columns.waits")}</label>
                         <InfoHint name={t("common.about", { label: t("issues.columns.waits") })}>
                           {t("issues.columns.waitsHint")}
+                        </InfoHint>
+                      </span>
+                    </div>
+                  )}
+                  {onNeedsDesign && (
+                    <div className="board-columns__waits">
+                      <Switch
+                        id={`column-design-${c.id}`}
+                        checked={c.needsDesign === true}
+                        onCheckedChange={(on) => onNeedsDesign(c.id, on)}
+                        disabled={busy}
+                      />
+                      <span className="ac-hintline">
+                        <label htmlFor={`column-design-${c.id}`}>{t("issues.columns.needsDesign")}</label>
+                        <InfoHint name={t("common.about", { label: t("issues.columns.needsDesign") })}>
+                          {t("issues.columns.needsDesignHint")}
                         </InfoHint>
                       </span>
                     </div>
@@ -371,12 +392,14 @@ export function BoardColumnsDialog({
             name: nameOf(c),
             stage: c.stage,
             waits: c.waitsForPerson,
+            needsDesign: c.needsDesign === true,
           }))}
           busy={action.isPending}
           onRename={(id, name) => action.mutate({ type: "update", columnId: id, name: name.slice(0, 40) })}
           onStage={(id, stage) => action.mutate({ type: "update", columnId: id, stage })}
           onMove={(id, index) => action.mutate({ type: "update", columnId: id, index })}
           onWaits={(id, on) => action.mutate({ type: "update", columnId: id, waitsForPerson: on })}
+          onNeedsDesign={(id, on) => action.mutate({ type: "update", columnId: id, needsDesign: on })}
           onAdd={(stage, name, afterId) => action.mutateAsync({ type: "add", name, stage, afterId })}
           onDelete={(id, moveTo) => {
             if (moveTo) action.mutate({ type: "delete", columnId: id, moveTo });

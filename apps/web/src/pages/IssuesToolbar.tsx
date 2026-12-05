@@ -1,4 +1,4 @@
-import type { Actor, Issue, IssuePriority, IssuesView } from "@agenteschat/client";
+import type { Actor, Issue, IssuePriority, IssuesView, IssueType } from "@agenteschat/client";
 import {
   DONE_RECENT_DAYS,
   ISSUE_CARD_FIELDS,
@@ -12,6 +12,7 @@ import {
 } from "@agenteschat/client/lib/issues-view";
 import {
   Button,
+  FilterChip,
   FilterMenu,
   Icon,
   type IconName,
@@ -28,6 +29,7 @@ import { actorFromKey, actorKey, NO_ACTOR, useActors } from "@/components/actors
 import { useFilterCopy } from "@/components/filters";
 import { useOrg } from "@/components/org-context";
 import { LayoutCards, ViewOptions } from "@/components/ViewOptions";
+import { ISSUE_TYPES, NO_TYPE, TYPE_ICON } from "@/lib/issue-type";
 
 /** Each priority's mark: the chips', and a flag for the normal one (which has no chip). */
 export const PRIORITY_ICON: Record<IssuePriority, IconName> = { high: "arrowUp", normal: "flag", low: "dash" };
@@ -163,6 +165,39 @@ export function IssueFilters({
     >
       {items}
     </FilterMenu>
+  );
+}
+
+/**
+ * "Tipo" (ADR 0313): all the cards, or the ones of one kind (Feature, Bug, Otimização) or with none yet. The server
+ * filters: the choice goes to the list's read, not to the saved view.
+ */
+export function TypeFilter({
+  value,
+  onChange,
+}: {
+  value: IssueType | "none" | "";
+  onChange: (value: IssueType | "none" | "") => void;
+}) {
+  const { t } = useTranslation();
+  const copy = useFilterCopy();
+  return (
+    <FilterChip
+      label={t("issues.typeFilter")}
+      icon="filter"
+      options={[
+        ...ISSUE_TYPES.map((k) => ({
+          value: k,
+          label: t(`issues.type.${k}`),
+          leading: <Icon name={TYPE_ICON[k]} size={16} />,
+        })),
+        { value: NO_TYPE, label: t("issues.type.none") },
+      ]}
+      value={value ? [value] : []}
+      onChange={(next) => onChange((next[0] ?? "") as IssueType | "none" | "")}
+      valueText={(o) => t("issues.filterValue", { filter: t("issues.typeFilter"), value: o.label })}
+      clearLabel={copy.clearOf(t("issues.typeFilter"))}
+    />
   );
 }
 

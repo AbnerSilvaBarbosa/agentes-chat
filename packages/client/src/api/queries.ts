@@ -6471,11 +6471,12 @@ export function useStartAgentOnTask(orgId: string) {
  * A board's columns (ADR 0302); left out, the workspace's own. They live under the issues key, so any issue change
  * refreshes them too.
  */
-export const useIssueColumns = (orgId: string, projectId?: string | null) => {
+export const useIssueColumns = (orgId: string, projectId?: string | null, enabled = true) => {
   const api = useApi();
   return useQuery({
     queryKey: keys.issueColumns(orgId, projectId ?? ""),
     queryFn: () => api.issues.columns(orgId, projectId),
+    enabled,
   });
 };
 

@@ -13302,6 +13302,16 @@ html:not([data-pointer]) .ac-carousel__arrow:focus-visible {
 .ac-factline__fact[data-tone="ok"] > svg {
   color: var(--ok);
 }
+/* A card's kind (ADR 0313): its icon in the kit's blue, red or teal. */
+.ac-factline__fact[data-tone="feature"] > svg {
+  color: var(--agent);
+}
+.ac-factline__fact[data-tone="bug"] > svg {
+  color: var(--danger);
+}
+.ac-factline__fact[data-tone="optimization"] > svg {
+  color: var(--info);
+}
 .ac-factline__fact[data-tone="bold"] {
   color: var(--ink);
   font-weight: 700;

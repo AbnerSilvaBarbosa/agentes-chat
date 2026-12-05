@@ -108,6 +108,7 @@ function SetCard({
     name: c.name,
     stage: c.stage,
     waits: c.waitsForPerson === true,
+    needsDesign: c.needsDesign === true,
   }));
   const at = (id: string) => Number.parseInt(id, 10);
   const edit = (change: (list: SetColumn[]) => SetColumn[]) => onSave(byStage(change([...columns])));
@@ -161,6 +162,15 @@ function SetCard({
               // A set keeps the flag only as `true`: switching it off takes the key away.
               const { waitsForPerson: _was, ...rest } = c;
               return on ? { ...rest, waitsForPerson: true } : rest;
+            }),
+          )
+        }
+        onNeedsDesign={(id, on) =>
+          edit((list) =>
+            list.map((c, i) => {
+              if (i !== at(id)) return c;
+              const { needsDesign: _was, ...rest } = c;
+              return on ? { ...rest, needsDesign: true } : rest;
             }),
           )
         }

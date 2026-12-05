@@ -8,6 +8,7 @@ import type {
   IssueProjectRef,
   IssueStatus,
   IssuesView,
+  IssueType,
 } from "@agenteschat/client";
 import {
   keys,
@@ -148,8 +149,9 @@ import {
   SpaceList,
   SpaceMark,
 } from "./IssueProjects";
-import { DisplayButton, IssueFilters, PRIORITY_ICON } from "./IssuesToolbar";
+import { DisplayButton, IssueFilters, PRIORITY_ICON, TypeFilter } from "./IssuesToolbar";
 import { type CardMove, type DropResult, type IssueDrag, useIssueDrag } from "./issue-drag";
+import { FlowMarks, useFlowFacts } from "./issue-flow-facts";
 import { chromeFor, levelOf } from "./issues-level";
 import { NewIssueDialog } from "./NewIssueDialog";
 import "./issues.css";
@@ -384,7 +386,10 @@ export function IssuesPage({ mine = false }: { mine?: boolean } = {}) {
   // The filter is a level of "Todas as tarefas": a board or a company has its own tasks to read.
   const [waitingParam, clearWaiting] = useWaitingParam();
   const waitingOn = waitingParam && level === "all";
+  // Only the cards of one kind (ADR 0313); the server filters, so it is a choice of this visit, not of the saved view.
+  const [typeFilter, setTypeFilter] = useState<IssueType | "none" | "">("");
   const issues = useIssues(org.id, search, projectParam, {
+    type: typeFilter,
     space: spaceParam,
     assignee: mine ? "me" : "",
     waiting: waitingOn ? "person" : "",
@@ -679,6 +684,7 @@ export function IssuesPage({ mine = false }: { mine?: boolean } = {}) {
                     clearLabel={t("issues.columnFilterClear")}
                   />
                 )}
+                <TypeFilter value={typeFilter} onChange={setTypeFilter} />
                 <IssueFilters view={view} issues={all} onChange={changeView} assignee={chrome.assignee !== false} />
               </Toolbar>
             )}
@@ -1474,7 +1480,7 @@ function CardFacts({
   const { t, i18n } = useTranslation();
   const { org } = useOrg();
   const { unread, mentions } = useTaskUnread(org.id, i.id);
-  const facts: LineFact[] = [{ key: "number", text: `#${i.number}` }];
+  const facts: LineFact[] = [{ key: "number", text: `#${i.number}` }, ...useFlowFacts(i)];
   const handedBy = handed ? i.backgroundWork?.handedBy : null;
   if (fields.project && i.project)
     facts.push({
@@ -2197,6 +2203,7 @@ function IssueRow({
         #{i.number}
       </span>
       <span className="issue-list__title" title={i.title}>
+        <FlowMarks issue={i} />
         {codeAndBold(i.title)}
         {i.backgroundWork?.handedBy && (
           <span className="issue-list__from">
