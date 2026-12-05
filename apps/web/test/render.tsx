@@ -184,7 +184,7 @@ export async function renderApp(
     auth?: AuthClient;
     createSocket?: SocketFactory;
     strict?: boolean;
-    /** A reload of the same browser: keep what this browser wrote down (unsent composer text). */
+    /** A reload of the same browser: keep what this browser wrote down (unsent composer text, the last place in Tarefas). */
     reload?: boolean;
   },
 ) {
@@ -192,6 +192,9 @@ export async function renderApp(
   // browser unless the test reloads one.
   if (!options.reload) {
     forgetComposerDrafts();
+    // Where the person was last in Tarefas (ADR 0314) is the browser's too.
+    for (const key of Object.keys(window.localStorage))
+      if (key.startsWith("tasks.place.")) window.localStorage.removeItem(key);
     sessionStore.remove(STORAGE_KEYS.flowReturn);
   }
   // Messages shown whole live as long as the app does: a reload, or the next test, starts with none.

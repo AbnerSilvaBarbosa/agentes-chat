@@ -22,7 +22,7 @@ async function setup() {
   return { api, clinic, site };
 }
 const visit = async (api: Awaited<ReturnType<typeof setup>>["api"], search: string) => {
-  await renderApp(`/org/${ORG_ID}/issues${search}`, { api });
+  await renderApp(`/org/${ORG_ID}/issues${search}`, { api, reload: true });
   await settle(10);
 };
 const title = () => document.querySelector(".ac-pagehead__title")?.textContent?.trim();
@@ -135,7 +135,7 @@ describe("Tarefas opens where the person was (ADR 0314)", () => {
     const { api, site } = await setup();
     await visit(api, `?project=${site.id}`);
     cleanup();
-    await renderApp(`/org/${ORG_ID}/my-tasks`, { api });
+    await renderApp(`/org/${ORG_ID}/my-tasks`, { api, reload: true });
     await settle(8);
     expect(title()).not.toContain("Site novo");
     expect(kept()).toEqual({ project: site.id });
