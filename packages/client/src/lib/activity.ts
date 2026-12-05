@@ -86,8 +86,6 @@ export type ActivityKind =
   | "runningCommandAny"
   | "usingScreen"
   | "cloningRepo"
-  | "proposingCard"
-  | "attachingSpec"
   | "listingRepos"
   | "updatingCode"
   | "preparingCli"
@@ -202,9 +200,6 @@ const BUILTIN: Record<string, ActivityKind> = {
   comment_issue: "updatingIssue",
   list_issues: "readingIssues",
   list_boards: "readingIssues",
-  // The PO's cards (ADR 0185): a proposal waits for a person's yes, a spec is written for a card.
-  propose_card: "proposingCard",
-  attach_spec: "attachingSpec",
   get_issue: "readingIssues",
   read_artifact: "readingDrive",
   list_artifacts: "readingDrive",

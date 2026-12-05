@@ -64,9 +64,6 @@ import { Route as OrgOrgIdDashboardsDashboardIdRouteImport } from './routes/org.
 import { Route as OrgOrgIdDriveFileIdRouteImport } from './routes/org.$orgId.drive_.$fileId'
 import { Route as OrgOrgIdIssuesIndexRouteImport } from './routes/org.$orgId.issues.index'
 import { Route as OrgOrgIdIssuesNumberRouteImport } from './routes/org.$orgId.issues.$number'
-import { Route as OrgOrgIdPoIndexRouteImport } from './routes/org.$orgId.po.index'
-import { Route as OrgOrgIdPoSpaceIdRouteImport } from './routes/org.$orgId.po.$spaceId'
-import { Route as OrgOrgIdPoGeneralRouteImport } from './routes/org.$orgId.po.general'
 import { Route as OrgOrgIdSettingsSectionRouteImport } from './routes/org.$orgId.settings_.$section'
 import { Route as OrgOrgIdSkillsIndexRouteImport } from './routes/org.$orgId.skills.index'
 import { Route as OrgOrgIdSkillsSkillIdRouteImport } from './routes/org.$orgId.skills.$skillId'
@@ -360,21 +357,6 @@ const OrgOrgIdIssuesNumberRoute = OrgOrgIdIssuesNumberRouteImport.update({
   path: '/issues/$number',
   getParentRoute: () => OrgOrgIdRoute,
 } as any)
-const OrgOrgIdPoIndexRoute = OrgOrgIdPoIndexRouteImport.update({
-  id: '/po/',
-  path: '/po/',
-  getParentRoute: () => OrgOrgIdRoute,
-} as any)
-const OrgOrgIdPoSpaceIdRoute = OrgOrgIdPoSpaceIdRouteImport.update({
-  id: '/po/$spaceId',
-  path: '/po/$spaceId',
-  getParentRoute: () => OrgOrgIdRoute,
-} as any)
-const OrgOrgIdPoGeneralRoute = OrgOrgIdPoGeneralRouteImport.update({
-  id: '/po/general',
-  path: '/po/general',
-  getParentRoute: () => OrgOrgIdRoute,
-} as any)
 const OrgOrgIdSettingsSectionRoute = OrgOrgIdSettingsSectionRouteImport.update({
   id: '/settings_/$section',
   path: '/settings/$section',
@@ -517,8 +499,6 @@ export interface FileRoutesByFullPath {
   '/org/$orgId/dashboards/$dashboardId': typeof OrgOrgIdDashboardsDashboardIdRoute
   '/org/$orgId/drive/$fileId': typeof OrgOrgIdDriveFileIdRoute
   '/org/$orgId/issues/$number': typeof OrgOrgIdIssuesNumberRoute
-  '/org/$orgId/po/$spaceId': typeof OrgOrgIdPoSpaceIdRoute
-  '/org/$orgId/po/general': typeof OrgOrgIdPoGeneralRoute
   '/org/$orgId/settings/$section': typeof OrgOrgIdSettingsSectionRoute
   '/org/$orgId/skills/$skillId': typeof OrgOrgIdSkillsSkillIdRoute
   '/org/$orgId/threads/$threadId': typeof OrgOrgIdThreadsThreadIdRoute
@@ -526,7 +506,6 @@ export interface FileRoutesByFullPath {
   '/org/$orgId/code/': typeof OrgOrgIdCodeIndexRoute
   '/org/$orgId/dashboards/': typeof OrgOrgIdDashboardsIndexRoute
   '/org/$orgId/issues/': typeof OrgOrgIdIssuesIndexRoute
-  '/org/$orgId/po/': typeof OrgOrgIdPoIndexRoute
   '/org/$orgId/skills/': typeof OrgOrgIdSkillsIndexRoute
   '/org/$orgId/threads/': typeof OrgOrgIdThreadsIndexRoute
   '/org/$orgId/agents/$agentId/memory': typeof OrgOrgIdAgentsAgentIdMemoryRoute
@@ -592,8 +571,6 @@ export interface FileRoutesByTo {
   '/org/$orgId/dashboards/$dashboardId': typeof OrgOrgIdDashboardsDashboardIdRoute
   '/org/$orgId/drive/$fileId': typeof OrgOrgIdDriveFileIdRoute
   '/org/$orgId/issues/$number': typeof OrgOrgIdIssuesNumberRoute
-  '/org/$orgId/po/$spaceId': typeof OrgOrgIdPoSpaceIdRoute
-  '/org/$orgId/po/general': typeof OrgOrgIdPoGeneralRoute
   '/org/$orgId/settings/$section': typeof OrgOrgIdSettingsSectionRoute
   '/org/$orgId/skills/$skillId': typeof OrgOrgIdSkillsSkillIdRoute
   '/org/$orgId/threads/$threadId': typeof OrgOrgIdThreadsThreadIdRoute
@@ -601,7 +578,6 @@ export interface FileRoutesByTo {
   '/org/$orgId/code': typeof OrgOrgIdCodeIndexRoute
   '/org/$orgId/dashboards': typeof OrgOrgIdDashboardsIndexRoute
   '/org/$orgId/issues': typeof OrgOrgIdIssuesIndexRoute
-  '/org/$orgId/po': typeof OrgOrgIdPoIndexRoute
   '/org/$orgId/skills': typeof OrgOrgIdSkillsIndexRoute
   '/org/$orgId/threads': typeof OrgOrgIdThreadsIndexRoute
   '/org/$orgId/agents/$agentId/memory': typeof OrgOrgIdAgentsAgentIdMemoryRoute
@@ -669,8 +645,6 @@ export interface FileRoutesById {
   '/org/$orgId/dashboards/$dashboardId': typeof OrgOrgIdDashboardsDashboardIdRoute
   '/org/$orgId/drive_/$fileId': typeof OrgOrgIdDriveFileIdRoute
   '/org/$orgId/issues/$number': typeof OrgOrgIdIssuesNumberRoute
-  '/org/$orgId/po/$spaceId': typeof OrgOrgIdPoSpaceIdRoute
-  '/org/$orgId/po/general': typeof OrgOrgIdPoGeneralRoute
   '/org/$orgId/settings_/$section': typeof OrgOrgIdSettingsSectionRoute
   '/org/$orgId/skills/$skillId': typeof OrgOrgIdSkillsSkillIdRoute
   '/org/$orgId/threads/$threadId': typeof OrgOrgIdThreadsThreadIdRoute
@@ -678,7 +652,6 @@ export interface FileRoutesById {
   '/org/$orgId/code/': typeof OrgOrgIdCodeIndexRoute
   '/org/$orgId/dashboards/': typeof OrgOrgIdDashboardsIndexRoute
   '/org/$orgId/issues/': typeof OrgOrgIdIssuesIndexRoute
-  '/org/$orgId/po/': typeof OrgOrgIdPoIndexRoute
   '/org/$orgId/skills/': typeof OrgOrgIdSkillsIndexRoute
   '/org/$orgId/threads/': typeof OrgOrgIdThreadsIndexRoute
   '/org/$orgId/agents/$agentId/memory': typeof OrgOrgIdAgentsAgentIdMemoryRoute
@@ -747,8 +720,6 @@ export interface FileRouteTypes {
     | '/org/$orgId/dashboards/$dashboardId'
     | '/org/$orgId/drive/$fileId'
     | '/org/$orgId/issues/$number'
-    | '/org/$orgId/po/$spaceId'
-    | '/org/$orgId/po/general'
     | '/org/$orgId/settings/$section'
     | '/org/$orgId/skills/$skillId'
     | '/org/$orgId/threads/$threadId'
@@ -756,7 +727,6 @@ export interface FileRouteTypes {
     | '/org/$orgId/code/'
     | '/org/$orgId/dashboards/'
     | '/org/$orgId/issues/'
-    | '/org/$orgId/po/'
     | '/org/$orgId/skills/'
     | '/org/$orgId/threads/'
     | '/org/$orgId/agents/$agentId/memory'
@@ -822,8 +792,6 @@ export interface FileRouteTypes {
     | '/org/$orgId/dashboards/$dashboardId'
     | '/org/$orgId/drive/$fileId'
     | '/org/$orgId/issues/$number'
-    | '/org/$orgId/po/$spaceId'
-    | '/org/$orgId/po/general'
     | '/org/$orgId/settings/$section'
     | '/org/$orgId/skills/$skillId'
     | '/org/$orgId/threads/$threadId'
@@ -831,7 +799,6 @@ export interface FileRouteTypes {
     | '/org/$orgId/code'
     | '/org/$orgId/dashboards'
     | '/org/$orgId/issues'
-    | '/org/$orgId/po'
     | '/org/$orgId/skills'
     | '/org/$orgId/threads'
     | '/org/$orgId/agents/$agentId/memory'
@@ -898,8 +865,6 @@ export interface FileRouteTypes {
     | '/org/$orgId/dashboards/$dashboardId'
     | '/org/$orgId/drive_/$fileId'
     | '/org/$orgId/issues/$number'
-    | '/org/$orgId/po/$spaceId'
-    | '/org/$orgId/po/general'
     | '/org/$orgId/settings_/$section'
     | '/org/$orgId/skills/$skillId'
     | '/org/$orgId/threads/$threadId'
@@ -907,7 +872,6 @@ export interface FileRouteTypes {
     | '/org/$orgId/code/'
     | '/org/$orgId/dashboards/'
     | '/org/$orgId/issues/'
-    | '/org/$orgId/po/'
     | '/org/$orgId/skills/'
     | '/org/$orgId/threads/'
     | '/org/$orgId/agents/$agentId/memory'
@@ -1339,27 +1303,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof OrgOrgIdIssuesNumberRouteImport
       parentRoute: typeof OrgOrgIdRoute
     }
-    '/org/$orgId/po/': {
-      id: '/org/$orgId/po/'
-      path: '/po'
-      fullPath: '/org/$orgId/po/'
-      preLoaderRoute: typeof OrgOrgIdPoIndexRouteImport
-      parentRoute: typeof OrgOrgIdRoute
-    }
-    '/org/$orgId/po/$spaceId': {
-      id: '/org/$orgId/po/$spaceId'
-      path: '/po/$spaceId'
-      fullPath: '/org/$orgId/po/$spaceId'
-      preLoaderRoute: typeof OrgOrgIdPoSpaceIdRouteImport
-      parentRoute: typeof OrgOrgIdRoute
-    }
-    '/org/$orgId/po/general': {
-      id: '/org/$orgId/po/general'
-      path: '/po/general'
-      fullPath: '/org/$orgId/po/general'
-      preLoaderRoute: typeof OrgOrgIdPoGeneralRouteImport
-      parentRoute: typeof OrgOrgIdRoute
-    }
     '/org/$orgId/settings_/$section': {
       id: '/org/$orgId/settings_/$section'
       path: '/settings/$section'
@@ -1501,8 +1444,6 @@ interface OrgOrgIdRouteChildren {
   OrgOrgIdDashboardsDashboardIdRoute: typeof OrgOrgIdDashboardsDashboardIdRoute
   OrgOrgIdDriveFileIdRoute: typeof OrgOrgIdDriveFileIdRoute
   OrgOrgIdIssuesNumberRoute: typeof OrgOrgIdIssuesNumberRoute
-  OrgOrgIdPoSpaceIdRoute: typeof OrgOrgIdPoSpaceIdRoute
-  OrgOrgIdPoGeneralRoute: typeof OrgOrgIdPoGeneralRoute
   OrgOrgIdSettingsSectionRoute: typeof OrgOrgIdSettingsSectionRoute
   OrgOrgIdSkillsSkillIdRoute: typeof OrgOrgIdSkillsSkillIdRoute
   OrgOrgIdThreadsThreadIdRoute: typeof OrgOrgIdThreadsThreadIdRoute
@@ -1510,7 +1451,6 @@ interface OrgOrgIdRouteChildren {
   OrgOrgIdCodeIndexRoute: typeof OrgOrgIdCodeIndexRoute
   OrgOrgIdDashboardsIndexRoute: typeof OrgOrgIdDashboardsIndexRoute
   OrgOrgIdIssuesIndexRoute: typeof OrgOrgIdIssuesIndexRoute
-  OrgOrgIdPoIndexRoute: typeof OrgOrgIdPoIndexRoute
   OrgOrgIdSkillsIndexRoute: typeof OrgOrgIdSkillsIndexRoute
   OrgOrgIdThreadsIndexRoute: typeof OrgOrgIdThreadsIndexRoute
   OrgOrgIdAgentsAgentIdMemoryRoute: typeof OrgOrgIdAgentsAgentIdMemoryRoute
@@ -1551,8 +1491,6 @@ const OrgOrgIdRouteChildren: OrgOrgIdRouteChildren = {
   OrgOrgIdDashboardsDashboardIdRoute: OrgOrgIdDashboardsDashboardIdRoute,
   OrgOrgIdDriveFileIdRoute: OrgOrgIdDriveFileIdRoute,
   OrgOrgIdIssuesNumberRoute: OrgOrgIdIssuesNumberRoute,
-  OrgOrgIdPoSpaceIdRoute: OrgOrgIdPoSpaceIdRoute,
-  OrgOrgIdPoGeneralRoute: OrgOrgIdPoGeneralRoute,
   OrgOrgIdSettingsSectionRoute: OrgOrgIdSettingsSectionRoute,
   OrgOrgIdSkillsSkillIdRoute: OrgOrgIdSkillsSkillIdRoute,
   OrgOrgIdThreadsThreadIdRoute: OrgOrgIdThreadsThreadIdRoute,
@@ -1560,7 +1498,6 @@ const OrgOrgIdRouteChildren: OrgOrgIdRouteChildren = {
   OrgOrgIdCodeIndexRoute: OrgOrgIdCodeIndexRoute,
   OrgOrgIdDashboardsIndexRoute: OrgOrgIdDashboardsIndexRoute,
   OrgOrgIdIssuesIndexRoute: OrgOrgIdIssuesIndexRoute,
-  OrgOrgIdPoIndexRoute: OrgOrgIdPoIndexRoute,
   OrgOrgIdSkillsIndexRoute: OrgOrgIdSkillsIndexRoute,
   OrgOrgIdThreadsIndexRoute: OrgOrgIdThreadsIndexRoute,
   OrgOrgIdAgentsAgentIdMemoryRoute: OrgOrgIdAgentsAgentIdMemoryRoute,

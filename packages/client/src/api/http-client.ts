@@ -80,7 +80,6 @@ import type {
   BrowserProfile,
   CalendarEvent,
   CalendarRange,
-  CardProposalView,
   Channel,
   ChannelCard,
   ChannelMember,
@@ -227,10 +226,7 @@ import type {
   PhoneDevice,
   PhoneSignIn,
   PlanServes,
-  PoChat,
   Poll,
-  PoOverview,
-  PoProgress,
   ProblemReportPreview,
   Proposal,
   ReactionCount,
@@ -2183,15 +2179,6 @@ export function createHttpApi(options: TransportOptions = {}): HttpApi {
       setPref: (orgId, category, on) =>
         request<NoticePrefs>(`${org(orgId)}/notification-prefs`, { method: "PUT", json: { category, on } }),
       askAdmins: (orgId, ask) => request<{ sent: number }>(`${org(orgId)}/admin-asks`, { json: ask }),
-    },
-    po: {
-      overview: (orgId) => request<PoOverview>(`${org(orgId)}/po`),
-      openChat: (orgId, spaceId) => request<PoChat>(`${org(orgId)}/po/chats`, { json: { spaceId } }),
-      progress: (orgId, spaceId) => request<PoProgress>(`${org(orgId)}/po/companies/${enc(spaceId)}/progress`),
-      confirmProposal: (orgId, id, edits) =>
-        request<CardProposalView>(`${org(orgId)}/card-proposals/${enc(id)}/confirm`, { json: edits ?? {} }),
-      dismissProposal: (orgId, id) =>
-        request<CardProposalView>(`${org(orgId)}/card-proposals/${enc(id)}/dismiss`, { json: {} }),
     },
     calendar: {
       range: (orgId, from, to) => request<CalendarRange>(`${org(orgId)}/calendar`, { query: { from, to } }),

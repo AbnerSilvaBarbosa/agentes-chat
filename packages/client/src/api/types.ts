@@ -2272,14 +2272,6 @@ export type ChannelEvent =
       messageId: string;
       proposal: CalendarProposal;
     }
-  /** A PO's card proposal was decided or its spec moved on (ADR 0310): its card (`meta.cardProposal`) as it is now. */
-  | {
-      type: "card.proposal.updated";
-      channelId: string;
-      threadId: string | null;
-      messageId: string;
-      proposal: CardProposalView;
-    }
   /** A report an agent offered was sent or turned down: its row (`meta.feedbackOffer`) as it is now. */
   | {
       type: "feedback_offer.updated";
@@ -3109,8 +3101,6 @@ export interface OrgSettings {
   agentMediaAvailable: boolean;
   /** Who the workspace is for (ADR 0159); absent from an older server, which is a team's. */
   mode?: WorkspaceMode;
-  /** The agent the PO chats are with (ADR 0310); null or absent (an older server): none. */
-  poAgentId?: string | null;
   /** What agents without their own choice ask before acting (ADR 0173); absent from an older server. */
   approvalsLevel?: ApprovalsLevel;
 }
@@ -4741,8 +4731,6 @@ export interface Issue {
   backgroundWork?: WorkView | null;
   /** Its conversation (ADR 0145), once opened or written: a thread of its own channel. */
   conversation?: IssueConversation | null;
-  /** The wiki page holding its spec (ADR 0310); `title` is null when the page is restricted. */
-  specPage?: { id: string; slug: string; title: string | null } | null;
   /** The issue this one is a sub-issue of. */
   parentIssueId?: string | null;
   /** On the detail: its sub-issues. */
@@ -5380,101 +5368,6 @@ export interface CalendarProposal {
   /** "livre para todos". */
   note: string | null;
   status: "pending" | "confirmed" | "dismissed";
-}
-
-/** A PO's proposed card as its chat shows it (ADR 0310): `meta.cardProposal`, rewritten whole by the server. */
-export interface CardProposalView {
-  id: string;
-  agentId: string;
-  requesterUserId: string;
-  spaceId: string;
-  title: string;
-  summary: string;
-  criteria: string[];
-  project: { id: string; name: string };
-  status: "pending" | "confirmed" | "dismissed";
-  duplicateOf: { number: number; title: string } | null;
-  issue: { id: string; number: number } | null;
-  spec: {
-    state: "queued" | "running" | "done" | "failed" | "stopped";
-    page: { slug: string; title: string } | null;
-    error: string | null;
-  } | null;
-}
-
-/** What a person may change on a proposal as they confirm it. */
-export interface CardProposalEdits {
-  title?: string;
-  summary?: string;
-  criteria?: string[];
-  projectId?: string;
-}
-
-/** A company a PO chat opens for: the reader's open cards and their chat for it, once it exists. */
-export interface PoCompany extends IssueSpaceRef {
-  open: number;
-  channelId: string | null;
-  /** Messages of that chat they have not read (the PO's routines write there). */
-  unread: number;
-}
-
-/** The workspace's PO and the companies its chat opens for (ADR 0310); no PO: no agent and no companies. */
-export interface PoOverview {
-  agentId: string | null;
-  companies: PoCompany[];
-}
-
-/** A card's spec as the progress panel shows it (ADR 0310 addendum). */
-export interface PoProgressSpec {
-  state: "queued" | "running" | "done" | "failed" | "stopped";
-  /** The spec's wiki page, when it exists and the reader may open it. */
-  page: { slug: string; title: string } | null;
-  /** A fixed code (`stopped`, `no_spec_page`…) or the run's short reason; null while nothing failed. */
-  error: string | null;
-  /** ISO time the spec was queued: the clock of a spec still being written. */
-  queuedAt?: string | null;
-}
-
-export interface PoProgressCard {
-  id: string;
-  number: number;
-  title: string;
-  boardId: string;
-  boardName: string;
-  /** ISO time the card entered its column. */
-  since: string;
-  spec: PoProgressSpec | null;
-  /** The board's Ready for dev column: the card waits in Especificado and the reader may move it ("Liberar para dev"). */
-  releaseTo?: { id: string; name: string };
-}
-
-/** One stage of the panel: a column (the boards' same-named ones merged), or the tail after Ready for dev. */
-export interface PoProgressGroup {
-  key: string;
-  kind: "column" | "tail";
-  stage: IssueStatus;
-  /** Null: the stage's own name, or the tail's label. */
-  name: string | null;
-  /** The keys the task list is asked for to see the whole group (`columnsParam`). */
-  columns: string[];
-  count: number;
-  /** At most 8, longest in the column first. */
-  items: PoProgressCard[];
-}
-
-/** A company's open cards by stage for its PO chat's panel (ADR 0310 addendum). */
-export interface PoProgress {
-  space: { id: string; name: string };
-  groups: PoProgressGroup[];
-  /** Done cards the reader sees: one number, never rows. */
-  done: number;
-}
-
-/** The person's PO chat for one company. */
-export interface PoChat {
-  channelId: string;
-  agentId: string;
-  space: IssueSpaceRef;
 }
 
 export interface CalendarReminder {
@@ -8299,8 +8192,6 @@ export interface NotificationSource {
   threadId?: string;
   messageId?: string;
   dmId?: string;
-  /** With `dmId`: the DM is the person's PO chat for this company (ADR 0310). */
-  poSpaceId?: string;
   issueId?: string;
   issueNumber?: number;
   topicId?: string;

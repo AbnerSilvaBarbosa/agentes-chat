@@ -111,8 +111,6 @@ import type {
   CalendarEventInput,
   CalendarEventPatch,
   CalendarRange,
-  CardProposalEdits,
-  CardProposalView,
   Channel,
   ChannelCard,
   ChannelInput,
@@ -300,10 +298,7 @@ import type {
   PhoneDeviceInput,
   PhoneSignIn,
   PlanServes,
-  PoChat,
   Poll,
-  PoOverview,
-  PoProgress,
   PostMedia,
   ProblemReportPreview,
   ProblemReportPreviewInput,
@@ -2173,17 +2168,6 @@ export interface ApiClient {
     setPref(orgId: string, category: NoticeCategory, on: boolean): Promise<NoticePrefs>;
     /** "Pedir a um admin": an inbox row for whoever may do it (`admin_ask`); how many it reached. */
     askAdmins(orgId: string, ask: AdminAsk): Promise<{ sent: number }>;
-  };
-  po: {
-    /** The workspace's PO and the companies a PO chat opens for (ADR 0310); no PO: no agent and no companies. */
-    overview(orgId: string): Promise<PoOverview>;
-    /** Opens (the first time, makes) my PO chat for a company. 422 `po.none` without a PO. */
-    openChat(orgId: string, spaceId: string): Promise<PoChat>;
-    /** A company's open cards by stage, for the progress panel of its PO chat; 404 for a company of another workspace. */
-    progress(orgId: string, spaceId: string): Promise<PoProgress>;
-    /** Creates the proposed card as me; the fields may be edited first. 400 `card_proposal.decided` once decided. */
-    confirmProposal(orgId: string, id: string, edits?: CardProposalEdits): Promise<CardProposalView>;
-    dismissProposal(orgId: string, id: string): Promise<CardProposalView>;
   };
   calendar: {
     /** Events, routine runs, reminders, issue deadlines and proposals between `from` and `to` (ISO). */

@@ -39,14 +39,5 @@ export function useSideColumn(prefix: string, sheetQuery: string, openQuery: str
 /** A channel's members, as the header's toggle shows them: a column, or on a phone a sheet over the channel. */
 export const useMembersColumn = () => useSideColumn(STORAGE_KEYS.membersColumn, COMPACT_QUERY, DESKTOP_QUERY);
 
-/**
- * The sidebar of a DM with an agent: a column on a wide window, else floating over the chat. `progress`: the PO chat's
- * progress panel in its place, with its own saved choice and open at first in every workspace (ADR 0310 addendum).
- */
-export const useDmSidebar = (progress = false) =>
-  useSideColumn(
-    progress ? STORAGE_KEYS.poSidebar : STORAGE_KEYS.dmSidebar,
-    DM_SIDE_NARROW_QUERY,
-    DM_SIDE_WIDE_QUERY,
-    progress || undefined,
-  );
+/** The sidebar of a DM with an agent: a column on a wide window, else floating over the chat. */
+export const useDmSidebar = () => useSideColumn(STORAGE_KEYS.dmSidebar, DM_SIDE_NARROW_QUERY, DM_SIDE_WIDE_QUERY);

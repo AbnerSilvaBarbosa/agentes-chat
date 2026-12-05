@@ -134,7 +134,6 @@ export const keys = {
   cardProposals: (orgId: string, ids: string[]) => ["org", orgId, "proposals", "card", ids.join(",")] as const,
   dms: (orgId: string) => ["org", orgId, "dms"] as const,
   /** The workspace's PO and its companies (ADR 0310). */
-  po: (orgId: string) => ["org", orgId, "po"] as const,
   dmReads: (orgId: string, channelId: string) => ["org", orgId, "dmReads", channelId] as const,
   storage: (orgId: string) => ["org", orgId, "storage"] as const,
   artifacts: (orgId: string) => ["org", orgId, "artifacts"] as const,
@@ -216,8 +215,6 @@ export const keys = {
    * A company's progress panel in its PO chat (ADR 0310 addendum); under the issues prefix, so a task change reads it
    * again. Without `spaceId`: every company's (what a proposal event invalidates).
    */
-  poProgress: (orgId: string, spaceId = "") =>
-    ["org", orgId, "issues", "po-progress", ...(spaceId ? [spaceId] : [])] as const,
   /** A company's Painel; under the issues prefix, so a task change refreshes it. */
   companyDashboard: (orgId: string, spaceId: string, days: number) =>
     ["org", orgId, "issues", "dashboard", spaceId, days] as const,

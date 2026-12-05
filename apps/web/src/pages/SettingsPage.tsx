@@ -105,7 +105,6 @@ import { KeyMismatch, KeyRefused, KeySite, ProviderKeySelect } from "@/component
 import { ReportProblem, useProblemReports } from "@/components/ReportProblem";
 import { RolesSection } from "@/components/roles/RolesSection";
 import { StorageSection } from "@/components/StorageSettings";
-import { PoSetting } from "@/components/settings/PoSetting";
 import { TaskStatusSets } from "@/components/settings/TaskStatusSets";
 import { TeamMemoryCard } from "@/components/TeamMemory";
 import { OpenThisMacButton, ThisDeviceSettingsGroup, useLocalServerHere } from "@/components/ThisMac";
@@ -286,12 +285,7 @@ function Settings({
           service={service}
         />
       )}
-      {current === "tasks" && (
-        <>
-          <PoSetting />
-          <TaskStatusSets />
-        </>
-      )}
+      {current === "tasks" && <TaskStatusSets />}
       {current === "storage" && <StorageSection />}
       {current === "devices" && (device ? <DevicePage path={device} /> : <DevicesSection start={connect} />)}
       {page === "usage" && (

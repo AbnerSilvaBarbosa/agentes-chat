@@ -28,7 +28,6 @@ import {
   useMissionList,
   useNotificationCount,
   useOverview,
-  usePoOverview,
   usePrefetchMessages,
   usePrefetchRecent,
   useSetSidebarView,
@@ -390,13 +389,6 @@ export function Sidebar() {
   // The right hand (ADR 0137): the first of the agents; outside its audience, none.
   const rightHand = dir.agents.find((a) => isRightHand(a) && a.canTalk !== false);
   const dmOf = new Map((dms.data ?? []).map((d) => [d.with.id, d]));
-  // The workspace's PO, if it has one (ADR 0229): its tile sits under Início and opens its chat; its unread is the plain
-  // DM's and each company's chat.
-  const poOverview = usePoOverview(orgId).data;
-  const poAgentId = poOverview?.agentId ?? null;
-  const poUnread = poAgentId
-    ? (dmOf.get(poAgentId)?.unread ?? 0) + (poOverview?.companies ?? []).reduce((n, c) => n + c.unread, 0)
-    : 0;
   const rightHandDm = rightHand ? dmOf.get(rightHand.id) : undefined;
   // New agent: one dialog for every way in (ADR 0164); outside the shell (a test's page), the full form.
   const newAgentDialog = useNewAgent();
@@ -1022,22 +1014,6 @@ export function Sidebar() {
             <Link to="/org/$orgId/home" params={{ orgId }} className="sidebar__tile" aria-label={t("shell.home")}>
               <Icon name="home" />
             </Link>
-            {poAgentId && (
-              <Link
-                to="/org/$orgId/po"
-                params={{ orgId }}
-                className="sidebar__tile"
-                aria-label={t("shell.po")}
-                data-mark={poUnread > 0 ? "you" : undefined}
-              >
-                <Icon name="agent" />
-                {poUnread > 0 && (
-                  <CountBadge className="sidebar__tile-count" aria-hidden="true">
-                    {badgeCount(poUnread)}
-                  </CountBadge>
-                )}
-              </Link>
-            )}
             <ToolList items={listed} row={toolTile} />
             <MoreTools items={inMore} row={toolTile} countOf={countOf} onCustomize={() => setCustomizing(true)} tile />
             {railList}
@@ -1964,11 +1940,7 @@ function AgentRow({
     </span>
   );
   const count = useFaceCount(unread);
-  // The workspace's PO opens its chat about a company, the same view as the PO tile (ADR 0229); any other agent its DM.
-  const isPo = usePoOverview(org.id).data?.agentId === a.id;
-  const opens = isPo
-    ? ({ to: "/org/$orgId/po", params: { orgId: org.id } } as const)
-    : ({ to: "/org/$orgId/dm/agent/$agentId", params: { orgId: org.id, agentId: a.id } } as const);
+  const opens = { to: "/org/$orgId/dm/agent/$agentId", params: { orgId: org.id, agentId: a.id } } as const;
   const face = (
     <AgentAvatar
       agentId={a.id}

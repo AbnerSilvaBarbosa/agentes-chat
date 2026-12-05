@@ -18,7 +18,6 @@ import {
   useIssueSpaceAction,
   useIssues,
   useIssuesView,
-  usePoOverview,
   useSetIssuesView,
   useTaskUnread,
 } from "@agenteschat/client";
@@ -93,7 +92,6 @@ import { useFilterCopy } from "@/components/filters";
 import { GitHubMark } from "@/components/GitHubMark";
 import { ErrorState, LoadingCards, LoadingList } from "@/components/Loading";
 import { useOrg } from "@/components/org-context";
-import { TalkToPo } from "@/components/po/TalkToPo";
 import { CardSky } from "@/components/Sky";
 import { TaskMentions, useTaskLive } from "@/components/TaskConversation";
 import { useRightHandLook } from "@/hooks/useRightHandLook";
@@ -374,9 +372,6 @@ export function IssuesPage({ mine = false }: { mine?: boolean } = {}) {
   const chrome = chromeFor(level);
   const onRootPage = level === "root";
   const onCompanyPage = level === "company";
-  // "Conversar com o PO" on a live company's page, only where the workspace has a PO (ADR 0310).
-  const po = usePoOverview(org.id).data;
-  const poAgentId = onCompanyPage && spaceParam && po?.companies.some((c) => c.id === spaceParam) ? po.agentId : null;
   // A company's page is two tabs: its boards, and its Painel (ADR 0307).
   const onPainel = onCompanyPage && tabParam === "painel";
   // A board opened from a company's grid: its dialogs live with the page's, as the board of the URL's do.
@@ -522,15 +517,10 @@ export function IssuesPage({ mine = false }: { mine?: boolean } = {}) {
                       </Button>
                     )
                   : chrome.action === "board"
-                    ? (poAgentId || addsBoard) && (
-                        <>
-                          {poAgentId && spaceParam && <TalkToPo agentId={poAgentId} spaceId={spaceParam} />}
-                          {addsBoard && (
-                            <Button variant="primary" icon="plus" onClick={() => setProjectDialog("new")}>
-                              {t("issues.projects.new")}
-                            </Button>
-                          )}
-                        </>
+                    ? addsBoard && (
+                        <Button variant="primary" icon="plus" onClick={() => setProjectDialog("new")}>
+                          {t("issues.projects.new")}
+                        </Button>
                       )
                     : !noIssues &&
                       adds && (

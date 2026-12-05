@@ -88,10 +88,6 @@ export const STORAGE_KEYS = {
   membersColumn: "agentes.members.column",
   /** Prefix (`.<user id>.<org id>`): "1" or "0", the person opened or closed the sidebar of a DM with an agent there. */
   dmSidebar: "agentes.dm.sidebar",
-  /** Prefix (`.<user id>.<org id>`): "1" or "0", the person opened or closed the progress panel of a PO chat there. */
-  poSidebar: "agentes.po.sidebar",
-  /** Prefix (`.<user id>.<org id>`): the progress panel's groups the person opened (JSON array of group keys; a Backlog starts closed). */
-  poGroups: "agentes.po.groups",
   /** Prefix (`.<user id>.<org id>`): "1" or "0", the person opened or closed a live file's conversation there. */
   liveTalk: "agentes.live.talk",
   /** Prefix (`.<user id>.<org id>`): the width (px) the person dragged a live file's conversation to there. */
@@ -168,8 +164,6 @@ export const STORAGE_KEYS = {
    * `@agenteschat/client/lib/composer-drafts`), forgotten on sign-out.
    */
   composerDrafts: "agentes.drafts",
-  /** Prefix (`.<user id>.<org id>`): the company the person's PO view opened last there (lib/po-landing.ts, ADR 0310). */
-  poCompany: "agentes.po.company",
 } as const;
 
 /** Who has seen the microphone's first-press dialog where voice doesn't become text yet (`useVoiceSetup`), by user id. */

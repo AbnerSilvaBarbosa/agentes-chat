@@ -25,7 +25,6 @@ import type {
   AuthConfig,
   Availability,
   BrainMachine,
-  CardProposalView,
   Channel,
   ChannelMember,
   ChannelOverride,
@@ -85,8 +84,6 @@ import type {
   PersonLimits,
   PersonUsage,
   PlanAccountUsage,
-  PoCompany,
-  PoProgress,
   ProblemReportPreview,
   Proposal,
   ReactionCount,
@@ -389,17 +386,6 @@ export interface FakeState {
    * server that has GIF search and decides when agents send one.
    */
   media?: Partial<Pick<OrgSettings, MediaSetting>>;
-  /** The workspace's PO (ADR 0310): the agent its PO chats are with. */
-  poAgentId?: string | null;
-  /** The companies a PO chat opens for (`po.overview`), the overview lists the live ones, and none without a PO. */
-  poCompanies?: PoCompany[];
-  /**
-   * What `po.progress` answers per company (ADR 0310 addendum): the test sets it and changes it to stand for the
-   * server moving a card; a company with none is not found.
-   */
-  poProgress?: Record<string, PoProgress>;
-  /** The PO's card proposals by id: what `po.confirmProposal` and `po.dismissProposal` decide. */
-  cardProposals?: Record<string, CardProposalView>;
   /** What `gifs.search` finds (trending and any search alike, by title); unset: `FAKE_GIFS`. */
   gifResults?: Gif[];
   /** Make `gifs.search` fail with this error (`gifs.off`…). */
@@ -2308,7 +2294,6 @@ export function createFakeHttpApi(state: FakeState): Omit<HttpApi, FakedParts> {
         approvalsLevel: state.approvalsLevel ?? "risky",
         ...mediaSettings(state),
         mode: personalOrg(orgId) ? "personal" : "team",
-        poAgentId: state.poAgentId ?? null,
         // Money: admins only, like the backend.
         ...(seesCost() ? { defaultAgentBudgetUsd: state.defaultAgentBudgetUsd ?? 50 } : {}),
       }),
@@ -2337,7 +2322,6 @@ export function createFakeHttpApi(state: FakeState): Omit<HttpApi, FakedParts> {
         if (input.defaultCredentialId !== undefined) state.defaultCredentialId = input.defaultCredentialId;
         if (input.defaultAgentBudgetUsd !== undefined) state.defaultAgentBudgetUsd = input.defaultAgentBudgetUsd;
         if (input.actionCheck !== undefined) state.actionCheck = input.actionCheck;
-        if (input.poAgentId !== undefined) state.poAgentId = input.poAgentId;
         if (input.teamWatch !== undefined || input.welcomePeople !== undefined)
           state.lodiSwitches = {
             ...state.lodiSwitches,
@@ -2373,7 +2357,6 @@ export function createFakeHttpApi(state: FakeState): Omit<HttpApi, FakedParts> {
           welcomePeople: state.lodiSwitches?.welcomePeople ?? true,
           ...mediaSettings(state),
           mode: personalOrg(orgId) ? "personal" : "team",
-          poAgentId: state.poAgentId ?? null,
           // As the server's answer: the same settings a read gives, money included for who sees it.
           ...(seesCost() ? { defaultAgentBudgetUsd: state.defaultAgentBudgetUsd ?? 50 } : {}),
         };
@@ -4332,71 +4315,6 @@ export function createFakeHttpApi(state: FakeState): Omit<HttpApi, FakedParts> {
       },
       revert: async (orgId, id) => {
         log("memory.revert", orgId, id);
-      },
-    },
-    // The PO chat (ADR 0310): a chat per company that is no row of the DM list, and the proposals its PO makes.
-    po: {
-      overview: async (orgId) => {
-        log("po.overview", orgId);
-        const agentId = state.poAgentId ?? null;
-        return agentId
-          ? { agentId, companies: structuredClone((state.poCompanies ?? []).filter((c) => !c.archived)) }
-          : { agentId, companies: [] };
-      },
-      openChat: async (orgId, spaceId) => {
-        log("po.openChat", orgId, spaceId);
-        const agentId = state.poAgentId ?? null;
-        if (!agentId) throw new ApiError(422, "po.none", "This workspace has no PO agent");
-        const space = state.poCompanies?.find((c) => c.id === spaceId);
-        if (!space) throw new ApiError(404, "not_found", "Company not found");
-        if (space.archived) throw new ApiError(400, "issue_space.archived", "That company is archived");
-        const channelId = space.channelId ?? `po-chat-${spaceId}`;
-        space.channelId = channelId;
-        state.channelMembers[channelId] ??= [
-          { type: "person", id: state.me?.user.id ?? "" },
-          { type: "agent", id: agentId },
-        ];
-        const { id: sid, name, color, image, archived } = space;
-        return { channelId, agentId, space: { id: sid, name, color, image, archived } };
-      },
-      progress: async (orgId, spaceId) => {
-        log("po.progress", orgId, spaceId);
-        const progress = state.poProgress?.[spaceId];
-        if (!progress) throw new ApiError(404, "not_found", "Company not found");
-        return structuredClone(progress);
-      },
-      confirmProposal: async (orgId, id, edits) => {
-        log("po.confirmProposal", orgId, id, edits);
-        const proposals = state.cardProposals ?? {};
-        state.cardProposals = proposals;
-        const p = proposals[id];
-        if (!p) throw new ApiError(404, "not_found", "Proposal not found");
-        if (p.status !== "pending")
-          throw new ApiError(400, "card_proposal.decided", "This proposal was already decided");
-        const project = edits?.projectId ? { id: edits.projectId, name: p.project.name } : p.project;
-        const done: CardProposalView = {
-          ...p,
-          title: edits?.title ?? p.title,
-          summary: edits?.summary ?? p.summary,
-          criteria: edits?.criteria ?? p.criteria,
-          project,
-          status: "confirmed",
-          issue: { id: `issue-${id}`, number: 1 },
-        };
-        proposals[id] = done;
-        return structuredClone(done);
-      },
-      dismissProposal: async (orgId, id) => {
-        log("po.dismissProposal", orgId, id);
-        const proposals = state.cardProposals ?? {};
-        state.cardProposals = proposals;
-        const p = proposals[id];
-        if (!p) throw new ApiError(404, "not_found", "Proposal not found");
-        if (p.status !== "pending")
-          throw new ApiError(400, "card_proposal.decided", "This proposal was already decided");
-        const done: CardProposalView = { ...p, status: "dismissed" };
-        proposals[id] = done;
-        return structuredClone(done);
       },
     },
     dms: {

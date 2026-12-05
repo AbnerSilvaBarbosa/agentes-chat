@@ -538,12 +538,6 @@ export interface ChannelChrome {
   composerReplacement?: ReactNode;
   /** Under the composer (a mission someone only reads: "para pedir algo, peça para participar"). */
   composerNote?: ReactNode;
-  /**
-   * A DM with an agent that has something else to show in the column at its right (the PO chat's progress panel, ADR
-   * 0185 addendum): drawn where the agent's sidebar would be, a column on a wide window; `onClose` is given when it
-   * floats over the chat. The header's sidebar toggle opens and closes it.
-   */
-  sidePanel?: (p: { onClose?: () => void }) => ReactNode;
   /** Behind the composer and what sits on it, from the conversation's floor (a code session's light sky). */
   composerSky?: ReactNode;
   /** A thread in the panel beside its channel: a section, not the page's main. */
@@ -1177,7 +1171,7 @@ function ChannelView({
   }, [chrome?.panel]);
   const [detailsOpen, setDetailsOpen] = useState(false);
   const membersColumn = useMembersColumn();
-  const dmSidebar = useDmSidebar(Boolean(chrome?.sidePanel));
+  const dmSidebar = useDmSidebar();
   // Opened from a sidebar row's "Adicionar pessoas ou agentes": straight to adding, and closing that closes it all.
   const [addFirst, setAddFirst] = useState(false);
   // The members column's "Adicionar pessoa ou agente": the details' add flow alone, as from a sidebar row.
@@ -3442,19 +3436,10 @@ function ChannelView({
                   ) : (
                     side &&
                     dmAgent &&
-                    dmSidebar.sheet &&
-                    (chrome?.sidePanel ? (
-                      chrome.sidePanel({ onClose: dmSidebar.closeSheet })
-                    ) : (
-                      <AgentSidebar agent={dmAgent} onClose={dmSidebar.closeSheet} />
-                    ))
+                    dmSidebar.sheet && <AgentSidebar agent={dmAgent} onClose={dmSidebar.closeSheet} />
                   )}
                   {side && dmAgent && side.docked && !dmSidebar.sheet ? (
-                    chrome?.sidePanel ? (
-                      chrome.sidePanel({})
-                    ) : (
-                      <AgentSidebar agent={dmAgent} />
-                    )
+                    <AgentSidebar agent={dmAgent} />
                   ) : (
                     !chrome &&
                     membersColumn.column && (

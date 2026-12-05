@@ -139,8 +139,6 @@ import type {
   CalendarProposal,
   CalendarRange,
   CardDelegate,
-  CardProposalEdits,
-  CardProposalView,
   Channel,
   ChannelCard,
   ChannelEvent,
@@ -215,7 +213,6 @@ import type {
   Person,
   PersonalTokenInput,
   PersonLimits,
-  PoOverview,
   ProblemReportPreviewInput,
   ProblemReportSendInput,
   Proposal,
@@ -7045,59 +7042,6 @@ export function useCalendarProposal(orgId: string, where: { channelId: string; m
   });
 }
 
-/** The workspace's PO and the companies its chat opens for (ADR 0310): `agentId` null means none. */
-export function usePoOverview(orgId: string) {
-  const api = useApi();
-  return useQuery({ queryKey: keys.po(orgId), queryFn: () => api.po.overview(orgId) });
-}
-
-/**
- * A company's progress panel in its PO chat (ADR 0310 addendum): its open cards by stage. Read when the panel opens and
- * again on events (a task changed: the issues keys; a proposal's spec moved on: `applyPoProposalEvent`), never on a timer.
- */
-export function usePoProgress(orgId: string, spaceId: string) {
-  const api = useApi();
-  return useQuery(poProgressQuery(api, orgId, spaceId));
-}
-
-/** The panel's query: a key and a read, no interval of its own (events say when it is old). */
-export const poProgressQuery = (api: ApiClient, orgId: string, spaceId: string) => ({
-  queryKey: keys.poProgress(orgId, spaceId),
-  queryFn: () => api.po.progress(orgId, spaceId),
-});
-
-/** Opens (the first time, makes) the person's PO chat for a company; the overview learns its channel. */
-export function useOpenPoChat(orgId: string) {
-  const api = useApi();
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: (spaceId: string) => api.po.openChat(orgId, spaceId),
-    onSuccess: () => void qc.invalidateQueries({ queryKey: keys.po(orgId) }),
-  });
-}
-
-/**
- * A PO's card proposal in its chat: Criar (with the fields as edited) creates the card, Descartar drops it. The card
- * shows the answer at once, whole as the server returns it; others see it through `card.proposal.updated`.
- */
-export function useCardProposal(orgId: string, where: { channelId: string; messageId: string }) {
-  const api = useApi();
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: (
-      action: { id: string; decision: "confirm"; edits?: CardProposalEdits } | { id: string; decision: "dismiss" },
-    ): Promise<CardProposalView> =>
-      action.decision === "confirm"
-        ? api.po.confirmProposal(orgId, action.id, action.edits)
-        : api.po.dismissProposal(orgId, action.id),
-    onSuccess: (proposal) => {
-      cacheMessageMeta(qc, orgId, where.channelId, where.messageId, () => ({ cardProposal: proposal }));
-      // A confirmed proposal made a card: the boards' counts and the lists follow it.
-      void qc.invalidateQueries({ queryKey: keys.issues(orgId) });
-    },
-  });
-}
-
 /**
  * A report about the app an agent offered under its reply (`meta.feedbackOffer`): Send queues it in my name, Not now
  * puts it away, and the row says so at once (my other devices see it through `feedback_offer.updated`).
@@ -9087,10 +9031,6 @@ function clearUnread(qc: QueryClient, orgId: string, channelId: string, lastRead
       return { ...d, unread: 0, ...(lastReadAt ? { lastReadAt, everRead: true } : {}) };
     }),
   );
-  qc.setQueryData<PoOverview>(
-    keys.po(orgId),
-    (po) => po && { ...po, companies: po.companies.map((c) => (c.channelId === channelId ? { ...c, unread: 0 } : c)) },
-  );
   return after;
 }
 
@@ -9406,15 +9346,6 @@ export function applyIssueEvent(qc: QueryClient, orgId: string, event: { type: s
   }
 }
 
-/**
- * A PO's card proposal changed (ADR 0310 addendum): its spec was queued, started, ended or failed, or it was decided.
- * The PO chat's progress panel reads again at once, not after a burst: the proposal's own change is what it shows. The
- * card itself moving column is a task event, which `applyIssueEvent` covers through the issues prefix.
- */
-export function applyPoProposalEvent(qc: QueryClient, orgId: string, event: { type: string }) {
-  if (event.type === "card.proposal.updated") void qc.invalidateQueries({ queryKey: keys.poProgress(orgId) });
-}
-
 const taskNoticeOf = (event: { type: string }) =>
   Boolean((event as { notification?: { source?: { issueId?: unknown } } }).notification?.source?.issueId);
 
@@ -9440,8 +9371,6 @@ export function applyUnreadEvent(qc: QueryClient, orgId: string, event: { type: 
       if (e.dm) readOncePerBurst(`${orgId}:dms`, () => void qc.invalidateQueries({ queryKey: keys.dms(orgId) }));
       else readOncePerBurst(`${orgId}:channels`, () => void qc.invalidateQueries({ queryKey: keys.channels(orgId) }));
     }
-    // A PO chat (ADR 0185) is a DM the DM list leaves out: its unread rides on the PO overview.
-    if (e.dm) readOncePerBurst(`${orgId}:po`, () => void qc.invalidateQueries({ queryKey: keys.po(orgId) }));
     if (e.threadId) {
       const store = threadActivityOf(qc);
       const key = `${orgId}:${e.channelId}`;
@@ -9457,7 +9386,7 @@ export function applyUnreadEvent(qc: QueryClient, orgId: string, event: { type: 
     // read, and that read comes back here too): the lists read again only when that can't be the whole truth, with a
     // read of them on its way that may predate this one, or a last line that came after the read.
     const after = clearUnread(qc, orgId, e.channelId, e.lastReadAt);
-    for (const queryKey of [keys.channels(orgId), keys.dms(orgId), keys.po(orgId)])
+    for (const queryKey of [keys.channels(orgId), keys.dms(orgId)])
       if (after || qc.isFetching({ queryKey }) > 0) void qc.invalidateQueries({ queryKey });
   } else if (e.type === "channel.muted") setMuted(qc, orgId, e.channelId, e.muted);
   else if (e.type === "chat.prefs") putChatPrefs(qc, orgId, e.chatPrefs);

@@ -6304,9 +6304,6 @@
   "shell.home": {
     "value": "Home"
   },
-  "shell.po": {
-    "value": "PO"
-  },
   "shell.notifications": {
     "value": "Notifications"
   },
@@ -10564,171 +10561,6 @@
   },
   "dm.title": {
     "value": "Direct message with {{name}}"
-  },
-  "dm.poNone": {
-    "value": "No PO to talk to about this company."
-  },
-  "dm.poTopic": {
-    "value": "PO · {{company}}"
-  },
-  "dm.poCompany": {
-    "value": "Company"
-  },
-  "dm.poGeneral": {
-    "value": "Alerts and routines"
-  },
-  "dm.poGeneralTopic": {
-    "value": "PO · alerts and routines"
-  },
-  "dm.poBack": {
-    "value": "Chat by company"
-  },
-  "poCard.create": {
-    "value": "Create"
-  },
-  "poCard.edit": {
-    "value": "Edit"
-  },
-  "poCard.cancelEdit": {
-    "value": "Cancel editing"
-  },
-  "poCard.discard": {
-    "value": "Discard"
-  },
-  "poCard.created": {
-    "value": "card created"
-  },
-  "poCard.dismissed": {
-    "value": "discarded"
-  },
-  "poCard.duplicate": {
-    "value": "Card #{{number}} already has this title"
-  },
-  "poCard.board": {
-    "value": "Board: {{name}}"
-  },
-  "poCard.waits": {
-    "value": "{{name}} decides whether the card is created"
-  },
-  "poCard.fieldTitle": {
-    "value": "Title"
-  },
-  "poCard.fieldSummary": {
-    "value": "Summary"
-  },
-  "poCard.fieldBoard": {
-    "value": "Board"
-  },
-  "poCard.specQueued": {
-    "value": "Spec in progress, queued"
-  },
-  "poCard.specRunning": {
-    "value": "Spec in progress"
-  },
-  "poCard.specDone": {
-    "value": "Spec ready"
-  },
-  "poCard.specOpen": {
-    "value": "Open spec"
-  },
-  "poCard.specFailed": {
-    "value": "Spec not finished: {{reason}}"
-  },
-  "poCard.specReason.po_missing": {
-    "value": "the workspace has no PO to write it"
-  },
-  "poCard.specReason.card_gone": {
-    "value": "the card is gone"
-  },
-  "poCard.specReason.no_spec_page": {
-    "value": "the run ended without saving the spec in the wiki"
-  },
-  "poCard.specReason.run_missing": {
-    "value": "its run is gone"
-  },
-  "poCard.specReason.stopped": {
-    "value": "it was stopped"
-  },
-  "poCard.specReason.failed": {
-    "value": "the run failed"
-  },
-  "poCard.spec": {
-    "value": "Spec"
-  },
-  "poCard.specTitled": {
-    "value": "Spec: {{title}}"
-  },
-  "poProgress.title": {
-    "value": "Progress"
-  },
-  "poProgress.label": {
-    "value": "Card progress"
-  },
-  "poProgress.loading": {
-    "value": "Loading the cards"
-  },
-  "poProgress.openBoard": {
-    "value": "Open the board"
-  },
-  "poProgress.tail": {
-    "value": "In progress to Done"
-  },
-  "poProgress.seeAll": {
-    "value": "See all"
-  },
-  "poProgress.done": {
-    "value": {
-      "one": "{{count}} card done",
-      "other": "{{count}} cards done"
-    }
-  },
-  "poProgress.empty": {
-    "value": "No cards in this company yet."
-  },
-  "poProgress.since": {
-    "value": "for {{span}}"
-  },
-  "poProgress.specQueued": {
-    "value": "Queued"
-  },
-  "poProgress.specRunning": {
-    "value": "Spec in progress"
-  },
-  "poProgress.specReady": {
-    "value": "Spec ready"
-  },
-  "poProgress.specFailed": {
-    "value": "Spec failed: {{reason}}"
-  },
-  "poProgress.viewSpec": {
-    "value": "View spec"
-  },
-  "poProgress.release": {
-    "value": "Release to dev"
-  },
-  "poProgress.releaseFailed": {
-    "value": "Could not release: {{reason}}"
-  },
-  "poProgress.liveTitle": {
-    "value": "Writing spec"
-  },
-  "poProgress.liveRunning": {
-    "value": "Writing spec…"
-  },
-  "poProgress.elapsedNow": {
-    "value": "for under 1 min"
-  },
-  "poProgress.elapsedMin": {
-    "value": "for {{minutes}} min"
-  },
-  "poProgress.elapsedHour": {
-    "value": "for {{hours}}h {{minutes}}min"
-  },
-  "poProgress.expandGroup": {
-    "value": "Show the cards in {{name}}"
-  },
-  "poProgress.collapseGroup": {
-    "value": "Hide the cards in {{name}}"
   },
   "memoryCard.remembered": {
     "value": "{{name}} remembered"
@@ -21409,9 +21241,6 @@
   },
   "issues.spaces.new": {
     "value": "New company"
-  },
-  "issues.spaces.talkToPo": {
-    "value": "Talk to the PO"
   },
   "issues.spaces.create": {
     "value": "Create company"
@@ -41268,15 +41097,6 @@
   "errors.issue.spaceTooMany": {
     "value": "A workspace holds at most {{max}} companies. Delete one first."
   },
-  "errors.issue.poAgentInvalid": {
-    "value": "The PO has to be an agent of this workspace, and not the right hand."
-  },
-  "errors.issue.poNone": {
-    "value": "This workspace has no PO to talk to."
-  },
-  "errors.issue.proposalDecided": {
-    "value": "This card was already decided."
-  },
   "errors.connector.labelTaken": {
     "value": "Another connector already has this name."
   },
@@ -46796,15 +46616,6 @@
   "settings.tasks.readOnly": {
     "value": "Only people who can create tasks change the sets."
   },
-  "settings.tasks.po": {
-    "value": "PO"
-  },
-  "settings.tasks.poHint": {
-    "value": "The agent that talks about each company and proposes cards with acceptance criteria."
-  },
-  "settings.tasks.poNone": {
-    "value": "None"
-  },
   "settings.tasks.noColumns": {
     "value": "This set has no columns."
   },
@@ -49306,12 +49117,6 @@
   "chat.work.step.cloningRepo": {
     "value": "Cloned a repository"
   },
-  "chat.work.step.proposingCard": {
-    "value": "Proposed a card"
-  },
-  "chat.work.step.attachingSpec": {
-    "value": "Attached a spec to a card"
-  },
   "chat.work.step.listingRepos": {
     "value": "Listed the repositories"
   },
@@ -49680,12 +49485,6 @@
   },
   "chat.activity.cloningRepo": {
     "value": "cloning a repository"
-  },
-  "chat.activity.proposingCard": {
-    "value": "proposing a card"
-  },
-  "chat.activity.attachingSpec": {
-    "value": "attaching a spec to a card"
   },
   "chat.activity.listingRepos": {
     "value": "listing the repositories"
@@ -50316,9 +50115,6 @@
   },
   "chat.body.file_saved": {
     "value": "File saved."
-  },
-  "chat.body.card_proposal": {
-    "value": "Card proposal: {{title}}"
   },
   "chat.body.card_spec_start": {
     "value": "Write the spec of card #{{number}} and save it in the wiki."

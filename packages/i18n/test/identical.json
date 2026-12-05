@@ -362,17 +362,10 @@
       "connectors.names.datadog_ap2",
       "onboarding.areas.list.marketing.title",
       "onboarding.areas.list.marketing.role",
-      "shell.po",
-      "dm.poTopic",
-      "poCard.board",
-      "poCard.fieldBoard",
-      "poCard.spec",
-      "poCard.specTitled",
       "issues.projects.label",
       "issues.spaces.boardsInside",
       "issues.dashboard.boards",
       "issues.dashboard.total",
-      "settings.tasks.po",
       "jev.via.opencode"
     ],
     "es": [
@@ -684,10 +677,7 @@
       "connectors.names.datadog_ap2",
       "onboarding.areas.list.marketing.title",
       "onboarding.areas.list.marketing.role",
-      "shell.po",
-      "dm.poTopic",
       "issues.dashboard.total",
-      "settings.tasks.po",
       "jev.via.opencode"
     ],
     "fr": [
@@ -1238,11 +1228,8 @@
       "machines.maintenance.short.other",
       "unreads.conversations",
       "empty.appVersion",
-      "shell.po",
-      "dm.poTopic",
       "issues.spaces.image",
       "issues.dashboard.total",
-      "settings.tasks.po",
       "jev.via.opencode"
     ],
     "de": [
@@ -1773,15 +1760,10 @@
       "empty.appVersion",
       "empty.crashDetails",
       "skills.one.text",
-      "shell.po",
-      "dm.poTopic",
       "issues.projects.label",
       "issues.dashboard.boards",
       "issues.dashboard.tab",
       "issues.dashboard.median",
-      "settings.tasks.po",
-      "poCard.board",
-      "poCard.fieldBoard",
       "jev.via.opencode"
     ],
     "it": [
@@ -2206,11 +2188,8 @@
       "connectors.names.datadog_ap2",
       "onboarding.areas.list.marketing.title",
       "onboarding.areas.list.marketing.role",
-      "shell.po",
-      "dm.poTopic",
       "issues.dashboard.tab",
       "issues.dashboard.leadTime",
-      "settings.tasks.po",
       "jev.via.opencode"
     ],
     "nl": [
@@ -2918,12 +2897,9 @@
       "sidebarColumn.label",
       "sidebarDms.agentTag",
       "empty.crashDetails",
-      "shell.po",
-      "dm.poTopic",
       "issues.mine.summary",
       "issues.dashboard.tab",
       "issues.dashboard.open",
-      "settings.tasks.po",
       "jev.via.opencode"
     ],
     "ja": [
@@ -3118,9 +3094,6 @@
       "connectors.names.datadog_ap1",
       "connectors.names.datadog_ap2",
       "sidebarDms.agentTag",
-      "shell.po",
-      "dm.poTopic",
-      "settings.tasks.po",
       "jev.via.opencode"
     ],
     "ko": [
@@ -3308,9 +3281,6 @@
       "connectors.names.datadog_ap1",
       "connectors.names.datadog_ap2",
       "sidebarDms.agentTag",
-      "shell.po",
-      "dm.poTopic",
-      "settings.tasks.po",
       "jev.via.opencode"
     ],
     "zh-Hans": [
@@ -3487,9 +3457,6 @@
       "connectors.names.datadog_ap1",
       "connectors.names.datadog_ap2",
       "sidebarDms.agentTag",
-      "shell.po",
-      "dm.poTopic",
-      "settings.tasks.po",
       "jev.via.opencode"
     ],
     "id": [
@@ -3852,13 +3819,9 @@
       "onboarding.areas.list.marketing.role",
       "sidebarDms.agentTag",
       "skills.one.edit",
-      "shell.po",
-      "dm.poTopic",
-      "settings.tasks.po",
       "issues.dashboard.leadTime",
       "issues.dashboard.median",
       "issues.dashboard.total",
-      "poCard.edit",
       "jev.via.opencode"
     ],
     "tr": [
@@ -4091,9 +4054,6 @@
       "connectors.names.datadog_eu",
       "connectors.names.datadog_ap1",
       "connectors.names.datadog_ap2",
-      "shell.po",
-      "dm.poTopic",
-      "settings.tasks.po",
       "jev.via.opencode"
     ],
     "pl": [
@@ -4452,9 +4412,6 @@
       "onboarding.areas.list.marketing.title",
       "onboarding.areas.list.marketing.role",
       "sidebarDms.agentTag",
-      "shell.po",
-      "dm.poTopic",
-      "settings.tasks.po",
       "jev.via.opencode"
     ],
     "ru": [
@@ -4645,9 +4602,6 @@
       "connectors.names.datadog_eu",
       "connectors.names.datadog_ap1",
       "connectors.names.datadog_ap2",
-      "shell.po",
-      "dm.poTopic",
-      "settings.tasks.po",
       "jev.via.opencode"
     ]
   },
