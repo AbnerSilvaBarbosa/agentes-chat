@@ -680,6 +680,22 @@ export function createMockPlanning(
           });
         return clone(issue);
       },
+      release: async (orgId, id, priority) => {
+        const i = await findIssue(orgId, id);
+        const s = await columnsOf(orgId);
+        const ordered = boardOrder(s.columns);
+        const waits = ordered.findIndex((c) => c.waitsForPerson);
+        const queue = ordered.find((c) => c.needsDesign) ?? (waits >= 0 ? ordered[waits + 1] : undefined);
+        if (!queue) throw new MockNotFoundError("Coluna não encontrada.");
+        if (i.hasScreen) {
+          i.designApprovedAt = ctx.now().toISOString();
+          i.designApprovedBy = (await me()).id;
+        }
+        i.priority = priority;
+        i.columnId = queue.id;
+        i.status = queue.stage;
+        return clone(i);
+      },
       update: async (orgId, id, patch) => {
         const i = await findIssue(orgId, id);
         const author = await me();

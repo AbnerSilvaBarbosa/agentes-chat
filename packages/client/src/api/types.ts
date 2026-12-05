@@ -4686,6 +4686,9 @@ export interface IssueWork {
   reason?: "failed" | "canceled" | "budget";
 }
 
+/** What kind of work a card is (ADR 0313). */
+export type IssueType = "feature" | "bug" | "optimization";
+
 export interface Issue {
   id: string;
   /** Per organization: #131. */
@@ -4698,6 +4701,17 @@ export interface Issue {
   /** Order inside the column, lowest first. */
   boardRank: number;
   priority: IssuePriority;
+  /** Feature, bug or optimization; null on a card made before the types existed, absent on an older server (ADR 0313). */
+  type?: IssueType | null;
+  /** The work has a screen: its design needs a person's approval before it reaches a column that needs one. */
+  hasScreen?: boolean;
+  /** The design's https link. */
+  designUrl?: string | null;
+  /** When a person approved the design (ISO), and who (a user id); only `release` records it. */
+  designApprovedAt?: string | null;
+  designApprovedBy?: string | null;
+  /** The wiki page that documents the card; null in a Produção column: documentation pending. */
+  docPageId?: string | null;
   /** Its one project, or none (a server from before projects sends nothing). */
   project?: IssueProjectRef | null;
   /** Who does it, people and agents, in order; empty when nobody. */
@@ -4780,6 +4794,9 @@ export interface IssueInput {
   criteria?: string[];
   assignees?: Actor[];
   priority?: IssuePriority;
+  type?: IssueType | null;
+  hasScreen?: boolean;
+  designUrl?: string | null;
   dueDate?: string | null;
   labels?: string[];
   projectId?: string | null;
@@ -4793,7 +4810,19 @@ export interface IssueInput {
 export type IssuePatch = Partial<
   Pick<
     Issue,
-    "title" | "description" | "status" | "priority" | "assignees" | "dueDate" | "labels" | "boardRank" | "githubUrl"
+    | "title"
+    | "description"
+    | "status"
+    | "priority"
+    | "assignees"
+    | "dueDate"
+    | "labels"
+    | "boardRank"
+    | "githubUrl"
+    | "type"
+    | "hasScreen"
+    | "designUrl"
+    | "docPageId"
   >
 > & {
   /** Move to a board column: the issue takes that column's stage. */
@@ -4914,13 +4943,15 @@ export interface IssueColumn {
   projectId: string | null;
   /** A task sitting here waits for a person to act on it: Início lists it (ADR 0309). */
   waitsForPerson: boolean;
+  /** A card with a screen reaches it only with its design approved by a person (ADR 0313). Absent on an older server. */
+  needsDesign?: boolean;
 }
 
 /** A set of columns a board can be made from: saved once, used by every board that wants it. */
 export interface IssueColumnTemplate {
   id: string;
   name: string;
-  columns: { name: string; stage: IssueStatus; waitsForPerson?: boolean }[];
+  columns: { name: string; stage: IssueStatus; waitsForPerson?: boolean; needsDesign?: boolean }[];
   /** One of the two the workspace started with. */
   seeded: boolean;
 }

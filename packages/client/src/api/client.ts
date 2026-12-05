@@ -220,6 +220,7 @@ import type {
   IssueSpaceRef,
   IssueStatus,
   IssuesView,
+  IssueType,
   JevKey,
   JevKeyInput,
   JoinApproval,
@@ -1767,11 +1768,21 @@ export interface ApiClient {
         waiting?: "person";
         /** Only the tasks sitting in columns with these keys (`columnsParam`, ADR 0310 addendum). */
         columns?: string[];
+        /** Only cards of that type; `none`: the ones with no type yet (ADR 0313). */
+        type?: IssueType | "none";
+        /** Only the cards waiting for documentation: in a Produção column with no documentation page (ADR 0313). */
+        docPending?: boolean;
       },
     ): Promise<Issue[]>;
     get(orgId: string, number: number): Promise<Issue>;
     create(orgId: string, input: IssueInput): Promise<Issue>;
     update(orgId: string, id: string, patch: IssuePatch): Promise<Issue>;
+    /**
+     * "Enviar para dev" (`high`) and "Priorizar depois" (`low`), a person's go-ahead on a card (ADR 0313): records the
+     * approval of its design when it has a screen (400 `issue.design_required` without a design link), sets the
+     * priority and moves it to its board's queue column. 403 for anyone but a person.
+     */
+    release(orgId: string, id: string, priority: "high" | "low"): Promise<Issue>;
     /** For good, with its steps and its conversation; what an agent is doing on it stops (`canDeleteIssue`). */
     delete(orgId: string, id: string): Promise<void>;
     setCriterion(orgId: string, id: string, criterionId: string, done: boolean): Promise<Issue>;
@@ -1794,7 +1805,8 @@ export interface ApiClient {
     ): Promise<IssueColumn[]>;
     /**
      * Renames a column, moves it inside its stage (`index`) or to another stage, or flags it as one that waits for a
-     * person (`waitsForPerson`, with the board the dialog is open on in `projectId`).
+     * person (`waitsForPerson`) or as one a card with a screen reaches only with an approved design (`needsDesign`),
+     * with the board the dialog is open on in `projectId`.
      */
     updateColumn(
       orgId: string,
@@ -1804,6 +1816,7 @@ export interface ApiClient {
         index?: number;
         stage?: IssueStatus;
         waitsForPerson?: boolean;
+        needsDesign?: boolean;
         projectId?: string | null;
       },
     ): Promise<IssueColumn[]>;

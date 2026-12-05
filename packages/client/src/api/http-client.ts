@@ -1832,12 +1832,16 @@ export function createHttpApi(options: TransportOptions = {}): HttpApi {
               assignee: filters.assignee,
               waiting: filters.waiting,
               columns: filters.columns?.length ? filters.columns.join("|") : undefined,
+              type: filters.type,
+              docPending: filters.docPending ? "1" : undefined,
             },
           })
         ).issues,
       get: (orgId, number) => request<Issue>(`${org(orgId)}/issues/by-number/${number}`),
       create: (orgId, input) => request<Issue>(`${org(orgId)}/issues`, { json: input }),
       update: (orgId, id, patch) => request<Issue>(`${org(orgId)}/issues/${enc(id)}`, { method: "PATCH", json: patch }),
+      release: (orgId, id, priority) =>
+        request<Issue>(`${org(orgId)}/issues/${enc(id)}/release`, { json: { priority } }),
       delete: (orgId, id) => request<void>(`${org(orgId)}/issues/${enc(id)}`, { method: "DELETE" }),
       share: (orgId, id) => request<Issue>(`${org(orgId)}/issues/${enc(id)}/share`, { method: "POST" }),
       setAudience: (orgId, id, audience) =>

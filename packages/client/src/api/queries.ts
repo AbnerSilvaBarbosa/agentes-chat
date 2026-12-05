@@ -181,6 +181,7 @@ import type {
   IssueSpaceRef,
   IssueStatus,
   IssuesView,
+  IssueType,
   JevKey,
   JevKeyInput,
   JoinRequest,
@@ -6156,7 +6157,8 @@ export const useArtifactBlob = (orgId: string, id: string, version: number, enab
 
 /**
  * The tasks I can see (`q` and `project` filter them). `space`, `assignee: "me"` (only the ones I am on), `waiting`
- * (only the ones in a column that waits for a person) and `columns` narrow them further; the server filters.
+ * (only the ones in a column that waits for a person), `columns`, `type` (a card type, or `none`) and `docPending`
+ * (only the cards waiting for documentation, ADR 0313) narrow them further; the server filters.
  * `poll: false` for a screen that only counts them (a tab's badge): the 10 s look while an agent works is for the
  * screens that show its steps, and the list's events keep counts current.
  */
@@ -6170,17 +6172,31 @@ export const useIssues = (
     assignee = "",
     waiting = "",
     columns = [],
+    type = "",
+    docPending = false,
   }: {
     poll?: boolean;
     space?: string;
     assignee?: "me" | "";
     waiting?: "person" | "";
     columns?: string[];
+    type?: IssueType | "none" | "";
+    docPending?: boolean;
   } = {},
 ) => {
   const api = useApi();
   return useQuery({
-    queryKey: keys.issueList(orgId, q, project, space, assignee, waiting, columns.join("|")),
+    queryKey: keys.issueList(
+      orgId,
+      q,
+      project,
+      space,
+      assignee,
+      waiting,
+      columns.join("|"),
+      type,
+      docPending ? "1" : "",
+    ),
     queryFn: () =>
       api.issues.list(orgId, {
         ...(q ? { q } : {}),
@@ -6189,6 +6205,8 @@ export const useIssues = (
         ...(assignee ? { assignee } : {}),
         ...(waiting ? { waiting } : {}),
         ...(columns.length ? { columns } : {}),
+        ...(type ? { type } : {}),
+        ...(docPending ? { docPending } : {}),
       }),
     placeholderData: (prev) => prev,
     // While an agent works on an issue its steps change without an event: look again every 10 s.
@@ -6291,6 +6309,15 @@ type IssueChange =
   | { type: "ask"; id: string; agentId: string }
   | { type: "audience"; id: string; audience: AudienceChoice };
 
+/**
+ * A card as a patch leaves it for what the approval of its design depends on: another design link takes the earlier
+ * approval back, as the server does.
+ */
+const designReset = (issue: Issue, patch: IssuePatch): Partial<Issue> =>
+  patch.designUrl !== undefined && (patch.designUrl || null) !== (issue.designUrl ?? null)
+    ? { designUrl: patch.designUrl || null, designApprovedAt: null, designApprovedBy: null }
+    : {};
+
 /** A task changed by `patch` in every list and in its own read, before the answer. */
 function issueEdits(orgId: string, id: string, patch: (issue: Issue) => Issue | null): CacheEdit[] {
   return [
@@ -6327,7 +6354,7 @@ function issuePatched(qc: QueryClient, orgId: string, patch: IssuePatch) {
     const board = projectId !== undefined ? projectId : (issue.project?.id ?? null);
     const columns =
       (board ? qc.getQueryData<IssueColumn[]>(keys.issueColumns(orgId, board)) : undefined) ?? workspaceColumns;
-    const next: Issue = { ...issue, ...same };
+    const next: Issue = { ...issue, ...same, ...designReset(issue, patch) };
     const column = columnId !== undefined ? columns.find((c) => c.id === columnId) : undefined;
     if (columnId !== undefined) next.columnId = columnId;
     if (column) next.status = column.stage;
@@ -6379,6 +6406,24 @@ export function useIssueAction(orgId: string, options: { silent?: boolean } = {}
         criteria: issue.criteria.map((c) => (c.id === criterionId ? { ...c, done, doneBy } : c)),
       }));
     }),
+    onSettled: () => {
+      void qc.invalidateQueries({ queryKey: keys.issues(orgId) });
+      void qc.invalidateQueries({ queryKey: keys.calendar(orgId) });
+    },
+  });
+}
+
+/**
+ * "Enviar para dev" (`high`) and "Priorizar depois" (`low`) on a card (ADR 0313): the server records the approval of
+ * its design, sets the priority and moves it to the queue column. A refusal (no design link yet, 400
+ * `issue.design_required`) rejects, so the caller says it where the person is looking; hence silent here.
+ */
+export function useReleaseIssue(orgId: string) {
+  const api = useApi();
+  const qc = useQueryClient();
+  return useMutation({
+    meta: { silent: true },
+    mutationFn: ({ id, priority }: { id: string; priority: "high" | "low" }) => api.issues.release(orgId, id, priority),
     onSettled: () => {
       void qc.invalidateQueries({ queryKey: keys.issues(orgId) });
       void qc.invalidateQueries({ queryKey: keys.calendar(orgId) });
@@ -6443,6 +6488,7 @@ type IssueColumnChange =
       index?: number;
       stage?: IssueStatus;
       waitsForPerson?: boolean;
+      needsDesign?: boolean;
     }
   | { type: "delete"; columnId: string; moveTo: string };
 
@@ -6466,8 +6512,11 @@ export function useIssueColumnAction(orgId: string, projectId?: string | null) {
             index: action.index,
             stage: action.stage,
             waitsForPerson: action.waitsForPerson,
+            needsDesign: action.needsDesign,
             // The board the dialog is open on: a flag on a column it still shares with the workspace gives it a copy.
-            ...(action.waitsForPerson !== undefined ? { projectId: projectId ?? null } : {}),
+            ...(action.waitsForPerson !== undefined || action.needsDesign !== undefined
+              ? { projectId: projectId ?? null }
+              : {}),
           });
         case "delete":
           return api.issues.deleteColumn(orgId, action.columnId, action.moveTo);
@@ -6480,7 +6529,8 @@ export function useIssueColumnAction(orgId: string, projectId?: string | null) {
         action.name !== undefined &&
         action.index === undefined &&
         action.stage === undefined &&
-        action.waitsForPerson === undefined
+        action.waitsForPerson === undefined &&
+        action.needsDesign === undefined
       ) {
         const renamed = patchIn<IssueColumn>(action.columnId, { name: action.name });
         return [edit<IssueColumn[]>(key, renamed)];

@@ -409,6 +409,11 @@ test("a provider refused this server's own OAuth app: what's wrong and who fixes
  * hit goes in `KNOWN` instead.
  */
 const PLAIN_LINE = new Set([
+  // The card flow (ADR 0313): an agent's review needs a reason for open criteria (a person is never stopped); the
+  // other two reach a person only through the screens' buttons, which give them words with the screens.
+  "issue.criteria_open",
+  "issue.design_required",
+  "issue.no_queue_column",
   // A proxy card saved twice (ADR 0262): once saved, the card shows it and has no Save left.
   "proxy.card_saved",
   // Integration apps (ADR 0251): refusals of the app's own public API and `/mcp`, read by a program, never by the

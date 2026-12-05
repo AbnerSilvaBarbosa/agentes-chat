@@ -188,7 +188,17 @@ export const keys = {
   agentAccess: (orgId: string, agentId: string) => ["org", orgId, "access", "agent", agentId] as const,
   issues: (orgId: string) => ["org", orgId, "issues"] as const,
   /** `project`: a project's id, `none`, or "" for every task. */
-  issueList: (orgId: string, q: string, project = "", space = "", assignee = "", waiting = "", columns = "") =>
+  issueList: (
+    orgId: string,
+    q: string,
+    project = "",
+    space = "",
+    assignee = "",
+    waiting = "",
+    columns = "",
+    type = "",
+    docPending = "",
+  ) =>
     [
       "org",
       orgId,
@@ -198,9 +208,11 @@ export const keys = {
       project,
       space,
       // Only when set, so the keys of the lists that never ask for them stay what they were.
-      ...(assignee || waiting || columns ? [assignee] : []),
-      ...(waiting || columns ? [waiting] : []),
-      ...(columns ? [columns] : []),
+      ...(assignee || waiting || columns || type || docPending ? [assignee] : []),
+      ...(waiting || columns || type || docPending ? [waiting] : []),
+      ...(columns || type || docPending ? [columns] : []),
+      ...(type || docPending ? [type] : []),
+      ...(docPending ? [docPending] : []),
     ] as const,
   issue: (orgId: string, number: number) => ["org", orgId, "issues", "one", number] as const,
   issueActivity: (orgId: string, id: string) => ["org", orgId, "issues", "activity", id] as const,
