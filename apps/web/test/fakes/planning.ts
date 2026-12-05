@@ -984,11 +984,18 @@ export function createMockPlanning(
         const byName = [...s.projects].sort(
           (a, b) => Number(a.archived) - Number(b.archived) || a.name.localeCompare(b.name),
         );
-        const boards = byName.map((p) => ({ ...p, open: open(p.id) }));
+        const boards = byName.map((p) => ({ ...p, open: open(p.id), agents: 0, waiting: 0, late: 0 }));
         const inSpace = (id: string) => boards.filter((p) => p.spaceId === id).reduce((sum, p) => sum + p.open, 0);
         const spaces = [...s.spaces]
           .sort((a, b) => Number(a.archived) - Number(b.archived) || a.name.localeCompare(b.name))
-          .map((sp) => ({ ...sp, open: inSpace(sp.id) }));
+          .map((sp) => ({
+            ...sp,
+            open: inSpace(sp.id),
+            boards: boards.filter((p) => p.spaceId === sp.id && !p.archived).length,
+            agents: 0,
+            waiting: 0,
+            late: 0,
+          }));
         return clone({ spaces, projects: boards, unfiled: open(null) });
       },
       createProject: async (orgId, input) => {
@@ -1003,7 +1010,7 @@ export function createMockPlanning(
           spaceId: input.spaceId ?? null,
         };
         s.projects.push(project);
-        return clone({ ...project, open: 0 });
+        return clone({ ...project, open: 0, agents: 0, waiting: 0, late: 0 });
       },
       updateProject: async (orgId, projectId, patch) => {
         record("issues.updateProject", projectId, patch);
@@ -1032,7 +1039,7 @@ export function createMockPlanning(
           archived: false,
         };
         s.spaces.push(space);
-        return clone({ ...space, open: 0 });
+        return clone({ ...space, open: 0, boards: 0, agents: 0, waiting: 0, late: 0 });
       },
       updateSpace: async (orgId, spaceId, patch) => {
         record("issues.updateSpace", spaceId, patch);

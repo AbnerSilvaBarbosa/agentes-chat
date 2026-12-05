@@ -4849,8 +4849,20 @@ export interface IssueSpaceRef {
 }
 
 /** A space in the boards menu, with the open tasks in its boards that I see. */
-export interface IssueSpace extends IssueSpaceRef {
+export interface IssueSpace extends IssueSpaceRef, IssueFacts {
   open: number;
+  /** The boards it has, archived ones left out. */
+  boards: number;
+}
+
+/** What the cards of Tarefas say over the open tasks you see (ADR 0314). */
+export interface IssueFacts {
+  /** With an agent among their assignees. */
+  agents: number;
+  /** Waiting for a person: in a column flagged "Espera uma pessoa". */
+  waiting: number;
+  /** Past their due date. */
+  late: number;
 }
 
 /** One company's panel on Início (ADR 0309), for the tasks you see. */
@@ -4922,7 +4934,7 @@ export interface IssueProjectRef {
 }
 
 /** A project in the projects menu, with the open tasks in it that I see. */
-export interface IssueProject extends IssueProjectRef {
+export interface IssueProject extends IssueProjectRef, IssueFacts {
   open: number;
 }
 

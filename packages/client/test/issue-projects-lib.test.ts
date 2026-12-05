@@ -25,6 +25,9 @@ const project = (n: number, name: string, archived = false): IssueProject => ({
   archived,
   spaceId: null,
   open: n,
+  agents: 0,
+  waiting: 0,
+  late: 0,
 });
 /** Twenty, as the server lists them: by name, the archived last. One name is the longest a project takes. */
 const LONG = "Reestruturação do atendimento ".repeat(4).slice(0, PROJECT_NAME_MAX);
