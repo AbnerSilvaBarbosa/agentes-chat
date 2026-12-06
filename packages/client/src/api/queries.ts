@@ -6354,7 +6354,12 @@ function issuePatched(qc: QueryClient, orgId: string, patch: IssuePatch) {
     const board = projectId !== undefined ? projectId : (issue.project?.id ?? null);
     const columns =
       (board ? qc.getQueryData<IssueColumn[]>(keys.issueColumns(orgId, board)) : undefined) ?? workspaceColumns;
-    const next: Issue = { ...issue, ...same, ...designReset(issue, patch) };
+    const next: Issue = {
+      ...issue,
+      ...same,
+      ...designReset(issue, patch),
+      ...(patch.spec !== undefined ? { hasSpec: patch.spec.length > 0 } : {}),
+    };
     const column = columnId !== undefined ? columns.find((c) => c.id === columnId) : undefined;
     if (columnId !== undefined) next.columnId = columnId;
     if (column) next.status = column.stage;

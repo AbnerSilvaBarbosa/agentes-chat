@@ -17,6 +17,8 @@ export const FIELD_LIMITS = {
   eventDescription: 10_000,
   /** `issues.ts` description. */
   issueDescription: 50_000,
+  /** A card's spec (ADR 0315): `ISSUE_SPEC_MAX` in the engine. */
+  issueSpec: 60_000,
   /** `approvals.ts` right-hand guidance (`RIGHT_HAND_CAPS.guidanceChars`). */
   rightHandGuidance: 2000,
 } as const;

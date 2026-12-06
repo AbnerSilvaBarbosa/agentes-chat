@@ -4710,6 +4710,10 @@ export interface Issue {
   /** When a person approved the design (ISO), and who (a user id); only `release` records it. */
   designApprovedAt?: string | null;
   designApprovedBy?: string | null;
+  /** The spec's markdown (ADR 0315): the text only when one card is read; lists and events carry `""`. */
+  spec?: string;
+  /** The card has a spec, whether or not its text is here. */
+  hasSpec?: boolean;
   /** The wiki page that documents the card; null in a Produção column: documentation pending. */
   docPageId?: string | null;
   /** Its one project, or none (a server from before projects sends nothing). */
@@ -4797,6 +4801,8 @@ export interface IssueInput {
   type?: IssueType | null;
   hasScreen?: boolean;
   designUrl?: string | null;
+  /** The spec's markdown (ADR 0315). */
+  spec?: string;
   dueDate?: string | null;
   labels?: string[];
   projectId?: string | null;
@@ -4822,6 +4828,7 @@ export type IssuePatch = Partial<
     | "type"
     | "hasScreen"
     | "designUrl"
+    | "spec"
     | "docPageId"
   >
 > & {

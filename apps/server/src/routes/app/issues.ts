@@ -242,6 +242,11 @@ const Issue = z
     designUrl: z.string().nullable(),
     designApprovedAt: z.string().nullable().openapi({ description: "When a person approved the design." }),
     designApprovedBy: z.string().nullable().openapi({ description: "The person (user id) who approved it." }),
+    spec: z.string().openapi({
+      description:
+        "The spec's markdown (ADR 0315). The text only where one card is read; lists and events send an empty one.",
+    }),
+    hasSpec: z.boolean().openapi({ description: "The card has a spec, whether or not its text is here." }),
     docPageId: z.uuid().nullable().openapi({ description: "The wiki page that documents the card." }),
     project: ProjectRef.nullable(),
     assignees: z.array(Actor).openapi({
@@ -539,6 +544,7 @@ export function issueRoutes(deps: AppDeps) {
             type: IssueType.nullable().optional(),
             hasScreen: z.boolean().optional(),
             designUrl: DesignUrl.optional(),
+            spec: z.string().max(60_000).optional().openapi({ description: "The spec, in markdown (ADR 0315)." }),
             dueDate: DueDate.optional(),
             labels: z.array(z.string().max(40)).max(20).optional(),
             projectId: ProjectId.optional(),
@@ -594,6 +600,11 @@ export function issueRoutes(deps: AppDeps) {
               description:
                 "A new link takes the approval of the earlier design back; the approval is only ever given by `release`.",
             }),
+            spec: z
+              .string()
+              .max(60_000)
+              .optional()
+              .openapi({ description: "The spec, in markdown: replaces the text (ADR 0315)." }),
             docPageId: z.uuid().nullable().optional().openapi({
               description: "The wiki page that documents the card; `null` unlinks it. A page of this workspace.",
             }),
