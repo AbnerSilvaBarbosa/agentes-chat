@@ -2605,3 +2605,44 @@ html:not([data-pointer]) .task-talk__summary:focus-visible {
     flex: 1;
   }
 }
+
+/* A card's Spec tab (ADR 0315): an index of the sections over the sections themselves, each a heading and its text. */
+.issue-spec {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  min-width: 0;
+}
+.issue-spec__index {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+.issue-spec__link {
+  min-height: var(--control-h-sm);
+  padding: 0 var(--space-3);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--ink);
+  font-size: 12.5px;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+.issue-spec__link:hover {
+  border-color: var(--line-strong);
+}
+.issue-spec__section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+  /* The index scrolls a section to the top of its box, under the tabs' own bar. */
+  scroll-margin-top: var(--space-4);
+}
+.issue-spec__title {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}

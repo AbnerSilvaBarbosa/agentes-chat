@@ -9144,8 +9144,15 @@
     "tabs": {
       "label": "Bereiche der Aufgabe",
       "details": "Übersicht",
+      "spec": "Spezifikation",
       "files": "Anhänge",
       "history": "Verlauf"
+    },
+    "spec": {
+      "empty": "Noch keine Spec. Wer die Karte spezifiziert, schreibt sie hier.",
+      "edit": "Spec bearbeiten",
+      "index": "Abschnitte der Spec",
+      "placeholder": "## Spec\n\n## Design\n\n## Metriken\n\n## Tests"
     },
     "files": {
       "title": "Anhänge",
@@ -9177,6 +9184,7 @@
       "created": "hat die Aufgabe erstellt",
       "renamed": "hat die Aufgabe umbenannt",
       "description_changed": "hat die Beschreibung bearbeitet",
+      "spec_updated": "hat die Spec aktualisiert",
       "criteria_changed": "hat die Akzeptanzkriterien bearbeitet",
       "status_changed": "hat den Status auf {{status}} geändert",
       "priority_changed": "hat die Priorität auf {{priority}} geändert",

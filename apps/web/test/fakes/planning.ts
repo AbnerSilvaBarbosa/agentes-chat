@@ -635,7 +635,9 @@ export function createMockPlanning(
             )
             .sort((a, b) => b.number - a.number)
             // The server's own cap (`listIssues`): a list is the 200 most recent, a search too.
-            .slice(0, 200),
+            .slice(0, 200)
+            // A list says a card has a spec and leaves the text to the card itself (ADR 0315).
+            .map((i) => ({ ...i, spec: "" })),
         );
       },
       get: async (orgId, number) => {
@@ -659,6 +661,8 @@ export function createMockPlanning(
           type: input.type ?? null,
           hasScreen: input.hasScreen ?? false,
           designUrl: input.designUrl ?? null,
+          spec: input.spec ?? "",
+          hasSpec: (input.spec ?? "").length > 0,
           project: s.projects.find((p) => p.id === input.projectId) ?? null,
           assignees: input.assignees ?? [],
           labels: input.labels ?? [],
@@ -789,6 +793,7 @@ export function createMockPlanning(
             });
         }
         Object.assign(i, change, { updatedAt: ctx.now().toISOString() });
+        if (change.spec !== undefined) i.hasSpec = change.spec.length > 0;
         return clone(i);
       },
       setCriterion: async (orgId, id, criterionId, done) => {

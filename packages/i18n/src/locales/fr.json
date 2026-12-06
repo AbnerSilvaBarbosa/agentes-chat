@@ -9475,8 +9475,15 @@
     "tabs": {
       "label": "Parties de la tâche",
       "details": "Détails",
+      "spec": "Spécification",
       "files": "Pièces jointes",
       "history": "Historique"
+    },
+    "spec": {
+      "empty": "Pas encore de spec. Celui qui spécifie la carte l'écrit ici.",
+      "edit": "Modifier la spec",
+      "index": "Sections de la spec",
+      "placeholder": "## Spec\n\n## Design\n\n## Métriques\n\n## Tests"
     },
     "files": {
       "title": "Pièces jointes",
@@ -9509,6 +9516,7 @@
       "created": "a créé la tâche",
       "renamed": "a renommé la tâche",
       "description_changed": "a modifié la description",
+      "spec_updated": "a mis à jour la spec",
       "criteria_changed": "a modifié les critères d'acceptation",
       "status_changed": "a changé le statut en {{status}}",
       "priority_changed": "a changé la priorité en {{priority}}",

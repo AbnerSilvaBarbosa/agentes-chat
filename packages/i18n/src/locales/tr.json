@@ -9088,8 +9088,15 @@
     "tabs": {
       "label": "Görevin bölümleri",
       "details": "Ayrıntılar",
+      "spec": "Spesifikasyon",
       "files": "Ekler",
       "history": "Geçmiş"
+    },
+    "spec": {
+      "empty": "Henüz spec yok. Kartı belirten kişi buraya yazar.",
+      "edit": "Spec'i düzenle",
+      "index": "Spec bölümleri",
+      "placeholder": "## Spec\n\n## Tasarım\n\n## Metrikler\n\n## Testler"
     },
     "files": {
       "title": "Ekler",
@@ -9121,6 +9128,7 @@
       "created": "görevi oluşturdu",
       "renamed": "görevi yeniden adlandırdı",
       "description_changed": "açıklamayı düzenledi",
+      "spec_updated": "spec'i güncelledi",
       "criteria_changed": "kabul kriterlerini düzenledi",
       "status_changed": "durumu {{status}} olarak değiştirdi",
       "priority_changed": "önceliği {{priority}} olarak değiştirdi",

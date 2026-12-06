@@ -9188,8 +9188,15 @@
     "tabs": {
       "label": "Onderdelen van de taak",
       "details": "Gegevens",
+      "spec": "Specificatie",
       "files": "Bijlagen",
       "history": "Geschiedenis"
+    },
+    "spec": {
+      "empty": "Nog geen spec. Wie de kaart specificeert, schrijft hem hier.",
+      "edit": "Spec bewerken",
+      "index": "Secties van de spec",
+      "placeholder": "## Spec\n\n## Ontwerp\n\n## Metrieken\n\n## Tests"
     },
     "files": {
       "title": "Bijlagen",
@@ -9221,6 +9228,7 @@
       "created": "heeft de taak gemaakt",
       "renamed": "heeft de taak hernoemd",
       "description_changed": "heeft de beschrijving bewerkt",
+      "spec_updated": "heeft de spec bijgewerkt",
       "criteria_changed": "heeft de acceptatiecriteria bewerkt",
       "status_changed": "heeft de status gewijzigd in {{status}}",
       "priority_changed": "heeft de prioriteit gewijzigd in {{priority}}",

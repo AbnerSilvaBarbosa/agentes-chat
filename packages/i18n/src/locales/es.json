@@ -9422,8 +9422,15 @@
     "tabs": {
       "label": "Partes de la tarea",
       "details": "Detalles",
+      "spec": "Especificación",
       "files": "Adjuntos",
       "history": "Historial"
+    },
+    "spec": {
+      "empty": "Aún sin spec. Quien especifica la tarjeta la escribe aquí.",
+      "edit": "Editar la spec",
+      "index": "Secciones de la spec",
+      "placeholder": "## Spec\n\n## Diseño\n\n## Métricas\n\n## Pruebas"
     },
     "files": {
       "title": "Adjuntos",
@@ -9456,6 +9463,7 @@
       "created": "creó la tarea",
       "renamed": "renombró la tarea",
       "description_changed": "editó la descripción",
+      "spec_updated": "actualizó la spec",
       "criteria_changed": "editó los criterios de aceptación",
       "status_changed": "cambió el estado a {{status}}",
       "priority_changed": "cambió la prioridad a {{priority}}",

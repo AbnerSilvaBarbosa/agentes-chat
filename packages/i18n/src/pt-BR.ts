@@ -9733,7 +9733,13 @@ export const ptBR = {
       add: "Adicionar link do GitHub",
     },
     openConversation: "Ver conversa",
-    tabs: { label: "Partes da tarefa", details: "Detalhes", files: "Anexos", history: "Histórico" },
+    tabs: { label: "Partes da tarefa", details: "Detalhes", spec: "Spec", files: "Anexos", history: "Histórico" },
+    spec: {
+      empty: "Ainda sem spec. Quem especifica o card escreve aqui.",
+      edit: "Editar a spec",
+      index: "Seções da spec",
+      placeholder: "## Spec\n\n## Design\n\n## Métricas\n\n## Testes",
+    },
     files: {
       title: "Anexos",
       add: "Adicionar arquivos",

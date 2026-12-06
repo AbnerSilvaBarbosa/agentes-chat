@@ -8779,8 +8779,15 @@
     "tabs": {
       "label": "작업 구성",
       "details": "세부 정보",
+      "spec": "스펙",
       "files": "첨부 파일",
       "history": "기록"
+    },
+    "spec": {
+      "empty": "아직 스펙이 없습니다. 카드를 명세하는 사람이 여기에 작성합니다.",
+      "edit": "스펙 수정",
+      "index": "스펙 섹션",
+      "placeholder": "## 스펙\n\n## 디자인\n\n## 지표\n\n## 테스트"
     },
     "files": {
       "title": "첨부 파일",
@@ -8811,6 +8818,7 @@
       "created": "작업을 만들었어요",
       "renamed": "작업 이름을 바꿨어요",
       "description_changed": "설명을 편집했어요",
+      "spec_updated": "스펙을 업데이트했습니다",
       "criteria_changed": "완료 조건을 편집했어요",
       "status_changed": "상태를 {{status}}(으)로 바꿨어요",
       "priority_changed": "우선순위를 {{priority}}(으)로 바꿨어요",

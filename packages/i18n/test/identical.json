@@ -2,6 +2,7 @@
   "app": {
     "pt-BR": [
       "devices.threads",
+      "issues.tabs.spec",
       "surface.nudge.hours",
       "live.kinds.slideCount",
       "live.shell.formats.xlsx",

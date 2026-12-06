@@ -9782,7 +9782,13 @@ export const en = {
       add: "Add a GitHub link",
     },
     openConversation: "View conversation",
-    tabs: { label: "Task sections", details: "Details", files: "Attachments", history: "History" },
+    tabs: { label: "Task sections", details: "Details", spec: "Spec", files: "Attachments", history: "History" },
+    spec: {
+      empty: "No spec yet. Whoever specifies the card writes it here.",
+      edit: "Edit the spec",
+      index: "Sections of the spec",
+      placeholder: "## Spec\n\n## Design\n\n## Metrics\n\n## Tests",
+    },
     files: {
       title: "Attachments",
       add: "Add files",

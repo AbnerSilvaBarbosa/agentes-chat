@@ -8826,8 +8826,15 @@
     "tabs": {
       "label": "Bagian tugas",
       "details": "Rincian",
+      "spec": "Spesifikasi",
       "files": "Lampiran",
       "history": "Riwayat"
+    },
+    "spec": {
+      "empty": "Belum ada spesifikasi. Yang menspesifikasikan kartu menulisnya di sini.",
+      "edit": "Edit spesifikasi",
+      "index": "Bagian spesifikasi",
+      "placeholder": "## Spesifikasi\n\n## Desain\n\n## Metrik\n\n## Tes"
     },
     "files": {
       "title": "Lampiran",
@@ -8858,6 +8865,7 @@
       "created": "membuat tugas",
       "renamed": "mengganti nama tugas",
       "description_changed": "mengedit deskripsi",
+      "spec_updated": "memperbarui spesifikasi",
       "criteria_changed": "mengedit kriteria penerimaan",
       "status_changed": "mengubah status menjadi {{status}}",
       "priority_changed": "mengubah prioritas menjadi {{priority}}",

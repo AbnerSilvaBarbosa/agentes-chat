@@ -9490,8 +9490,15 @@
     "tabs": {
       "label": "Sezioni dell'attività",
       "details": "Dettagli",
+      "spec": "Specifica",
       "files": "Allegati",
       "history": "Cronologia"
+    },
+    "spec": {
+      "empty": "Ancora nessuna spec. Chi specifica la scheda la scrive qui.",
+      "edit": "Modifica la spec",
+      "index": "Sezioni della spec",
+      "placeholder": "## Spec\n\n## Design\n\n## Metriche\n\n## Test"
     },
     "files": {
       "title": "Allegati",
@@ -9524,6 +9531,7 @@
       "created": "ha creato l'attività",
       "renamed": "ha rinominato l'attività",
       "description_changed": "ha modificato la descrizione",
+      "spec_updated": "ha aggiornato la spec",
       "criteria_changed": "ha modificato i criteri di accettazione",
       "status_changed": "ha cambiato lo stato in {{status}}",
       "priority_changed": "ha cambiato la priorità in {{priority}}",

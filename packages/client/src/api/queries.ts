@@ -6226,6 +6226,20 @@ export const useIssue = (orgId: string, number: number, enabled = true) => {
 };
 
 /**
+ * A card's spec text (ADR 0315). Lists and events carry none, so the open card reads it from the card itself; the key
+ * names `version` (the card's `updatedAt`), so an edit, by anyone, reads it again. Off for a card with no spec.
+ */
+export const useIssueSpec = (orgId: string, number: number, version: string, enabled: boolean) => {
+  const api = useApi();
+  return useQuery({
+    enabled,
+    queryKey: [...keys.issue(orgId, number), "spec", version],
+    queryFn: async () => (await api.issues.get(orgId, number)).spec ?? "",
+    placeholderData: (prev) => prev,
+  });
+};
+
+/**
  * Where a task's conversation lives (ADR 0145): the one the task already carries, or, once `open`, the one the
  * server makes on first use. Null until then.
  */

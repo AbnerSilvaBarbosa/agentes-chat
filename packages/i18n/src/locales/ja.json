@@ -8782,8 +8782,15 @@
     "tabs": {
       "label": "タスクのセクション",
       "details": "詳細",
+      "spec": "仕様",
       "files": "添付ファイル",
       "history": "履歴"
+    },
+    "spec": {
+      "empty": "まだ仕様がありません。カードを仕様化する人がここに書きます。",
+      "edit": "仕様を編集",
+      "index": "仕様のセクション",
+      "placeholder": "## 仕様\n\n## デザイン\n\n## 指標\n\n## テスト"
     },
     "files": {
       "title": "添付ファイル",
@@ -8814,6 +8821,7 @@
       "created": "タスクを作成しました",
       "renamed": "タスクの名前を変更しました",
       "description_changed": "説明を編集しました",
+      "spec_updated": "仕様を更新しました",
       "criteria_changed": "受け入れ条件を編集しました",
       "status_changed": "ステータスを{{status}}に変更しました",
       "priority_changed": "優先度を{{priority}}に変更しました",

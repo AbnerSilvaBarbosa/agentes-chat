@@ -9789,8 +9789,15 @@
     "tabs": {
       "label": "Części zadania",
       "details": "Szczegóły",
+      "spec": "Specyfikacja",
       "files": "Załączniki",
       "history": "Historia"
+    },
+    "spec": {
+      "empty": "Jeszcze nie ma specyfikacji. Pisze ją tutaj osoba, która opisuje kartę.",
+      "edit": "Edytuj specyfikację",
+      "index": "Sekcje specyfikacji",
+      "placeholder": "## Spec\n\n## Projekt\n\n## Metryki\n\n## Testy"
     },
     "files": {
       "title": "Załączniki",
@@ -9824,6 +9831,7 @@
       "created": "utworzył(a) zadanie",
       "renamed": "zmienił(a) nazwę zadania",
       "description_changed": "edytował(a) opis",
+      "spec_updated": "zaktualizował(a) specyfikację",
       "criteria_changed": "edytował(a) kryteria akceptacji",
       "status_changed": "zmienił(a) status na {{status}}",
       "priority_changed": "zmienił(a) priorytet na {{priority}}",

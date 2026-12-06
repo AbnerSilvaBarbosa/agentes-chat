@@ -8828,8 +8828,15 @@
     "tabs": {
       "label": "任务内容",
       "details": "详情",
+      "spec": "规格",
       "files": "附件",
       "history": "历史"
+    },
+    "spec": {
+      "empty": "还没有规格。负责细化卡片的人会写在这里。",
+      "edit": "编辑规格",
+      "index": "规格的章节",
+      "placeholder": "## 规格\n\n## 设计\n\n## 指标\n\n## 测试"
     },
     "files": {
       "title": "附件",
@@ -8860,6 +8867,7 @@
       "created": "创建了任务",
       "renamed": "重命名了任务",
       "description_changed": "编辑了描述",
+      "spec_updated": "更新了规格",
       "criteria_changed": "编辑了验收标准",
       "status_changed": "将状态改为{{status}}",
       "priority_changed": "将优先级改为{{priority}}",

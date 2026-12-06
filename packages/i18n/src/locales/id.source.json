@@ -22198,11 +22198,26 @@
   "issues.tabs.details": {
     "value": "Details"
   },
+  "issues.tabs.spec": {
+    "value": "Spec"
+  },
   "issues.tabs.files": {
     "value": "Attachments"
   },
   "issues.tabs.history": {
     "value": "History"
+  },
+  "issues.spec.empty": {
+    "value": "No spec yet. Whoever specifies the card writes it here."
+  },
+  "issues.spec.edit": {
+    "value": "Edit the spec"
+  },
+  "issues.spec.index": {
+    "value": "Sections of the spec"
+  },
+  "issues.spec.placeholder": {
+    "value": "## Spec\n\n## Design\n\n## Metrics\n\n## Tests"
   },
   "issues.files.title": {
     "value": "Attachments"
@@ -22278,6 +22293,9 @@
   },
   "issues.event.description_changed": {
     "value": "edited the description"
+  },
+  "issues.event.spec_updated": {
+    "value": "updated the spec"
   },
   "issues.event.criteria_changed": {
     "value": "edited the acceptance criteria"

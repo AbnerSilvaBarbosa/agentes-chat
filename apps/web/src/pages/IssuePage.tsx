@@ -97,6 +97,7 @@ import { AssigneeFaces, AssigneesField } from "./IssueAssignees";
 import { IssueDeleteButton, IssueDeleteProvider, useIssueDeleting } from "./IssueDelete";
 import { DocLink, IssueDesign, ReviewBar, ScreenToggle, TypeSelect } from "./IssueFlow";
 import { NEW_PROJECT, ProjectDialog, useProjectOptions } from "./IssueProjects";
+import { IssueSpec } from "./IssueSpec";
 import { PRIORITY_ICON } from "./IssuesToolbar";
 import "./issues.css";
 
@@ -321,7 +322,7 @@ export function IssueDetails({
   // Comments, files and events arrive live while it's open (every tab reads this one list).
   useIssueRealtime(org.id, i);
   const list = activity.data ?? [];
-  const [tab, setTab] = useState<"details" | "files" | "history">("details");
+  const [tab, setTab] = useState<"details" | "spec" | "files" | "history">("details");
   const files = useIssueFileEntries(i, list);
   const [saved, flashSaved] = useSavedFlash();
   const toast = useToast();
@@ -365,6 +366,7 @@ export function IssueDetails({
         label={t("issues.tabs.label")}
         items={[
           { value: "details", label: t("issues.tabs.details") },
+          { value: "spec", label: t("issues.tabs.spec") },
           { value: "files", label: t("issues.tabs.files"), count: filesCount || undefined },
           { value: "history", label: t("issues.tabs.history") },
         ]}
@@ -397,6 +399,9 @@ export function IssueDetails({
           <DetailsSection title={t("issues.conversation.button")}>
             <TaskConversationSummary issue={i} onOpen={onConversation} />
           </DetailsSection>
+        </TabPanel>
+        <TabPanel value="spec">
+          <IssueSpec issue={i} onSaved={flashSaved} />
         </TabPanel>
         <TabPanel value="files">
           <IssueFiles issue={i} activity={list} adding={adding} />
