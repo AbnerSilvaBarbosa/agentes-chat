@@ -188,6 +188,11 @@ export const issues = pgTable(
     designApprovedAt: timestamp({ withTimezone: true }),
     designApprovedBy: text(),
     /**
+     * The card's spec, in markdown (ADR 0315): the long text the specifying agent and the person write together, apart
+     * from the short description. Lists and events carry `hasSpec` only; the card itself carries the text.
+     */
+    spec: text().notNull().default(""),
+    /**
      * The wiki page that documents the work (ADR 0313). No foreign key: a page that goes away leaves the card as
      * "documentation pending" again.
      */

@@ -1,0 +1,1 @@
+ALTER TABLE "issues" ADD COLUMN "spec" text DEFAULT '' NOT NULL;

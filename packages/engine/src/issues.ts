@@ -125,6 +125,10 @@ export interface IssueView {
   designUrl: string | null;
   designApprovedAt: string | null;
   designApprovedBy: string | null;
+  /** The spec's markdown (ADR 0315): the text only where one card is read; lists and events carry `""` and `hasSpec`. */
+  spec: string;
+  /** The card has a spec, whether or not its text is in this view. */
+  hasSpec: boolean;
   /** The wiki page that documents the work; null: documentation pending once the card is in production. */
   docPageId: string | null;
   /** Its one project (ADR 0171), or none. */
@@ -223,6 +227,8 @@ export interface IssueInput {
   type?: IssueType | null;
   hasScreen?: boolean;
   designUrl?: string | null;
+  /** The spec's markdown (ADR 0315); cut at `ISSUE_SPEC_MAX`. */
+  spec?: string;
   dueDate?: string | null;
   labels?: string[];
   githubUrl?: string | null;
@@ -244,6 +250,8 @@ export type IssuePatch = Partial<{
   hasScreen: boolean;
   /** The design's link; changing it takes the approval back, as the person approved another design. Null removes it. */
   designUrl: string | null;
+  /** The spec's markdown (ADR 0315): the whole text, replaced; cut at `ISSUE_SPEC_MAX`. */
+  spec: string;
   /** The wiki page that documents the work; null unlinks it. Only a page of the workspace. */
   docPageId: string | null;
   /** The whole list, in order: whoever is left out leaves the task. */
@@ -698,7 +706,7 @@ async function workOf(
 }
 
 /** `reader`: who reads them, for what only they may get (`backgroundWorksOf`). */
-async function views(db: Database, rows: IssueRow[], reader?: string): Promise<IssueView[]> {
+async function views(db: Database, rows: IssueRow[], reader?: string, withSpec = false): Promise<IssueView[]> {
   const assignees = await assigneesOf(
     db,
     rows.map((r) => r.id),
@@ -739,6 +747,8 @@ async function views(db: Database, rows: IssueRow[], reader?: string): Promise<I
     designUrl: r.designUrl,
     designApprovedAt: r.designApprovedAt?.toISOString() ?? null,
     designApprovedBy: r.designApprovedBy,
+    spec: withSpec ? r.spec : "",
+    hasSpec: r.spec.length > 0,
     docPageId: r.docPageId,
     project: (r.projectId && projects.get(r.projectId)) || null,
     assignees: assignees.get(r.id) ?? [],
@@ -840,7 +850,7 @@ async function dmsClosedTo(db: Database, reader: string | undefined, channelIds:
 }
 
 async function one(db: Database, row: IssueRow, reader?: string) {
-  const [v] = await views(db, [row], reader);
+  const [v] = await views(db, [row], reader, true);
   if (!v) throw new Error("issue view missing");
   return v;
 }
@@ -902,6 +912,7 @@ function eventDetail(event: string | null, data: Record<string, unknown>) {
     case "created":
     case "renamed":
     case "description_changed":
+    case "spec_updated":
     case "criteria_changed":
       return out(event);
     // By name; an older row says "attached a file".
@@ -977,8 +988,11 @@ export async function publishToTaskReaders(
   for (const userId of new Set([...admins, ...named])) await publishUserEvent(deps.pubsub, orgId, userId, event);
 }
 
+/** A spec holds at most this many characters; what is past it is cut (ADR 0315). */
+export const ISSUE_SPEC_MAX = 60_000;
+
 const announce = (deps: IssueDeps, orgId: string, issue: IssueView, type: "issue.created" | "issue.updated") =>
-  publishToTaskReaders(deps, orgId, issue, { type, issue });
+  publishToTaskReaders(deps, orgId, issue, { type, issue: { ...issue, spec: "" } });
 
 /** Creates an issue with the next number of the org. */
 export async function createIssue(
@@ -1059,6 +1073,7 @@ export async function createIssue(
         number: counter?.last ?? 1,
         title,
         description: (input.description ?? "").slice(0, 50_000),
+        spec: (input.spec ?? "").slice(0, ISSUE_SPEC_MAX),
         priority: input.priority ?? "normal",
         type,
         hasScreen: input.hasScreen === true,
@@ -1372,6 +1387,10 @@ export async function updateIssue(
   if (patch.description !== undefined && patch.description !== current.description) {
     set.description = patch.description.slice(0, 50_000);
     events.push({ text: "edited the description", event: "description_changed" });
+  }
+  if (patch.spec !== undefined && patch.spec !== current.spec) {
+    set.spec = patch.spec.slice(0, ISSUE_SPEC_MAX);
+    events.push({ text: "updated the spec", event: "spec_updated" });
   }
   // A board column carries its stage; a bare status lands on top of the stage's first column.
   const column = patch.columnId

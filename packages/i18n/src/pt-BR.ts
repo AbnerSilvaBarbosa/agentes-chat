@@ -9761,6 +9761,7 @@ export const ptBR = {
       created: "criou a tarefa",
       renamed: "renomeou a tarefa",
       description_changed: "editou a descrição",
+      spec_updated: "atualizou a spec",
       criteria_changed: "editou os critérios de aceite",
       status_changed: "mudou o status para {{status}}",
       priority_changed: "mudou a prioridade para {{priority}}",

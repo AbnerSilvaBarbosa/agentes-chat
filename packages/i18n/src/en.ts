@@ -9810,6 +9810,7 @@ export const en = {
       created: "created the task",
       renamed: "renamed the task",
       description_changed: "edited the description",
+      spec_updated: "updated the spec",
       criteria_changed: "edited the acceptance criteria",
       status_changed: "changed the status to {{status}}",
       priority_changed: "changed the priority to {{priority}}",
