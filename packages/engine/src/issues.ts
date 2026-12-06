@@ -1517,12 +1517,19 @@ export async function updateIssue(
     });
   }
   // The design gate (ADR 0313): into a column that needs a design only with one a person approved, whoever moves it.
+  // A person who moves a card with a design link there is the approval (ADR 0313 addendum): the move says "this design
+  // is good", and it is recorded as such. An agent's move never is.
   if (column?.needsDesign && column.id !== current.columnId) {
-    requireDesign({
-      hasScreen: set.hasScreen ?? current.hasScreen,
-      designUrl: set.designUrl === undefined ? current.designUrl : set.designUrl,
-      designApprovedAt: set.designApprovedAt === undefined ? current.designApprovedAt : set.designApprovedAt,
-    });
+    const hasScreen = set.hasScreen ?? current.hasScreen;
+    const designUrl = set.designUrl === undefined ? current.designUrl : set.designUrl;
+    let approvedAt = set.designApprovedAt === undefined ? current.designApprovedAt : set.designApprovedAt;
+    if (hasScreen && designUrl && !approvedAt && actor.type === "person") {
+      approvedAt = new Date();
+      set.designApprovedAt = approvedAt;
+      set.designApprovedBy = actor.userId;
+      events.push({ text: "approved the design", event: "design_approved", data: { url: designUrl } });
+    }
+    requireDesign({ hasScreen, designUrl, designApprovedAt: approvedAt });
   }
   // Criteria before review (ADR 0313): an agent hands a card to QA with its criteria checked, or says why not. A
   // person is never stopped.

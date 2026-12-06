@@ -40,3 +40,12 @@ The flow lives in the card: type and spec, design when it has a screen, the pers
 documentation, with every gate readable on the card. Older cards stay without a type and are filtered with "Sem tipo". The
 design gate only holds where a column carries the flag, so a board needs that data step (the flag on its queue column)
 after the deploy. Sub-issues (`parent_issue_id`) already exist for a large plan and are unchanged.
+
+## Addendum (2026-12-06): a person's move to the queue is the design approval
+
+The design gate also let a person approve only through the review bar. People move cards by hand (a drag, the status
+menu), so a screen card with a design link that a person moved into the column that needs a design was refused, with no
+button to say yes. Now, in `updateIssue`, a person who moves a card with a screen and a design link into that column
+records the approval (`design_approved_at/by`, a `design_approved` event) in the same write. An agent's move is never an
+approval, a card with no link is still refused whoever moves it, and a new link still takes the approval back. The
+review bar stays as the way to set the priority at the same time.
