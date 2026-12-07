@@ -3,7 +3,7 @@
 - Status: Accepted (phase 1: the switch, the relay on both computers and the server; the workspace computer's
   routing is the Cloud's, later)
 - Date: 2026-11-24 (amended 2026-11-26: no daily cap; 2026-11-27: self-hosted servers, then servers borrow;
-  2026-11-27 b: every TCP port; 2026-11-27 c: AI direct, "use only this computer's internet")
+  2026-11-27 b: every TCP port; 2026-11-27 c: AI direct, "use only this computer's internet"; 2026-12-07: tailnet names stay direct)
 - Extends: ADR 0025 (connected computers), ADR 0058 §11 (data sockets), ADR 0101 (observed egress)
 - Code: protocol `packages/adapters/src/machine-protocol.ts` (`EGRESS_SHARE_PROTOCOL`, `EGRESS_SHARE`,
   `egress.dial`, `StreamHello.egress`, `welcome.egressRelay`); db `machines.egress_share`, `egress_share_at`,
@@ -253,3 +253,13 @@ Consequences: AI calls from the workspace's computer stop crossing the server an
 the choice on, the workspace's agents are offline whenever that computer is; a self-hosted borrower stays
 cooperative (programs that ignore proxy settings still go out their own way, as before); a paused lending computer
 reads online to `lentOnlyOffline` (the run's turn then fails on its own, as any CLI error).
+
+## Amendment 2026-12-07: a tailnet's names stay direct
+
+A server's own computer (`host`) borrows whenever the server lends, even with no computer lending now: its agents then
+use the loopback proxy, which goes out the usual way to public addresses only. A server reached by its tailnet name
+(`<machine>.<tailnet>.ts.net`) resolves to `100.64.0.0/10`, and `NO_PROXY`'s `100.64.0.0/10` matches only a literal
+address, never a name, so every agent's git to that server went through the proxy and was answered `403 Forbidden`
+(`notAllowed`), and turning every lending computer off changed nothing. `.ts.net` joins the names that never use the
+proxy (`noProxyList` in `apps/server/runner/egress-relay.ts`, beside `.local` and `.internal`), for the agents' programs
+and for Chrome's bypass list alike. A lending computer could not have reached a tailnet address in any case.

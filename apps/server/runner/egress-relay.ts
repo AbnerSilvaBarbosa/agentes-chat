@@ -299,6 +299,10 @@ const noProxyList = (direct: readonly string[], only = false) => [
   "::1",
   ".local",
   ".internal",
+  // A tailnet's names (ADR 0237, amendment 2026-12-07): they resolve only to 100.64.0.0/10 or fd7a::/48, which NO_PROXY
+  // does not match against a name, and which neither a lending computer nor the direct way (public addresses only)
+  // would carry, so a server reached by its tailnet name answered every agent's git with 403.
+  ".ts.net",
   "10.0.0.0/8",
   "172.16.0.0/12",
   "192.168.0.0/16",

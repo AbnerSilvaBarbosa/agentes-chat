@@ -211,7 +211,7 @@ test("what agents get while the computer borrows: proxy settings, the model serv
   });
   expect(env.HTTP_PROXY).toBeUndefined();
   const none = (env.NO_PROXY ?? "").split(",");
-  for (const h of ["localhost", "10.0.0.0/8", ".anthropic.com", "agentes.example.com", "llm.plan.example"])
+  for (const h of ["localhost", "10.0.0.0/8", ".ts.net", ".anthropic.com", "agentes.example.com", "llm.plan.example"])
     expect(none).toContain(h);
   for (const h of EGRESS_DIRECT_HOSTS) expect(none).toContain(h);
 
@@ -278,6 +278,7 @@ test("lent only: nothing goes the computer's own way but after the server's \"no
   const none = (egressProxyEnv(["llm.plan.example"]).NO_PROXY ?? "").split(",");
   expect(none).toContain("agentes.example.com");
   expect(none).toContain("10.0.0.0/8");
+  expect(none).toContain(".ts.net");
   for (const h of [...EGRESS_DIRECT_HOSTS, "llm.plan.example"]) expect(none).not.toContain(h);
   expect(accountSettingsEnv(undefined, "opus", {}).NO_PROXY?.split(",")).not.toContain("api.anthropic.com");
   expect(egressProxyChromeArgs().find((a) => a.startsWith("--proxy-bypass-list="))).not.toContain("anthropic");
