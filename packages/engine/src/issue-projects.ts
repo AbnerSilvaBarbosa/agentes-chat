@@ -548,10 +548,14 @@ export async function projectByName(
 ) {
   const wanted = cleanName(name);
   // Two companies may each have an "Entregas" (ADR 0303): with a company, that one; without, the only one or none.
-  const candidates = await deps.db
+  const named = await deps.db
     .select()
     .from(issueProjects)
     .where(spaceId ? byName(orgId, wanted, spaceId) : byNameAnywhere(orgId, wanted));
+  // An archived board takes no task, so it never makes a bare name ambiguous while a live one has it (ADR 0316
+  // amendment 2026-12-07): archiving a company left its "Desenvolvimento TI" in the way of the live company's.
+  const live = named.filter((p) => !p.archivedAt);
+  const candidates = live.length > 0 ? live : named;
   if (candidates.length > 1) {
     const spaces = await spaceRows(deps.db, orgId);
     const where = (p: ProjectRow) => {

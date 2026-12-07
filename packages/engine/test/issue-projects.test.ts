@@ -515,6 +515,25 @@ describe("two companies, one board name", () => {
     expect(made.spaceId).toBe(beta.id);
   });
 
+  test("an archived board with the same name never makes a bare name ambiguous", async () => {
+    f = await setup();
+    const deps = { db: f.db, pubsub: f.pubsub };
+    const acme = await createIssueSpace(deps, f.owner.id, f.org.id, { name: "Empresa A" });
+    const beta = await createIssueSpace(deps, f.owner.id, f.org.id, { name: "Empresa B" });
+    const live = await createIssueProject(deps, f.owner.id, f.org.id, { name: "Entregas", spaceId: acme.id });
+    const old = await createIssueProject(deps, f.owner.id, f.org.id, { name: "Entregas", spaceId: beta.id });
+    await updateIssueProject(deps, f.owner.id, f.org.id, old.id, { archived: true });
+    // The bare name is the live one, for a task and for a read.
+    expect((await projectByName(deps, f.org.id, "Entregas", "task")).id).toBe(live.id);
+    expect((await projectByName(deps, f.org.id, "Entregas", "list")).id).toBe(live.id);
+    // Two live ones still ask which; only archived ones left is still the archived refusal.
+    await updateIssueProject(deps, f.owner.id, f.org.id, old.id, { archived: false });
+    expect((await rejection(projectByName(deps, f.org.id, "Entregas", "task")))?.code).toBe("issue_project.ambiguous");
+    await updateIssueProject(deps, f.owner.id, f.org.id, old.id, { archived: true });
+    await updateIssueProject(deps, f.owner.id, f.org.id, live.id, { archived: true });
+    expect((await rejection(projectByName(deps, f.org.id, "Entregas", "task")))?.code).toBe("issue_project.ambiguous");
+  });
+
   test("moving a board to a company that already has its name is refused", async () => {
     f = await setup();
     const deps = { db: f.db, pubsub: f.pubsub };

@@ -29,3 +29,12 @@ the path above each board and the header offering "Nova empresa" where only "Nov
 
 The one-company workspace opens on its boards. The tests that are about the layer make two companies
 (`apps/web/test/issues-levels.test.tsx`, `tasks-place.test.tsx`); the rule and the page for one are tested beside them.
+
+## Amendment 2026-12-07: an archived board never makes a bare name ambiguous
+
+An agent names a board by its bare name (`projectByName`); two companies may each have a "Desenvolvimento TI", so a
+bare name that matches more than one is refused. The match counted archived boards, so archiving the companies that
+were set aside left their "Desenvolvimento TI" in the way of the live company's, and every card the agents made by
+that name was refused as ambiguous. Archived boards now count only when no live one has the name: a bare name is the
+live board, two live ones still ask which company, and a name only archived boards have still answers that it is
+archived (or ambiguous, with several).
