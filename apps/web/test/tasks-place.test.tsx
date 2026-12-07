@@ -17,6 +17,8 @@ const click = (el: Element) => act(async () => fireEvent.click(el));
 async function setup() {
   const api = createFakeApi(seedState());
   const clinic = await api.issues.createSpace(ORG_ID, { name: "Clínica Teo", color: "teal" });
+  // Two companies: with one the layer is hidden (ADR 0316), and these tests are about the layer.
+  await api.issues.createSpace(ORG_ID, { name: "Outra empresa", color: "rose" });
   const site = await api.issues.createProject(ORG_ID, { name: "Site novo", color: "amber", spaceId: clinic.id });
   await api.issues.create(ORG_ID, { title: "Revisar a home", projectId: site.id });
   return { api, clinic, site };

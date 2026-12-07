@@ -48,3 +48,22 @@ export function chromeFor(level: IssuesLevel): IssuesChrome {
       return { action: "task", tools: true, filters: { space: true, board: true }, assignee: false };
   }
 }
+
+/**
+ * The only company a workspace has (archived ones don't count), or null when there are none or several. With one,
+ * the companies' layer says nothing: Tarefas opens on its boards (ADR 0316).
+ */
+export function soleSpaceOf<S extends { archived: boolean }>(spaces: S[] | undefined): S | null {
+  const live = (spaces ?? []).filter((s) => !s.archived);
+  return live.length === 1 ? (live[0] as S) : null;
+}
+
+/**
+ * Whether the page is the one company's boards shown as the root: a sole company, and an address that names no board,
+ * no "all tasks", no columns and no other company. The company's own address (`?space=` its id) reads the same, so a
+ * saved place or an old link opens the same page.
+ */
+export function isFlatRoot(a: IssuesAddress & { sole: { id: string } | null }): boolean {
+  if (!a.sole || a.mine || a.project || a.all || a.columns) return false;
+  return !a.space || a.space === a.sole.id;
+}

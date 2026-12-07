@@ -162,7 +162,7 @@ import {
 import { DisplayButton, IssueFilters, PRIORITY_ICON, TypeFilter } from "./IssuesToolbar";
 import { type CardMove, type DropResult, type IssueDrag, useIssueDrag } from "./issue-drag";
 import { FlowMarks, useFlowFacts } from "./issue-flow-facts";
-import { chromeFor, levelOf } from "./issues-level";
+import { chromeFor, isFlatRoot, levelOf, soleSpaceOf } from "./issues-level";
 import { NewIssueDialog } from "./NewIssueDialog";
 import "./issues.css";
 
@@ -363,6 +363,8 @@ export function IssuesPage({ mine = false }: { mine?: boolean } = {}) {
   const [tabParam, setTabParam] = useTabParam();
   const projectsQuery = useIssueProjects(org.id);
   const project = projectOfFilter(projectsQuery.data?.projects, projectParam);
+  // With one company the layer is hidden (ADR 0316): the root is that company's boards, under the title "Tarefas".
+  const sole = soleSpaceOf(projectsQuery.data?.spaces);
   const space = spaceOfFilter(projectsQuery.data?.spaces, spaceParam);
   const projectAction = useIssueProjectAction(org.id);
   const spaceAction = useIssueSpaceAction(org.id);
@@ -391,7 +393,21 @@ export function IssuesPage({ mine = false }: { mine?: boolean } = {}) {
   const [columnKeys, setColumnKeys] = useColumnsParam();
   const columnLabel = useColumnKeyLabel();
   const columnsOn = columnKeys.length > 0 && Boolean(spaceParam) && !projectParam && !mine;
-  const level = levelOf({ project: projectParam, space: spaceParam, all: allParam, columns: columnsOn, mine });
+  const flat = isFlatRoot({
+    sole,
+    project: projectParam,
+    space: spaceParam,
+    all: allParam,
+    columns: columnsOn,
+    mine,
+  });
+  const level = levelOf({
+    project: projectParam,
+    space: flat ? sole?.id : spaceParam,
+    all: allParam,
+    columns: columnsOn,
+    mine,
+  });
   const [waitingParam, clearWaiting] = useWaitingParam();
   const chrome = chromeFor(level);
   // Where the person was last (ADR 0314): opening Tarefas with no place in the address goes there, once, and every
@@ -445,6 +461,8 @@ export function IssuesPage({ mine = false }: { mine?: boolean } = {}) {
   }, [mine, restoring, projectParam, spaceParam, allParam, tabParam, openParam, placeStore, org.id, me.user.id]);
   const onRootPage = level === "root";
   const onCompanyPage = level === "company";
+  // The company a company page shows: the sole one when the layer is hidden.
+  const pageSpace = flat ? sole : space;
   // A company's page is two tabs: its boards, and its Painel (ADR 0307).
   const onPainel = onCompanyPage && tabParam === "painel";
   // A board opened from a company's grid: its dialogs live with the page's, as the board of the URL's do.
@@ -486,9 +504,10 @@ export function IssuesPage({ mine = false }: { mine?: boolean } = {}) {
   // The way back up (ADR 0305): Tarefas, then the company when there is one, then the board when inside one.
   const home = `/org/${org.id}/issues`;
   const boardSpace = project?.spaceId ? projectsQuery.data?.spaces.find((sp) => sp.id === project.spaceId) : undefined;
-  const pathSpace = onCompanyPage ? space : boardSpace;
+  // With the layer hidden the way back is Tarefas, then the board: the sole company is no step of it.
+  const pathSpace = onCompanyPage ? space : boardSpace && boardSpace.id !== sole?.id ? boardSpace : undefined;
   const pathItems: BreadcrumbItem[] | null =
-    !mine && (onCompanyPage || project)
+    !mine && ((onCompanyPage && !flat) || project)
       ? [
           { label: t("issues.title"), href: home, onSelect: () => setSpaceParam(undefined) },
           ...(pathSpace
@@ -509,7 +528,7 @@ export function IssuesPage({ mine = false }: { mine?: boolean } = {}) {
   const posts = can(org, "post");
   const adds = posts && !project?.archived;
   // An archived company takes no new board (the engine refuses it), so its page offers none.
-  const addsBoard = posts && !(onCompanyPage && space?.archived);
+  const addsBoard = posts && !(onCompanyPage && pageSpace?.archived);
   const open = all.filter(isOpen);
   const listed = all.find((i) => i.number === openNumber) ?? null;
   // On a project's board a task that isn't in it still opens (a link, or its project changed in its own dialog).
@@ -550,7 +569,7 @@ export function IssuesPage({ mine = false }: { mine?: boolean } = {}) {
               title={
                 mine ? (
                   t("issues.mine.title")
-                ) : spaceParam ? (
+                ) : spaceParam && !flat ? (
                   <>
                     <ColorDot color={space?.color} />
                     {space ? space.name : t("issues.spaces.label")}
@@ -595,20 +614,24 @@ export function IssuesPage({ mine = false }: { mine?: boolean } = {}) {
                       </Button>
                     )
                   : chrome.action === "board"
-                    ? (addsBoard || (space && posts)) && (
+                    ? (addsBoard || (pageSpace && posts)) && (
                         <span className="issues-head__actions">
                           {addsBoard && (
                             <Button variant="primary" icon="plus" onClick={() => setProjectDialog("new")}>
                               {t("issues.projects.new")}
                             </Button>
                           )}
-                          {space && posts && (
+                          {pageSpace && posts && (
                             <SpaceMenu
-                              space={space}
+                              space={pageSpace}
                               pending={spaceAction.isPending}
                               onEdit={() => setSpaceDialog("edit")}
                               onArchive={() =>
-                                spaceAction.mutate({ type: "update", spaceId: space.id, archived: !space.archived })
+                                spaceAction.mutate({
+                                  type: "update",
+                                  spaceId: pageSpace.id,
+                                  archived: !pageSpace.archived,
+                                })
                               }
                               onDelete={() => setSpaceDialog("delete")}
                             />
@@ -629,7 +652,7 @@ export function IssuesPage({ mine = false }: { mine?: boolean } = {}) {
               }
             />
             <StalledNow issues={all} onOpen={toggle} />
-            {onCompanyPage && space && (
+            {onCompanyPage && pageSpace && (
               <Tabs
                 value={tabParam}
                 onValueChange={setTabParam}
@@ -642,9 +665,9 @@ export function IssuesPage({ mine = false }: { mine?: boolean } = {}) {
                 <TabPanel value="painel">
                   <CompanyDashboard
                     // One per company: Back to another company never shows these numbers under it while it loads.
-                    key={space.id}
+                    key={pageSpace.id}
                     orgId={org.id}
-                    spaceId={space.id}
+                    spaceId={pageSpace.id}
                     onNewBoard={addsBoard ? () => setProjectDialog("new") : undefined}
                   />
                 </TabPanel>
@@ -786,7 +809,8 @@ export function IssuesPage({ mine = false }: { mine?: boolean } = {}) {
             )}
             {onCompanyPage && !onPainel && (
               <SpaceBoards
-                space={space ?? null}
+                space={pageSpace ?? null}
+                withLoose={flat}
                 data={projectsQuery.data}
                 mayCreate={addsBoard}
                 onOpen={(id) => setProjectParam(id)}
@@ -944,7 +968,7 @@ export function IssuesPage({ mine = false }: { mine?: boolean } = {}) {
           />
           {projectDialog === "new" && (
             <ProjectDialog
-              lockedSpace={onCompanyPage ? space?.id : undefined}
+              lockedSpace={onCompanyPage ? pageSpace?.id : undefined}
               onClose={() => setProjectDialog(null)}
               onDone={(p) => setProjectParam(p.id)}
             />
@@ -982,10 +1006,12 @@ export function IssuesPage({ mine = false }: { mine?: boolean } = {}) {
           {spaceDialog === "new" && (
             <SpaceDialog onClose={() => setSpaceDialog(null)} onDone={(s) => setSpaceParam(s.id)} />
           )}
-          {spaceDialog === "edit" && space && <SpaceDialog space={space} onClose={() => setSpaceDialog(null)} />}
-          {spaceDialog === "delete" && space && (
+          {spaceDialog === "edit" && pageSpace && (
+            <SpaceDialog space={pageSpace} onClose={() => setSpaceDialog(null)} />
+          )}
+          {spaceDialog === "delete" && pageSpace && (
             <DeleteSpaceDialog
-              space={space}
+              space={pageSpace}
               onClose={() => setSpaceDialog(null)}
               onDeleted={() => setSpaceParam(undefined)}
             />

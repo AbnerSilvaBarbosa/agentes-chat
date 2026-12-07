@@ -698,6 +698,7 @@ export function SpaceMenu({
 
 export function SpaceBoards({
   space,
+  withLoose = false,
   data,
   mayCreate,
   onOpen,
@@ -707,6 +708,8 @@ export function SpaceBoards({
   onArchive,
 }: {
   space: IssueSpaceRef | null;
+  /** The company is the only one and its layer is hidden (ADR 0316): the boards in no company are listed with its own. */
+  withLoose?: boolean;
   data: IssueProjects | undefined;
   mayCreate: boolean;
   onOpen: (projectId: string) => void;
@@ -717,7 +720,9 @@ export function SpaceBoards({
   onArchive?: (board: IssueProjectRef) => void;
 }) {
   const { t } = useTranslation();
-  const boards = (data?.projects ?? []).filter((p) => p.spaceId === space?.id && !p.archived);
+  const boards = (data?.projects ?? []).filter(
+    (p) => (p.spaceId === space?.id || (withLoose && !p.spaceId)) && !p.archived,
+  );
   return (
     <div className="space-boards">
       {boards.length === 0 ? (

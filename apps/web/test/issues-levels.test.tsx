@@ -4,7 +4,7 @@ import { setupDom } from "@agenteschat/ui/testing/dom";
 setupDom();
 
 import { act, cleanup, fireEvent, within } from "@testing-library/react";
-import { chromeFor, levelOf } from "@/pages/issues-level";
+import { chromeFor, isFlatRoot, levelOf, soleSpaceOf } from "@/pages/issues-level";
 import { createFakeApi, ORG_ID, seedState } from "./fake-api";
 import { renderApp, screen, settle } from "./render";
 
@@ -16,6 +16,8 @@ const click = (el: Element) => act(async () => fireEvent.click(el));
 async function setup() {
   const api = createFakeApi(seedState());
   const clinic = await api.issues.createSpace(ORG_ID, { name: "Clínica Teo", color: "teal" });
+  // Two companies: with one the layer is hidden (ADR 0316), and these tests are about the layer.
+  await api.issues.createSpace(ORG_ID, { name: "Outra empresa", color: "rose" });
   const site = await api.issues.createProject(ORG_ID, { name: "Site novo", color: "amber", spaceId: clinic.id });
   await api.issues.create(ORG_ID, { title: "Revisar a home", projectId: site.id });
   return { api, clinic, site };
@@ -30,6 +32,29 @@ const headerActions = () =>
     (b) => b.textContent?.replace(/N$/, "").trim() || (b.getAttribute("aria-label") ?? ""),
   );
 const anywhere = (name: string) => screen().queryAllByRole("button", { name: new RegExp(`^${name}`) });
+
+describe("the sole company rule (ADR 0316)", () => {
+  const a = { id: "a", archived: false };
+  const b = { id: "b", archived: false };
+  test("a company is the only one when no other is live; archived ones don't count", () => {
+    expect(soleSpaceOf(undefined)).toBeNull();
+    expect(soleSpaceOf([])).toBeNull();
+    expect(soleSpaceOf([a])).toBe(a);
+    expect(soleSpaceOf([a, { id: "z", archived: true }])).toBe(a);
+    expect(soleSpaceOf([a, b])).toBeNull();
+    expect(soleSpaceOf([{ id: "z", archived: true }])).toBeNull();
+  });
+  test("the root and the company's own address are flat; a board, all tasks, columns and mine are not", () => {
+    expect(isFlatRoot({ sole: a })).toBe(true);
+    expect(isFlatRoot({ sole: a, space: "a" })).toBe(true);
+    expect(isFlatRoot({ sole: null })).toBe(false);
+    expect(isFlatRoot({ sole: a, space: "other" })).toBe(false);
+    expect(isFlatRoot({ sole: a, project: "p" })).toBe(false);
+    expect(isFlatRoot({ sole: a, all: true })).toBe(false);
+    expect(isFlatRoot({ sole: a, space: "a", columns: true })).toBe(false);
+    expect(isFlatRoot({ sole: a, mine: true })).toBe(false);
+  });
+});
 
 describe("the level rule", () => {
   test("levelOf reads the address: a board wins over a company, a company over all", () => {
@@ -275,5 +300,65 @@ describe("the toolbar belongs to the levels that list tasks (ADR 0314)", () => {
     await click(screen().getByRole("menuitem", { name: "Editar empresa" }));
     await settle(3);
     expect(screen().getByRole("dialog", { name: "Editar empresa" })).toBeTruthy();
+  });
+});
+
+describe("a workspace with one company hides the layer (ADR 0316)", () => {
+  /** One company with a board, and a board in no company. */
+  async function one() {
+    const api = createFakeApi(seedState());
+    const mbs = await api.issues.createSpace(ORG_ID, { name: "MBS", color: "teal" });
+    const dev = await api.issues.createProject(ORG_ID, { name: "Desenvolvimento TI", color: "amber", spaceId: mbs.id });
+    await api.issues.createProject(ORG_ID, { name: "Entregas", color: "rose" });
+    await api.issues.create(ORG_ID, { title: "Revisar a home", projectId: dev.id });
+    return { api, mbs, dev };
+  }
+  const cards = () =>
+    [...document.querySelectorAll(".space-boards__grid .space-board")].map((c) => c.textContent ?? "");
+
+  test("Tarefas opens on the boards, the company's and the loose ones, with no company card", async () => {
+    const { api } = await one();
+    await visit(api, "");
+    expect(document.querySelector(".ac-pagehead__title")?.textContent).toContain("Tarefas");
+    expect(document.querySelector(".ac-pagehead__title")?.textContent).not.toContain("MBS");
+    const names = cards().join("|");
+    expect(names).toContain("Desenvolvimento TI");
+    expect(names).toContain("Entregas");
+    expect(cards().some((c) => c.startsWith("MBS"))).toBe(false);
+    // No path above the boards, and the header makes boards, not companies.
+    expect(screen().queryByRole("navigation", { name: "Caminho" })).toBeNull();
+    expect(headerActions()).toContain("Novo board");
+    expect(headerActions()).not.toContain("Nova empresa");
+    // The company's Painel stays one click away.
+    expect(screen().getByRole("tab", { name: /Painel/ })).toBeTruthy();
+  });
+
+  test("a board opened from there has Tarefas and the board in its path, never the company", async () => {
+    const { api, dev } = await one();
+    await visit(api, `?project=${dev.id}`);
+    const path = screen().getByRole("navigation", { name: "Caminho" }).textContent ?? "";
+    expect(path).toContain("Tarefas");
+    expect(path).toContain("Desenvolvimento TI");
+    expect(path).not.toContain("MBS");
+  });
+
+  test("the company's old address opens the same page", async () => {
+    const { api, mbs } = await one();
+    await visit(api, `?space=${mbs.id}`);
+    expect(document.querySelector(".ac-pagehead__title")?.textContent).not.toContain("MBS");
+    expect(screen().queryByRole("navigation", { name: "Caminho" })).toBeNull();
+    expect(cards().join("|")).toContain("Entregas");
+  });
+
+  test("a second company brings the layer back; an archived one does not count", async () => {
+    const { api } = await one();
+    const other = await api.issues.createSpace(ORG_ID, { name: "Outra", color: "rose" });
+    await visit(api, "");
+    expect(headerActions()).toContain("Nova empresa");
+    expect(cards().some((c) => c.startsWith("MBS"))).toBe(true);
+    cleanup();
+    await api.issues.updateSpace(ORG_ID, other.id, { archived: true });
+    await visit(api, "");
+    expect(headerActions()).not.toContain("Nova empresa");
   });
 });
