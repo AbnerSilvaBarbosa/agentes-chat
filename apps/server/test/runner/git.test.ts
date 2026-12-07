@@ -172,6 +172,41 @@ test("git.sync clones into the agent's folder with only our proxy credential, th
   expect(readFileSync(path.join(checkout, "notes.md"), "utf8")).toBe("wip\n");
 });
 
+test("git.sync leaves a linked worktree's settings alone: its folder name never becomes the main checkout's origin", async () => {
+  const { ctx } = setup();
+  await handleRequest(ctx, sync([{ repo: "acme/app", clone: true }]), scope());
+  const folder = await agentWorkspace(ctx.workspaceReal, AGENT);
+  const main = path.join(folder, "repos", "acme", "app");
+  // The agent's own worktree, in a folder that looks like an `owner/name` one.
+  const tree = path.join(folder, "repos", "acme", "wt-fix");
+  git(main, "worktree", "add", "-q", "-b", "agentes/dev/wt", tree);
+  expect(statSync(path.join(tree, ".git")).isFile()).toBe(true);
+
+  // Found by `existing`: no. Asked for by name (the server's list may still hold it): described, never configured.
+  const viaExisting = (await handleRequest(
+    ctx,
+    sync([], { existing: true } as Partial<MachineRequest>),
+    scope(),
+  )) as MachineReplies["git.sync"];
+  expect(viaExisting.repos.map((r) => r.repo)).toEqual(["acme/app"]);
+  const named = (await handleRequest(
+    ctx,
+    sync([
+      { repo: "acme/app", clone: false },
+      { repo: "acme/wt-fix", clone: false },
+    ]),
+    scope(),
+  )) as MachineReplies["git.sync"];
+  expect(named.repos.map((r) => [r.repo, r.status])).toEqual([
+    ["acme/app", "updated"],
+    ["acme/wt-fix", "updated"],
+  ]);
+  expect(named.repos[1]?.branch).toBe("agentes/dev/wt");
+  // Both folders share one config, and it still names the real repository.
+  expect(git(main, "config", "--local", "remote.origin.url")).toBe(`${BASE}acme/app.git`);
+  expect(git(tree, "config", "--local", "remote.origin.url")).toBe(`${BASE}acme/app.git`);
+});
+
 test("two syncs of one checkout at once both go through; a config lock a dead git left is cleared", async () => {
   const { ctx } = setup();
   await handleRequest(ctx, sync([{ repo: "acme/app", clone: true }]), scope());

@@ -379,7 +379,20 @@ async function update(ctx: GitContext, cwd: string, origin: Remote, deadline: nu
   return undefined;
 }
 
-/** The checkouts already in `repos/` (one `owner/name` level, with a `.git`). */
+/**
+ * A linked worktree (`git worktree add`): its `.git` is a file that points into another repository, and `git config
+ * --local` there writes that repository's own config, shared by every worktree of it. A sync that configured one
+ * would rewrite the main checkout's `origin` with the worktree's folder name (ADR 0024 amendment 2026-12-07).
+ */
+const isLinkedWorktree = (checkout: string) => {
+  try {
+    return statSync(path.join(checkout, ".git")).isFile();
+  } catch {
+    return false;
+  }
+};
+
+/** The checkouts already in `repos/` (one `owner/name` level, with a `.git` folder: clones, never linked worktrees). */
 function existingCheckouts(folder: string): string[] {
   const root = path.join(folder, GIT_CHECKOUTS_DIR);
   const found: string[] = [];
@@ -395,7 +408,8 @@ function existingCheckouts(folder: string): string[] {
   for (const owner of dirs(root)) {
     for (const name of dirs(path.join(root, owner))) {
       const repo = `${owner}/${name}`;
-      if (isGitRepoName(repo) && existsSync(path.join(root, owner, name, ".git"))) found.push(repo);
+      const at = path.join(root, owner, name);
+      if (isGitRepoName(repo) && existsSync(path.join(at, ".git")) && !isLinkedWorktree(at)) found.push(repo);
     }
   }
   return found.slice(0, GIT_SYNC_LIMITS.repos);
@@ -784,6 +798,19 @@ export async function gitSync(ctx: GitContext, req: GitSyncRequest): Promise<Mac
       }
       if (!statSync(target.abs).isDirectory() || !existsSync(path.join(target.abs, ".git"))) {
         throw new Error(`${target.rel} exists and isn't a git checkout`);
+      }
+      // A linked worktree shares its main repository's config: never written here, only described (see `isLinkedWorktree`).
+      if (isLinkedWorktree(target.abs)) {
+        const d = await describeCheckout(ctx, target.abs, deadline);
+        out.push({
+          ...base,
+          status: "updated",
+          ...(d.branch ? { branch: d.branch } : {}),
+          ...(d.defaultBranch ? { defaultBranch: d.defaultBranch } : {}),
+          ...(d.head ? { head: d.head } : {}),
+          message: "A linked worktree: it uses its main repository's remote and credential, so it isn't updated here.",
+        });
+        continue;
       }
       // Two syncs of one checkout at once (two turns of the agent) would fight over its `.git/config`: one at a time.
       out.push(

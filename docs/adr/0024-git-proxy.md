@@ -91,3 +91,15 @@ An agent picked seven orphan branches to delete and ran `git push origin --delet
 **Audit.** `approval.approved` carries `always` with the key; `agent.approval_rule_removed` when someone removes a rule; each tool call writes `tool.call` with its input and approval id (a partial delete is `failed`, its reason naming the branches); `git.push` gains `grants` (per ref, the approval id or the rule id); `git.push_refused` keeps the refs and reasons. No new table: the 24 h grant is the approval row itself.
 
 **Left out:** a "merged" check (the 24 h limit and update-only cover it), listing or revoking 24 h grants (they end on their own, and removing `git.write` stops every push at once), open-PR markers on the delete card, a no-card path for deleting the agent's own branches, a separate scope for deleting. **Flagged, not changed here:** GitHub's MCP writes (`push_files`, `create_or_update_file`, under `repo.write`) can commit to any branch, the default one included, with no card, though the scope text says "never to the default branch without a PR"; and the proxy refuses every force push, the agent's own branches included, so a rebased branch of its own can't be pushed.
+
+## Amendment 2026-12-07: a linked worktree is never configured by the sync
+
+`git worktree add` makes a folder whose `.git` is a file. Its `git config --local` is the main repository's config,
+shared by every worktree of it. The runner's `git.sync` took any `repos/<owner>/<name>` folder with a `.git` for a
+checkout of the repository that name spells, so a worktree called `repos/acme/wt-fix` made it write
+`remote.origin.url = …/acme/wt-fix.git` into the config its main checkout reads too, and the last one synced decided
+the `origin` of all of them: git in the main checkout then answered `agentes: The agentes.chat GitHub app isn't
+installed on acme/wt-fix`. `existing` no longer lists a folder whose `.git` is a file, and a sync asked for one by name
+(the server's list of checkouts may still hold it) only describes it, `updated` with a message, writing nothing
+(`isLinkedWorktree` in `apps/server/runner/git.ts`; test `apps/server/test/runner/git.test.ts`). A main checkout
+whose `origin` an earlier sync spoiled is put right by its own next sync.
