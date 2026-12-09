@@ -95,7 +95,7 @@ import { useToast } from "@/lib/toast";
 import { useIssueRealtime } from "@/realtime/context";
 import { AssigneeFaces, AssigneesField } from "./IssueAssignees";
 import { IssueDeleteButton, IssueDeleteProvider, useIssueDeleting } from "./IssueDelete";
-import { DocLink, IssueDesign, ReviewBar, ScreenToggle, TypeSelect } from "./IssueFlow";
+import { DocLink, IssueDesign, ScreenToggle, TypeSelect } from "./IssueFlow";
 import { NEW_PROJECT, ProjectDialog, useProjectOptions } from "./IssueProjects";
 import { IssueSpec } from "./IssueSpec";
 import { PRIORITY_ICON } from "./IssuesToolbar";
@@ -359,7 +359,6 @@ export function IssueDetails({
         {variant === "page" && <IssueTitle issue={i} onSaved={flashSaved} />}
       </header>
       <PropsLine issue={i} />
-      <ReviewBar issue={i} />
       <Tabs
         value={tab}
         onValueChange={setTab}
@@ -936,7 +935,7 @@ function useIssueFields(i: Issue) {
   const { t, i18n } = useTranslation();
   const { org } = useOrg();
   const action = useIssueAction(org.id);
-  const columns = useIssueColumns(org.id).data ?? [];
+  const columns = useIssueColumns(org.id, i.project?.id ?? null).data ?? [];
   const title = useColumnTitle();
   const stageName = useStageName();
   const custom = isCustomBoard(columns);

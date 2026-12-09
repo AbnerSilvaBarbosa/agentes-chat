@@ -3,7 +3,6 @@ import { setupDom } from "@agenteschat/ui/testing/dom";
 
 setupDom();
 
-import { ApiError } from "@agenteschat/client";
 import { act, cleanup, fireEvent, within } from "@testing-library/react";
 import { ColumnEditor } from "@/pages/BoardColumns";
 import { createFakeApi, ORG_ID, seedState } from "./fake-api";
@@ -73,18 +72,8 @@ describe("the open card's type, screen and design", () => {
     await act(async () => fireEvent.blur(field));
     await settle(4);
     expect(calls(api, "issues.update").at(-1)?.args[2]).toEqual({ designUrl: "https://www.figma.com/file/abc" });
-    // With the link in, the section says that sending to dev approves it.
-    expect(screen().getByText("Enviar para dev aprova este design.")).toBeTruthy();
-  });
-
-  test("an approved design says so with its date", async () => {
-    const { api, issue } = await scene({ title: "Tela", hasScreen: true, designUrl: "https://figma.com/a" });
-    await api.issues.update(ORG_ID, issue.id, {});
-    await moveToReview(api, issue.id);
-    await open(api, issue.number);
-    await click(screen().getByRole("button", { name: "Enviar para dev" }));
-    await settle(6);
-    expect(screen().getByText(/Design aprovado em/)).toBeTruthy();
+    // With the link in there is nothing left to say: no person's approval is asked (ADR 0318).
+    expect(screen().queryByText(/enviar para dev/i)).toBeNull();
   });
 });
 
@@ -129,55 +118,12 @@ describe("Novo card: type and screen", () => {
 });
 
 describe("the review bar", () => {
-  test("shows only on a card in a column that waits for a person", async () => {
+  test("is gone: a card waiting for a person offers no Enviar para dev (ADR 0318)", async () => {
     const { api, issue } = await scene();
+    await moveToReview(api, issue.id);
     await open(api, issue.number);
     expect(screen().queryByRole("button", { name: "Enviar para dev" })).toBeNull();
-    cleanup();
-    await moveToReview(api, issue.id);
-    await open(api, issue.number);
-    expect(screen().getByRole("button", { name: "Enviar para dev" })).toBeTruthy();
-    expect(screen().getByRole("button", { name: "Priorizar depois" })).toBeTruthy();
-  });
-
-  test("Enviar para dev releases with high priority and Priorizar depois with low", async () => {
-    const { api, issue } = await scene();
-    await moveToReview(api, issue.id);
-    await open(api, issue.number);
-    await click(screen().getByRole("button", { name: "Enviar para dev" }));
-    await settle(6);
-    expect(calls(api, "issues.release").at(-1)?.args).toEqual([ORG_ID, issue.id, "high"]);
-    // It left the column that waits: the bar is gone with it.
     expect(screen().queryByRole("button", { name: "Priorizar depois" })).toBeNull();
-    cleanup();
-    await moveToReview(api, issue.id);
-    await open(api, issue.number);
-    await click(screen().getByRole("button", { name: "Priorizar depois" }));
-    await settle(6);
-    expect(calls(api, "issues.release").at(-1)?.args).toEqual([ORG_ID, issue.id, "low"]);
-  });
-
-  test("a refusal is said under the buttons in words", async () => {
-    const { api, issue } = await scene({ title: "Tela", hasScreen: true });
-    await moveToReview(api, issue.id);
-    spyOn(api.issues, "release").mockRejectedValue(new ApiError(400, "issue.design_required", "Design link missing"));
-    await open(api, issue.number);
-    await click(screen().getByRole("button", { name: "Enviar para dev" }));
-    await settle(4);
-    const alert = screen().getByRole("alert");
-    expect(alert.textContent).toContain("ainda não tem o link do design");
-    // Still on the card, the buttons ready for another try.
-    expect(screen().getByRole("button", { name: "Enviar para dev" }).hasAttribute("disabled")).toBe(false);
-  });
-
-  test("a board with no queue column says it", async () => {
-    const { api, issue } = await scene();
-    await moveToReview(api, issue.id);
-    spyOn(api.issues, "release").mockRejectedValue(new ApiError(400, "issue.no_queue_column", "No queue column"));
-    await open(api, issue.number);
-    await click(screen().getByRole("button", { name: "Priorizar depois" }));
-    await settle(4);
-    expect(screen().getByRole("alert").textContent).toContain("não tem coluna para receber o card");
   });
 });
 

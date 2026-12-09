@@ -1,13 +1,11 @@
 import type { Issue, IssueType } from "@agenteschat/client";
-import { useIssueAction, useIssueColumns, useReleaseIssue, useWikiTree } from "@agenteschat/client";
-import { errorText } from "@agenteschat/client/lib/errors";
-import { Alert, Button, DetailsSection, Field, Icon, Input, Locked, Select } from "@agenteschat/ui";
+import { useIssueAction, useWikiTree } from "@agenteschat/client";
+import { Button, DetailsSection, Field, Icon, Input, Locked, Select } from "@agenteschat/ui";
 import { Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useOrg } from "@/components/org-context";
 import { ISSUE_TYPES, NO_TYPE, TYPE_ICON } from "@/lib/issue-type";
-import { columnIdOf } from "@/lib/issues";
 
 /** The card's kind in its fields strip: one of the three, or none on a card made before they existed (ADR 0313). */
 export function TypeSelect({ issue: i }: { issue: Issue }) {
@@ -56,9 +54,9 @@ export function ScreenToggle({ issue: i }: { issue: Issue }) {
 const HTTPS = /^https:\/\/\S+$/i;
 
 /**
- * The design's link, edited in place and saved on leaving the field (another link takes the earlier approval back),
- * and where the design stands: waiting for a link, ready to be approved by sending the card to dev, or approved. There
- * is no approve button of its own: only the review bar's "Enviar para dev" records it.
+ * The design's link, edited in place and saved on leaving the field, and where the design stands: waiting for a link
+ * (a card with a screen needs one to reach a column that asks for a design, ADR 0318) or, from an older approval, when
+ * it was approved. Nothing asks a person to approve it any more.
  */
 export function IssueDesign({ issue: i }: { issue: Issue }) {
   const { t, i18n } = useTranslation();
@@ -105,14 +103,12 @@ export function IssueDesign({ issue: i }: { issue: Issue }) {
           />
         </Field>
       </Locked>
-      <p className="issue-design__state small muted ac-iconline">
-        <Icon name={approved ? "approve" : "info"} size={14} />
-        <span>
-          {approved
-            ? t("issues.design.approved", { date: approved })
-            : t(i.designUrl ? "issues.design.readyHint" : "issues.design.needsLink")}
-        </span>
-      </p>
+      {(approved || !i.designUrl) && (
+        <p className="issue-design__state small muted ac-iconline">
+          <Icon name={approved ? "approve" : "info"} size={14} />
+          <span>{approved ? t("issues.design.approved", { date: approved }) : t("issues.design.needsLink")}</span>
+        </p>
+      )}
     </DetailsSection>
   );
 }
@@ -134,51 +130,5 @@ export function DocLink({ issue: i }: { issue: Issue }) {
       <Icon name="book" size={14} />
       {t("issues.doc.label")}
     </Link>
-  );
-}
-
-/**
- * "Enviar para dev" and "Priorizar depois" on a card that sits in a column waiting for a person (ADR 0313): the server
- * approves the design when the card has a screen, sets the priority (high or low) and moves it to the queue. A refusal
- * (no design link yet, no queue column) is said right under the buttons.
- */
-export function ReviewBar({ issue: i }: { issue: Issue }) {
-  const { t, i18n } = useTranslation();
-  const { org } = useOrg();
-  const columns = useIssueColumns(org.id, i.project?.id ?? null).data ?? [];
-  const release = useReleaseIssue(org.id);
-  const [error, setError] = useState<string | null>(null);
-  const here = columns.find((c) => c.id === columnIdOf(i, columns));
-  if (!here?.waitsForPerson) return null;
-  const send = (priority: "high" | "low") => {
-    setError(null);
-    release.mutate({ id: i.id, priority }, { onError: (e) => setError(errorText(t, e, i18n.language)) });
-  };
-  return (
-    <div className="issue-review">
-      {/* biome-ignore lint/a11y/useSemanticElements: a labelled pair of actions, not a form's fieldset */}
-      <div className="issue-review__acts ac-acts" role="group" aria-label={t("issues.release.label")}>
-        <Button
-          size="sm"
-          variant="primary"
-          icon="arrowUp"
-          loading={release.isPending && release.variables?.priority === "high"}
-          disabled={release.isPending}
-          onClick={() => send("high")}
-        >
-          {t("issues.release.toDev")}
-        </Button>
-        <Button
-          size="sm"
-          icon="arrowDown"
-          loading={release.isPending && release.variables?.priority === "low"}
-          disabled={release.isPending}
-          onClick={() => send("low")}
-        >
-          {t("issues.release.later")}
-        </Button>
-      </div>
-      {error && <Alert>{error}</Alert>}
-    </div>
   );
 }

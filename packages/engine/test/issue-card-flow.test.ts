@@ -113,7 +113,7 @@ describe("type, screen and design on a card", () => {
 });
 
 describe("the design gate", () => {
-  test("a card with a screen cannot reach the column that needs a design without an approved one, whoever moves it", async () => {
+  test("a card with a screen cannot reach the column that needs a design without its link, whoever moves it", async () => {
     f = await setup();
     const { deps, project, col } = await board();
     const c = await card(deps, project.id, { hasScreen: true });
@@ -121,37 +121,16 @@ describe("the design gate", () => {
       const e = await rejection(updateIssue(deps, actor, f.org.id, c.id, { columnId: col("Ready for dev") }));
       expect(e).toBeInstanceOf(ValidationError);
       expect((e as ValidationError).message).toContain("design link");
-      expect((e as ValidationError).message).toContain("approval");
     }
-    // A link alone is not an approval: an agent's move is refused still.
-    await updateIssue(deps, person(), f.org.id, c.id, { designUrl: URL_OK });
-    const e = await rejection(updateIssue(deps, agent(), f.org.id, c.id, { columnId: col("Ready for dev") }));
-    expect((e as ValidationError).message).toContain("approval");
-    expect((e as ValidationError).message).not.toContain("design link");
   });
 
-  test("a person who moves a card with a design link there approves it, and the move records who", async () => {
+  test("with the link, an agent moves it and no person's approval is asked (ADR 0318)", async () => {
     f = await setup();
     const { deps, project, col } = await board();
     const c = await card(deps, project.id, { hasScreen: true, designUrl: URL_OK });
-    expect(c.designApprovedAt).toBeNull();
-    const moved = await updateIssue(deps, person(), f.org.id, c.id, { columnId: col("Ready for dev") });
+    const moved = await updateIssue(deps, agent(), f.org.id, c.id, { columnId: col("Ready for dev") });
     expect(moved.columnId).toBe(col("Ready for dev"));
-    expect(moved.designApprovedAt).not.toBeNull();
-    expect(moved.designApprovedBy).toBe(f.owner.id);
-    const events = await f.db.select().from(schema.issueActivity).where(eq(schema.issueActivity.issueId, c.id));
-    expect(events.filter((x) => x.event === "design_approved")).toHaveLength(1);
-  });
-
-  test("an agent's move is never the approval, and a person's with no link is refused", async () => {
-    f = await setup();
-    const { deps, project, col } = await board();
-    const withLink = await card(deps, project.id, { hasScreen: true, designUrl: URL_OK });
-    const e = await rejection(updateIssue(deps, agent(), f.org.id, withLink.id, { columnId: col("Ready for dev") }));
-    expect(e).toBeInstanceOf(ValidationError);
-    const noLink = await card(deps, project.id, { hasScreen: true });
-    const e2 = await rejection(updateIssue(deps, person(), f.org.id, noLink.id, { columnId: col("Ready for dev") }));
-    expect((e2 as ValidationError).message).toContain("design link");
+    expect(moved.designApprovedAt).toBeNull();
   });
 
   test("a card with no screen passes, and so does any other column", async () => {

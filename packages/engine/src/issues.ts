@@ -311,19 +311,15 @@ async function checkDocPage(db: Database, orgId: string, id: string | null | und
 }
 
 /**
- * The design gate (ADR 0313): a card with a screen reaches a column that needs a design only with a link and a
- * person's approval, whoever moves it. The error names what is missing.
+ * The design gate (ADR 0313, relaxed by ADR 0318): a card with a screen reaches a column that needs a design only with
+ * its design link, whoever moves it. No person's approval is asked: whoever moves the card says it is ready.
  */
-function requireDesign(card: Pick<IssueRow, "hasScreen" | "designUrl" | "designApprovedAt">) {
-  if (!card.hasScreen) return;
-  const missing: string[] = [];
-  if (!card.designUrl) missing.push("design link");
-  if (!card.designApprovedAt) missing.push("approval of the design by a person");
-  if (missing.length === 0) return;
+function requireDesign(card: Pick<IssueRow, "hasScreen" | "designUrl">) {
+  if (!card.hasScreen || card.designUrl) return;
   throw new ValidationError(
-    `A card with a screen needs its design before it can go there: missing ${missing.join(" and ")}`,
+    "A card with a screen needs its design before it can go there: missing design link",
     "issue.design_required",
-    { missing: missing.join(", ") },
+    { missing: "design link" },
   );
 }
 const STATUS_WORDS: Record<IssueStatus, string> = {
@@ -1055,8 +1051,8 @@ export async function createIssue(
   const project = input.projectId ? await projectForTask(db, orgId, input.projectId) : null;
   // Born in a column (ADR 0176): it takes that column's stage, and no `issue.moved` fires for a card starting there.
   const bornIn = input.columnId ? await columnForMove(db, orgId, input.columnId, input.projectId ?? null) : null;
-  // A new card has no approved design: one born in a column that needs it is refused.
-  if (bornIn?.needsDesign) requireDesign({ hasScreen: input.hasScreen === true, designUrl, designApprovedAt: null });
+  // One born in a column that needs a design is held to the same link.
+  if (bornIn?.needsDesign) requireDesign({ hasScreen: input.hasScreen === true, designUrl });
   const author = actorOf(actor);
   const source: IssueSource =
     input.source ?? (actor.type === "agent" ? { type: "agent", agentId: actor.agentId } : { type: "manual" });
@@ -1535,20 +1531,12 @@ export async function updateIssue(
       data: { from: current.status, to: "in_review", auto: true },
     });
   }
-  // The design gate (ADR 0313): into a column that needs a design only with one a person approved, whoever moves it.
-  // A person who moves a card with a design link there is the approval (ADR 0313 addendum): the move says "this design
-  // is good", and it is recorded as such. An agent's move never is.
+  // The design gate (ADR 0313, 0318): into a column that needs a design only with its link, whoever moves it.
   if (column?.needsDesign && column.id !== current.columnId) {
-    const hasScreen = set.hasScreen ?? current.hasScreen;
-    const designUrl = set.designUrl === undefined ? current.designUrl : set.designUrl;
-    let approvedAt = set.designApprovedAt === undefined ? current.designApprovedAt : set.designApprovedAt;
-    if (hasScreen && designUrl && !approvedAt && actor.type === "person") {
-      approvedAt = new Date();
-      set.designApprovedAt = approvedAt;
-      set.designApprovedBy = actor.userId;
-      events.push({ text: "approved the design", event: "design_approved", data: { url: designUrl } });
-    }
-    requireDesign({ hasScreen, designUrl, designApprovedAt: approvedAt });
+    requireDesign({
+      hasScreen: set.hasScreen ?? current.hasScreen,
+      designUrl: set.designUrl === undefined ? current.designUrl : set.designUrl,
+    });
   }
   // Criteria before review (ADR 0313): an agent hands a card to QA with its criteria checked, or says why not. A
   // person is never stopped.
