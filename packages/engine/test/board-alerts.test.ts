@@ -24,7 +24,7 @@ afterEach(async () => {
   await f?.close();
 });
 
-/** A board with the "Desenvolvimento" pipeline as its own columns (Backlog, Especificar, Ready for dev, ...). */
+/** A board with the "Desenvolvimento" pipeline as its own columns (Backlog, Especificado, Ready for dev, ...). */
 async function pipeline(fx: Fixture, name = "CRM") {
   const deps = { db: fx.db, pubsub: fx.pubsub };
   const board = await createIssueProject(deps, fx.owner.id, fx.org.id, { name });
@@ -56,7 +56,7 @@ describe("listing a board's rules", () => {
     const admin = await addMember(f.db, f.org.id, "admin", "Bia");
     const byOwner = await moveRoutine(f, {
       projectId: crm.board.id,
-      columnId: crm.column("Especificar").id,
+      columnId: crm.column("Especificado").id,
       fromColumnId: crm.column("Backlog").id,
     });
     // Another person's, made for a column only this board has (an agent's `column` with no `board`).
@@ -75,7 +75,7 @@ describe("listing a board's rules", () => {
     expect(rules.map((r) => r.id).sort()).toEqual([byOwner.id, byAdmin.id].sort());
     expect(rules.find((r) => r.id === byOwner.id)).toMatchObject({
       agentId: f.agent.id,
-      columnId: crm.column("Especificar").id,
+      columnId: crm.column("Especificado").id,
       fromColumnId: crm.column("Backlog").id,
       paused: false,
       pausedReason: null,
@@ -103,7 +103,7 @@ describe("adding a rule", () => {
   test("saves a rule as an event routine on issue.moved, narrowed to the board and its columns", async () => {
     f = await setup();
     const crm = await pipeline(f);
-    const spec = crm.column("Especificar");
+    const spec = crm.column("Especificado");
     const backlog = crm.column("Backlog");
     const rule = await alert(f, f.owner.id, crm.board.id, {
       agentId: f.agent.id,
@@ -122,7 +122,7 @@ describe("adding a rule", () => {
     });
     // The fixed brief says the board, the status it went to and where it came from; the card comes with each run.
     expect(row?.prompt).toContain("CRM");
-    expect(row?.prompt).toContain("Especificar");
+    expect(row?.prompt).toContain("Especificado");
     expect(row?.prompt).toContain("Backlog");
     expect(await boardAlerts(f.db, f.owner.id, f.org.id, crm.board.id)).toHaveLength(1);
 

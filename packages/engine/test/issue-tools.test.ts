@@ -264,7 +264,7 @@ describe("what agents can do with cards", () => {
     expect(lines[loose + 1]).toContain("· Site (0 open)");
     // Each board's own columns, by stage.
     const crmColumns = lines.find((l) => l.startsWith("  · CRM:")) ?? "";
-    expect(crmColumns).toContain('todo: "Backlog", "Especificar"');
+    expect(crmColumns).toContain('todo: "Backlog", "Especificado"');
     expect(crmColumns).toContain('in_review: "PR / Develop", "QA"');
     expect(crmColumns).not.toContain("(the workspace's)");
     const siteColumns = lines.find((l) => l.startsWith("  · Site:")) ?? "";

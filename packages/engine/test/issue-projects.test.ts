@@ -461,7 +461,7 @@ describe("a board's own columns", () => {
     const columns = await listIssueColumns(f.db, f.owner.id, f.org.id, board.id);
     expect(columns.map((c) => c.name)).toEqual([
       "Backlog",
-      "Especificar",
+      "Especificado",
       "Ready for dev",
       "Em dev",
       "Ajuste",

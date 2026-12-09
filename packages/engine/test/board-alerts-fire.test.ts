@@ -60,11 +60,11 @@ describe("a rule wakes its agent", () => {
   test("starts a run of the agent on the move", async () => {
     f = await setup();
     const crm = await pipeline(f);
-    const alert = await rule(f, crm.board.id, crm.column("Especificar").id, crm.column("Backlog").id);
+    const alert = await rule(f, crm.board.id, crm.column("Especificado").id, crm.column("Backlog").id);
     const issue = await cardIn(f, crm.board.id, crm.column("Backlog").id);
     expect(await runsOf(f, alert.id)).toHaveLength(0);
 
-    await move(f, issue.id, crm.column("Especificar").id);
+    await move(f, issue.id, crm.column("Especificado").id);
     const runs = await runsOf(f, alert.id);
     expect(runs).toHaveLength(1);
     expect(runs[0]?.event).toMatchObject({ type: "issue.moved", issueId: issue.id });
@@ -107,9 +107,9 @@ describe("a rule wakes its agent", () => {
   test("tells the agent the card and the move", async () => {
     f = await setup();
     const crm = await pipeline(f);
-    const alert = await rule(f, crm.board.id, crm.column("Especificar").id, crm.column("Backlog").id);
+    const alert = await rule(f, crm.board.id, crm.column("Especificado").id, crm.column("Backlog").id);
     const issue = await cardIn(f, crm.board.id, crm.column("Backlog").id, "Criar tela de login");
-    await move(f, issue.id, crm.column("Especificar").id);
+    await move(f, issue.id, crm.column("Especificado").id);
     const [run] = await runsOf(f, alert.id);
     expect(run?.event).toMatchObject({
       type: "issue.moved",
@@ -118,21 +118,21 @@ describe("a rule wakes its agent", () => {
       title: "Criar tela de login",
       fromColumnId: crm.column("Backlog").id,
       fromColumn: "Backlog",
-      columnId: crm.column("Especificar").id,
-      column: "Especificar",
+      columnId: crm.column("Especificado").id,
+      column: "Especificado",
       projectId: crm.board.id,
       by: "person",
     });
     expect(String(run?.event?.summary)).toContain(`#${issue.number}`);
     expect(String(run?.event?.summary)).toContain("Criar tela de login");
     expect(String(run?.event?.summary)).toContain("Backlog");
-    expect(String(run?.event?.summary)).toContain("Especificar");
+    expect(String(run?.event?.summary)).toContain("Especificado");
   });
 
   test("a move to another status starts no run", async () => {
     f = await setup();
     const crm = await pipeline(f);
-    const alert = await rule(f, crm.board.id, crm.column("Especificar").id);
+    const alert = await rule(f, crm.board.id, crm.column("Especificado").id);
     const issue = await cardIn(f, crm.board.id, crm.column("Backlog").id);
     await move(f, issue.id, crm.column("Ready for dev").id);
     await move(f, issue.id, crm.column("QA").id);
@@ -153,12 +153,12 @@ describe("a rule wakes its agent", () => {
   test("a stage rule fires only when the destination matches", async () => {
     f = await setup();
     const crm = await pipeline(f);
-    // "Backlog" and "Especificar" are both of the "todo" stage.
-    const alert = await rule(f, crm.board.id, crm.column("Especificar").id);
+    // "Backlog" and "Especificado" are both of the "todo" stage.
+    const alert = await rule(f, crm.board.id, crm.column("Especificado").id);
     const issue = await cardIn(f, crm.board.id, crm.column("Ready for dev").id);
     await move(f, issue.id, crm.column("Backlog").id);
     expect(await runsOf(f, alert.id)).toHaveLength(0);
-    await move(f, issue.id, crm.column("Especificar").id);
+    await move(f, issue.id, crm.column("Especificado").id);
     expect(await runsOf(f, alert.id)).toHaveLength(1);
     // Inside the stage, leaving the rule's column fires nothing.
     await move(f, issue.id, crm.column("Backlog").id);
@@ -203,10 +203,10 @@ describe("a rule wakes its agent", () => {
   test("a rule whose routine cannot act still runs", async () => {
     f = await setup();
     const crm = await pipeline(f);
-    const alert = await rule(f, crm.board.id, crm.column("Especificar").id);
+    const alert = await rule(f, crm.board.id, crm.column("Especificado").id);
     await f.db.update(schema.routines).set({ access: "read" }).where(eq(schema.routines.id, alert.id));
     const issue = await cardIn(f, crm.board.id, crm.column("Backlog").id);
-    await move(f, issue.id, crm.column("Especificar").id);
+    await move(f, issue.id, crm.column("Especificado").id);
     const [queued] = await runsOf(f, alert.id);
     expect(queued).toBeDefined();
     await executeRoutineRun(routineDeps(f), queued?.id ?? "");
@@ -216,11 +216,11 @@ describe("a rule wakes its agent", () => {
   test("an archived board fires none of its rules", async () => {
     f = await setup();
     const crm = await pipeline(f);
-    const alert = await rule(f, crm.board.id, crm.column("Especificar").id);
+    const alert = await rule(f, crm.board.id, crm.column("Especificado").id);
     const issue = await createIssue(deps(f), person(f), f.org.id, { title: "Lead", projectId: crm.board.id });
 
     await updateIssueProject(deps(f), f.owner.id, f.org.id, crm.board.id, { archived: true });
-    await updateIssue(deps(f), person(f), f.org.id, issue.id, { columnId: crm.column("Especificar").id });
+    await updateIssue(deps(f), person(f), f.org.id, issue.id, { columnId: crm.column("Especificado").id });
     expect(await runsOf(f, alert.id)).toHaveLength(0);
     // The rule stays listed.
     expect((await boardAlerts(f.db, f.owner.id, f.org.id, crm.board.id)).map((r) => r.id)).toEqual([alert.id]);
@@ -228,34 +228,34 @@ describe("a rule wakes its agent", () => {
     // Brought back, the same move fires it again.
     await updateIssueProject(deps(f), f.owner.id, f.org.id, crm.board.id, { archived: false });
     await updateIssue(deps(f), person(f), f.org.id, issue.id, { columnId: crm.column("Backlog").id });
-    await updateIssue(deps(f), person(f), f.org.id, issue.id, { columnId: crm.column("Especificar").id });
+    await updateIssue(deps(f), person(f), f.org.id, issue.id, { columnId: crm.column("Especificado").id });
     expect(await runsOf(f, alert.id)).toHaveLength(1);
   });
 
   test("a rule with a source fires for a card whose row stores no column (it sat in its stage's first one)", async () => {
     f = await setup();
     const crm = await pipeline(f);
-    const alert = await rule(f, crm.board.id, crm.column("Especificar").id, crm.column("Backlog").id);
+    const alert = await rule(f, crm.board.id, crm.column("Especificado").id, crm.column("Backlog").id);
     // Made with no column and moved by the board: the row never stored Backlog, the card still sat in it.
     const issue = await createIssue(deps(f), person(f), f.org.id, { title: "Lead", projectId: crm.board.id });
-    await move(f, issue.id, crm.column("Especificar").id);
+    await move(f, issue.id, crm.column("Especificado").id);
     const runs = await runsOf(f, alert.id);
     expect(runs).toHaveLength(1);
-    expect(runs[0]?.event).toMatchObject({ fromColumn: "Backlog", column: "Especificar" });
+    expect(runs[0]?.event).toMatchObject({ fromColumn: "Backlog", column: "Especificado" });
   });
 
   test("an archived board fires none of its rules that name only its columns", async () => {
     f = await setup();
     const crm = await pipeline(f);
-    const alert = await rule(f, crm.board.id, crm.column("Especificar").id);
+    const alert = await rule(f, crm.board.id, crm.column("Especificado").id);
     // The way an agent makes one, with a column and no board: still the board's by its column.
     await f.db
       .update(schema.routines)
-      .set({ eventFilter: { columnId: crm.column("Especificar").id } })
+      .set({ eventFilter: { columnId: crm.column("Especificado").id } })
       .where(eq(schema.routines.id, alert.id));
     const issue = await createIssue(deps(f), person(f), f.org.id, { title: "Lead", projectId: crm.board.id });
     await updateIssueProject(deps(f), f.owner.id, f.org.id, crm.board.id, { archived: true });
-    await move(f, issue.id, crm.column("Especificar").id);
+    await move(f, issue.id, crm.column("Especificado").id);
     expect(await runsOf(f, alert.id)).toHaveLength(0);
   });
 });

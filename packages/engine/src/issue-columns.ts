@@ -80,7 +80,7 @@ export const SEEDED_TEMPLATES: { name: string; columns: { name: string; stage: I
     name: "Desenvolvimento",
     columns: [
       { name: "Backlog", stage: "todo" },
-      { name: "Especificar", stage: "todo" },
+      { name: "Especificado", stage: "todo" },
       { name: "Ready for dev", stage: "in_progress" },
       { name: "Em dev", stage: "in_progress" },
       { name: "PR / Develop", stage: "in_review" },
