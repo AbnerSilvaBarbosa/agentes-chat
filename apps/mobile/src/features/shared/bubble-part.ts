@@ -26,9 +26,13 @@ export function bubbleCorners(run: RunPosition, mine: boolean) {
   return mine ? corners(BUBBLE_RADIUS, top, bottom, BUBBLE_RADIUS) : corners(top, BUBBLE_RADIUS, BUBBLE_RADIUS, bottom);
 }
 
-/** An attachment is a separate piece, with air on every side. Keep the cut corner for the other looks. */
+/** An attachment is a separate piece, with air on every side. */
 export const BUBBLE_PART_CORNERS = bubbleCorners("solo", false);
-export const MESSAGE_CARD_CORNERS = corners(RADIUS.sm, 24, 24, 24);
+/**
+ * A card in a message of the looks without bubbles: a white card with every corner round, as round as a bubble, since
+ * there is no bubble to join (ADR 0273, addendum of 2026-12-14, the second round).
+ */
+export const MESSAGE_CARD_CORNERS = corners(BUBBLE_RADIUS, BUBBLE_RADIUS, BUBBLE_RADIUS, BUBBLE_RADIUS);
 export const MY_BUBBLE_CORNERS = corners(24, RADIUS.sm, 24, 24);
 
 /**
