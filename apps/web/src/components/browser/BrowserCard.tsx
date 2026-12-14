@@ -759,6 +759,36 @@ export function BrowserCard({
   useEffect(() => {
     if (live.frame) setKeptSrc(null);
   }, [live.frame]);
+  // Where the page is drawn, on the card: its width (`--brw-page-w`) and how far under its stage's top it stands
+  // (`--brw-page-top`). In the computer's full screen the request and the address bar take that width and move down
+  // that far, so the bar and the page read as one window, in the middle of the screen (ADR 0058 §19). Its stage
+  // resizes it, and each kind of page (the live one, the kept picture, the blank stand-in) is a box of its own.
+  const pageKind = shows ? "screen" : frame ? "live" : keptSrc ? "kept" : "blank";
+  useLayoutEffect(() => {
+    const card = root.current;
+    const stage = card?.querySelector<HTMLElement>(".brw-ac__stage");
+    if (!surface || !card || !stage || pageKind === "screen") return;
+    const page = stage.querySelector<HTMLElement>(".brw-ac__page");
+    const forget = () => {
+      card.style.removeProperty("--brw-page-w");
+      card.style.removeProperty("--brw-page-top");
+    };
+    const measure = () => {
+      // To the fraction of a pixel, or the bar's edge stands a pixel past the page's.
+      const box = page?.getBoundingClientRect();
+      if (!box?.width) return forget();
+      card.style.setProperty("--brw-page-w", `${box.width}px`);
+      card.style.setProperty("--brw-page-top", `${box.top - stage.getBoundingClientRect().top}px`);
+    };
+    measure();
+    const watch = new ResizeObserver(measure);
+    watch.observe(stage);
+    if (page) watch.observe(page);
+    return () => {
+      watch.disconnect();
+      forget();
+    };
+  }, [surface, pageKind]);
 
   const onPageKey = (e: KeyboardEvent<HTMLDivElement>) => {
     if (!inControl) return;

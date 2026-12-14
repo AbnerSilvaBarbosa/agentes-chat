@@ -190,6 +190,44 @@
   --faint: var(--on-dark-faint);
   color: var(--on-dark);
 }
+/*
+ * The agent's page is a browser's window on that ground: the request over it as its title, the address bar on its
+ * top as its toolbar, both as wide as the page is drawn (`--brw-page-w`, measured by the card), and the three one
+ * block, rounded on its outside only. The page keeps the middle of its stage, and the two over it come down with it
+ * (`--brw-page-top`): a page narrower than the screen's shape (a phone's, upright) stands in the middle, not on top.
+ */
+.cmp-dialog.is-full > .cmp-body > .brw-ac.is-surface {
+  gap: 0;
+}
+.cmp-dialog.is-full > .cmp-body > .brw-ac.is-surface .brw-ac__stage {
+  place-items: center;
+}
+.cmp-dialog.is-full .brw-ac.is-surface > :is(.cmp-asked, .brw-go) {
+  box-sizing: border-box;
+  width: var(--brw-page-w, 100%);
+  max-width: 100%;
+  margin-inline: auto;
+  transform: translateY(var(--brw-page-top, 0px));
+}
+.cmp-dialog.is-full .brw-ac.is-surface > .cmp-asked {
+  justify-content: center;
+  margin-bottom: var(--space-3);
+  color: var(--on-dark-soft);
+  text-align: center;
+}
+/* One row, a phone's too: the address gives way before Paste goes under it. */
+.cmp-dialog.is-full .brw-ac.is-surface > .brw-go {
+  flex-wrap: nowrap;
+  padding: var(--space-2);
+  border-radius: 10px 10px 0 0;
+  background: var(--raised);
+}
+.cmp-dialog.is-full .brw-ac.is-surface > .brw-go .brw-go__field {
+  flex-basis: 0;
+}
+.cmp-dialog.is-full .brw-ac.is-surface > .brw-go + .brw-ac__body .brw-ac__page {
+  border-radius: 0 0 10px 10px;
+}
 
 /* ---------- the full screen's dock (dock.tsx) ---------- */
 
