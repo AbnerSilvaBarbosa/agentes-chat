@@ -58,15 +58,26 @@ export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 }
 
 const TintContext = createContext<string | null>(null);
+/** The place's value when its main action keeps the kit's own face (`ButtonTint ink`): no color is written so. */
+const INK = "ink:";
 
 /**
  * A place whose buttons take its color (a request card's footer, where an agent asks a person): its `primary` is
  * filled with `color` (`tint`), and its other buttons with words (default, ghost, danger) turn `well`, plates of the
  * card's well beside it (ADR 0273, addendum of 2026-12-14). Icon buttons and links keep their own look. `color: null`
- * gives the buttons inside back their own.
+ * gives the buttons inside back their own. `ink`: the main action keeps the kit's own face, the one strong button of
+ * the place, and the others still turn `well` (a request's decision, the addendum's second round).
  */
-export function ButtonTint({ color, children }: { color: string | null; children?: ReactNode }) {
-  return <TintContext.Provider value={color}>{children}</TintContext.Provider>;
+export function ButtonTint({
+  color,
+  ink = false,
+  children,
+}: {
+  color: string | null;
+  ink?: boolean;
+  children?: ReactNode;
+}) {
+  return <TintContext.Provider value={ink ? INK : color}>{children}</TintContext.Provider>;
 }
 
 /** Plain words, which a narrow place cuts with an ellipsis (`.ac-btn__label`); any element is left as it is written. */
@@ -104,7 +115,9 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
   const onlyIcon =
     iconOnly || (Boolean(leading) && !asChild && (children == null || children === false || children === "") && !kbd);
   // In a `ButtonTint`, the main action takes the place's color and the others are plates of the card's well.
-  const fill = onlyIcon ? undefined : (tint ?? (asked === "primary" ? (place ?? undefined) : undefined));
+  const fill = onlyIcon
+    ? undefined
+    : (tint ?? (asked === "primary" && place !== INK ? (place ?? undefined) : undefined));
   const variant =
     place && !tint && !onlyIcon && (asked === "default" || asked === "ghost" || asked === "danger") ? "well" : asked;
   const classes =

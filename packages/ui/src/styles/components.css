@@ -7107,10 +7107,11 @@ html:not([data-pointer]) .ac-btn--primary:focus-visible {
   color: var(--on-dark);
 }
 /*
- * The other choices beside a tinted main action on a card (`variant="well"`, or any button with words in a
- * `ButtonTint`, ADR 0273, addendum of 2026-12-14): a flat plate of the card's well (the page's color on a message's
- * card, the sunken gray on a raised one), ink words, as tall as the main action and with its corners. A step of ink
- * over it on hover, two pressed.
+ * The other choices beside a card's main action (`variant="well"`, or any button with words in a `ButtonTint`, ADR
+ * 0273, addenda of 2026-12-14): a plate of the card's well (the plate's gray on a message's white card, the sunken gray
+ * on a raised one), ink words, as tall as the main action and with its corners. Where the well is a key (a request in
+ * an agent's bubble sets `--well-lift`, the second round), it is lifted off the bubble. A step of ink over it on hover,
+ * two pressed.
  */
 .ac-btn--well {
   height: auto;
@@ -7122,11 +7123,21 @@ html:not([data-pointer]) .ac-btn--primary:focus-visible {
   white-space: normal;
   background: var(--sunken);
   color: var(--ink);
-  box-shadow: none;
+  box-shadow: var(--well-lift, none);
 }
+/* At the kit's small size (a request's decision on the web, beside the kit's own small main action): its 32 and its
+   corner, still growing to the words' lines when they wrap. */
+.ac-btn--well.ac-btn--sm {
+  min-height: var(--control-h-sm);
+  padding: var(--space-1h) var(--control-px-sm);
+  border-radius: var(--control-r-sm);
+  font-size: var(--control-fs-sm);
+  line-height: 20px;
+}
+/* Its hover lights up in dark, over the tray, where a step of ink over the sunken tone would sink it. */
 .ac-btn--well:hover:not(:disabled) {
-  background: color-mix(in srgb, var(--ink) 6%, var(--sunken));
-  box-shadow: none;
+  background: var(--tray-hover, color-mix(in srgb, var(--ink) 6%, var(--sunken)));
+  box-shadow: var(--well-lift, none);
 }
 .ac-btn--well:active:not(:disabled) {
   background: color-mix(in srgb, var(--ink) 10%, var(--sunken));
