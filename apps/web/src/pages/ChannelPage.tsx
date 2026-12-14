@@ -282,7 +282,7 @@ import { RecapCard } from "@/calls/RecapCard";
 import { anchorShift, anchorsScroll, listMover, markDrawn, type RowResize, topInList } from "@/chat/anchor";
 import { tokenizeBody } from "@/chat/body";
 import { ChatMedia } from "@/chat/ChatMedia";
-import { ChatVoice } from "@/chat/ChatVoice";
+import { ChatVoice, voicePlays } from "@/chat/ChatVoice";
 import { ClippedBody } from "@/chat/ClippedBody";
 import { LinkPreviews } from "@/chat/LinkPreviews";
 import { LongDraftNotice } from "@/chat/LongDraftNotice";
@@ -5494,6 +5494,12 @@ export const TimelineMessage = memo(function TimelineMessage({
   const headed = Boolean(routine || reminding) && headLook !== "compact" && bodyShown;
   // An unfolded report sits between the head and the words, as on the phone; over a bubble, outside it.
   const reportUnderHead = headed && headLook !== "bubbles";
+  // A voice in a bubble (every one in Bolhas, mine in Confortável, where my row is a bubble): its player and its words
+  // are the bubble's own, under the words typed beside it, never a card inside it (ADR 0100, addendum of 2026-12-14).
+  const voiceInBubble =
+    voice !== null &&
+    voicePlays(m) &&
+    (headLook === "bubbles" || (own && (headLook ?? "comfortable") === "comfortable"));
   // Whom a reminder is for: me, or someone the workspace names (else the handle its words opened with). Its words lose
   // the mentions they open with: the head says it.
   const remindsMe = reminding?.forUserId ? reminding.forUserId === me.user.id : mentionsMe;
@@ -5632,7 +5638,7 @@ export const TimelineMessage = memo(function TimelineMessage({
         grouped={grouped && !waiting && !pair}
         own={own}
         run={run}
-        bare={waiting || !bodyShown}
+        bare={waiting || (!bodyShown && !voiceInBubble)}
         quote={
           quoted || liveRef ? (
             <>
@@ -5780,7 +5786,7 @@ export const TimelineMessage = memo(function TimelineMessage({
               {workFirst && keptWork}
               {workFirst && savedWork}
               {routine && report && reportOpen && !reportUnderHead && <RoutineReport text={report} />}
-              {bodyShown && (
+              {(bodyShown || voiceInBubble) && (
                 <MessageText key="body" style={workOver ? { opacity: 0.6 } : undefined}>
                   {head}
                   {routine && report && reportOpen && reportUnderHead && (
@@ -5788,31 +5794,34 @@ export const TimelineMessage = memo(function TimelineMessage({
                       <RoutineReport text={report} />
                     </div>
                   )}
-                  <ClippedBody id={m.id} addressed={answer || mentionsMe} lead={talk?.lead}>
-                    {(clip, lead) => (
-                      <MessageBody
-                        className={clip}
-                        body={lead ?? shownBody}
-                        resolveMention={dir.mentionName}
-                        mentionTone={dir.mentionTone}
-                        renderMention={renderMention}
-                        wikiLink={renderWikiLink}
-                        channelRefs={channelRefsOf(m.meta)}
-                        accent={colorOf(agent)}
-                        pinFrom={
-                          m.author.type === "agent" && m.author.id && !m.local && !readOnly
-                            ? { messageId: m.id, agentId: m.author.id }
-                            : null
-                        }
-                      />
-                    )}
-                  </ClippedBody>
+                  {bodyShown && (
+                    <ClippedBody id={m.id} addressed={answer || mentionsMe} lead={talk?.lead}>
+                      {(clip, lead) => (
+                        <MessageBody
+                          className={clip}
+                          body={lead ?? shownBody}
+                          resolveMention={dir.mentionName}
+                          mentionTone={dir.mentionTone}
+                          renderMention={renderMention}
+                          wikiLink={renderWikiLink}
+                          channelRefs={channelRefsOf(m.meta)}
+                          accent={colorOf(agent)}
+                          pinFrom={
+                            m.author.type === "agent" && m.author.id && !m.local && !readOnly
+                              ? { messageId: m.id, agentId: m.author.id }
+                              : null
+                          }
+                        />
+                      )}
+                    </ClippedBody>
+                  )}
+                  {voiceInBubble && <ChatVoice message={m} voice={voice} bubble />}
                 </MessageText>
               )}
               {choiceReply && <ChoiceReply body={body} meta={m.meta} />}
               {media && <ChatMedia media={media} />}
               {bodyShown && !m.local && <LinkPreviews body={shownBody} messageId={m.id} />}
-              {voice && <ChatVoice message={m} voice={voice} />}
+              {voice && !voiceInBubble && <ChatVoice message={m} voice={voice} />}
               {callRecap && <RecapCard message={m} card={callRecap} />}
               {m.author.type === "agent" && meta.speedFallback === true && <SpeedFallbackLine agent={agent} />}
               {m.author.type === "agent" && standIn && <ModelStandInLine text={standIn} agent={agent} meta={meta} />}

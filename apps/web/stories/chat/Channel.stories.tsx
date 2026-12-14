@@ -3,6 +3,7 @@ import { expect, within } from "storybook/test";
 import type { FakeState } from "../../test/fake-api";
 import { ENG_ID, ORG_ID, screen } from "../app";
 import { groupedMessages } from "./grouped";
+import { said } from "./said";
 
 const meta = {
   title: "Web/Chat/Channel",
@@ -155,6 +156,58 @@ export const MessagesWithTheWorkCompact: StoryObj = {
     play: async () => {
       const { answer, tools } = await answerRow();
       await expect(tools.compareDocumentPosition(answer) & Node.DOCUMENT_POSITION_PRECEDING).toBeTruthy();
+    },
+  }),
+};
+
+/** A recording's wave, as the server keeps it (`meta.voice.peaks`). */
+const PEAKS = [
+  0.2, 0.35, 0.6, 0.45, 0.8, 0.55, 0.3, 0.7, 0.9, 0.5, 0.35, 0.6, 0.75, 0.4, 0.25, 0.5, 0.65, 0.35, 0.2, 0.3,
+];
+
+/** João and Walter answer by voice: each recording with what it says under it. */
+function withVoices(state: FakeState) {
+  state.messages.push(
+    said(
+      "v-1",
+      { type: "person", id: "u-joao" },
+      "The 401s stopped after the rollback, I'm checking the logs now.",
+      3,
+      {
+        meta: { voice: { clipId: "clip-joao", durationMs: 9_000, peaks: PEAKS } },
+      },
+    ),
+    said("v-2", { type: "person", id: "u-walter" }, "I'll review the PR after lunch and let you know.", 2, {
+      meta: { voice: { clipId: "clip-walter", durationMs: 12_000, peaks: PEAKS.slice().reverse() } },
+    }),
+  );
+  return realMerge(state);
+}
+
+/** A voice message shows its words under its wave (ADR 0100, addendum of 2026-12-14). */
+export const MessagesWithVoices: StoryObj = {
+  ...screen(`/org/${ORG_ID}/c/${ENG_ID}`, {
+    state: withVoices,
+    play: async () => {
+      await expect(
+        await within(document.body).findByText(
+          "I'll review the PR after lunch and let you know.",
+          {},
+          { timeout: 5000 },
+        ),
+      ).toBeVisible();
+    },
+  }),
+};
+
+/** The same in Comfortable. */
+export const MessagesWithVoicesComfortable: StoryObj = {
+  ...screen(`/org/${ORG_ID}/c/${ENG_ID}`, {
+    state: (state) => {
+      for (const org of state.me?.organizations ?? []) {
+        org.chatPrefs = { channelStyle: "comfortable", dmStyle: "comfortable" };
+      }
+      return withVoices(state);
     },
   }),
 };
