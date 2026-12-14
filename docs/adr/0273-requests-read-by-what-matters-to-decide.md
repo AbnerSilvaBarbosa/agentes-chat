@@ -3,7 +3,9 @@
 - Status: Accepted. Amended 2026-12-02: no card or list shows the values a request runs with (addendum). Amended
   2026-12-03: a request in a conversation is its message's card, with one time, and folds once decided (addendum).
   Amended 2026-12-13: in a conversation a request is one more of the agent's messages, one width, no sky or face
-  (addendum). Amended 2026-12-14: one anatomy for every request, its decision side by side (addendum).
+  (addendum). Amended 2026-12-14: one anatomy for every request, its decision side by side (addendum), and its second
+  round: a request reads its title first and is the agent's bubble itself in Bubbles, its decision halves of the card,
+  what a message is and the work behind it quiet on the name's line (addendum).
 - Date: 2026-12-01
 - Code: client `lib/approval-words.ts` (`approvalTitle`, `approvalDoing`, GitHub titles), `lib/approval-review.ts`
   (`approvalPlace`, `whereOnCard`, `approvalDetail`, `approvalChange`, `approvalWarning`), `lib/approval-kind.ts`
@@ -193,3 +195,38 @@ Code: ui `components/Button.tsx` (`ButtonTint`, the `well` variant), `components
 `code/CodeSuggestionCard.tsx`, `calendar/ProposalCard.tsx`; words `ask.card`; tests
 `apps/web/test/chat-looks.test.tsx`, `chat-cards.test.tsx`, `approve-always.test.tsx`, `cards-worst-cases.test.tsx`,
 `action-card.test.tsx`, `secret-card.test.tsx`, `packages/ui/test/components.test.tsx`.
+
+## Addendum (2026-12-14, the second round): title first, halves of the card, the name's line says the rest
+
+The first round, seen on phones next to iMessage and WhatsApp, still read as a card inside a bubble: a mark at the
+first line's start that stood off the words' edge, a kind line over the title, a capsule in the agent's tone beside a
+plate of the well, a head of its own over a routine's words, and "Ver tudo" before a voice message's words. The second
+round, prototyped and approved, reads every request and every message one way, on the web and the phone:
+
+1. **The title comes first, with no mark on a phone.** A request's first words are its title, in the words' size on a
+   line two points tighter (16 on 21 at the default), its one strong type; what it is (`ask.card`) follows it quietly
+   only where it adds something, and on a phone (under 640 on the web) the kind's mark goes, so every line of the card
+   starts on one edge. This replaces §1 of the first round.
+2. **In Bubbles a request is the agent's bubble itself**, its name over it and its face at its foot as any bubble's,
+   never a card inside one. In the looks without bubbles it is a white card with the kit's ring. This replaces §7 of
+   the first round.
+3. **The decision is halves of the card.** The main action is the kit's ink, never the agent's tone, and every other
+   choice is a key of the card's well; another answer is the choices' last line; a choice card closes from the × at
+   its title; versions that disagree are keys of one weight, "the rule for every agent" the main action. On the web
+   the buttons are the kit's small (32), on a phone 40. This replaces the tone of §5 of the first round.
+4. **What a message is says itself on its name's line, quiet.** A done reply's work is one line there ("O que ela fez
+   ›", or a lone call's own line, "Criou uma tarefa"), faint and regular: right after the name in Bubbles, after the
+   time in the other looks, on a line of its own where a row has no name's line, after the words and their cards in
+   Compact. Opened, its lines are a card under that line, before the words. A routine a message answers is "Resumo das
+   9h · Ver relatório" there and a reminder "Lembrete · Para você", in place of a head over the words; every note on
+   that line (an app, who asked, a fast reply) loses its plate for the same faint, regular words on the name's
+   baseline. This replaces §8 of the first round.
+5. **Compact keeps the name on its words**, the receipt at their end, 8 after them, on the capitals' middle.
+
+Code: client `lib/work.ts` (`savedOneLine`, `quietWork`); ui `components/ToolBlock.tsx` (`quiet`, the work's line),
+`components/Message.tsx` (`WorkPlace`), `styles/components.css`; web `components/RequestCard.tsx`, `request-card.css`,
+`ChatNotices.tsx` (`RoutineVia`, `ReminderVia`), `pages/ChannelPage.tsx`, `ChangeLine.tsx`; phone
+`apps/mobile/src/ui/Decision.tsx`, `features/chat/asks.tsx` (`AskCard`), `cards.tsx`, `RuleChoiceCard.tsx`,
+`ToolCalls.tsx` (`WorkViaLine`, `savedWorkVia`, `keptWorkVia`), `MessageRow.tsx` (`RoutineNote`, `ReminderNote`),
+`logic.ts` (`workPlaceOf`, `askTitleOf`); tests `apps/mobile/test/features/chat-cards.test.ts`,
+`routine-head.test.ts`, `rows-come-back.test.ts`, `apps/web/test/chat-looks.test.tsx`.
