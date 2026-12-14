@@ -494,9 +494,10 @@ describe("agent questions (ask_user)", () => {
     const card = screen().getByRole("group", { name: "Pergunta de Ada" });
     expect(card.textContent).toContain("Faço o deploy agora ou depois das 18h?");
     // A request card: who asks and what kind of request (waiting for me needs no words); the choices in its footer.
-    // Docked over the composer, away from its message, the agent's name leads it.
+    // Docked over the composer, away from its message, its message's name line leads it.
     expect(card.getAttribute("data-ask-kind")).toBe("question");
-    expect(card.querySelector(".rq__kind")?.textContent).toBe("Ada · Pergunta");
+    expect(card.querySelector(".rq__head .rq__kind")?.textContent).toBe("Pergunta");
+    expect(card.querySelector(".rq__head .profile-trigger--name")?.textContent).toBe("Ada");
     // With choices, writing another answer is "Outra resposta": a field opens in the card, focused.
     await click(within(card).getByRole("button", { name: "Outra resposta" }));
     expect(document.activeElement === within(card).getByRole("textbox", { name: "Sua resposta" })).toBe(true);

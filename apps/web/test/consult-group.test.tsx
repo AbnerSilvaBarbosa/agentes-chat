@@ -674,9 +674,12 @@ describe("the talk line before the reply that asked (ConsultPairRow)", () => {
       createdAt: ago(20),
     });
     await open(state);
-    const card = screen()
+    // It waits on me: docked over the composer, its message keeping a stub.
+    const row = screen()
       .getAllByRole("article")
       .find((a) => a.textContent?.includes("fonte paga")) as HTMLElement;
+    expect(row.querySelector(".rq-stub")).not.toBeNull();
+    const card = document.querySelector(".rq-dock .rq") as HTMLElement;
     expect(card.textContent).toContain("ajudando a Ada");
     await act(async () => fireEvent.click(within(card).getByRole("button", { name: "Ver conversa" })));
     await settle(3);

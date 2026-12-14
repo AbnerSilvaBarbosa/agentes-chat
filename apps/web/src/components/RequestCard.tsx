@@ -376,7 +376,10 @@ export function RequestCard({
   // Docked, it stands away from its message: the agent's face, its name and its sky across the dock's header.
   const inChat = inChatLook && !docks;
   const headless = headlessProp && !docks;
-  const who = docks ? (whoProp ?? agent?.name) : whoProp;
+  // Its message's name line comes along when it has one (a bubble's: the name and its tags, "ajudando a Ada"); else the
+  // agent's name, unless the kind's words already say who asks ("Atlas pergunta a você").
+  const nameLine = docks ? (bubbleHead?.who ?? null) : (head?.who ?? null);
+  const who = docks ? (nameLine || (asker && mine) ? whoProp : (whoProp ?? agent?.name)) : whoProp;
   // Answered, it glides from its last height to the new one as its waiting look fades out over it, also when the
   // answered card is another instance (its caller's branches differ): the same request's id carries it over.
   useMorph(root, { key: id, live: !ended });
@@ -470,7 +473,7 @@ export function RequestCard({
                 state={mine ? "waiting" : undefined}
               />
             ))}
-          {head?.who && <span className="rq__name">{head.who}</span>}
+          {nameLine && <span className="rq__name">{nameLine}</span>}
           {!headless && (
             <span className="rq__kind">
               {who && (
