@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, within } from "storybook/test";
 import type { FakeState } from "../../test/fake-api";
-import { ENG_ID, ORG_ID, screen } from "../app";
+import { ADA_ID, ENG_ID, ORG_ID, screen } from "../app";
 import { groupedMessages } from "./grouped";
 import { said } from "./said";
 
@@ -208,6 +208,58 @@ export const MessagesWithVoicesComfortable: StoryObj = {
         org.chatPrefs = { channelStyle: "comfortable", dmStyle: "comfortable" };
       }
       return withVoices(state);
+    },
+  }),
+};
+
+/**
+ * What a routine left and a reminder, each saying so on its name's line (ADR 0273, addendum of 2026-12-14, second
+ * round): "Resumo das 9h" opens the routine, "Ver relatório" unfolds its report; "Lembrete" and whom it is for.
+ */
+function withRoutine(state: FakeState) {
+  const ada = { type: "agent", id: ADA_ID } as const;
+  state.messages.push(
+    said("rt-report", ada, "", 6, {
+      meta: {
+        notice: {
+          kind: "routine_handoff",
+          text: "Report: 3 pull requests wait for review, the oldest from Monday. Staging deploys at 2 PM.",
+          refs: { routineName: "Resumo das 9h", routineId: "rt-9" },
+        },
+      },
+    }),
+    said("rt-said", ada, "Good morning. Three pull requests wait for review and staging deploys at 2 PM.", 5, {
+      meta: { routine: { id: "rt-9", name: "Resumo das 9h", runId: "rr-9", noticeId: "rt-report" } },
+    }),
+    said("rt-remind", ada, "@walter Reminder: call the supplier about the renewal", 4, {
+      meta: { reminder: true, routine: { id: "rt-call", name: "Reminder: call", runId: "rr-c" } },
+    }),
+  );
+  return realMerge(state);
+}
+
+export const MessagesFromARoutine: StoryObj = {
+  ...screen(`/org/${ORG_ID}/c/${ENG_ID}`, {
+    state: withRoutine,
+    play: async () => {
+      await expect(await within(document.body).findByRole("link", { name: /Resumo das 9h/ })).toBeVisible();
+    },
+  }),
+};
+
+/** The same in Comfortable, its report open. */
+export const MessagesFromARoutineComfortable: StoryObj = {
+  ...screen(`/org/${ORG_ID}/c/${ENG_ID}`, {
+    state: (state) => {
+      for (const org of state.me?.organizations ?? []) {
+        org.chatPrefs = { channelStyle: "comfortable", dmStyle: "comfortable" };
+      }
+      return withRoutine(state);
+    },
+    play: async () => {
+      const open = await within(document.body).findByRole("button", { name: "Ver relatório" }, { timeout: 5000 });
+      open.click();
+      await expect(await within(document.body).findByText(/the oldest from Monday/)).toBeVisible();
     },
   }),
 };
