@@ -716,7 +716,11 @@
         if (wraps(el)) continue;
         const c = contentRect(el);
         if (!c) continue;
-        const left = c.left - b.left;
+        // A leading icon the kit sets by its ink (`--lead-air`, its box pulled out by the air its drawing leaves
+        // before it): the ink, where the padding is kept, starts that much inside the box.
+        const lead = el.querySelector(":scope > .ac-icon:first-child, :scope > .ac-swap > * > .ac-icon:first-child");
+        const air = lead ? Math.max(0, -parseFloat(style(lead).marginLeft) || 0) : 0;
+        const left = c.left + air - b.left;
         const right = b.right - c.right;
         if (left < 0 || right < 0) continue;
         if (Math.abs(left - right) > PAD_DIFF)

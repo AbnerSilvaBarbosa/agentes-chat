@@ -5497,17 +5497,17 @@
     "always": {
       "button": "始终批准",
       "reads": "始终批准读取",
-      "note": "从现在起涵盖 {{actions}}，任何值都适用。如需撤销：{{name}} 页面的“工具和权限”。",
-      "noteTarget": "从现在起涵盖 {{actions}}。如需撤销：{{name}} 页面的“工具和权限”。",
-      "noteCommand": "从现在起涵盖计算机上的 {{actions}}，参数不限。如需撤销：{{name}} 页面的“工具和权限”。",
+      "note": "从现在起涵盖 {{actions}}，任何值都适用。如需撤销：{{name}} 页面的“应用”。",
+      "noteTarget": "从现在起涵盖 {{actions}}。如需撤销：{{name}} 页面的“应用”。",
+      "noteCommand": "从现在起涵盖计算机上的 {{actions}}，参数不限。如需撤销：{{name}} 页面的“应用”。",
       "computer": "计算机上的命令",
-      "noteReads": "从现在起仅涵盖 {{actions}} 在此项目（{{target}}）中的读取。会更改数据的操作仍需批准。如需撤销：{{name}} 页面的“工具和权限”。",
-      "noteReadsAll": "从现在起仅涵盖 {{actions}} 在此连接中的读取。会更改数据的操作仍需批准。如需撤销：{{name}} 页面的“工具和权限”。",
+      "noteReads": "从现在起仅涵盖 {{actions}} 在此项目（{{target}}）中的读取。会更改数据的操作仍需批准。如需撤销：{{name}} 页面的“应用”。",
+      "noteReadsAll": "从现在起仅涵盖 {{actions}} 在此连接中的读取。会更改数据的操作仍需批准。如需撤销：{{name}} 页面的“应用”。",
       "readsRule": "{{tool}} 的读取",
       "pushTo": "推送到 {{repo}} 的 {{branch}}",
       "done": "已批准。{{name}} 不会再询问这项操作。",
-      "undoHere": "如需撤销，请前往 {{name}} 页面的“工具和权限”。",
-      "undoHere_female": "如需撤销，请前往 {{name}} 页面的“工具和权限”。",
+      "undoHere": "如需撤销，请前往 {{name}} 页面的“应用”。",
+      "undoHere_female": "如需撤销，请前往 {{name}} 页面的“应用”。",
       "open": "打开",
       "routine": "在此例行工作中始终批准",
       "thisRoutine": "此例行工作",
@@ -6577,7 +6577,7 @@
     "tabs": {
       "overview": "概览",
       "instructions": "指令",
-      "access": "工具和权限",
+      "access": "应用",
       "skills": "技能",
       "memory": "记忆",
       "files": "文件",
@@ -7422,8 +7422,8 @@
         "lead": "像写给新同事一样：该做什么、要避免什么、找谁帮忙。"
       },
       "tools": {
-        "name": "工具和访问权限",
-        "title": "工具和访问权限",
+        "name": "应用",
+        "title": "应用",
         "leadNoAccess": "{{name}} 开始时没有工作区应用的访问权限。"
       },
       "where": {
@@ -9968,7 +9968,7 @@
       "deniedBy": "由 {{name}} 拒绝 · {{time}}",
       "alwaysBy": "由 {{name}} 在此专项任务中允许 · {{time}}：{{rules}}",
       "alwaysAgent": "对此智能体始终批准",
-      "alwaysAgentHint": "“对此智能体始终批准”会在每个任务和对话中允许 {{kind}}，参数不限。如需撤销：智能体页面的“工具和权限”。",
+      "alwaysAgentHint": "“对此智能体始终批准”会在每个任务和对话中允许 {{kind}}，参数不限。如需撤销：智能体页面的“应用”。",
       "alwaysAgentBy": "{{name}} 已为此智能体允许 · {{time}}：{{kind}}",
       "state": {
         "allowed": "已批准",
@@ -22177,7 +22177,7 @@
       "outdated_female": "在 {{computer}} 上更新 agentes，即可看到 {{name}} 的屏幕。",
       "noScreen": "{{name}} 在这里没有可显示的屏幕",
       "noScreen_female": "{{name}} 在这里没有可显示的屏幕",
-      "noScreenHelp": "在“工具和权限”中允许屏幕或浏览器。",
+      "noScreenHelp": "在“应用”中允许屏幕或浏览器。",
       "noComputer": "为 {{name}} 选择一台电脑。",
       "noComputer_female": "为 {{name}} 选择一台电脑。",
       "browserOff": "{{name}} 的浏览器在 {{computer}} 上已关闭",
@@ -22187,7 +22187,7 @@
     },
     "closeAsk": "{{name}} 会等你 2 分钟。",
     "closeAsk_female": "{{name}} 会等你 2 分钟。",
-    "openAccess": "打开“工具和权限”",
+    "openAccess": "打开“应用”",
     "kept": {
       "title": "保持运行",
       "meta": "{{name}} · 自 {{since}} 起 · {{until}}",

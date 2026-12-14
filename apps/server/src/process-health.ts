@@ -96,6 +96,8 @@ export function watchProcessHealth(deps: ProcessHealthDeps, everyMs = PROCESS_VI
       rssBytes: memory.rss,
       heapUsedBytes: memory.heapUsed,
       heapTotalBytes: memory.heapTotal,
+      externalBytes: memory.external,
+      arrayBuffersBytes: memory.arrayBuffers,
       eventLoopP99Ms: lag?.p99Ms ?? null,
       eventLoopMaxMs: lag?.maxMs ?? null,
       heapSnapshotAt: snapshot?.at ?? null,

@@ -5730,16 +5730,16 @@
     "always": {
       "button": "Immer freigeben",
       "reads": "Lesezugriffe immer freigeben",
-      "note": "Gilt ab jetzt für {{actions}}, mit beliebigen Werten. Rückgängig: Tools und Zugriff, auf der Seite von {{name}}.",
-      "noteTarget": "Gilt ab jetzt für {{actions}}. Rückgängig: Tools und Zugriff, auf der Seite von {{name}}.",
-      "noteCommand": "Gilt ab jetzt für {{actions}} auf dem Computer, mit beliebigen Argumenten. Rückgängig: Tools und Zugriff, auf der Seite von {{name}}.",
+      "note": "Gilt ab jetzt für {{actions}}, mit beliebigen Werten. Rückgängig: Apps, auf der Seite von {{name}}.",
+      "noteTarget": "Gilt ab jetzt für {{actions}}. Rückgängig: Apps, auf der Seite von {{name}}.",
+      "noteCommand": "Gilt ab jetzt für {{actions}} auf dem Computer, mit beliebigen Argumenten. Rückgängig: Apps, auf der Seite von {{name}}.",
       "computer": "Befehle auf dem Computer",
-      "noteReads": "Gilt ab jetzt nur für Lesezugriffe von {{actions}} in diesem Projekt ({{target}}). Was Daten ändert, fragt weiter nach. Rückgängig: Tools und Zugriff, auf der Seite von {{name}}.",
-      "noteReadsAll": "Gilt ab jetzt nur für Lesezugriffe von {{actions}} über diese Verbindung. Was Daten ändert, fragt weiter nach. Rückgängig: Tools und Zugriff, auf der Seite von {{name}}.",
+      "noteReads": "Gilt ab jetzt nur für Lesezugriffe von {{actions}} in diesem Projekt ({{target}}). Was Daten ändert, fragt weiter nach. Rückgängig: Apps, auf der Seite von {{name}}.",
+      "noteReadsAll": "Gilt ab jetzt nur für Lesezugriffe von {{actions}} über diese Verbindung. Was Daten ändert, fragt weiter nach. Rückgängig: Apps, auf der Seite von {{name}}.",
       "readsRule": "Lesezugriffe von {{tool}}",
       "pushTo": "Push auf {{branch}} in {{repo}}",
       "done": "Freigegeben. {{name}} fragt dafür nicht mehr nach.",
-      "undoHere": "Zum Rückgängigmachen geh auf der Seite von {{name}} zu Tools und Zugriff.",
+      "undoHere": "Zum Rückgängigmachen geh auf der Seite von {{name}} zu Apps.",
       "open": "Öffnen",
       "routine": "Immer in dieser Routine",
       "thisRoutine": "Diese Routine",
@@ -6828,7 +6828,7 @@
     "tabs": {
       "overview": "Übersicht",
       "instructions": "Anweisungen",
-      "access": "Tools und Zugriff",
+      "access": "Apps",
       "skills": "Skills",
       "memory": "Gedächtnis",
       "files": "Dateien",
@@ -7692,8 +7692,8 @@
         "lead": "Schreib wie für einen neuen Kollegen: was zu tun ist, was zu vermeiden ist und wen man um Hilfe bittet."
       },
       "tools": {
-        "name": "Tools und Zugriff",
-        "title": "Tools und Zugriff",
+        "name": "Apps",
+        "title": "Apps",
         "leadNoAccess": "{{name}} startet ohne Zugriff auf die Apps des Workspace.",
         "leadNoAccess_female": "{{name}} startet ohne Zugriff auf die Apps des Workspace."
       },
@@ -10320,7 +10320,7 @@
       "deniedBy": "Abgelehnt von {{name}} · {{time}}",
       "alwaysBy": "In dieser Mission erlaubt von {{name}} · {{time}}: {{rules}}",
       "alwaysAgent": "Immer für diesen Agenten genehmigen",
-      "alwaysAgentHint": "Immer für diesen Agenten genehmigen erlaubt {{kind}} mit beliebigen Argumenten, in jeder Mission und jedem Gespräch. Rückgängig: Tools und Zugriff, auf der Seite des Agenten.",
+      "alwaysAgentHint": "Immer für diesen Agenten genehmigen erlaubt {{kind}} mit beliebigen Argumenten, in jeder Mission und jedem Gespräch. Rückgängig: Apps, auf der Seite des Agenten.",
       "alwaysAgentBy": "Für diesen Agenten erlaubt von {{name}} · {{time}}: {{kind}}",
       "state": {
         "allowed": "Freigegeben",
@@ -22704,14 +22704,14 @@
       "screensMissing": "{{computer}} kann noch keine Bildschirme zeigen. Dort:",
       "outdated": "Aktualisiere agentes auf {{computer}}, um den Bildschirm von {{name}} zu sehen.",
       "noScreen": "{{name}} hat hier keinen Bildschirm zum Anzeigen",
-      "noScreenHelp": "Erlaube den Bildschirm oder den Browser unter Tools und Zugriff.",
+      "noScreenHelp": "Erlaube den Bildschirm oder den Browser unter Apps.",
       "noComputer": "Wähle einen Computer für {{name}}.",
       "browserOff": "Der Browser von {{name}} ist auf {{computer}} aus",
       "forbidden": "Du kannst diesen Computer nicht sehen.",
       "noRole": "Deine Rolle gibt dir keinen Zugang zu den Computern der Agenten."
     },
     "closeAsk": "{{name}} wartet 2 Min., bis du zurückkommst.",
-    "openAccess": "Tools und Zugriff öffnen",
+    "openAccess": "Apps öffnen",
     "kept": {
       "title": "Läuft weiter",
       "meta": "{{name}} · seit {{since}} · {{until}}",
