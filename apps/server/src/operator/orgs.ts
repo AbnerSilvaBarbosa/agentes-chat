@@ -137,6 +137,10 @@ const Vitals = z
               description:
                 "What the apps that reported to it over its last minute measured, by platform (`ios`, `android`, `web`, and the desktop app on each system: `macos`, `windows`, `linux`): cold start to the first screen and to the first rows, JavaScript stalls, heap, the desktop's web view memory (`webviewBytes`), reads after each return to the app, socket reconnects. Null: no report.",
             }),
+          machineHellosBusy: z.number().int().openapi({
+            description:
+              "Computers' reconnects it turned away busy over its last minute (`MACHINE_HELLOS_AT_ONCE`): each tries again 2 to 10 seconds later. Many after a restart is the cap at work, not computers down.",
+          }),
         }),
       )
       .openapi({
@@ -367,6 +371,7 @@ export function registerOperatorOrgs(
                 : null,
             routes: p.routes ?? [],
             clientVitals: p.clientVitals ?? null,
+            machineHellosBusy: p.machineHellosBusy ?? 0,
           })),
           runClaims: claims,
         },

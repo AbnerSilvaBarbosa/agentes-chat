@@ -86,6 +86,11 @@ export const serverProcesses = pgTable("server_processes", {
   routes: jsonb().$type<{ route: string; count: number; p95Ms: number; maxMs: number; totalMs: number }[]>(),
   /** What the apps that reported to this process over its last minute measured (`client-vitals.ts`); null: none did. */
   clientVitals: jsonb().$type<ClientVitalsSummary>(),
+  /**
+   * Computers' hellos it turned away busy over its last minute (`MACHINE_HELLOS_AT_ONCE`): reconnects held back on
+   * purpose, which retry in seconds, not computers down. Null: a row from before.
+   */
+  machineHellosBusy: integer(),
 });
 
 /**

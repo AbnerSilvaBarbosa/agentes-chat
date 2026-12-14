@@ -244,6 +244,10 @@
                     "required": ["reports"]
                   },
                   "description": "What the apps that reported to it over its last minute measured, by platform (`ios`, `android`, `web`, and the desktop app on each system: `macos`, `windows`, `linux`): cold start to the first screen and to the first rows, JavaScript stalls, heap, the desktop's web view memory (`webviewBytes`), reads after each return to the app, socket reconnects. Null: no report."
+                },
+                "machineHellosBusy": {
+                  "type": "integer",
+                  "description": "Computers' reconnects it turned away busy over its last minute (`MACHINE_HELLOS_AT_ONCE`): each tries again 2 to 10 seconds later. Many after a restart is the cap at work, not computers down."
                 }
               },
               "required": [
@@ -261,7 +265,8 @@
                 "eventLoopMaxMs",
                 "heapSnapshot",
                 "routes",
-                "clientVitals"
+                "clientVitals",
+                "machineHellosBusy"
               ]
             },
             "description": "Every process on this database that wrote its vitals in the last 5 minutes (the app's and every worker's), the newest first."

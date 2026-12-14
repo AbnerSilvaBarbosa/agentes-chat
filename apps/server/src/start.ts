@@ -884,6 +884,7 @@ async function boot(
     heapSnapshotMb: config.HEAP_SNAPSHOT_MB,
     heapSnapshotDir: config.HEAP_SNAPSHOT_DIR,
     ...(worker ? {} : { routeTimes: takeRouteTimes }),
+    machineHellosBusy: () => engine.machineHub.takeBusyHellos(),
   });
   const operator = worker
     ? null
@@ -961,6 +962,8 @@ async function boot(
     // What live files hold that isn't stored yet is stored, now that no run here changes them (ADR 0196 §4).
     await engine.live.stop().catch((error: unknown) => log.warn("live files' last changes failed", { error }));
     // Browser tabs, left open so they saw those runs finish, reconnect to the next instance.
+    // Their close frames get a moment to leave before the forced stop cuts the sockets.
+    if (realtime.closeForRestart() > 0) await Bun.sleep(100);
     await server?.stop(true);
     for (const module of modules) await module.onStop?.();
     await adapters.pubsub.close?.();

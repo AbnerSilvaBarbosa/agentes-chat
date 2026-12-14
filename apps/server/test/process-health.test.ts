@@ -40,6 +40,7 @@ test("a process writes its vitals for GET /vitals, and one heap snapshot once it
         return path;
       },
       routeTimes: () => [{ route: "GET /api/app/me", count: 3, p95Ms: 40, maxMs: 41, totalMs: 90 }],
+      machineHellosBusy: () => 7,
     },
     60_000,
   );
@@ -73,6 +74,7 @@ test("a process writes its vitals for GET /vitals, and one heap snapshot once it
       routes: [{ route: "GET /api/app/me", count: 3, p95Ms: 40, maxMs: 41, totalMs: 90 }],
       // What the apps that reported to it over the minute measured.
       clientVitals: { ios: { reports: 3, coldStartMs: { n: 3, p50: 1200, p95: 2100, max: 2100 } } },
+      machineHellosBusy: 7,
     });
     expect(vitals.runClaims).toMatchObject({ windowSeconds: 300, queued: 0 });
   } finally {
