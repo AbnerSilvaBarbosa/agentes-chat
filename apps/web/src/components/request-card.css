@@ -607,11 +607,13 @@ html:not([data-pointer]) .rq__more:focus-visible {
 /*
  * The decision of an agent asking a person (ADR 0273, addendum of 2026-12-14): its buttons side by side, as wide as
  * each other, the main one last (on the right, as a dialog ends), 8 apart and 8 from the card's edges, so their
- * corners are the card's less those 8 (the kit's `tint` and `well` buttons). Nothing springs between them.
+ * corners are the card's less those 8 (the kit's `tint` and `well` buttons). Nothing springs between them. When a
+ * button's words don't fit on one line in half the width, each takes a row of its own, the main one on top, as a
+ * phone's alert stacks its buttons: never a label broken over two lines beside one that isn't.
  */
 .rq--ask .rq__foot {
   flex-direction: row-reverse;
-  flex-wrap: nowrap;
+  flex-wrap: wrap;
   align-items: stretch;
   gap: var(--space-2);
   margin: var(--space-3) calc(var(--space-2) - var(--rq-x)) calc(var(--space-2) - var(--rq-y));
@@ -621,8 +623,8 @@ html:not([data-pointer]) .rq__more:focus-visible {
 }
 .rq--ask .rq__foot > *,
 .rq--ask .rq__end > * {
-  flex: 1 1 0;
-  min-width: 0;
+  flex: 1 1 calc(50% - var(--space-1));
+  min-width: fit-content;
 }
 /* What ends the decision (a question's Skip) is one more of its buttons, as wide as the others. */
 .rq--ask .rq__end {
