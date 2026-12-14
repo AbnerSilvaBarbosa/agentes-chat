@@ -744,45 +744,53 @@ function RowBody({
           <ReceiptMark message={m} mine receipt={receipt} seenBy={seenBy} />
         </SwipeTime>
       ) : null;
+    // A voice message stands in my bubble, wherever mine is one (ADR 0100, addendum of 2026-12-14): the player and its
+    // words are the bubble's own lines, under the words typed beside it, in my bubble's colors.
+    const myFill = (bubbled && look.fill) || c.bubble;
     const player = voiceOf(meta) ? (
-      <View style={styles.meFiles}>
-        <VoiceMessage message={m} />
-      </View>
+      <VoiceMessage
+        message={m}
+        bare
+        under={Boolean(body || quote)}
+        own={solidInk ? { ink: solidInk, fill: myFill } : undefined}
+      />
     ) : null;
-    // A choice's answer, the bubble (a voice message's typed words, its player under them), or a voice message's
-    // player, the GIF or sticker or the files of a message with no words, leads.
+    // A choice's answer, the bubble (the words typed, a voice message's player and its words under them), or the GIF or
+    // sticker or the files of a message with no words, leads.
     const lead = choiceReply ? (
       <View style={styles.meFiles}>{choiceReply}</View>
-    ) : body ? (
+    ) : body || player ? (
       <View
         testID={MENU_BUBBLE}
         style={[
           bubbled ? lookRows.bubble : styles.bubble,
           styles.bubbleEnd,
+          player && styles.myVoice,
           shape,
-          { backgroundColor: (bubbled && look.fill) || c.bubble },
+          { backgroundColor: myFill },
           bubbleEdge,
         ]}
       >
         <ThreadBubbleVeil corners={shape} />
         {quote ? <QuotePlate reply={quote} onJump={onQuote} {...(solidInk ? { ink: solidInk } : {})} /> : null}
-        <ClippedMessage id={m.id} behind={[(bubbled && look.fill) || c.bubble]} ink={solidInk}>
-          {selecting ? (
-            <SelectingWords id={m.id} body={body} ink={solidInk} />
-          ) : (
-            <MessageText
-              body={body}
-              selectable={false}
-              accent={accent}
-              channelRefs={channelRefsOf(m.meta)}
-              everyone={m.meta?.mentionsEveryone === true}
-              {...(solidInk ? { ink: solidInk } : {})}
-            />
-          )}
-        </ClippedMessage>
+        {body ? (
+          <ClippedMessage id={m.id} behind={[myFill]} ink={solidInk}>
+            {selecting ? (
+              <SelectingWords id={m.id} body={body} ink={solidInk} />
+            ) : (
+              <MessageText
+                body={body}
+                selectable={false}
+                accent={accent}
+                channelRefs={channelRefsOf(m.meta)}
+                everyone={m.meta?.mentionsEveryone === true}
+                {...(solidInk ? { ink: solidInk } : {})}
+              />
+            )}
+          </ClippedMessage>
+        ) : null}
+        {player}
       </View>
-    ) : player ? (
-      player
     ) : media ? (
       <View style={styles.meFiles}>
         <ChatMedia media={media} align="end" liveId={m.id} />
@@ -825,13 +833,12 @@ function RowBody({
               ) : null}
               {liveRef ? <MessageAbout liveRef={liveRef} messageId={m.id} end /> : null}
               {/* With no words there is no bubble to hold it. */}
-              {quote && (!body || choiceReply) ? (
+              {quote && ((!body && !player) || choiceReply) ? (
                 <View style={styles.meEnd}>
                   <QuotePlate reply={quote} onJump={onQuote} />
                 </View>
               ) : null}
               {lead}
-              {body ? player : null}
               {body && !m.local && HTTPS_LINK_RE.test(body) ? (
                 <LinkPreviews body={body} messageId={m.id} align="end" />
               ) : null}
@@ -1241,7 +1248,12 @@ function RowBody({
                             {opener}
                             {words}
                             {voiced ? (
-                              <VoiceMessage message={m} bare {...(voiceColor ? { tone: voiceColor } : {})} />
+                              <VoiceMessage
+                                message={m}
+                                bare
+                                under={Boolean(quote || opener || words)}
+                                {...(voiceColor ? { tone: voiceColor } : {})}
+                              />
                             ) : null}
                           </View>
                         </>
@@ -1903,6 +1915,8 @@ const styles = StyleSheet.create({
   // A voice note's bubble takes the column, up to the player's widest and the bubble's own sides: its words alone
   // would leave the wave a few columns.
   voicedBubble: { alignSelf: "stretch", maxWidth: VOICE_MAX_W + 28 },
+  // My bubble holding a voice: as wide as the column gives it up to the player's, 8 over and under, as in Bolhas.
+  myVoice: { width: "100%", maxWidth: VOICE_MAX_W + 28, paddingVertical: SPACE[2] },
   aboutAbove: { paddingRight: 16 },
   // A quote of the agents' talk with no words to sit in: on the words' column, as wide as a bubble's.
   avslot: { width: MSG_AVATAR, alignItems: "center", paddingTop: 2 },
