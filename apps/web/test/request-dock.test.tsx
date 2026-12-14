@@ -45,9 +45,9 @@ describe("the request dock's store", () => {
       dock.setStub(id, at.get(id) ?? null);
     }
     dock.step(-1);
-    expect(dock.get().front).toBe("c");
+    expect(dock.get()).toMatchObject({ front: "c", dir: -1 });
     dock.step(1);
-    expect(dock.get().front).toBe("a");
+    expect(dock.get()).toMatchObject({ front: "a", dir: 1 });
     dock.fold(true);
     dock.show("b");
     expect(dock.get()).toMatchObject({ front: "b", folded: false, flash: 1 });
