@@ -398,6 +398,7 @@ function WhoPickList({ item }: { item: ConnectedItem }) {
   if (who.list.length === 0) return <EmptyState size="inline" title={t("connectors.usedByNone")} />;
   const q = query.trim();
   const shown = agentsMatching(who.list, q);
+  const allOn = shown.every((a) => who.level(a.id) !== "none");
   return (
     <>
       {searchesAgents(who.list.length) ? (
@@ -414,6 +415,20 @@ function WhoPickList({ item }: { item: ConnectedItem }) {
       )}
       {shown.length > 0 ? (
         <GroupedList>
+          {/* Every agent shown (the search's, while one is typed) on, or all of them off once they all are. */}
+          {shown.length > 1 && (
+            <GroupedRow
+              label={t("connectorUse.who.all")}
+              checked={allOn}
+              disabled={who.busy}
+              onPress={() =>
+                void who.set(
+                  shown.map((a) => a.id),
+                  !allOn,
+                )
+              }
+            />
+          )}
           {shown.map((a) => {
             const l = who.level(a.id);
             return (

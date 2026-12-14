@@ -15721,6 +15721,9 @@
       "share_dashboard": "分享仪表盘",
       "create_widget": "创建小组件",
       "update_widget": "更新小组件",
+      "read_widget": "读取小组件",
+      "edit_widget": "更改小组件",
+      "refresh_widget": "更新小组件",
       "load_skill": "打开技能",
       "read_skill_file": "读取技能文件",
       "update_skill": "更新技能",
@@ -15890,7 +15893,8 @@
       "pick": "选择智能体",
       "picked_other": "已选 {{count}} 个智能体",
       "done": "完成",
-      "levelOf": "{{name}} 的权限"
+      "levelOf": "{{name}} 的权限",
+      "all": "全选"
     },
     "adjust": "调整",
     "opening": "正在打开{{name}}的页面…",

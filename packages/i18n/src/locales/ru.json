@@ -17288,6 +17288,9 @@
       "share_dashboard": "Поделиться дашбордом",
       "create_widget": "Создать виджет",
       "update_widget": "Изменить виджет",
+      "read_widget": "Прочитать виджет",
+      "edit_widget": "Изменить виджет",
+      "refresh_widget": "Обновить виджет",
       "load_skill": "Открыть навык",
       "read_skill_file": "Прочитать файл навыка",
       "update_skill": "Изменить навык",
@@ -17502,7 +17505,8 @@
       "picked_many": "Выбрано {{count}} агентов",
       "picked_other": "Выбрано {{count}} агента",
       "done": "Готово",
-      "levelOf": "Доступ: {{name}}"
+      "levelOf": "Доступ: {{name}}",
+      "all": "Выбрать все"
     },
     "adjust": "Настроить",
     "opening": "Открываем страницу {{name}}…",

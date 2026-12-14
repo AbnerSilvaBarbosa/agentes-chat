@@ -1009,6 +1009,33 @@ describe("the connect flow: straight to the service, one notice with Ajustar, th
     expect(within(conn()).getByRole("button", { name: /^Quem usa/ }).textContent).toContain("Ada");
   });
 
+  test("Escolher agentes: 'Selecionar todos' takes every agent off at once, and gives it back to each", async () => {
+    const state = seedState();
+    const api = createFakeApi(state);
+    everyAgent(api, "conn-gh");
+    state.calls.length = 0;
+    await renderApp(`/org/${ORG_ID}/settings/connectors`, { api });
+    await settle(8);
+    await openConnection("GitHub");
+    await openRow("Quem usa");
+    const list = await openPick();
+    expect(list.querySelector(".conn-who__row")?.textContent).toBe("Selecionar todos");
+    expect(checked("all")).toBe("true");
+    await click(whoCheck("all"));
+    await settle(8);
+    expect([checked("all"), checked(ADA_ID), checked(ATLAS_ID)]).toEqual(["false", "false", "false"]);
+    expect(putOf(state, ADA_ID)?.connectors["conn-gh"]).toBeUndefined();
+    expect(putOf(state, ATLAS_ID)?.connectors["conn-gh"]).toBeUndefined();
+    // One on: the check over them is half.
+    await click(whoCheck(ADA_ID));
+    await settle(8);
+    expect(checked("all")).toBe("mixed");
+    await click(whoCheck("all"));
+    await settle(8);
+    expect([checked("all"), checked(ADA_ID), checked(ATLAS_ID)]).toEqual(["true", "true", "true"]);
+    expect(putOf(state, ATLAS_ID)?.connectors["conn-gh"]).toBe(true);
+  });
+
   test("Escolher agentes: closed with nobody taken off, it is every agent again; a long list gets a search", async () => {
     const state = seedState();
     const more = ["Bia", "Caio", "Duda", "Enzo", "Fê"].map((name, i) => ({

@@ -15653,6 +15653,9 @@
       "share_dashboard": "ダッシュボードを共有",
       "create_widget": "ウィジェットを作成",
       "update_widget": "ウィジェットを更新",
+      "read_widget": "ウィジェットを読む",
+      "edit_widget": "ウィジェットを変更",
+      "refresh_widget": "ウィジェットを更新",
       "load_skill": "スキルを開く",
       "read_skill_file": "スキルのファイルを読み取り",
       "update_skill": "スキルを更新",
@@ -15822,7 +15825,8 @@
       "pick": "エージェントを選ぶ",
       "picked_other": "{{count}} 体を選択中",
       "done": "完了",
-      "levelOf": "{{name}} のアクセス"
+      "levelOf": "{{name}} のアクセス",
+      "all": "すべて選択"
     },
     "adjust": "調整",
     "opening": "{{name}}のページを開いています…",

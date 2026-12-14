@@ -430,6 +430,10 @@ export const UpdateWidgetBody = z
     alert: AlertInput.optional(),
     size: WidgetSize.optional(),
     dashboardId: z.uuid().optional().openapi({ description: "Move it to another board the caller edits." }),
+    agentId: z
+      .uuid()
+      .optional()
+      .openapi({ description: "Hand it to another agent the caller can talk to: its updates are that agent's." }),
   })
   .openapi("UpdateWidget");
 
