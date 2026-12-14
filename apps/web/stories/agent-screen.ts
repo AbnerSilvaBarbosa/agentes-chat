@@ -80,10 +80,90 @@ class DesktopSocket extends EventTarget {
   }
 }
 
-/** `rest`, with every socket to an agent's desktop answered by the still one. */
+const PAGE = { width: 1280, height: 800 };
+let pageJpeg: string | null = null;
+
+/** The agent's browser for the stories: one still page, a sign-in to a made-up ads dashboard, as a base64 JPEG. */
+function browserPage(): string {
+  if (pageJpeg) return pageJpeg;
+  const canvas = document.createElement("canvas");
+  canvas.width = PAGE.width;
+  canvas.height = PAGE.height;
+  const c = canvas.getContext("2d");
+  if (!c) throw new Error("no canvas");
+  const box = (color: string, x: number, y: number, w: number, h: number) => {
+    c.fillStyle = color;
+    c.fillRect(x, y, w, h);
+  };
+  box("#f4f5f8", 0, 0, PAGE.width, PAGE.height);
+  box("#ffffff", 0, 0, PAGE.width, 64);
+  box("#2f6fe0", 32, 20, 24, 24);
+  c.fillStyle = "#1d2433";
+  c.font = "600 20px sans-serif";
+  c.fillText("Acme Ads", 68, 40);
+  box("#ffffff", 400, 140, 480, 460);
+  c.fillStyle = "#1d2433";
+  c.font = "600 32px sans-serif";
+  c.fillText("Sign in to Acme Ads", 448, 212);
+  c.fillStyle = "#5c6372";
+  c.font = "18px sans-serif";
+  c.fillText("Email", 448, 268);
+  c.fillText("Password", 448, 372);
+  for (const y of [282, 386]) {
+    box("#c9cedb", 448, y, 384, 52);
+    box("#ffffff", 450, y + 2, 380, 48);
+  }
+  box("#2f6fe0", 448, 480, 384, 56);
+  c.fillStyle = "#ffffff";
+  c.font = "600 20px sans-serif";
+  c.fillText("Continue", 598, 515);
+  pageJpeg = canvas.toDataURL("image/jpeg", 0.9).replace(/^data:image\/jpeg;base64,/, "");
+  return pageJpeg;
+}
+
+type Pushes = ReturnType<SocketFactory> & { push: (frame: unknown) => void };
+
+/** The app's socket, answering each watch of an agent's browser with its page, as the server sends its newest one. */
+function answerWatches(socket: Pushes): Pushes {
+  const send = socket.send.bind(socket);
+  let seq = 0;
+  socket.send = (data: Parameters<typeof send>[0]) => {
+    send(data);
+    if (typeof data !== "string") return;
+    let frame: { type?: unknown; agentId?: unknown } | null = null;
+    try {
+      frame = JSON.parse(data);
+    } catch {
+      return;
+    }
+    if (frame?.type !== "browser.watch" || typeof frame.agentId !== "string") return;
+    const agentId = frame.agentId;
+    setTimeout(() =>
+      socket.push({
+        type: "browser.frame",
+        agentId,
+        seq: ++seq,
+        data: browserPage(),
+        metadata: {
+          deviceWidth: PAGE.width,
+          deviceHeight: PAGE.height,
+          url: "https://ads.example.com/sign-in",
+          title: "Sign in · Acme Ads",
+        },
+      }),
+    );
+  };
+  return socket;
+}
+
+/**
+ * `rest`, with every socket to an agent's desktop answered by the still one, and every watch of an agent's browser on
+ * the app's socket by its still page.
+ */
 export const withAgentScreen =
   (rest: SocketFactory): SocketFactory =>
-  (url, protocols) =>
-    url.includes("/api/desktop?")
-      ? (new DesktopSocket() as unknown as ReturnType<SocketFactory>)
-      : rest(url, protocols);
+  (url, protocols) => {
+    if (url.includes("/api/desktop?")) return new DesktopSocket() as unknown as ReturnType<SocketFactory>;
+    const socket = rest(url, protocols);
+    return url.includes("/api/ws") && "push" in socket ? answerWatches(socket as Pushes) : socket;
+  };
