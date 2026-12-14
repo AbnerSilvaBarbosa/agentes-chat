@@ -51,10 +51,10 @@ describe("the approval card in a conversation", () => {
     // In a conversation the row says who asks (its name over the card, in Bolhas its face at the card's foot): the title
     // leads, the card's one strong line, with no face, wait mark or mark before it, so it, what is under it and the
     // decision share one edge (ADR 0273, addendum of 2026-12-14, the second round).
-    const line = between(card, "<View style={styles.titleLine}>", "{chip || chevron || shut ? (");
+    const line = between(card, "<View style={styles.titleLine}>", "{chevron || shut ? (");
     for (const gone of ["<AgentFace", "<WaitMark", "<LineIcon", "<Icon"])
       expect([gone, line.includes(gone)]).toEqual([gone, false]);
-    expect(line).toContain('<Text variant="cardTitle" style={[styles.grow, titleSize]} {...sized}>');
+    expect(line).toContain('<Text variant="cardTitle" style={[styles.shrink, titleSize]} {...sized}>');
     expect(card).toContain("const titled = askTitleOf({ kind, heading: Boolean(heading), lead, headless });");
     // Away from one (a screen of its own) the agent's face, then what it asks in words.
     const away = between(card, "const awayTop =", "const awayHeading =");
@@ -384,11 +384,14 @@ describe("the approval card in a conversation", () => {
   test("the first line wraps instead of cutting: the title by words, its ends on its first line; away, the words whole", () => {
     const asks = src("chat/asks.tsx");
     const card = fn(asks, "AskCard");
-    // In a conversation the title wraps by words, never cut, beside what ends its first line (who else decides,
-    // "Details"), centred on that line and never making it taller.
-    const title = between(card, "<View style={styles.titleLine}>", "{chip || chevron || shut ? (");
+    // In a conversation the title wraps by words, never cut, beside what ends its first line ("Details"), centred on
+    // that line and never making it taller. Who else decides ends that line while it fits beside the words, else it
+    // goes under them, at their edge, never squeezing them into a column.
+    const title = between(card, "<View style={styles.titleLine}>", "{chevron || shut ? (");
     expect(title).not.toContain("numberOfLines");
     expect(style(asks, "titleLine")).toContain('alignItems: "flex-start"');
+    for (const wraps of ['flexWrap: "wrap"', 'justifyContent: "space-between"'])
+      expect([wraps, style(asks, "titleMain").includes(wraps)]).toEqual([wraps, true]);
     expect(card).toContain("{ height: titleLineHeight },");
     // Away from one the face keeps its line and the words go under it whole when they don't fit beside it.
     expect(style(asks, "head")).toContain('flexWrap: "wrap"');
@@ -402,8 +405,8 @@ describe("the approval card in a conversation", () => {
     // The card then has no buttons: the chip says who, the first letter up ("Esperando Rui"), on the title's first line
     // (ADR 0273, addendum of 2026-12-14).
     expect(card).toContain("const chip = waits ? <Chip label={capitalize(waits)} /> : null;");
-    const ends = between(card, "{chip || chevron || shut ? (", "</View>");
-    expect(ends.indexOf("{chip}")).toBeLessThan(ends.indexOf("{chevron}"));
+    const line = between(card, "<View style={styles.titleMain}>", "{chevron || shut ? (");
+    expect(line.indexOf("</Text>")).toBeLessThan(line.indexOf("{chip ?"));
     // Away from a conversation, a line where the buttons would be, at the card's left as the rest of its words.
     const away = between(card, ") : waits && !foot && !inRow ? (", ") : ended || !foot ? null : (");
     expect(away).toContain("{capitalize(waits)}");

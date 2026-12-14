@@ -719,23 +719,23 @@ export function AskCard({
   const titleLine =
     inRow && (titleWords || leadTitles || chip || chevron || shut) ? (
       <View style={styles.titleLine}>
-        <Text variant="cardTitle" style={[styles.grow, titleSize]} {...sized}>
-          {/* Another agent than the conversation's own asks here: who, before what it asks. */}
-          {asker && !ended ? <RNText style={quiet}>{`${asker} · `}</RNText> : null}
-          {leadTitles ? <Spans inline={parseInline(lead)} /> : titleWords}
-          {kindNote ? <RNText style={quiet}>{` · ${kindNote}`}</RNText> : null}
-        </Text>
-        {chip || chevron || shut ? (
+        {/* Who else decides ends the words' first line while both fit there, else stands on a line of its own under
+            them, at their edge: never squeezing them into a column. */}
+        <View style={styles.titleMain}>
+          <Text variant="cardTitle" style={[styles.shrink, titleSize]} {...sized}>
+            {/* Another agent than the conversation's own asks here: who, before what it asks. */}
+            {asker && !ended ? <RNText style={quiet}>{`${asker} · `}</RNText> : null}
+            {leadTitles ? <Spans inline={parseInline(lead)} /> : titleWords}
+            {kindNote ? <RNText style={quiet}>{` · ${kindNote}`}</RNText> : null}
+          </Text>
+          {chip ? <View style={[styles.ends, { height: titleLineHeight }]}>{chip}</View> : null}
+        </View>
+        {chevron || shut ? (
           // On the first line, centred on it without making it taller, whatever the words below it; the last button 8
           // from the card's edge, so its glyph ends near the words' edge.
           <View
-            style={[
-              styles.ends,
-              { height: titleLineHeight },
-              (chevron || shut) && edges ? { marginRight: DECISION_CLEAR - edges.x } : null,
-            ]}
+            style={[styles.ends, { height: titleLineHeight }, edges ? { marginRight: DECISION_CLEAR - edges.x } : null]}
           >
-            {chip}
             {chevron}
             {shut}
           </View>
@@ -1512,6 +1512,16 @@ const styles = StyleSheet.create({
   // In a conversation, the title line: the title, its one strong type, wrapping by words, then at its end on its first
   // line who else decides and "Details".
   titleLine: { flexDirection: "row", alignItems: "flex-start", gap: SPACE[2] },
+  // What it asks, then who else decides: at the first line's end while it fits, else first on a line under it.
+  titleMain: {
+    flex: 1,
+    minWidth: 0,
+    flexDirection: "row",
+    flexWrap: "wrap",
+    justifyContent: "space-between",
+    columnGap: SPACE[2],
+    rowGap: SPACE[1],
+  },
   // What ends the title line: centred on its first line, never making it taller.
   ends: { flexDirection: "row", alignItems: "center", gap: SPACE[2] },
   // Away from a conversation, the × at the first line's end.
