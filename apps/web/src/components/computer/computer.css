@@ -801,6 +801,12 @@
  * the dock comes as an arrival (`--out`) and leaves fast. Going to another agent's computer, the screens trade in place
  * and each face on the dock goes where it goes next, the two agents trading places.
  */
+html[data-cmp-morph]:not([data-cmp-morph="swap"]) .cmp-dialog {
+  view-transition-name: cmp-frame;
+}
+html[data-cmp-morph] .cmp-dialog > .ac-dialog__head {
+  view-transition-name: cmp-head;
+}
 html[data-cmp-morph] .cmp-dialog :is(.dsk-screen, .cmp-stage__box, .brw-ac__page, .cmp-prep),
 html[data-cmp-morph] [data-cmp-from] .brw-ac__page {
   view-transition-name: cmp-screen;
@@ -821,21 +827,58 @@ html[data-cmp-morph]::view-transition-group(*) {
   animation-duration: var(--dur-morph);
   animation-timing-function: var(--move);
 }
+/*
+ * Layered as they are drawn, but the sky: it slides behind the screen, seen only past its edges on its way. Going to
+ * another agent nothing is reordered: the faces stay over the dock they move on.
+ */
+html[data-cmp-morph]:not([data-cmp-morph="swap"])::view-transition-group(cmp-frame) {
+  z-index: 1;
+}
+html[data-cmp-morph]:not([data-cmp-morph="swap"])::view-transition-group(cmp-sky) {
+  z-index: 2;
+}
+html[data-cmp-morph]:not([data-cmp-morph="swap"])::view-transition-group(cmp-screen),
+html[data-cmp-morph]:not([data-cmp-morph="swap"])::view-transition-group(cmp-head) {
+  z-index: 3;
+}
+html[data-cmp-morph]:not([data-cmp-morph="swap"])::view-transition-group(cmp-face),
+html[data-cmp-morph]:not([data-cmp-morph="swap"])::view-transition-group(cmp-dock) {
+  z-index: 4;
+}
 html[data-cmp-morph]::view-transition-old(root),
 html[data-cmp-morph]::view-transition-new(root) {
   animation-duration: var(--dur-base);
 }
-/* The screen's two pictures fill its box as it grows: the same shape, never one squeezed beside the other. */
+/*
+ * The window's two pictures fill its box as it grows into the app (its ground turning the screen's), and so do the
+ * screen's: the same shape, never one squeezed beside the other.
+ */
+html[data-cmp-morph]::view-transition-old(cmp-frame),
+html[data-cmp-morph]::view-transition-new(cmp-frame) {
+  height: 100%;
+}
 html[data-cmp-morph]::view-transition-old(cmp-screen),
 html[data-cmp-morph]::view-transition-new(cmp-screen) {
   height: 100%;
   object-fit: cover;
 }
-html[data-cmp-morph="open"]::view-transition-new(cmp-dock) {
-  animation: cmp-dock-in var(--dur-base) var(--out) both;
+/* The head leaves where it is, fast, as an exit does. */
+html[data-cmp-morph]::view-transition-old(cmp-head) {
+  animation-duration: var(--dur-fast);
 }
-html[data-cmp-morph="close"]::view-transition-old(cmp-dock) {
+/*
+ * The dock arrives once the screen has most of its room, rising into its band. Its group moves, not its picture: the
+ * group carries the dock's glass (its backdrop filter), which would stay behind a picture that fades alone.
+ */
+html[data-cmp-morph="open"]::view-transition-group(cmp-dock) {
+  animation: cmp-dock-in var(--dur-base) var(--out) calc(var(--dur-morph) - var(--dur-base)) both;
+}
+html[data-cmp-morph="close"]::view-transition-group(cmp-dock) {
   animation: cmp-dock-out var(--dur-fast) var(--out) both;
+}
+html[data-cmp-morph="open"]::view-transition-new(cmp-dock),
+html[data-cmp-morph="close"]::view-transition-old(cmp-dock) {
+  animation: none;
 }
 /* With no view transitions, the dock still arrives (`data-cmp-enter`); the rest changes at once. */
 html[data-cmp-enter="open"] .cmp-dock {
@@ -844,13 +887,14 @@ html[data-cmp-enter="open"] .cmp-dock {
 @keyframes cmp-dock-in {
   from {
     opacity: 0;
-    transform: translateY(var(--space-3)) scale(0.96);
+    translate: 0 var(--space-3);
+    scale: 0.96;
   }
 }
 @keyframes cmp-dock-out {
   to {
     opacity: 0;
-    transform: translateY(var(--space-2));
+    translate: 0 var(--space-2);
   }
 }
 
