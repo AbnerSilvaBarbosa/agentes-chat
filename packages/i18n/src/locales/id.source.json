@@ -39636,6 +39636,15 @@
   "toolNames.label.update_widget": {
     "value": "Change widget"
   },
+  "toolNames.label.read_widget": {
+    "value": "Read widget"
+  },
+  "toolNames.label.edit_widget": {
+    "value": "Change widget"
+  },
+  "toolNames.label.refresh_widget": {
+    "value": "Update widget"
+  },
   "toolNames.label.load_skill": {
     "value": "Open skill"
   },
