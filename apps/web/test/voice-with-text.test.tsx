@@ -277,9 +277,8 @@ describe("a voice note with typed text and files", () => {
     const typed = within(message).getByText("olha a tela");
     expect(typed.compareDocumentPosition(player) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(player.compareDocumentPosition(tile) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    // The player's one line: the spoken words, never the typed text again.
-    const words = within(player).getByRole("button", { name: "Ver texto" });
-    expect(words.textContent).toBe("o deploy das nove quebrou o login");
+    // The player's words, whole under its wave: the spoken words, never the typed text again.
+    expect(player.querySelector(".ac-voice__words")?.textContent).toBe("o deploy das nove quebrou o login");
 
     // Copy text copies what was typed, never the words.
     await act(async () => fireEvent.contextMenu(message, { clientX: 40, clientY: 60 }));
@@ -306,9 +305,7 @@ describe("a voice note with typed text and files", () => {
     await open(state);
     const message = row("m-voice");
     expect(message.textContent?.split("o deploy das nove quebrou o login")).toHaveLength(2);
-    expect(
-      within(message.querySelector(".ac-voice") as HTMLElement).getByRole("button", { name: "Ver texto" }),
-    ).toBeTruthy();
+    expect(message.querySelector(".ac-voice .ac-voice__words")?.textContent).toBe("o deploy das nove quebrou o login");
     await act(async () => fireEvent.contextMenu(message, { clientX: 40, clientY: 60 }));
     await settle(2);
     const menu = screen().getByRole("menu", { name: "Ações" });

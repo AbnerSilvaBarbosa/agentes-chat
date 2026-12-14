@@ -8575,10 +8575,6 @@ article.ac-msg[data-look="bubbles"] {
   --own-max: var(--bubble-w);
   --tab-side: flex-end;
 }
-/* A wave has no width of its own to hold its bubble open. */
-.ac-msg--own > .ac-msg__body:has(> .ac-voice) {
-  width: min(var(--own-max), var(--msg-card-w));
-}
 .ac-msg[data-look="bubbles"] .ac-msg__text {
   position: relative;
   display: flow-root;
@@ -9591,58 +9587,13 @@ html:not([data-pointer]) .ac-composer__send:focus-visible {
 .ac-voice__card {
   display: flex;
   flex-direction: column;
-  gap: var(--space-2);
+  gap: var(--space-1);
   padding: var(--space-2) var(--space-3) var(--space-2) var(--space-2);
 }
 .ac-voice__bar {
   display: flex;
   align-items: center;
   gap: var(--space-2);
-}
-/* One line of the words, under the wave: the rest opens right there. */
-.ac-voice__preview {
-  display: flex;
-  align-items: center;
-  gap: var(--space-1);
-  width: 100%;
-  padding: 0 0 2px calc(var(--control-h-sm) + var(--space-2));
-  border: 0;
-  background: none;
-  font: inherit;
-  font-size: 13.5px;
-  line-height: 1.4;
-  text-align: left;
-  color: var(--muted);
-  cursor: pointer;
-}
-/* The first line, and the chevron that says the rest opens. */
-.ac-voice__preview > span {
-  min-width: 0;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-/* On the line's capitals, as `.ac-iconline` sets an icon (without the lh unit, its 13.5 × 1.4 line). */
-.ac-voice__preview > .ac-icon {
-  flex: none;
-  align-self: flex-start;
-  translate: 0 calc(9.45px - var(--cap-mid) - 50%);
-}
-@supports (top: 1lh) {
-  .ac-voice__preview > .ac-icon {
-    translate: 0 calc(0.5lh - var(--cap-mid) - 50%);
-  }
-}
-.ac-voice__preview:hover {
-  color: var(--ink);
-}
-.ac-voice__words-close {
-  align-self: flex-start;
-  padding: 0;
-  border: 0;
-  background: none;
-  font: inherit;
-  font-size: 12.5px;
 }
 .ac-voice__play {
   flex: none;
@@ -9700,18 +9651,76 @@ button.ac-voice__play:active {
   background: var(--plate);
   color: var(--ink);
 }
+/*
+ * What it says, whole under the wave, 4 under it, as the message's words (ADR 0100, addendum of 2026-12-14): their
+ * size, line and ink, on the card's words' edge (12 in, as far as its other side).
+ */
 .ac-voice__words {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  padding: 0 0 2px calc(var(--control-h-sm) + var(--space-2));
-  font-size: 13.5px;
-  line-height: 1.45;
-  color: var(--muted);
-}
-.ac-voice__words p {
   margin: 0;
+  padding-inline-start: var(--space-1);
+  font-size: var(--msg-text);
+  line-height: var(--msg-line);
+  color: var(--ink);
   white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+/*
+ * In its message's bubble (`bubble`): the bubble is its card, so the player and its words are the bubble's own lines,
+ * the play key and the speed's plate as far from the bubble's sides as from its top (8), the words on the bubble's
+ * words' edge (`--bubble-x`, 14, my bubble's in Confortável too) in its own size, line and color. The player keeps a
+ * width of its own, so the bubble is as wide as it or its words, whichever is wider, never past the bubble's.
+ */
+.ac-voice--bubble,
+.ac-voice--bubble > .ac-voice__card {
+  display: contents;
+}
+.ac-voice--bubble .ac-voice__bar {
+  --voice-out: calc(var(--bubble-x, calc(var(--space-3) + var(--space-1) / 2)) - var(--space-2));
+  width: 280px;
+  max-width: calc(100% + 2 * var(--voice-out));
+  margin-inline: calc(-1 * var(--voice-out));
+}
+/* Under the words typed beside it, 8 under them (over it a quote keeps its own 4). */
+.ac-msg__text > :not(.ac-msg__reply) ~ .ac-voice--bubble .ac-voice__bar {
+  margin-top: var(--space-2);
+}
+/* My bubble in Confortável stands 7 over and under its words: one that holds a voice keeps 8, as in Bolhas. */
+.ac-msg--own .ac-msg__text:has(> .ac-voice--bubble) {
+  padding-block: var(--space-2);
+}
+.ac-voice--bubble :is(.ac-voice__words, .ac-voice__note, .ac-msg__unsent) {
+  margin: var(--space-1) 0 0;
+  padding: 0;
+}
+.ac-voice--bubble .ac-voice__words {
+  font-size: inherit;
+  line-height: inherit;
+  color: inherit;
+}
+.ac-voice--bubble .ac-voice__note {
+  display: block;
+}
+/* On my bubble, of my color: the play key, the wave, the clock and what is said under them take its words' color. */
+.ac-msg--own .ac-voice--bubble .ac-voice__play {
+  background: var(--own-words, var(--ink));
+  color: var(--own-bubble);
+}
+.ac-msg--own .ac-voice--bubble .ac-voice__wave {
+  --voice-on: var(--own-words, var(--ink));
+  --voice-off: color-mix(in srgb, var(--own-words, var(--ink)) 32%, transparent);
+}
+.ac-msg--own .ac-voice--bubble :is(.ac-voice__time, .ac-voice__speed, .ac-voice__note) {
+  color: color-mix(in srgb, var(--own-words, var(--ink)) 72%, transparent);
+}
+.ac-msg--own:not([data-tone="light"]) .ac-voice--bubble .ac-msg__unsent > * {
+  color: var(--own-words, inherit);
+}
+/* The speed's plate on a bubble: a tint of the bubble's words, over any bubble's color. */
+.ac-voice--bubble .ac-voice__speed:hover {
+  background: color-mix(in srgb, var(--own-words, var(--ink)) 10%, transparent);
+}
+.ac-msg--own .ac-voice--bubble .ac-voice__speed:hover {
+  color: var(--own-words, var(--ink));
 }
 .ac-voice__note {
   margin-left: 3px;
