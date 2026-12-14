@@ -1712,19 +1712,16 @@ export function BrowserCard({
             pending={profile ? profileActions.handback.isPending : actions.done.isPending}
             onBack={finish}
             other={
-              ask && (
-                <Button
-                  size="sm"
-                  variant="ghost"
-                  disabled={actions.done.isPending}
-                  onClick={() => {
-                    setNote((words) => words || backNote);
-                    setFailing(true);
-                  }}
-                >
-                  {surface ? t("browser.inCard.couldnt") : t("browser.inCard.giveUp")}
-                </Button>
-              )
+              ask
+                ? {
+                    label: surface ? t("browser.inCard.couldnt") : t("browser.inCard.giveUp"),
+                    disabled: actions.done.isPending,
+                    onClick: () => {
+                      setNote((words) => words || backNote);
+                      setFailing(true);
+                    },
+                  }
+                : undefined
             }
           />
         </DialogFoot>

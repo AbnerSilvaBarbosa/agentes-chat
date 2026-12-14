@@ -1013,13 +1013,50 @@ describe("full screen's dock (ADR 0058 §19)", () => {
       handoff: screenAsk({ kind: "takeover", status: "active", controllerUserId: "u-walter", expiresAt: null }),
     });
     expect(dock().classList.contains("is-control")).toBe(true);
-    expect(dock().querySelector(".cmp-dock__foot > .brw-ac__back")).not.toBeNull();
-    // Its title and the note's link one group, which the dock sets on the name's two lines (computer.css).
-    const say = dock().querySelector(".brw-ac__say") as HTMLElement;
-    expect(say.querySelector(":scope > b")?.textContent).toBe("Devolver à Ada");
-    expect(within(say).getByRole("button", { name: "Deixar um recado" })).toBeTruthy();
+    const foot = dock().querySelector(".cmp-dock__foot > .brw-ac__back") as HTMLElement;
+    // Its buttons alone: the dock's line already says who is in control and who waits, so no title.
+    expect(dock().querySelector(".cmp-dock__t")?.textContent).toBe("AdaVocê no controle · a\u00a0Ada espera");
+    expect(foot.querySelector(".brw-ac__say")).toBeNull();
+    expect([...foot.querySelectorAll("button")].map((b) => b.textContent)).toEqual(["Deixar um recado", "Devolver"]);
     expect(within(dock()).queryByRole("textbox")).toBeNull();
     expect(dock().querySelector(".cmp-dock__agents")).toBeNull();
+    // The note a field of the buttons' height, Enter handing back as it does in the bar under the screen.
+    await click(within(foot).getByRole("button", { name: "Deixar um recado" }));
+    const note = within(foot).getByRole("textbox", { name: "Recado para a Ada" });
+    expect(note.tagName).toBe("INPUT");
+    expect(note.classList.contains("ac-input--sm")).toBe(true);
+    expect(document.activeElement).toBe(note);
+  });
+
+  test("in control of a request, every way in the dock is a button with its plate, the note's too", async () => {
+    await dialog({
+      start: { full: true },
+      handoff: screenAsk({ status: "active", controllerUserId: "u-walter", expiresAt: null }),
+    });
+    const foot = dock().querySelector(".cmp-dock__foot > .brw-ac__back") as HTMLElement;
+    const ways = [...foot.querySelectorAll("button")];
+    expect(ways.map((b) => b.textContent)).toEqual(["Deixar um recado", "Não consegui", "Pronto"]);
+    expect(ways.filter((b) => b.classList.contains("ac-btn--ghost") || b.classList.contains("ac-link"))).toEqual([]);
+    // The hint over the bar stays the window's: the dock keeps its one row.
+    expect(foot.querySelector(".brw-ac__hint")).toBeNull();
+  });
+
+  test("a note shaped like a password waits in the dock, said over it, the ways it offers plated as the rest", async () => {
+    const t = await dialog({
+      start: { full: true },
+      handoff: screenAsk({ status: "active", controllerUserId: "u-walter", expiresAt: null }),
+    });
+    const foot = dock().querySelector(".cmp-dock__foot > .brw-ac__back") as HTMLElement;
+    await click(within(foot).getByRole("button", { name: "Deixar um recado" }));
+    const note = within(foot).getByRole("textbox", { name: "Recado para a Ada" });
+    await act(async () => fireEvent.change(note, { target: { value: "Xk29pq7Lm" } }));
+    await act(async () => fireEvent.keyDown(note, { key: "Enter" }));
+    await settle(4);
+    expect(calls(t, "browser.done")).toEqual([]);
+    expect(within(dock()).getByRole("alert").textContent).toContain("Isso parece um código ou uma senha.");
+    const ways = [...foot.querySelectorAll(".brw-ac__ways button")];
+    expect(ways.map((b) => b.textContent)).toEqual(["Enviar mesmo assim"]);
+    expect(ways[0]?.classList.contains("ac-btn--ghost")).toBe(false);
   });
 
   test("grown out of a card, its way out is back into it: the dialog closes, with no close of its own", async () => {

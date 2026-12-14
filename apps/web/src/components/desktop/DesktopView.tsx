@@ -761,11 +761,9 @@ export function DesktopView({
             locked={actions.failed.isPending}
             onBack={finish}
             other={
-              asked && (
-                <Button size="sm" variant="ghost" loading={actions.failed.isPending} onClick={giveUp}>
-                  {t("browser.inCard.couldnt")}
-                </Button>
-              )
+              asked
+                ? { label: t("browser.inCard.couldnt"), loading: actions.failed.isPending, onClick: giveUp }
+                : undefined
             }
           />
         </DialogFoot>
