@@ -5503,7 +5503,7 @@
       "next": "下一个请求",
       "fold": "收起请求",
       "unfold": "展开请求",
-      "below": "在下方"
+      "below": "查看"
     },
     "bar": {
       "approval": "<b>{{name}}</b> 正在等你审批",

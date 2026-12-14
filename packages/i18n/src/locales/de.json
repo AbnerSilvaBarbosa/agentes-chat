@@ -5734,7 +5734,7 @@
       "next": "Nächste Anfrage",
       "fold": "Anfrage einklappen",
       "unfold": "Anfrage öffnen",
-      "below": "Weiter unten"
+      "below": "Anzeigen"
     },
     "bar": {
       "approval": "<b>{{name}}</b> wartet auf deine Freigabe",

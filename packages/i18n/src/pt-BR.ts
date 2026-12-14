@@ -6201,7 +6201,7 @@ export const ptBR = {
       next: "Próximo pedido",
       fold: "Recolher o pedido",
       unfold: "Abrir o pedido",
-      below: "Abaixo",
+      below: "Visualizar",
     },
     /** The activity bar above the composer while a request is out of view. */
     bar: {

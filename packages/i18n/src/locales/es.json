@@ -5903,7 +5903,7 @@
       "next": "Siguiente solicitud",
       "fold": "Plegar la solicitud",
       "unfold": "Abrir la solicitud",
-      "below": "Abajo"
+      "below": "Ver"
     },
     "bar": {
       "approval": "<b>{{name}}</b> espera tu aprobación",

@@ -5910,7 +5910,7 @@
       "next": "Demande suivante",
       "fold": "Replier la demande",
       "unfold": "Ouvrir la demande",
-      "below": "Plus bas"
+      "below": "Voir"
     },
     "bar": {
       "approval": "<b>{{name}}</b> attend votre approbation",

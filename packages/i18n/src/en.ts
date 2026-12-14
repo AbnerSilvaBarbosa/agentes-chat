@@ -6478,7 +6478,7 @@ export const en = {
       next: "Next request",
       fold: "Fold the request",
       unfold: "Open the request",
-      below: "Below",
+      below: "View",
     },
     /** The activity bar above the composer while a request is out of view. */
     bar: {

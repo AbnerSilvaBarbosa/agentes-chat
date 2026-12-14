@@ -5915,7 +5915,7 @@
       "next": "Richiesta successiva",
       "fold": "Comprimi la richiesta",
       "unfold": "Apri la richiesta",
-      "below": "Sotto"
+      "below": "Visualizza"
     },
     "bar": {
       "approval": "<b>{{name}}</b> aspetta la tua approvazione",
