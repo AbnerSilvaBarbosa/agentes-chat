@@ -77,6 +77,7 @@ import { useColors, useDirectory, useMeId, useOrgId } from "../shared/hooks";
 import { agentLook } from "../shared/logic";
 import { ownsIn } from "../shared/owner";
 import { tapHaptic } from "../shared/parts";
+import { AskDockControls, AskStub, useDockedHere, useDockState, useInDock } from "./ask-dock-parts";
 import {
   type AskKind,
   type AskStore,
@@ -515,6 +516,7 @@ export interface AskAnswer {
  */
 export function AskCard({
   id,
+  dockIds,
   kind,
   headless = false,
   kindNote,
@@ -535,6 +537,11 @@ export function AskCard({
   ended: over = false,
 }: {
   id: string;
+  /**
+   * The waiting requests this card answers, when more than its `id` (a card of several approvals): while any is docked
+   * over the composer (`AskDock`), its message keeps a stub in the card's place.
+   */
+  dockIds?: readonly string[];
   kind: AskKind;
   /**
    * No first line: its words already say what happened (an applied invite card's "Invitations sent to …"). In bubbles
@@ -600,6 +607,13 @@ export function AskCard({
     else setOpen((o) => !o);
   };
   const ended = over || Boolean(answer);
+  // Waiting in a conversation, it is drawn over the composer (`AskDock`) and its message keeps a stub; in the dock it
+  // leads with the agent's face and name, the dock's controls at its first line's end, and folds to that line.
+  const inDock = useInDock();
+  const dockedHere = useDockedHere(store, dockIds ?? [id], !inDock && !ended && store !== null);
+  const dock = useDockState(inDock ? store : null);
+  const folded = inDock && dock.folded;
+  const agentName = useRowDirectory().agentById.get(agentId)?.name;
   // Only a request still waiting tells the conversation where it is.
   useLayoutEffect(() => {
     const card = slot.current;
@@ -649,20 +663,23 @@ export function AskCard({
   const mine = forMe ?? waitsFor === "you";
   const words =
     asker && waitsFor === "you" && !ended ? t("chat.request.asksYou", { name: asker }) : askWords(t, kind, mine, ended);
-  // The face where the row doesn't draw it beside the card: a DM's bubbles, a card on a screen of its own.
-  const face = !inRow || !look.faces;
-  const who = bubbleHead?.who ?? null;
+  // The face where the row doesn't draw it beside the card: a DM's bubbles, a card on a screen of its own, the dock.
+  const face = inDock || !inRow || !look.faces;
+  const who = inDock ? null : (bubbleHead?.who ?? null);
+  const saidWords = inDock && agentName ? `${agentName} · ${words}` : words;
   const waits = waitsFor && waitsFor !== "you" && !ended ? waitsFor : null;
   // In a conversation, the person's text size for the words, as its bubbles; elsewhere the body's.
   const said = look.text;
+  if (dockedHere && store) return <AskStub store={store} ids={dockIds ?? [id]} />;
   return (
     // A plain view the conversation measures (never flattened away), around the card.
     <View ref={slot} collapsable={false} style={ownTop}>
-      <Animated.View entering={entering} style={[styles.card, frame.style]}>
+      <Animated.View entering={entering} style={inDock ? null : [styles.card, frame.style]}>
         {/* What the card holds when it mounts just shows (a row scrolled back into view, its answer already there);
             what comes later fades in. */}
         <LayoutAnimationConfig skipEntering>
-          <View style={[styles.clip, cardCorners]}>
+          {/* In the dock, the dock's surface is its frame. */}
+          <View style={[styles.clip, inDock ? styles.docked : cardCorners]}>
             <CardSky agentId={agentId} fill={fill} ended={ended} />
             {headless && !who ? null : (
               // Who asks and what, in one line: the agent's face (where the row has none beside the card), the
@@ -675,88 +692,93 @@ export function AskCard({
                   // After the message's name (a bubble's), what it asks is a tag on the name's line, as "Automatic"
                   // is; with the face alone, the card's own kind.
                   <Text variant={who ? "footnote" : "cardKind"} tone={who ? "faint" : "ink2"} style={styles.shrink}>
-                    {kindNote ? `${words} · ${kindNote}` : words}
+                    {kindNote ? `${saidWords} · ${kindNote}` : saidWords}
                   </Text>
                 )}
+                {inDock && store ? <AskDockControls store={store} /> : null}
               </View>
             )}
-            {lead ? (
-              // The agent's words as a message: the conversation's size, regular, in ink. With "See the whole
-              // request" below, three lines at most: the rest is on its screen.
-              <Text
-                variant="body"
-                tone="ink"
-                numberOfLines={see ? 3 : undefined}
-                style={said ?? styles.said}
-                {...(said ? { maxFontSizeMultiplier: CHAT_TEXT_MAX_SCALE } : {})}
-              >
-                <Spans inline={parseInline(lead)} />
-              </Text>
-            ) : null}
-            {heading ? (
-              <View style={styles.heading}>
-                <Text variant="cardTitle">{heading.title}</Text>
-                {heading.where ? <WhereLine where={heading.where} mark={heading.mark} /> : null}
-              </View>
-            ) : null}
-            {notice && !ended ? notice : null}
-            {/* With a preview, "See …" opens the whole in its place; without one, under what it asks for. */}
-            {preview && !open ? (
-              <View style={[styles.edge, styles.preview, { borderTopColor: c.line }]}>
-                {preview}
-                <LinearGradient pointerEvents="none" colors={[withOpacity(fill, 0), fill]} style={styles.fade} />
-              </View>
-            ) : null}
-            {preview ? opened : null}
-            {line ? (
-              more ? (
-                <Pressable
-                  onPress={toggle}
-                  accessibilityRole="button"
-                  accessibilityHint={more.label}
-                  accessibilityState={{ expanded: open }}
-                  style={({ pressed }) => [styles.object, pressed && styles.pressed]}
-                >
-                  {line}
-                </Pressable>
-              ) : (
-                <View style={styles.object}>{line}</View>
-              )
-            ) : null}
-            {preview ? null : opened}
-            {body ? <View style={styles.body}>{body}</View> : null}
-            {see ? (
-              <Pressable
-                onPress={see.onPress}
-                accessibilityRole="button"
-                accessibilityLabel={see.label}
-                // An 18-point line: the slop gives it the 44 a finger needs.
-                hitSlop={SEE_SLOP}
-                style={({ pressed }) => [styles.seeLine, pressed && styles.pressed]}
-              >
-                <Text variant="footnote" tone="muted" style={[styles.semibold, styles.shrink]}>
-                  {see.label}
-                </Text>
-                <Icon name="right" size={13} color={c.faint} />
-              </Pressable>
-            ) : null}
-            {answer ? (
-              // Decided: how it ended, who did it and when, on one line in its state's color, where the buttons were.
-              <Animated.View entering={reduced ? undefined : ANSWER_IN}>
-                <AskResult answer={answer} column={marked || (face && !headless)} />
-              </Animated.View>
-            ) : waits && !foot ? (
-              // Someone else decides: who, where the buttons would be, at the card's left as the rest of its words.
-              <Text variant="footnote" tone="muted" numberOfLines={2}>
-                {capitalize(waits)}
-              </Text>
-            ) : ended || (!foot && (heading || kind === "approval")) ? null : (
-              // The decision right under what it decides: the buttons stand apart on their own, no hairline over them.
-              // With nothing to decide here, an approval's card (and a card with a heading) keeps no slot: an empty
-              // one would still take the card's gap. Every other card keeps it, its foot's spacing set with it.
-              <Animated.View exiting={reduced ? undefined : FADE_OUT} style={styles.footSlot}>
-                {foot}
-              </Animated.View>
+            {folded ? null : (
+              <>
+                {lead ? (
+                  // The agent's words as a message: the conversation's size, regular, in ink. With "See the whole
+                  // request" below, three lines at most: the rest is on its screen.
+                  <Text
+                    variant="body"
+                    tone="ink"
+                    numberOfLines={see ? 3 : undefined}
+                    style={said ?? styles.said}
+                    {...(said ? { maxFontSizeMultiplier: CHAT_TEXT_MAX_SCALE } : {})}
+                  >
+                    <Spans inline={parseInline(lead)} />
+                  </Text>
+                ) : null}
+                {heading ? (
+                  <View style={styles.heading}>
+                    <Text variant="cardTitle">{heading.title}</Text>
+                    {heading.where ? <WhereLine where={heading.where} mark={heading.mark} /> : null}
+                  </View>
+                ) : null}
+                {notice && !ended ? notice : null}
+                {/* With a preview, "See …" opens the whole in its place; without one, under what it asks for. */}
+                {preview && !open ? (
+                  <View style={[styles.edge, styles.preview, { borderTopColor: c.line }]}>
+                    {preview}
+                    <LinearGradient pointerEvents="none" colors={[withOpacity(fill, 0), fill]} style={styles.fade} />
+                  </View>
+                ) : null}
+                {preview ? opened : null}
+                {line ? (
+                  more ? (
+                    <Pressable
+                      onPress={toggle}
+                      accessibilityRole="button"
+                      accessibilityHint={more.label}
+                      accessibilityState={{ expanded: open }}
+                      style={({ pressed }) => [styles.object, pressed && styles.pressed]}
+                    >
+                      {line}
+                    </Pressable>
+                  ) : (
+                    <View style={styles.object}>{line}</View>
+                  )
+                ) : null}
+                {preview ? null : opened}
+                {body ? <View style={styles.body}>{body}</View> : null}
+                {see ? (
+                  <Pressable
+                    onPress={see.onPress}
+                    accessibilityRole="button"
+                    accessibilityLabel={see.label}
+                    // An 18-point line: the slop gives it the 44 a finger needs.
+                    hitSlop={SEE_SLOP}
+                    style={({ pressed }) => [styles.seeLine, pressed && styles.pressed]}
+                  >
+                    <Text variant="footnote" tone="muted" style={[styles.semibold, styles.shrink]}>
+                      {see.label}
+                    </Text>
+                    <Icon name="right" size={13} color={c.faint} />
+                  </Pressable>
+                ) : null}
+                {answer ? (
+                  // Decided: how it ended, who did it and when, on one line in its state's color, where the buttons were.
+                  <Animated.View entering={reduced ? undefined : ANSWER_IN}>
+                    <AskResult answer={answer} column={marked || (face && !headless)} />
+                  </Animated.View>
+                ) : waits && !foot ? (
+                  // Someone else decides: who, where the buttons would be, at the card's left as the rest of its words.
+                  <Text variant="footnote" tone="muted" numberOfLines={2}>
+                    {capitalize(waits)}
+                  </Text>
+                ) : ended || (!foot && (heading || kind === "approval")) ? null : (
+                  // The decision right under what it decides: the buttons stand apart on their own, no hairline over them.
+                  // With nothing to decide here, an approval's card (and a card with a heading) keeps no slot: an empty
+                  // one would still take the card's gap. Every other card keeps it, its foot's spacing set with it.
+                  <Animated.View exiting={reduced ? undefined : FADE_OUT} style={styles.footSlot}>
+                    {foot}
+                  </Animated.View>
+                )}
+              </>
             )}
           </View>
         </LayoutAnimationConfig>
@@ -1399,6 +1421,7 @@ const styles = StyleSheet.create({
   // No mark: the details and "See …" from the card's edge, as the title.
   untiled: { marginLeft: 0 },
   pressed: { opacity: 0.7 },
+  docked: { borderRadius: 0, borderTopLeftRadius: 0 },
   flip: { transform: [{ rotate: "180deg" }] },
   exact: { gap: 10, paddingVertical: 12 },
   noTop: { borderTopWidth: 0 },
