@@ -469,36 +469,39 @@ export function RequestCard({
   // Who else decides, in the kit's neutral chip, since the card then has no buttons (ADR 0273, addendum of
   // 2026-12-14). Waiting for the viewer it says nothing: its buttons ask.
   const chip = waitsOnOther && waitingFor && (
-    <Chip className="rq__chip rq__chip--other">{leading(waitingFor, i18n.language)}</Chip>
+    <Chip className="rq__chip rq__chip--other ac-tail">{leading(waitingFor, i18n.language)}</Chip>
   );
   // In a conversation (ADR 0273, addendum of 2026-12-14, second round): the first line is the title, in four steps
   // down the card. What it asks for in the card's one strong type (its title, else the agent's words when they are what
   // it asks, else what it is), with no mark before it, so it, what is under it and the decision share one edge;
-  // "Details" as a chevron at its end and who else decides before it; under it, muted, where it acts and why; then the
-  // decision, its one strong button. No time.
+  // "Details" as a chevron at its end, and who else decides ending the words' first line while both fit there, else on
+  // a line of its own under them, at their edge; under it, muted, where it acts and why; then the decision, its one
+  // strong button. No time.
   const titleWords = heading ? heading.title : leadTitles ? inlineWords(lead, "rq") : topLine ? kindWords : null;
   const titleLine = inChat && (titleWords != null || chip || close || opens) && (
     <div className="rq__top">
-      <span className="rq__top-words">
-        {/* Another agent than the conversation's own asks here: who, before what it asks. */}
-        {asker && !ended && (
-          <>
-            <span className="rq__who">{asker}</span>
-            {" · "}
-          </>
-        )}
-        {titleWords}
-        {source && (
-          <span className="rq__source">
-            {" · "}
-            {source}
-          </span>
-        )}
-      </span>
-      {(chip || close || opens) && (
+      <div className="rq__top-main ac-tailrow">
+        <span className="rq__top-words">
+          {/* Another agent than the conversation's own asks here: who, before what it asks. */}
+          {asker && !ended && (
+            <>
+              <span className="rq__who">{asker}</span>
+              {" · "}
+            </>
+          )}
+          {titleWords}
+          {source && (
+            <span className="rq__source">
+              {" · "}
+              {source}
+            </span>
+          )}
+        </span>
+        {chip && <span className="rq__top-tail ac-tail">{chip}</span>}
+      </div>
+      {(close || opens) && (
         // On the first line, centred on it without making it taller, whatever the words below it (request-card.css).
         <span className="rq__ends">
-          {chip}
           {close && <span className="rq__close ac-acts">{close}</span>}
           {opens && (
             <Button
@@ -521,7 +524,7 @@ export function RequestCard({
   ) : topLine ? (
     // Away from a conversation, what it is in one quiet line: the agent's face, who asks, the kind's words and where it
     // was asked, then at its end who else decides. No time.
-    <div className="rq__head">
+    <div className="rq__head ac-tailrow">
       {!headless && (
         <AgentAvatar
           appearance={lookOf(agent)}

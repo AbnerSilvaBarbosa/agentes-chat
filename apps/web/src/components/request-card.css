@@ -49,8 +49,9 @@
 }
 /*
  * The title line, in a conversation: what it asks for, the card's one strong type, wrapping by words, on the same edge
- * as what is under it (no mark before it); at its end, on the first line, who else decides and "Details" as a chevron,
- * the kit's small icon button.
+ * as what is under it (no mark before it); at its end, on the first line, "Details" as a chevron, the kit's small icon
+ * button. Who else decides ends the words' first line while both fit there, else stands on a line of its own under
+ * them, at their edge (`.ac-tailrow`): never squeezing them into a column.
  */
 .rq__top {
   display: flex;
@@ -59,8 +60,12 @@
   font-size: var(--msg-text);
   line-height: var(--msg-line-tight);
 }
-.rq__top-words {
+.rq__top-main {
   flex: 1;
+  min-width: 0;
+  row-gap: var(--space-1);
+}
+.rq__top-words {
   min-width: 0;
   font-weight: 600;
   color: var(--ink);
@@ -72,7 +77,9 @@
   font-weight: 400;
   color: var(--muted);
 }
-/* What ends the line stands on its first line, centred on it, never making it taller: a 32 plate over a 20 line. */
+/* What ends the line stands on its first line, centred on it, never making it taller: a 32 plate over a 20 line, a
+   22 chip. */
+.rq__top-tail,
 .rq__ends {
   flex: none;
   display: flex;
@@ -118,16 +125,13 @@
   --rq-end: var(--rq-mark);
 }
 /* The first line away from a conversation: the agent's face, what it is, quiet, and at its end on whom it waits,
-   going under them when the line is short of room. */
+   going under them, at the line's start, when the line is short of room (`.ac-tailrow`). */
 .rq__head {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: var(--space-1) var(--space-2);
   min-height: 22px;
-}
-.rq__chip {
-  margin-inline-start: auto;
 }
 /* The face at 22, between the kit's 18 and 24. */
 .rq__head > .rq__face {
