@@ -1515,8 +1515,12 @@ describe("the dialog's size (computer.css)", () => {
     (await css()).split("@media (max-width: 640px) {")[1]?.split(`\n  ${selector} {`)[1]?.split("}")[0] ?? "";
 
   test("a phone's head keeps one row and one height: an action its icon alone, the face aside", async () => {
-    // No second row for the actions: the head is the kit's one flex row.
-    expect(await css()).not.toContain("grid-template-columns: auto minmax(0, 1fr) auto");
+    // No second row for the actions: the head is the kit's one flex row. (The full screen's dock, in a band of its own,
+    // may take two.)
+    const rules = [...(await css()).replace(/\/\*[\s\S]*?\*\//g, "").matchAll(/([^{}]+)\{([^{}]*)\}/g)];
+    const head = rules.filter(([, selector]) => selector?.includes(".ac-dialog__head"));
+    expect(head.length).toBeGreaterThan(0);
+    for (const [, , body] of head) expect(body).not.toContain("grid-template");
     const square = await phoneRule(".cmp-acts > .ac-btn:has(> .ac-icon)");
     expect(square).toContain("width: var(--control-h-sm)");
     expect(square).toContain("padding: 0");
