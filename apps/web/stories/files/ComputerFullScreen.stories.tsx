@@ -60,10 +60,23 @@ const goFull = async () => {
 export const InTheWindow: StoryObj = screen(dm, { prepare: onServer, agentScreen: true, play: openComputer });
 
 /**
- * Full screen: the screen fills the app's window, never the display, and its head is a dock under it: Ada and what
- * she does, Atlas a press away, a line to her, Take control and the ways out.
+ * Full screen: the screen fills the app's window, never the display, and its head is a dock under it: Ada once, Message,
+ * Take control and the ways out, in one row.
  */
 export const FullScreen: StoryObj = screen(dm, { prepare: onServer, agentScreen: true, play: goFull });
+
+/** A message to Ada without leaving her screen: Message opens a card on the dock, its width and dark as it is. */
+export const FullScreenMessage: StoryObj = screen(dm, {
+  prepare: onServer,
+  agentScreen: true,
+  play: async () => {
+    await goFull();
+    await press("Message");
+    await waitFor(() => document.querySelector(".cmp-say") ?? Promise.reject(new Error("no message card")), {
+      timeout: 5000,
+    });
+  },
+});
 
 /** In control in full screen: the hand-back bar takes the dock's middle. */
 export const FullScreenInControl: StoryObj = screen(dm, {
