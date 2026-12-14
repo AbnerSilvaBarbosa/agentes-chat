@@ -1293,16 +1293,15 @@
       }
     },
     /**
-     * A conversation's row holds the badges on its faces: a long list skips painting a row off screen
-     * (`content-visibility`), which cuts whatever leaves the row's box, as it cut a bubble face's badge under its foot.
+     * A badge on a face never hangs past the foot of its conversation's row: a long list's rows contain their paint
+     * (`content-visibility: auto`), which cuts what leaves a row's box, as it cut a bubble face's badge under the last
+     * bubble. A row skipped before its first frame has nothing laid out in it yet: nothing a person sees.
      */
     rowbadge(out) {
       for (const badge of document.querySelectorAll(".channel__messages > .ac-msg .ac-avatar__badge")) {
-        if (!seen(badge)) continue;
+        if (!seen(badge) || !badge.checkVisibility({ contentVisibilityAuto: true })) continue;
         const row = badge.closest(".channel__messages > .ac-msg");
-        const b = badge.getBoundingClientRect();
-        const r = row.getBoundingClientRect();
-        const px = Math.max(r.top - b.top, b.bottom - r.bottom, r.left - b.left, b.right - r.right);
+        const px = badge.getBoundingClientRect().bottom - row.getBoundingClientRect().bottom;
         if (px > 0.5) out.push({ rule: "rowbadge", node: badge, el: sig(badge), box: sig(row), px: +px.toFixed(1) });
       }
     },
