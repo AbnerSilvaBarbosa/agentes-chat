@@ -150,8 +150,8 @@ describe("instructions that disagree", () => {
     const said = document.querySelector('[data-message-id="m-rule"]')?.textContent ?? "";
     expect(said.split("dizem coisas diferentes").length).toBe(2);
     const c = screen().getByRole("group", { name: "Instruções que não batem" });
-    // A question: its mark, then what it asks as its title.
-    expect(c.querySelector(".rq__top .rq__mark")).not.toBeNull();
+    // A question: what it asks as its title, with no kind's mark.
+    expect(c.querySelector(".rq__top .rq__mark")).toBeNull();
     expect(c.querySelector(".rq__top-words")?.textContent).toBe(
       "As instruções de Ada e Atlas dizem coisas diferentes. Qual vale?",
     );

@@ -493,10 +493,10 @@ describe("agent questions (ask_user)", () => {
     );
     const card = screen().getByRole("group", { name: "Pergunta de Ada" });
     expect(card.textContent).toContain("Faço o deploy agora ou depois das 18h?");
-    // A request card: the kind's mark, then the question as its title (waiting for me needs no words); the choices
+    // A request card: the question as its title, with no kind's mark (waiting for me needs no words); the choices
     // under it.
     expect(card.getAttribute("data-ask-kind")).toBe("question");
-    expect(card.querySelector(".rq__top .rq__mark")).not.toBeNull();
+    expect(card.querySelector(".rq__top .rq__mark")).toBeNull();
     expect(card.querySelector(".rq__top-words")?.textContent).toBe("Faço o deploy agora ou depois das 18h?");
     // In Bolhas it is one of Ada's bubbles: named over it as any, its first line only what it asks.
     expect(card.querySelector(".profile-trigger--name")).toBeNull();
