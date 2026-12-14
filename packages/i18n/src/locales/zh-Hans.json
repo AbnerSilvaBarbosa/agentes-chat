@@ -19239,6 +19239,8 @@
         "textSizeHelp": "消息的文字，适用于所有对话，并同步到你的所有设备",
         "fullMessages": "显示完整消息",
         "fullMessagesHelp": "长消息不再折叠为“查看更多”，适用于所有对话，并同步到你的所有设备",
+        "dockRequests": "在消息框上方显示请求",
+        "dockRequestsHelp": "等待你处理的审批和问题会留在消息框上方，对话中显示一行",
         "textSizePhone": "作用于整个应用，并叠加在手机的文字大小之上",
         "textXs": "更小",
         "textSm": "小",

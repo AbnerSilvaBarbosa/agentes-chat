@@ -21087,6 +21087,8 @@
         "textSizeHelp": "Wiadomości, we wszystkich rozmowach i na wszystkich twoich urządzeniach",
         "fullMessages": "Pokazuj całe wiadomości",
         "fullMessagesHelp": "Długie wiadomości bez „Pokaż więcej”, we wszystkich rozmowach i na wszystkich twoich urządzeniach",
+        "dockRequests": "Prośby nad polem wiadomości",
+        "dockRequestsHelp": "Zatwierdzenia i pytania czekające na Ciebie zostają nad polem wiadomości, z jedną linią w rozmowie",
         "textSizePhone": "Dotyczy całej aplikacji, razem z rozmiarem tekstu w telefonie",
         "textXs": "Mniejszy",
         "textSm": "Mały",

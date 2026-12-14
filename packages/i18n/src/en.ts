@@ -21167,6 +21167,9 @@ export const en = {
         textSizeHelp: "Of messages, in every conversation and on all your devices",
         fullMessages: "Show full messages",
         fullMessagesHelp: "Show long messages without “See more”, in every conversation and on all your devices",
+        dockRequests: "Requests above the message box",
+        dockRequestsHelp:
+          "Approvals and questions waiting for you stay above the message box, with a line in the conversation",
         /** On the phone, under the text size slider: the choice sizes the whole app, on top of the system's own setting. */
         textSizePhone: "Applies to the whole app, on top of your phone's text size",
         textXs: "Smaller",

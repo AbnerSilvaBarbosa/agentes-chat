@@ -19840,6 +19840,8 @@
         "textSizeHelp": "Für Nachrichten, in allen Unterhaltungen und auf all deinen Geräten",
         "fullMessages": "Nachrichten vollständig anzeigen",
         "fullMessagesHelp": "Lange Nachrichten ohne „Mehr anzeigen“, in allen Unterhaltungen und auf all deinen Geräten",
+        "dockRequests": "Anfragen über dem Nachrichtenfeld",
+        "dockRequestsHelp": "Freigaben und Fragen, die auf dich warten, bleiben über dem Nachrichtenfeld, mit einer Zeile im Gespräch",
         "textSizePhone": "Gilt für die ganze App, zusätzlich zur Textgröße deines Handys",
         "textXs": "Kleiner",
         "textSm": "Klein",

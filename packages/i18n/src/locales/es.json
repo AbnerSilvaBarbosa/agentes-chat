@@ -20373,6 +20373,8 @@
         "textSizeHelp": "De los mensajes, en todas las conversaciones y en todos tus dispositivos",
         "fullMessages": "Mostrar mensajes completos",
         "fullMessagesHelp": "Muestra los mensajes largos sin “Ver más”, en todas las conversaciones y en todos tus dispositivos",
+        "dockRequests": "Solicitudes sobre el campo de mensaje",
+        "dockRequestsHelp": "Las aprobaciones y preguntas que te esperan quedan sobre el campo de mensaje, con una línea en la conversación",
         "textSizePhone": "Se aplica a toda la app, además del tamaño de texto de tu teléfono",
         "textXs": "Más pequeño",
         "textSm": "Pequeño",

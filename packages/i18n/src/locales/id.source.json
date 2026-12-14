@@ -48557,6 +48557,12 @@
   "settings.account.chat.fullMessagesHelp": {
     "value": "Show long messages without “See more”, in every conversation and on all your devices"
   },
+  "settings.account.chat.dockRequests": {
+    "value": "Requests above the message box"
+  },
+  "settings.account.chat.dockRequestsHelp": {
+    "value": "Approvals and questions waiting for you stay above the message box, with a line in the conversation"
+  },
   "settings.account.chat.textSizePhone": {
     "value": "Applies to the whole app, on top of your phone's text size"
   },

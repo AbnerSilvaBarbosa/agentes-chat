@@ -19906,6 +19906,8 @@
         "textSizeHelp": "Van berichten, in alle gesprekken en op al je apparaten",
         "fullMessages": "Berichten volledig tonen",
         "fullMessagesHelp": "Lange berichten zonder “Meer tonen”, in alle gesprekken en op al je apparaten",
+        "dockRequests": "Verzoeken boven het berichtveld",
+        "dockRequestsHelp": "Goedkeuringen en vragen die op je wachten blijven boven het berichtveld, met een regel in het gesprek",
         "textSizePhone": "Geldt voor de hele app, bovenop de tekstgrootte van je telefoon",
         "textXs": "Kleiner",
         "textSm": "Klein",

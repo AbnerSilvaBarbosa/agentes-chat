@@ -20474,6 +20474,8 @@
         "textSizeHelp": "Dei messaggi, in tutte le conversazioni e su tutti i tuoi dispositivi",
         "fullMessages": "Mostra i messaggi completi",
         "fullMessagesHelp": "Mostra i messaggi lunghi senza “Mostra altro”, in tutte le conversazioni e su tutti i tuoi dispositivi",
+        "dockRequests": "Richieste sopra il campo del messaggio",
+        "dockRequestsHelp": "Approvazioni e domande in attesa restano sopra il campo del messaggio, con una riga nella conversazione",
         "textSizePhone": "Vale per tutta l'app, oltre alla dimensione del testo del telefono",
         "textXs": "Più piccolo",
         "textSm": "Piccolo",

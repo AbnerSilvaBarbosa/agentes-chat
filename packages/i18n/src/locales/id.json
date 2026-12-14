@@ -19229,6 +19229,8 @@
         "textSizeHelp": "Untuk pesan, di semua percakapan dan di semua perangkatmu",
         "fullMessages": "Tampilkan pesan lengkap",
         "fullMessagesHelp": "Tampilkan pesan panjang tanpa “Lihat selengkapnya”, di semua percakapan dan di semua perangkatmu",
+        "dockRequests": "Permintaan di atas kolom pesan",
+        "dockRequestsHelp": "Persetujuan dan pertanyaan yang menunggu Anda tetap di atas kolom pesan, dengan satu baris di percakapan",
         "textSizePhone": "Berlaku untuk seluruh aplikasi, di atas ukuran teks ponselmu",
         "textXs": "Lebih kecil",
         "textSm": "Kecil",
