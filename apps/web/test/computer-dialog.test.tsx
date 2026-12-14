@@ -944,6 +944,14 @@ describe("full screen's dock (ADR 0058 §19)", () => {
     expect(again.closed()).toBe(1);
   });
 
+  test("its words on two lines from the face's top: the face fills its square, the name rises to it, no sky strip", async () => {
+    await dialog({ start: { full: true } });
+    expect(dock().querySelector(".cmp-dock__face > .ac-avatar")?.classList.contains("ac-avatar--fill")).toBe(true);
+    expect(dock().querySelector(".cmp-dock__t > b")?.classList.contains("ac-captop")).toBe(true);
+    // The head's sky stays with the window's head: at the dock's height it drew only noise along its edge.
+    expect(dock().querySelector(".cmp-strip")).toBeNull();
+  });
+
   test("the other agents on its computers are a tap away, each opening its own in full screen", async () => {
     const t = await dialog({ atlas: true, start: { full: true } });
     const atlas = within(dock()).getByRole("button", { name: "Abrir o computador do Atlas" });

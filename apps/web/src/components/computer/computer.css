@@ -241,8 +241,9 @@
   padding: var(--space-3) var(--space-4) calc(var(--space-4) + env(safe-area-inset-bottom, 0px));
 }
 /*
- * Glass, concentric with the field in it (its 12 plus the 8 round it), one row as tall as the field: the face, the
- * small buttons and the field all on its middle.
+ * Glass, concentric with the field in it (its 12 plus the 8 round it), one row as tall as the field and the face: the
+ * small buttons and the field on its middle, its words on two lines from the face's top (the name's capitals there,
+ * as a chat name's at its face), so a word anywhere in it stands on one of those two lines.
  */
 .cmp-dock-band > .cmp-dock {
   position: relative;
@@ -260,12 +261,12 @@
 .cmp-dock__who {
   display: flex;
   flex: none;
-  align-items: center;
+  align-items: flex-start;
   gap: var(--space-2);
   max-width: 240px;
   margin-inline-end: var(--space-2);
 }
-/* The face in a control's square: as far from the dock's end as from its top and foot. */
+/* The face fills a control's square: as far from the dock's end as from its top and foot. */
 .cmp-dock__face {
   display: grid;
   place-items: center;
@@ -323,6 +324,39 @@
 /* One row, as the desktop's: where to type a code is the card's and the window's to say, not the dock's. */
 .cmp-dock__foot .brw-ac__hint {
   display: none;
+}
+/*
+ * Beside the name, the hand-back's words take its two lines: the title on the name's line, in its size and weight, and
+ * the note's link under it on the line of what the agent does, in that line's size. The row is as tall as the face's
+ * square, its words from its top (risen as the name, the kit's `.ac-captop`) and its buttons on its middle, where
+ * their words stand on the second line. The two-row dock of a narrow window keeps the bar's own single line.
+ */
+@media (min-width: 761px) {
+  .cmp-dock__foot {
+    display: flex;
+    align-self: stretch;
+  }
+  .cmp-dock__foot > .brw-ac__back {
+    flex: 1 1 auto;
+  }
+  .cmp-dock__foot .brw-ac__row {
+    flex: 1 1 auto;
+  }
+  .cmp-dock__foot .brw-ac__say {
+    flex-direction: column;
+    align-items: flex-start;
+    align-self: flex-start;
+    line-height: 1.3;
+  }
+  .cmp-dock__foot .brw-ac__say > b {
+    margin-block-start: calc(var(--cap-top) - 0.5lh);
+    font-size: var(--text-sm);
+    font-weight: 600;
+  }
+  .cmp-dock__foot .brw-ac__say > .brw-ac__add {
+    font-size: var(--text-xs);
+    line-height: inherit;
+  }
 }
 .cmp-dock__acts {
   display: flex;

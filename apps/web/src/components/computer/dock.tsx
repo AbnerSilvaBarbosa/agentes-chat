@@ -59,10 +59,10 @@ export function ComputerDock({
       <div className={cx("cmp-dock ac-glass", mine && "is-control")}>
         <span className="cmp-dock__who">
           <span className="cmp-face cmp-dock__face" style={{ "--cmp-vt": `cmp-a-${agent.id}` } as CSSProperties}>
-            <AgentAvatar agentId={agent.id} name={agent.name} />
+            <AgentAvatar agentId={agent.id} name={agent.name} size="fill" />
           </span>
           <span className="cmp-dock__t">
-            <b>{name}</b>
+            <b className="ac-captop">{name}</b>
             {line}
           </span>
         </span>
