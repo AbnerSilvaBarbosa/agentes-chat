@@ -136,12 +136,12 @@ describe("a request for several logins and keys", () => {
     const done = card();
     expect(done.classList.contains("rq--ended")).toBe(true);
     expect(done.querySelector(".rq__result-line")?.textContent).toContain("2 de 3 salvos no seu Cofre para Ada");
-    // The channel byline still opens the profile. No request actions remain.
+    // No request actions remain (the name over the bubble is the row's, as any message's).
     expect(
       within(done)
         .queryAllByRole("button")
         .map((button) => button.textContent),
-    ).toEqual(["Ada"]);
+    ).toEqual([]);
     expect(done.textContent).not.toContain("cloudy-secret-0123456789");
     expect(done.textContent).not.toContain("hostco-Pa55-word");
   });

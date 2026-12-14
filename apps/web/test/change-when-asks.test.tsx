@@ -160,7 +160,7 @@ describe("Mudar quando perguntar", () => {
     document.documentElement.style.fontSize = "24px";
     await showIn(services, "de");
     // In German: "Details", under what the card asks, opens its quiet choices, the last of them this one.
-    await click(ask.querySelector(".rq > .rq__more") as HTMLElement);
+    await click(ask.querySelector(":is(.rq, .rq__card) > .rq__more") as HTMLElement);
     const entries = [...ask.querySelectorAll<HTMLElement>(".rq__details .ap-more button")];
     await click(entries[entries.length - 1] as HTMLElement);
     const dialog = screen().getByRole("dialog");

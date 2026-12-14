@@ -220,13 +220,11 @@ export function useExpired(expiresAt: string | null | undefined) {
 }
 
 /**
- * A message that is only this request (an approval, a question, a secret): in bubbles the card is the message's bubble
- * and its name (`who`) leads the card's first line. That line says no time while it waits (it reads as a message, not a
- * form); once it ends with a time of its own, the row's time leaves (one time, ADR 0273, addendum of 2026-12-03).
- * Null elsewhere: a request under words, a grouped row, Compact, a card away from its conversation.
+ * A message that is only this request (an approval, a question, a secret): once it ends with a time of its own, the
+ * row's time leaves (one time, ADR 0273, addendum of 2026-12-03). False elsewhere: a request under words, a grouped
+ * row, Compact, a card away from its conversation. In bubbles its name stands over its bubble as any message's.
  */
-export type RequestHead = { who: ReactNode | null };
-export const RequestHeadContext = createContext<RequestHead | null>(null);
+export const RequestAloneContext = createContext(false);
 
 /** How a request ended, where its fields and buttons were: the card keeps its box, its words and its object. */
 export type RequestAnswer = {
@@ -385,9 +383,12 @@ export function RequestCard({
 }) {
   const { t, i18n } = useTranslation();
   const registry = useContext(AskRegistryContext);
-  const head = useContext(RequestHeadContext);
+  const alone = useContext(RequestAloneContext);
   // One of the agent's messages: the row or the conversation's header says who asks, so no sky or face of its own.
-  const inChat = useContext(MessageLookContext) !== null;
+  const look = useContext(MessageLookContext);
+  const inChat = look !== null;
+  // In Bolhas, one of the agent's bubbles: its first line on the bubble, the rest a card inside it (request-card.css).
+  const bubbled = look?.style === "bubbles";
   const root = useRef<HTMLDivElement>(null);
   const agentId = agent?.id ?? "";
   const ended = Boolean(over) || Boolean(answer);
@@ -442,7 +443,7 @@ export function RequestCard({
   );
   // A message that is only this request, ended with a time of its own (each request's, on a card of several:
   // `ended="dated"`): that time says when, and the message's own leaves (request-card.css).
-  const dated = Boolean(head && ended && (answer?.time || over === "dated"));
+  const dated = Boolean(alone && ended && (answer?.time || over === "dated"));
   // What it is, in words, while it waits ("Approval request"); in the past once decided. Away from its conversation,
   // what it asks ("Asks for your approval") after who asks.
   const kindWords = ended
@@ -455,57 +456,59 @@ export function RequestCard({
   // Every card says what it is on its first line, an approval in its conversation too (ADR 0273, addendum of
   // 2026-12-14): one anatomy for every request.
   const topLine = !headless || waitsOnOther;
+  const said = !folded && lead != null && lead !== "";
+  // In Bolhas the agent's words are the bubble's, as any message's, and the card under them holds what it asks.
+  const words = bubbled && said ? <p className="rq__lead rq__words">{inlineWords(lead, "rq")}</p> : null;
   const why =
-    !folded && lead != null && lead !== "" ? (
+    said && !bubbled ? (
       <p className={heading ? "rq__why" : cx("rq__lead", ASKS.has(kind) && "rq__lead--title")}>
         {inlineWords(lead, "rq")}
       </p>
     ) : null;
-  const inner = (
-    <>
-      {topLine && (
-        // What it is, in one quiet line: the agent's face first away from a conversation (in one, its kind's mark),
-        // the message's name first in bubbles, who asks and where it was asked around the kind away from its
-        // conversation, then at its end who else decides. No time.
-        <div className="rq__head">
-          {!headless &&
-            (inChat ? (
-              <Icon name={KIND_ICON[kind]} size={14} className="rq__mark" />
-            ) : (
-              <AgentAvatar
-                appearance={lookOf(agent)}
-                name={agent?.name ?? ""}
-                size="sm"
-                className="rq__face"
-                state={mine ? "waiting" : undefined}
-              />
-            ))}
-          {head?.who && <span className="rq__name">{head.who}</span>}
-          {!headless && (
-            <span className="rq__kind">
-              {(who || (inChat && asker && !ended)) && (
-                <>
-                  <span className="rq__who">{who ?? asker}</span>
-                  {" · "}
-                </>
-              )}
-              {kindWords}
-              {source && (
-                <span className="rq__source">
-                  {" · "}
-                  {source}
-                </span>
-              )}
+  const top = topLine && (
+    // What it is, in one quiet line: the agent's face first away from a conversation, the kind's mark in one, then
+    // the kind's words; who asks and where it was asked around the kind away from its conversation, then at its end
+    // who else decides. No time.
+    <div className="rq__head">
+      {!headless &&
+        (inChat ? (
+          <Icon name={KIND_ICON[kind]} size={14} className="rq__mark" />
+        ) : (
+          <AgentAvatar
+            appearance={lookOf(agent)}
+            name={agent?.name ?? ""}
+            size="sm"
+            className="rq__face"
+            state={mine ? "waiting" : undefined}
+          />
+        ))}
+      {!headless && (
+        <span className="rq__kind">
+          {(who || (inChat && asker && !ended)) && (
+            <>
+              <span className="rq__who">{who ?? asker}</span>
+              {" · "}
+            </>
+          )}
+          {kindWords}
+          {source && (
+            <span className="rq__source">
+              {" · "}
+              {source}
             </span>
           )}
-          {/* Who else decides, in the kit's neutral chip, since the card then has no buttons (ADR 0273, addendum of
-              2026-12-14). Waiting for the viewer it says nothing: its buttons ask. */}
-          {waitsOnOther && waitingFor && (
-            <Chip className="rq__chip rq__chip--other">{leading(waitingFor, i18n.language)}</Chip>
-          )}
-          {close && <span className="rq__close ac-acts">{close}</span>}
-        </div>
+        </span>
       )}
+      {/* Who else decides, in the kit's neutral chip, since the card then has no buttons (ADR 0273, addendum of
+              2026-12-14). Waiting for the viewer it says nothing: its buttons ask. */}
+      {waitsOnOther && waitingFor && (
+        <Chip className="rq__chip rq__chip--other">{leading(waitingFor, i18n.language)}</Chip>
+      )}
+      {close && <span className="rq__close ac-acts">{close}</span>}
+    </div>
+  );
+  const rest = (
+    <>
       {!heading && why}
       {heading && (
         <div className="rq__heading">
@@ -553,22 +556,23 @@ export function RequestCard({
         </div>
       )}
       {answer && folded && <RequestResult answer={answer} />}
-      {onSubmit ? (
-        // Only what is filled in and sent is the form (laid out as if it weren't there).
-        <form
-          className="rq__form"
-          onSubmit={(e: FormEvent) => {
-            e.preventDefault();
-            onSubmit();
-          }}
-        >
-          {fill}
-        </form>
-      ) : (
-        fill
-      )}
     </>
   );
+  // Only what is filled in and sent is the form (laid out as if it weren't there).
+  const formed = (filled: ReactNode) =>
+    onSubmit ? (
+      <form
+        className="rq__form"
+        onSubmit={(e: FormEvent) => {
+          e.preventDefault();
+          onSubmit();
+        }}
+      >
+        {filled}
+      </form>
+    ) : (
+      filled
+    );
   return (
     // biome-ignore lint/a11y/useSemanticElements: a labelled group inside a message, not a fieldset
     <div
@@ -582,9 +586,10 @@ export function RequestCard({
         heading && "rq--headed",
         folded && "rq--folded",
         // The message's only part: in bubbles, its bubble.
-        head && "rq--alone",
+        alone && "rq--alone",
         // It ended with a time of its own: the message's leaves (in the other looks, its name line's).
         dated && "rq--dated",
+        bubbled && "rq--bubble",
       )}
       role="group"
       aria-label={label}
@@ -592,7 +597,22 @@ export function RequestCard({
       data-ask-kind={kind}
       data-ask-mine={mine ? "" : undefined}
     >
-      {inner}
+      {bubbled ? (
+        <>
+          {words}
+          <div className="rq__card">
+            {top}
+            {rest}
+            {formed(fill)}
+          </div>
+        </>
+      ) : (
+        <>
+          {top}
+          {rest}
+          {formed(fill)}
+        </>
+      )}
     </div>
   );
 }

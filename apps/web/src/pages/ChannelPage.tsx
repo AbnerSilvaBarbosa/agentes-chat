@@ -432,7 +432,7 @@ import {
   askOf,
   createAskRegistry,
   type PendingAsk,
-  RequestHeadContext,
+  RequestAloneContext,
   sameAsk,
   showRequest,
   useExpired,
@@ -5571,9 +5571,8 @@ export const TimelineMessage = memo(function TimelineMessage({
       </>
     ) : null;
   // A message that is only a request (an approval, a question, a secret) says one time at most, never two (ADR 0273,
-  // addendum of 2026-12-03). In bubbles it is a bubble of its own: its name leads the card's first line, which says no
-  // time while it waits. In the other looks its name line keeps the asked time until the card ends with its own
-  // (request-card.css). A grouped row and Compact keep their own times.
+  // addendum of 2026-12-03): its name line keeps the asked time until the card ends with its own (request-card.css).
+  // In bubbles it is a bubble of its own, named over it as any. A grouped row and Compact keep their own times.
   const rowLook = helpingLook ?? look;
   const askOnly =
     !live &&
@@ -5584,18 +5583,6 @@ export const TimelineMessage = memo(function TimelineMessage({
     !media &&
     !voice &&
     [approvalId, question, secretRequest].filter(Boolean).length === 1;
-  const bubbled = rowLook?.style === "bubbles";
-  const requestHead = askOnly
-    ? {
-        who:
-          bubbled && rowLook?.names !== false ? (
-            <>
-              {authorNode}
-              {authorTags}
-            </>
-          ) : null,
-      }
-    : null;
   // What it did to get there (with the workspace's "show the agents' work"): before its words, as the work that led to
   // them, the same place live, kept and saved, never between its words and what it asks after them, where it would
   // break the reading. Compact keeps its words on the name's line: there it comes after them and their cards.
@@ -5646,7 +5633,6 @@ export const TimelineMessage = memo(function TimelineMessage({
         own={own}
         run={run}
         bare={waiting || !bodyShown}
-        cardHead={askOnly && bubbled}
         quote={
           quoted || liveRef ? (
             <>
@@ -5789,7 +5775,7 @@ export const TimelineMessage = memo(function TimelineMessage({
             <RunPhoneLine run={live} />
           </Parts>
         ) : (
-          <RequestHeadContext.Provider value={requestHead}>
+          <RequestAloneContext.Provider value={askOnly}>
             <Parts resetKey={m}>
               {workFirst && keptWork}
               {workFirst && savedWork}
@@ -6004,7 +5990,7 @@ export const TimelineMessage = memo(function TimelineMessage({
               )}
               {menu.dialog}
             </Parts>
-          </RequestHeadContext.Provider>
+          </RequestAloneContext.Provider>
         )}
       </Message>
       {/* Work this run handed over, reporting here: its talk lines right under the reply that handed it, across the

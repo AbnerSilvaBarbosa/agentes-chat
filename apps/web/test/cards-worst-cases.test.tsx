@@ -39,15 +39,16 @@ function worst(status: "pending" | "approved") {
 }
 
 describe("a request card at its worst", () => {
-  test("its why draws code as code, Detalhes under it, a long value on a row of its own", async () => {
+  test("its why draws code as code, Detalhes under what it asks, a long value on a row of its own", async () => {
     await renderApp(`/org/${ORG_ID}/c/${ENG_ID}`, { api: createFakeApi(worst("pending")) });
     await settle(4);
     const card = screen().getByRole("group", { name: "Pedido de aprovação" });
-    expect(card.querySelector(".rq__why code.ac-inlinecode")?.textContent).toBe(
+    // In Bolhas the why is the agent's words on the bubble, and the card inside it holds what it asks.
+    expect(card.querySelector(".rq__words code.ac-inlinecode")?.textContent).toBe(
       "bun test apps/web/test/request-card.test.tsx",
     );
-    expect(card.querySelector(".rq__why strong")?.textContent).toBe("aprovação");
-    const more = card.querySelector(".rq > .rq__more") as HTMLElement;
+    expect(card.querySelector(".rq__words strong")?.textContent).toBe("aprovação");
+    const more = card.querySelector(".rq__card > .rq__more") as HTMLElement;
     expect(more.textContent).toBe("Detalhes");
     await act(async () => fireEvent.click(more));
     await settle(3);
@@ -104,12 +105,12 @@ describe("a request card at its worst", () => {
     const answer = card.querySelector(".rq__result-text") as HTMLElement;
     expect(answer.textContent).toContain("Respondida por João Guilherme de Albuquerque Vasconcelos Neto");
     expect(answer.querySelector("b")?.textContent).toContain(LONG_ADDRESS);
-    // The channel byline still opens the profile. No choices remain.
+    // No choices remain (the name over the bubble is the row's, as any message's).
     expect(
       within(card)
         .queryAllByRole("button")
         .map((button) => button.textContent),
-    ).toEqual(["Ada"]);
+    ).toEqual([]);
   });
 });
 
@@ -163,7 +164,7 @@ describe("a request card's footer in long languages", () => {
     for (const language of ["pt-BR", "de", "ja"] as const) {
       if (language !== "pt-BR") await showIn(services, language);
       expect(row()).toEqual(["button", "button"]);
-      expect(card()?.querySelector(":scope > .rq__more")).not.toBeNull();
+      expect(card()?.querySelector(":scope > .rq__card > .rq__more")).not.toBeNull();
     }
   });
 });

@@ -97,11 +97,6 @@ export interface MessageProps extends Omit<HTMLAttributes<HTMLElement>, "childre
   quote?: ReactNode;
   /** Nothing in a `MessageText` (a card, a picture): in `bubbles` its name and time stay above it, with no bubble. */
   bare?: boolean;
-  /**
-   * In `bubbles`, its one card (a request) is its bubble and carries its name and time: the row draws no line over it
-   * (both stay for screen readers). A grouped row and my own keep theirs.
-   */
-  cardHead?: boolean;
   /** The name's color in `bubbles`, on a light and on a dark surface. */
   nameColor?: readonly [string, string];
   /** Lays the body out as a column (approval cards). */
@@ -176,7 +171,6 @@ export function Message({
   children,
   quote,
   bare,
-  cardHead: headOnCard = false,
   nameColor,
   stacked,
   aside,
@@ -201,13 +195,12 @@ export function Message({
   const bubbles = drawn === "bubbles";
   const inBubble = bubbles && !bare;
   const named = look?.names !== false;
-  const cardHead = headOnCard && !grouped && !mine && drawn === "bubbles";
   const quoteInBubble = (inBubble || mine) && !bare;
-  const first = !grouped && !waiting && !mine && !cardHead;
+  const first = !grouped && !waiting && !mine;
   const showName = first && (!bubbles || named);
   const showHead = showName || (first && Boolean(tags || note));
   // A time without a visible byline sits off the words, on hover and keyboard focus.
-  const peekTime = bubbles && !waiting && !cardHead && (mine || grouped || !named);
+  const peekTime = bubbles && !waiting && (mine || grouped || !named);
   const tipId = useId();
   const noteId = useId();
   const row = useRef<HTMLElement>(null);
@@ -241,13 +234,12 @@ export function Message({
   const menuOpen = Boolean(menu) && menuAt !== null;
   const last = run === "end" || run === "solo";
   // A group keeps one column through the turn. A standalone card keeps its own heading.
-  const faceLane =
-    bubbles && !mine && named && look?.faces !== false && !waiting && !cardHead && (inBubble || grouped || !last);
+  const faceLane = bubbles && !mine && named && look?.faces !== false && !waiting && (inBubble || grouped || !last);
   const endFace = faceLane && last && avatar && <span className="ac-msg__avatar ac-msg__bubble-face">{avatar}</span>;
   const footed = mine && !bubbles && last;
   // A grouped row's receipt: in the gutter, or with no faces (so no gutter) on the line under the words.
   const groupedAside = Boolean(aside || mark) && grouped && !mine && !bubbles;
-  const headAside = !grouped && !mine && (!bubbles || (named && !waiting && !cardHead));
+  const headAside = !grouped && !mine && (!bubbles || (named && !waiting));
   // In bubbles a receipt never sits on the words: it shows on hover, keyboard focus or a long press. In a bubble's own
   // box when there is one (mine on its left, someone else's on the corner away from their face); mine with no bubble
   // (a file alone) beside what it sent.
@@ -282,7 +274,7 @@ export function Message({
       tip={meta}
       look="ac-msg__tip"
       align={peekTime && !mine ? "end" : "start"}
-      tabIndex={!peekTime && (grouped || mine || cardHead || waiting) ? -1 : 0}
+      tabIndex={!peekTime && (grouped || mine || waiting) ? -1 : 0}
       aria-describedby={tipId}
     >
       {clockText}
