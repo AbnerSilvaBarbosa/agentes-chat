@@ -93,6 +93,9 @@ const click = async (el: HTMLElement) => {
   await act(async () => fireEvent.click(el));
   await settle(6);
 };
+/** The message's words and its card's, which waits docked over the composer: said once between them. */
+const said = () =>
+  `${document.querySelector('[data-message-id="m-rule"]')?.textContent ?? ""}${document.querySelector(".rq-dock")?.textContent ?? ""}`;
 const ending = (c: HTMLElement) => c.querySelector(".rq__result-text")?.textContent;
 
 describe("a rule for every agent", () => {
@@ -104,7 +107,7 @@ describe("a rule for every agent", () => {
     expect(card.querySelector(".rq__lead")?.textContent).toBe(
       "Você pediu a Ada: “Responda em português.”. Vale para todos os 2 agentes?",
     );
-    expect(document.querySelector('[data-message-id="m-rule"]')?.textContent?.split("Você pediu").length).toBe(2);
+    expect(said().split("Você pediu").length).toBe(2);
     expect(within(card).getByRole("button", { name: "Só Ada" })).toBeTruthy();
     await click(within(card).getByRole("button", { name: "Aplicar a todos" }));
     expect(state.calls.filter((c) => c.method.startsWith("proposals.")).map((c) => [c.method, c.args[1]])).toEqual([
@@ -142,10 +145,9 @@ describe("instructions that disagree", () => {
       withCard(seedState(), rows, card, "As instruções de @ada e @atlas dizem coisas diferentes."),
     );
     // The card asks which holds itself, by the agents' names: the message's words aren't repeated above it.
-    const said = document.querySelector('[data-message-id="m-rule"]')?.textContent ?? "";
-    expect(said.split("dizem coisas diferentes").length).toBe(2);
+    expect(said().split("dizem coisas diferentes").length).toBe(2);
     const c = screen().getByRole("group", { name: "Instruções que não batem" });
-    expect(c.querySelector(".rq__kind")?.textContent).toBe("Pergunta");
+    expect(c.querySelector(".rq__kind")?.textContent).toBe("Lodi · Pergunta");
     expect(c.querySelector(".rq__lead")?.textContent).toBe(
       "As instruções de Ada e Atlas dizem coisas diferentes. Qual vale?",
     );

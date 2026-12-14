@@ -462,13 +462,17 @@ describe("Canal", () => {
   test("a request in the conversation: approve calls the API, the card stays and says who approved; events update it", async () => {
     const r0 = await open();
     const { state, socket } = r0;
-    // It lives on the agent message with meta.approvalId: the agent asking, the action in one line.
+    // It waits on me: docked over the composer, Ada's face and name leading it; its message, the agent message with
+    // meta.approvalId, keeps a stub that brings it forward.
     const card = screen().getByRole("group", { name: "Pedido de aprovação" });
-    expect(card.closest("article")?.textContent).toContain("Ada");
+    expect(card.closest(".rq-dock")).not.toBeNull();
+    expect(card.querySelector(".rq__who")?.textContent).toBe("Ada");
+    const stub = document.querySelector(".rq-stub") as HTMLElement;
+    expect(stub.closest("article")?.textContent).toContain("Ada");
     // What it does is the card's head (ADR 0273).
     expect(card.querySelector(".rq__heading b")?.textContent).toBe("Fazer um merge");
-    // Its text isn't repeated above it ("Pedido de aprovação: …").
-    expect(card.closest("article")?.querySelector(".ac-msg__text")).toBeNull();
+    // Its text isn't repeated above the stub ("Pedido de aprovação: …").
+    expect(stub.closest("article")?.querySelector(".ac-msg__text")).toBeNull();
     expect(within(card).getByRole("button", { name: "Recusar" })).toBeTruthy();
     await act(async () => fireEvent.click(within(card).getByRole("button", { name: "Aprovar merge" })));
     await settle(4);
@@ -476,6 +480,10 @@ describe("Canal", () => {
     // The same card (ADR 0273, addendum of 2026-12-03): its title, then who approved and when, in green, the card's one
     // time, where the buttons were.
     const done = screen().getByRole("group", { name: "Aprovação concluída" });
+    // Back in its message, as the record of how it ended: the dock and the stub are gone.
+    expect(done.closest("article")).not.toBeNull();
+    expect(document.querySelector(".rq-stub")).toBeNull();
+    expect((document.querySelector(".rq-dock") as HTMLElement).hidden).toBe(true);
     expect(done.classList.contains("rq")).toBe(true);
     expect(done.classList.contains("rq--ended")).toBe(true);
     expect(done.classList.contains("rq--folded")).toBe(true);
@@ -511,7 +519,7 @@ describe("Canal", () => {
     expect(list.find((a) => a.id === "ap-deploy")?.status).toBe("refused");
   });
 
-  test("a request waiting for you out of view: the activity bar says so, and Ver brings it back", async () => {
+  test("a request waiting for you is docked, always in sight: the activity bar never repeats it, and its stub brings it forward", async () => {
     const undo = asksOutOfView();
     try {
       const { socket, state } = await open();
@@ -519,19 +527,18 @@ describe("Canal", () => {
       await settle(2);
       const card = screen().getByRole("group", { name: "Pedido de aprovação" });
       expect(card.getAttribute("data-ask-id")).toBe("ap-merge");
-      const bar = document.querySelector(".ac-typing") as HTMLElement;
-      expect(bar.hasAttribute("data-ask")).toBe(true);
-      expect(bar.textContent).toContain("Ada espera sua aprovação");
-      // Who waits, never what: the card says that, and a cut request read as a chain of "·".
-      expect(bar.textContent).not.toContain("Fazer um merge");
-      await act(async () => fireEvent.click(within(bar).getByRole("button", { name: "Ver" })));
+      expect(card.closest(".rq-dock")).not.toBeNull();
+      // Out of the scroller's view whatever the scroll: the bar says nothing of it.
+      const bar = document.querySelector(".ac-typing") as HTMLElement | null;
+      expect(bar?.hasAttribute("data-ask") ?? false).toBe(false);
+      // Its stub, in its message: pressed, the card in front lights up.
+      await act(async () => fireEvent.click(document.querySelector(".rq-stub") as HTMLElement));
       expect(card.classList.contains("rq--flash")).toBe(true);
-      // Ada at work meanwhile: the line still says the request (no stop in it), and the composer stops her.
+      // Ada at work meanwhile: the card still waits in the dock, and the composer stops her.
       const run = { type: "agent.run", channelId: ENG_ID, threadId: null, runId: "r-live", agentId: ADA_ID };
       await act(async () => socket.push({ type: "event", channelId: ENG_ID, event: { ...run, status: "running" } }));
       await settle(2);
-      expect(bar.textContent).toContain("Ada espera sua aprovação");
-      expect(within(bar).queryByRole("button", { name: "Parar" })).toBeNull();
+      expect(card.closest(".rq-dock")).not.toBeNull();
       await act(async () => fireEvent.click(screen().getByRole("button", { name: "Parar a Ada" })));
       await settle(2);
       expect(state.calls.some((c) => c.method === "agents.cancelRun")).toBe(true);
@@ -540,7 +547,7 @@ describe("Canal", () => {
     }
   });
 
-  test("the bar says who waits, never the request's own words (no markup of theirs reaches it)", async () => {
+  test("the stub says what waits, the request's own words as text (no markup of theirs reaches it)", async () => {
     const undo = asksOutOfView();
     try {
       const state = seedState();
@@ -549,10 +556,11 @@ describe("Canal", () => {
         Object.assign(merge, { tool: "request_approval", params: { action: "merge", target: "<b>PR</b> #42" } });
       await open(state);
       await settle(2);
-      const line = document.querySelector(".ac-typing__text") as HTMLElement;
-      expect(line.textContent).toBe("Ada espera sua aprovação");
-      // Only the agent's name is bold.
-      expect(Array.from(line.querySelectorAll("b"), (b) => b.textContent)).toEqual(["Ada"]);
+      // Docked, its stub in the message says what it asks: the request's words as text, never their markup.
+      const stub = document.querySelector(".rq-stub") as HTMLElement;
+      expect(stub.querySelector(".rq-stub__what")?.textContent).toBe("Fazer merge de <b>PR</b> #42");
+      // Only the kind is bold.
+      expect(Array.from(stub.querySelectorAll("b"), (b) => b.textContent)).toEqual(["Pede sua aprovação"]);
     } finally {
       undo();
     }

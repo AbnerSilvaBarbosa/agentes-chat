@@ -94,11 +94,9 @@ const click = async (el: HTMLElement, rounds = 6) => {
   await settle(rounds);
 };
 /** The proposal in its message: the request card, open or saying what was decided. */
+/** The proposal's card: in the request dock over the composer while it waits on me, back in its message once decided. */
 const cardOf = (text: string) =>
-  screen()
-    .getAllByRole("article")
-    .map((a) => a.querySelector<HTMLElement>(".rq"))
-    .filter((card): card is HTMLElement => Boolean(card?.textContent?.includes(text)));
+  [...document.querySelectorAll<HTMLElement>(".rq")].filter((card) => Boolean(card.textContent?.includes(text)));
 /** "O que Nina recebe": the AI it would think with and what it gets, folded under the draft. */
 const openLines = async (card: HTMLElement) => {
   const more = card.querySelector<HTMLElement>(".rq__wt > .rq__more");

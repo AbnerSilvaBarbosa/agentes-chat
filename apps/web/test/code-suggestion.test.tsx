@@ -89,8 +89,11 @@ test("Fazer aqui: the card says the work stays here", async () => {
   const { card } = await open(state);
   await click(within(card).getByRole("button", { name: "Fazer aqui" }));
   expect(state.calls.some((c) => c.method === "code.keepHere")).toBe(true);
-  expect(card.textContent).toContain("Você preferiu fazer aqui");
-  expect(within(card).queryByRole("button", { name: "Abrir sessão" })).toBeNull();
+  // Decided, it leaves the dock for its message, where it says how it ended.
+  const done = screen().getByRole("group", { name: "Sugestão de sessão de código" });
+  expect(done.closest("article")).not.toBeNull();
+  expect(done.textContent).toContain("Você preferiu fazer aqui");
+  expect(within(done).queryByRole("button", { name: "Abrir sessão" })).toBeNull();
 });
 
 test("decided: how it ended, with the way to the session it opened", async () => {

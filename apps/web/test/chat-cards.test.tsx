@@ -390,8 +390,9 @@ describe("what waits for a person's click comes last", () => {
     await ev({ type: "run.finished", ...ids, status: "done" });
     await settle(6);
     const row = document.querySelector('[data-message-id="m-answer"]') as HTMLElement;
-    const parts = [...row.querySelectorAll(".ac-msg__text, .ac-tools, .rq")].map((el) =>
-      el.classList.contains("rq") ? "card" : el.classList.contains("ac-tools") ? "tools" : "text",
+    // Waiting on me, the card is docked over the composer: its stub keeps its place in the message.
+    const parts = [...row.querySelectorAll(".ac-msg__text, .ac-tools, .rq, .rq-stub")].map((el) =>
+      el.matches(".rq, .rq-stub") ? "card" : el.classList.contains("ac-tools") ? "tools" : "text",
     );
     expect(parts).toEqual(["text", "tools", "card"]);
   });
