@@ -559,6 +559,9 @@ export interface LaneLimits {
   total: number;
 }
 
+/** Lane limits, fixed or worked out at each `tune` from the memory held then and the long jobs running. */
+export type LaneLimitsAt = LaneLimits | ((now: { rssBytes: number; running: number }) => LaneLimits);
+
 /** What a lane saw since the pump's last step. */
 export interface LaneWindow {
   /** How long its jobs waited for a slot: the p90 of its claims, or its oldest job still due when that is longer. */
@@ -590,8 +593,10 @@ export const LOOP_LATE_MS = 100;
 export const LOOP_LATE_BEATS_MAX = 30;
 /** A `select 1` this slow: the database, or the connections to it, are what jobs wait on. */
 export const POOL_SLOW_MS = 100;
-/** Of the process's memory, held now: past the first nothing grows, past the second the long lane halves. */
-export const MEMORY_GROW_MAX = 0.7;
+/**
+ * Of the process's memory, held now: past this the long lane halves, and below it the lanes grow only by the slots
+ * the room left holds (`RUN_MEMORY_BYTES` each).
+ */
 export const MEMORY_SHED_AT = 0.85;
 /** Quick jobs per database connection the quick lane grows to at most: they read and write more than they wait. */
 export const QUICK_JOBS_PER_DB_CONNECTION = 4;
@@ -607,7 +612,7 @@ export const STARTUP_RAMP_MS = 60_000;
 /**
  * What a run waiting on its model or its computer holds in memory, with room to spare (`run-cost.test.ts` measures
  * it). Runs hold no database connection while they wait (ADR 0163), so memory is what bounds the long lane; the live
- * memory brake (`MEMORY_GROW_MAX`) covers the runs that hold far more (images).
+ * memory brake (`MEMORY_SHED_AT`) covers the runs that hold far more (images).
  */
 export const RUN_MEMORY_BYTES = 4 * 1024 * 1024;
 /** The share of the process's memory its long jobs may take, beside what it held at boot. */
@@ -637,15 +642,16 @@ export const memoryBudget = (host: { limitBytes: number; rssBytes: number; freeB
 /**
  * How far a pump's lanes may grow from `base`: the quick lane to `QUICK_JOBS_PER_DB_CONNECTION` per connection, the
  * long one to the runs the memory left holds (`RUN_MEMORY_BYTES` each, in `RUNS_MEMORY_SHARE` of `memoryBytes` less
- * what the process holds now), and both together to `cap`, by default `JOBS_PER_DB_CONNECTION` per connection.
- * Never below the base.
+ * what the process holds now beside its `running` long jobs), and both together to `cap`, by default
+ * `JOBS_PER_DB_CONNECTION` per connection. Never below the base.
  */
 export function laneLimits(
   base: LaneSlots,
-  host: { memoryBytes: number; rssBytes: number; dbConnections: number },
+  host: { memoryBytes: number; rssBytes: number; dbConnections: number; running?: number },
   cap?: number,
 ): LaneLimits {
-  const runs = Math.floor((host.memoryBytes * RUNS_MEMORY_SHARE - host.rssBytes) / RUN_MEMORY_BYTES);
+  const runs =
+    Math.floor((host.memoryBytes * RUNS_MEMORY_SHARE - host.rssBytes) / RUN_MEMORY_BYTES) + (host.running ?? 0);
   const lanes = {
     quick: Math.max(base.quick, QUICK_JOBS_PER_DB_CONNECTION * host.dbConnections),
     long: Math.max(base.long, runs),
@@ -656,25 +662,31 @@ export function laneLimits(
 
 /**
  * One step of the pump's self-tuning (ADR 0163): a lane whose jobs waited for a slot doubles, the quick lane first,
- * within its limit and the total's, unless something brakes (`busy`); a lane that waited for nothing and used at
- * most half its slots halves, and so does the long lane when memory runs out (`shed`), never below where it
- * started. Pure.
+ * within its limit and the total's and by at most the slots the memory left holds (`room`), unless something brakes
+ * (`busy`); a lane that waited for nothing and used at most half its slots halves, unless something brakes, and the
+ * long lane halves when memory runs out (`shed`), never below where it started. Pure.
  */
 export function resizeLanes(
   slots: LaneSlots,
   base: LaneSlots,
   limits: LaneLimits,
   window: Record<keyof LaneSlots, LaneWindow>,
-  brake: { busy?: boolean; shed?: boolean } = {},
+  brake: { busy?: boolean; shed?: boolean; room?: number } = {},
 ): LaneSlots {
   const next = { ...slots };
+  let memoryRoom = Math.max(0, brake.room ?? Number.POSITIVE_INFINITY);
   const half = (lane: keyof LaneSlots) => Math.max(base[lane], Math.ceil(next[lane] / 2));
   for (const lane of ["quick", "long"] as const) {
-    const room = Math.max(0, limits.total - next.quick - next.long);
+    const room = Math.min(memoryRoom, Math.max(0, limits.total - next.quick - next.long));
     if (lane === "long" && brake.shed) next.long = half("long");
     else if (window[lane].waitMs > LANE_FULL_MS) {
-      if (!brake.busy) next[lane] = Math.min(limits.lanes[lane], next[lane] + Math.min(room, Math.max(1, next[lane])));
-    } else if (window[lane].peak <= next[lane] / 2) next[lane] = half(lane);
+      if (brake.busy) continue;
+      // Limits recomputed at each step may fall under the slots held: growing never shrinks.
+      const grown = Math.min(limits.lanes[lane], next[lane] + Math.min(room, Math.max(1, next[lane])));
+      memoryRoom -= Math.max(0, grown - next[lane]);
+      next[lane] = Math.max(next[lane], grown);
+      // A brake held the lane from growing back: halving it on a quiet step would ratchet it down for as long as it holds.
+    } else if (!brake.busy && window[lane].peak <= next[lane] / 2) next[lane] = half(lane);
   }
   return next;
 }
@@ -758,8 +770,11 @@ export function createOutboxPump(
   options: Omit<ProcessOptions, "batchSize" | "maxQuick" | "maxLong" | "maxBackground" | "workspaceCaps"> & {
     maxInFlight?: number;
     quickSlots?: number;
-    /** How far `tune` may grow the lanes (`laneLimits`); default: where they start, quick jobs in any free slot. */
-    limits?: LaneLimits;
+    /**
+     * How far `tune` may grow the lanes (`laneLimits`), or how to work it out at each step from the memory held then
+     * and the long jobs running; default: where they start, quick jobs in any free slot.
+     */
+    limits?: LaneLimitsAt;
     /** The process's memory (`laneLimits`' `memoryBytes`): `tune` brakes and sheds by it. Absent: no memory brake. */
     memoryBytes?: number;
     /** For `forMs` from its creation, long jobs start at most `perSecond` (`STARTUP_RAMP_MS`). Absent: no ramp. */
@@ -780,7 +795,12 @@ export function createOutboxPump(
   };
   const max = options.maxInFlight ?? 20;
   const base: LaneSlots = { quick: options.quickSlots ?? 0, long: max - (options.quickSlots ?? 0) };
-  const limits = options.limits ?? { lanes: { quick: max, long: base.long }, total: max };
+  let longRunning = 0;
+  const limitsAt = (rssBytes: number) =>
+    typeof options.limits === "function"
+      ? options.limits({ rssBytes, running: longRunning })
+      : (options.limits ?? { lanes: { quick: max, long: base.long }, total: max });
+  let limits = limitsAt(process.memoryUsage().rss);
   let slots = { ...base };
   const capOf = (laneSlots: number) => options.maxPerWorkspace ?? workspaceCapOf(laneSlots);
   // Quick jobs may take any free slot, up to their lane's limit.
@@ -790,7 +810,6 @@ export function createOutboxPump(
     background: capOf(backgroundSlotsOf(s.long)),
   });
   const running = new Set<Promise<void>>();
-  let longRunning = 0;
   let backgroundRunning = 0;
   const noWaits = (): Record<Lane, number[]> => ({ quick: [], long: [], background: [] });
   let waits = noWaits();
@@ -848,13 +867,19 @@ export function createOutboxPump(
         long: { waitMs: Math.max(w.long, w.background), peak: peak.long },
       };
       const memory = options.memoryBytes ? rssBytes / options.memoryBytes : 0;
+      // The slots the memory left under the shed line holds, each run at `RUN_MEMORY_BYTES`.
+      const room = options.memoryBytes
+        ? Math.floor((options.memoryBytes * MEMORY_SHED_AT - rssBytes) / RUN_MEMORY_BYTES)
+        : Number.POSITIVE_INFINITY;
       const braked: Brake[] = [];
       if (lateBeats > LOOP_LATE_BEATS_MAX) braked.push("processor");
       if (dbMs > POOL_SLOW_MS) braked.push("database");
-      if (memory > MEMORY_GROW_MAX) braked.push("memory");
+      if (room < 1) braked.push("memory");
+      limits = limitsAt(rssBytes);
       const next = resizeLanes(slots, base, limits, window, {
         busy: braked.length > 0,
         shed: memory > MEMORY_SHED_AT,
+        room,
       });
       const resized = next.quick !== slots.quick || next.long !== slots.long;
       slots = next;

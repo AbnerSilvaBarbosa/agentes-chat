@@ -1464,6 +1464,8 @@ export async function executeRun(deps: EngineDeps, runId: string, options: RunJo
     steerGate.close();
     clearInterval(heartbeat);
     unregisterRunAbort(runId, abort);
+    // Words held for a step line no call took (the run ended, failed or paused first) would stay for the process's life.
+    takeStepWords(runId);
     const browsed = takeBrowserRun(runId);
     if (browsed) deps.keepPicture?.(browsed);
     if (holdsRunReads(runId)) {

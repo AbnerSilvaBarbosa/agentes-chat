@@ -91,6 +91,10 @@ const Vitals = z
           rssBytes: z.number().int(),
           heapUsedBytes: z.number().int(),
           heapTotalBytes: z.number().int(),
+          externalBytes: z.number().int().nullable().openapi({
+            description: "Memory outside the JS heap (strings and buffers held natively); null: not recorded yet.",
+          }),
+          arrayBuffersBytes: z.number().int().nullable(),
           eventLoopP99Ms: z.number().nullable().openapi({
             description: "How late its event loop ran what was due over its last minute; null before one ended.",
           }),
@@ -353,6 +357,8 @@ export function registerOperatorOrgs(
             rssBytes: p.rssBytes,
             heapUsedBytes: p.heapUsedBytes,
             heapTotalBytes: p.heapTotalBytes,
+            externalBytes: p.externalBytes,
+            arrayBuffersBytes: p.arrayBuffersBytes,
             eventLoopP99Ms: p.eventLoopP99Ms,
             eventLoopMaxMs: p.eventLoopMaxMs,
             heapSnapshot:

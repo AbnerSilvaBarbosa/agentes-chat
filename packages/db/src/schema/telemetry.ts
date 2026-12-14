@@ -70,6 +70,9 @@ export const serverProcesses = pgTable("server_processes", {
   rssBytes: bigint({ mode: "number" }).notNull(),
   heapUsedBytes: bigint({ mode: "number" }).notNull(),
   heapTotalBytes: bigint({ mode: "number" }).notNull(),
+  /** Memory outside the JS heap (`memoryUsage().external`), and of it buffers' (`arrayBuffers`); null: a row from before. */
+  externalBytes: bigint({ mode: "number" }),
+  arrayBuffersBytes: bigint({ mode: "number" }),
   /** The event loop's delay over its last minute (`event-loop-lag.ts`); null before its first minute ended. */
   eventLoopP99Ms: real(),
   eventLoopMaxMs: real(),
