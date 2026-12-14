@@ -2874,7 +2874,9 @@
       "quiet": "O zamandan beri hiçbir ajan buraya yazmadı.",
       "approvals_one": "Sizi bekleyen {{count}} onay var.",
       "approvals_other": "Sizi bekleyen {{count}} onay var.",
-      "dismiss": "Özeti kapat"
+      "dismiss": "Özeti kapat",
+      "read": "Oku",
+      "see": "Gör"
     },
     "boot": "Çalışma alanınız açılıyor",
     "busy": {
@@ -18105,14 +18107,14 @@
       "confirm": "agentes.chat uzantısını açın",
       "toolbar": "Tarayıcının uzantılar menüsünde agentes.chat’i seçin ve Bağlan’a tıklayın.",
       "useCode": "Kod kullan",
-      "private": "Ajanın hangi sekmelerde çalışabileceğini sen seçersin.",
+      "private": "Ajan yalnızca kendi açtığı veya senin paylaştığın sekmelerde çalışır.",
       "generate": "Kod oluştur",
       "setup": "Bağlamak istediğiniz tarayıcı profilinde agentes.chat uzantısını açın.",
       "paste": "Bu kodu 5 dakika içinde uzantıya yapıştırın. Tek kullanımlıktır. Kimseyle paylaşmayın.",
       "expired": "Kodun süresi doldu. Yeni bir kod oluşturun.",
       "choose": "Ajanlarınızı seçin",
       "agents": "İzin verilen ajanlar",
-      "access": "Uzantıda bir sekme paylaş ve isteğini ajana doğrudan mesajla ilet. İstediğin zaman kontrolü devralabilirsin.",
+      "access": "İsteğini doğrudan mesajla ilet. Ajan ihtiyaç duyduğu siteleri açar ve istediğin zaman kontrolü devralabilirsin.",
       "none": "İzin verilen ajan yok",
       "empty": "Bir ajanın burada görünmesi için ayarlarından tarayıcı kullanımına izin verin.",
       "remove": "Ajanlar bu tarayıcıya erişimini kaybedecek. Yeniden bağlanmak için yeni bir kod oluşturun."
@@ -19595,10 +19597,11 @@
         "bubbles": "Baloncuklar",
         "compact": "Sıkı",
         "toneDms": "Doğrudan mesajlardaki mesajlarım",
-        "toneDmsHelp": "Konuştuğunuz ajanın renginde",
+        "toneDmsHelp": "Nötr veya ajanın renginde",
         "toneChannels": "Kanallardaki mesajlarım",
         "toneChannelsPersonal": "Gruplardaki mesajlarım",
-        "toneChannelsHelp": "Mavi renkte",
+        "toneChannelsHelp": "Nötr veya mavi",
+        "toneInk": "Nötr",
         "toneLight": "Açık",
         "toneStrong": "Güçlü",
         "openAt": "Bir sohbet açtığımda beni şuraya götür",
@@ -19911,6 +19914,15 @@
   "usageOverview": {
     "title": "Ne kadar kullanıldı",
     "situation": "Durum",
+    "pick": {
+      "label": "Hesap",
+      "all": "Tüm hesaplar"
+    },
+    "details": "Ayrıntıları gör",
+    "limits": "Şu anki sınırlar",
+    "removedNote": "Bu hesap artık hiçbir bilgisayarda değil. Kullanımı burada sayılmaya devam ediyor.",
+    "oldNote": "Hesaplar kaydedilmeden önceki kullanım, bu yüzden hangi hesaptan geçtiği bilinmiyor.",
+    "apiNone": "Şu an hiçbir ajan API üzerinden düşünmüyor.",
     "state": {
       "short": "Yetmeyecek",
       "at": "Sınırda",
@@ -19990,6 +20002,7 @@
     },
     "days": {
       "label": "Güne ve modele göre token",
+      "byAccount": "Güne ve hesaba göre token",
       "average": "hafta içi ortalaması · {{value}}",
       "ahead": "kalan günler, bugünkü hızla",
       "today": "bugün",
@@ -19997,8 +20010,12 @@
     },
     "byModel": "Modele göre",
     "byAgent": "Ajana göre",
+    "byAccount": "Hesaba göre",
+    "notUsed": "Bu dönemde kullanılmadı",
     "otherModels_one": "Başka bir model",
     "otherModels_other": "{{count}} model daha",
+    "otherAccounts_one": "Başka bir hesap",
+    "otherAccounts_other": "{{count}} hesap daha",
     "kinds": {
       "label": "Türe göre token",
       "input": "Giriş",
@@ -20588,8 +20605,8 @@
       "other": "{{name}} için bildirim",
       "joined_one": "{{who}} kanala katıldı",
       "joined_other": "{{who}} kanala katıldı",
-      "joinedBy_one": "{{who}} kanala katıldı · {{by}} ekledi",
-      "joinedBy_other": "{{who}} kanala katıldı · {{by}} ekledi",
+      "joinedBy_one": "{{by}}, {{who}} adlı üyeyi kanala ekledi",
+      "joinedBy_other": "{{by}}, {{who}} adlı üyeleri kanala ekledi",
       "left": "{{who}} kanaldan ayrıldı",
       "wakeSkipped": "{{name}} ajanının bahsetmesi {{agents}} ajanına ulaşmadı",
       "wakeSkippedAnon": "{{name}} adlı ajanın bahsetmesi başka bir ajana ulaşmadı",
@@ -25725,6 +25742,20 @@
       "needs": "Play Console'da davet edilmiş, JSON anahtarı olan bir Google Cloud hizmet hesabı. Sonraki ekranlar davet edilecek adresi gösterir.",
       "done": "{{name}} uygulamalarınızı görüyor: {{account}}. Her sürüm size sorar."
     },
+    "heygen": {
+      "name": "HeyGen",
+      "text": "Bir ajan, bir senaryodan ya da kısa bir fikirden HeyGen hesabınızda yapay zekâ avatar videoları hazırlar.",
+      "how": "Bir kodla giriş yaparak, bir dakikada",
+      "asks": "Her video size sorar",
+      "can": {
+        "1": "Bir senaryodan ya da kısa bir fikirden avatar videoları hazırlamak",
+        "2": "Avatarlarınızı, seslerinizi, stillerinizi ve şablonlarınızı kullanmak",
+        "3": "Videolarınızı bulmak ve paylaşmak için indirmek",
+        "ask": "HeyGen'de bir şey oluşturmak, değiştirmek ya da silmek her zaman onayınızı ister"
+      },
+      "needs": "Bir HeyGen hesabı. HeyGen'in sitesinde bir kod yazarak bir kez giriş yaparsınız.",
+      "done": "{{name}} artık HeyGen'de {{account}} olarak video hazırlıyor."
+    },
     "flow": {
       "title": "{{name}} ajanında {{plugin}}",
       "doneTitle": "{{plugin}} bağlandı",
@@ -25735,6 +25766,7 @@
         "scan": "Kod oluşturuluyor",
         "signIn": "Giriş yapılıyor",
         "ask": "Erişim bekleniyor",
+        "device": "Kodla giriş yapılıyor",
         "check": "Hesap kontrol ediliyor"
       },
       "goesOn": "Kendiliğinden devam eder. Bu pencereyi kapatabilirsiniz.",
@@ -25744,6 +25776,7 @@
       "whenAllowed": "Hizmetin sayfasında izin verdiğinizde kendiliğinden devam eder.",
       "whenInvited": "Davet ulaştığında kendiliğinden devam eder.",
       "whenApiOn": "API açıldığında kendiliğinden devam eder.",
+      "whenTyped": "Kodu yazdığınızda kendiliğinden devam eder.",
       "continue": "Devam",
       "connect": "Bağla",
       "tryAgain": "Tekrar dene",
@@ -25811,6 +25844,13 @@
       "waitingApi": "API bekleniyor. {{name}} kendisi kontrol eder.",
       "apiText": "Bir adım kaldı: hizmet hesabının projesinde Google Play Developer Reporting API'yi etkinleştirin.",
       "openApi": "Google Cloud'da aç"
+    },
+    "deviceFlow": {
+      "text": "{{plugin}} sitesini açın, {{name}} ajanının kullanacağı hesaba giriş yapın ve bu kodu yazın.",
+      "code": "{{plugin}} sitesine yazılacak kod",
+      "open": "{{plugin}} sitesini aç",
+      "expired": "Kodun süresi doldu.",
+      "newCode": "Yeni kod al"
     },
     "state": {
       "ready": "Güncel",

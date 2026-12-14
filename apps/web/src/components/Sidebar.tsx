@@ -2896,7 +2896,7 @@ function WorkspaceMenuOptions({ onDone }: { onDone: () => void }) {
           {t("shell.members")}
         </MenuOverlayItem>
         <MenuOverlayItem
-          icon="plug"
+          icon="apps"
           shortcut={next()}
           count={connections.data?.length || undefined}
           onSelect={go("connectors")}

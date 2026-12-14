@@ -862,7 +862,8 @@ describe("Rotinas", () => {
     // Two lines: its name, then when it runs and the next run. Where it delivers and its runs are in its details.
     expect(weekly.textContent).not.toContain("entrega em #eng");
     expect(weekly.textContent).toContain("Toda semana, seg, às 09:00");
-    expect(weekly.textContent).toMatch(/Próxima/);
+    // When it runs next: "Roda agora" in the minute it is due (Mondays at 12:00 UTC), else its time.
+    expect(weekly.textContent).toMatch(/Próxima|Roda agora/);
     // No money on the rows.
     expect(weekly.textContent).not.toContain("US$");
     expect(within(weekly).queryByRole("img", { name: /^(Últimas execuções|Nenhuma execução)/ })).toBeNull();

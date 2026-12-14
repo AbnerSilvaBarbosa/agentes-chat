@@ -2878,7 +2878,9 @@
       "quiet": "Seitdem hat hier kein Agent geschrieben.",
       "approvals_one": "{{count}} Freigabe wartet auf dich.",
       "approvals_other": "{{count}} Freigaben warten auf dich.",
-      "dismiss": "Zusammenfassung schließen"
+      "dismiss": "Zusammenfassung schließen",
+      "read": "Lesen",
+      "see": "Ansehen"
     },
     "boot": "Dein Workspace wird geöffnet",
     "busy": {
@@ -18178,14 +18180,14 @@
       "confirm": "Öffne die Erweiterung agentes.chat",
       "toolbar": "Wähle im Erweiterungsmenü des Browsers agentes.chat und klicke auf Verbinden.",
       "useCode": "Code verwenden",
-      "private": "Du wählst die Tabs aus, in denen der Agent arbeiten darf.",
+      "private": "Der Agent arbeitet nur in Tabs, die er öffnet oder die du teilst.",
       "generate": "Code erstellen",
       "setup": "Öffne die Erweiterung agentes.chat im Browserprofil, das du verbinden möchtest.",
       "paste": "Füge den Code innerhalb von 5 Minuten in die Erweiterung ein. Er gilt nur einmal. Behalte ihn für dich.",
       "expired": "Dieser Code ist abgelaufen. Erstelle einen neuen.",
       "choose": "Agenten auswählen",
       "agents": "Zugelassene Agenten",
-      "access": "Teile einen Tab in der Erweiterung und schicke dem Agenten eine Direktnachricht. Du kannst jederzeit übernehmen.",
+      "access": "Frag per Direktnachricht. Der Agent öffnet die Websites, die er braucht, und du kannst jederzeit übernehmen.",
       "none": "Keine Agenten zugelassen",
       "empty": "Erlaube einem Agenten in seinen Einstellungen den Browserzugriff, damit er hier erscheint.",
       "remove": "Die Agenten verlieren den Zugriff auf diesen Browser. Erstelle zum erneuten Verbinden einen neuen Code."
@@ -19668,10 +19670,11 @@
         "bubbles": "Blasen",
         "compact": "Kompakt",
         "toneDms": "Meine Nachrichten in Direktnachrichten",
-        "toneDmsHelp": "In der Farbe des Agenten, mit dem du schreibst",
+        "toneDmsHelp": "Neutral oder in der Farbe des Agenten",
         "toneChannels": "Meine Nachrichten in Kanälen",
         "toneChannelsPersonal": "Meine Nachrichten in Gruppen",
-        "toneChannelsHelp": "In Blau",
+        "toneChannelsHelp": "Neutral oder blau",
+        "toneInk": "Neutral",
         "toneLight": "Hell",
         "toneStrong": "Kräftig",
         "openAt": "Wenn ich eine Unterhaltung öffne, bring mich zu",
@@ -19984,6 +19987,15 @@
   "usageOverview": {
     "title": "Wie viel verbraucht wurde",
     "situation": "Stand der Dinge",
+    "pick": {
+      "label": "Konto",
+      "all": "Alle Konten"
+    },
+    "details": "Details ansehen",
+    "limits": "Limits jetzt",
+    "removedNote": "Dieses Konto ist auf keinem Computer mehr. Seine Nutzung zählt hier weiter.",
+    "oldNote": "Nutzung aus der Zeit, bevor Konten erfasst wurden, daher ist nicht bekannt, über welches Konto sie lief.",
+    "apiNone": "Derzeit denkt kein Agent über die API.",
     "state": {
       "short": "Reicht nicht",
       "at": "Am Limit",
@@ -20063,6 +20075,7 @@
     },
     "days": {
       "label": "Tokens nach Tag und Modell",
+      "byAccount": "Tokens nach Tag und Konto",
       "average": "Schnitt an Werktagen · {{value}}",
       "ahead": "die restlichen Tage, im heutigen Tempo",
       "today": "heute",
@@ -20070,8 +20083,12 @@
     },
     "byModel": "Nach Modell",
     "byAgent": "Nach Agent",
+    "byAccount": "Nach Konto",
+    "notUsed": "In diesem Zeitraum nicht genutzt",
     "otherModels_one": "Ein weiteres Modell",
     "otherModels_other": "{{count}} weitere Modelle",
+    "otherAccounts_one": "Ein weiteres Konto",
+    "otherAccounts_other": "{{count}} weitere Konten",
     "kinds": {
       "label": "Tokens nach Art",
       "input": "Eingabe",
@@ -20667,8 +20684,8 @@
       "other": "Hinweis für {{name}}",
       "joined_one": "{{who}} ist dem Kanal beigetreten",
       "joined_other": "{{who}} sind dem Kanal beigetreten",
-      "joinedBy_one": "{{who}} ist dem Kanal beigetreten · hinzugefügt von {{by}}",
-      "joinedBy_other": "{{who}} sind dem Kanal beigetreten · hinzugefügt von {{by}}",
+      "joinedBy_one": "{{by}} hat {{who}} zum Kanal hinzugefügt",
+      "joinedBy_other": "{{by}} hat {{who}} zum Kanal hinzugefügt",
       "left": "{{who}} hat den Kanal verlassen",
       "wakeSkipped": "Die Erwähnung von {{name}} hat {{agents}} nicht erreicht",
       "wakeSkippedAnon": "Die Erwähnung von {{name}} hat keinen anderen Agenten erreicht",
@@ -25806,6 +25823,20 @@
       "needs": "Ein Google Cloud-Dienstkonto mit seinem JSON-Schlüssel, eingeladen in der Play Console. Die nächsten Bildschirme zeigen die Adresse, die du einladen musst.",
       "done": "{{name}} sieht deine Apps: {{account}}. Jedes Release fragt dich."
     },
+    "heygen": {
+      "name": "HeyGen",
+      "text": "Ein Agent erstellt KI-Avatar-Videos in deinem HeyGen-Konto, aus einem Skript oder einer kurzen Idee.",
+      "how": "Anmeldung mit einem Code, in einer Minute",
+      "asks": "Jedes Video fragt dich",
+      "can": {
+        "1": "Avatar-Videos aus einem Skript oder einer kurzen Idee erstellen",
+        "2": "Deine Avatare, Stimmen, Stile und Vorlagen nutzen",
+        "3": "Deine Videos finden und zum Teilen herunterladen",
+        "ask": "Etwas in HeyGen erstellen, ändern oder löschen braucht immer deine Freigabe"
+      },
+      "needs": "Ein HeyGen-Konto. Du meldest dich einmal an und tippst dazu einen Code auf der Website von HeyGen ein.",
+      "done": "{{name}} erstellt jetzt Videos auf HeyGen als {{account}}."
+    },
     "flow": {
       "title": "{{plugin}} für {{name}}",
       "doneTitle": "{{plugin}} verbunden",
@@ -25816,6 +25847,7 @@
         "scan": "Code wird erstellt",
         "signIn": "Anmeldung läuft",
         "ask": "Warten auf den Zugriff",
+        "device": "Anmeldung mit einem Code",
         "check": "Konto wird geprüft"
       },
       "goesOn": "Es geht von selbst weiter. Du kannst dieses Fenster schließen.",
@@ -25825,6 +25857,7 @@
       "whenAllowed": "Es geht von selbst weiter, sobald du es auf der Seite des Dienstes erlaubst.",
       "whenInvited": "Es geht von selbst weiter, sobald die Einladung ankommt.",
       "whenApiOn": "Es geht von selbst weiter, sobald die API eingeschaltet ist.",
+      "whenTyped": "Es geht von selbst weiter, sobald du den Code eintippst.",
       "continue": "Weiter",
       "connect": "Verbinden",
       "tryAgain": "Erneut versuchen",
@@ -25892,6 +25925,13 @@
       "waitingApi": "Warten auf die API. {{name}} prüft das selbst.",
       "apiText": "Noch ein Schritt: Aktiviere die Google Play Developer Reporting API im Projekt des Dienstkontos.",
       "openApi": "In Google Cloud öffnen"
+    },
+    "deviceFlow": {
+      "text": "Öffne {{plugin}}, melde dich bei dem Konto an, das {{name}} nutzen wird, und tippe diesen Code ein.",
+      "code": "Code zum Eintippen auf {{plugin}}",
+      "open": "{{plugin}} öffnen",
+      "expired": "Der Code ist abgelaufen.",
+      "newCode": "Neuen Code erstellen"
     },
     "state": {
       "ready": "Aktuell",

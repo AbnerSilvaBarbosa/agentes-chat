@@ -2763,7 +2763,9 @@
       "activityMany_other": "{{names}} 在这个频道留下了 {{count}} 条消息。",
       "quiet": "从那以后，没有智能体在这里发过消息。",
       "approvals_other": "有 {{count}} 个审批在等你处理。",
-      "dismiss": "关闭摘要"
+      "dismiss": "关闭摘要",
+      "read": "阅读",
+      "see": "查看"
     },
     "boot": "正在打开你的工作区",
     "busy": {
@@ -17611,14 +17613,14 @@
       "confirm": "打开 agentes.chat 扩展程序",
       "toolbar": "在浏览器的扩展程序菜单中选择 agentes.chat，然后点击“连接”。",
       "useCode": "使用连接码",
-      "private": "由你选择智能体可以操作哪些标签页。",
+      "private": "智能体只会在它自己打开或你共享的标签页中操作。",
       "generate": "生成代码",
       "setup": "在要连接的浏览器个人资料中打开 agentes.chat 扩展程序。",
       "paste": "请在 5 分钟内将此代码粘贴到扩展程序中。代码只能使用一次，请勿告诉他人。",
       "expired": "代码已过期，请重新生成。",
       "choose": "选择智能体",
       "agents": "已授权的智能体",
-      "access": "在扩展程序中共享标签页，然后通过私信向智能体提出请求。你可以随时接管操作。",
+      "access": "通过私信提出请求。智能体会打开所需的网站，你可以随时接管操作。",
       "none": "尚未授权任何智能体",
       "empty": "在智能体设置中允许使用浏览器后，该智能体就会显示在这里。",
       "remove": "智能体将失去此浏览器的访问权限。要重新连接，请生成新代码。"
@@ -19076,10 +19078,11 @@
         "bubbles": "气泡",
         "compact": "紧凑",
         "toneDms": "私信中我的消息",
-        "toneDmsHelp": "使用与你对话的智能体的颜色",
+        "toneDmsHelp": "中性色或智能体的颜色",
         "toneChannels": "频道中我的消息",
         "toneChannelsPersonal": "群组中我的消息",
-        "toneChannelsHelp": "蓝色",
+        "toneChannelsHelp": "中性色或蓝色",
+        "toneInk": "中性色",
         "toneLight": "浅色",
         "toneStrong": "强烈",
         "openAt": "打开对话时带我到",
@@ -19385,6 +19388,15 @@
   "usageOverview": {
     "title": "用了多少",
     "situation": "目前情况",
+    "pick": {
+      "label": "账号",
+      "all": "所有账号"
+    },
+    "details": "查看详情",
+    "limits": "当前限额",
+    "removedNote": "这个账号已不在任何电脑上。它的用量仍计入这里。",
+    "oldNote": "这是开始记录账号之前的用量，所以不知道走的是哪个账号。",
+    "apiNone": "目前没有智能体通过 API 思考。",
     "state": {
       "short": "会不够用",
       "at": "已达上限",
@@ -19461,6 +19473,7 @@
     },
     "days": {
       "label": "按日期和模型的 Token",
+      "byAccount": "按日期和账号的 Token",
       "average": "工作日平均 · {{value}}",
       "ahead": "剩下的天数，按今天的速度",
       "today": "今天",
@@ -19468,7 +19481,10 @@
     },
     "byModel": "按模型",
     "byAgent": "按智能体",
+    "byAccount": "按账号",
+    "notUsed": "这段时间未使用",
     "otherModels_other": "其他{{count}}个模型",
+    "otherAccounts_other": "其他{{count}}个账号",
     "kinds": {
       "label": "按类型的 Token",
       "input": "输入",
@@ -20059,7 +20075,7 @@
       "waitResult": "{{name}} 等待的结果到了",
       "other": "给 {{name}} 的通知",
       "joined_other": "{{who}} 加入了频道",
-      "joinedBy_other": "{{who}} 加入了频道 · 由 {{by}} 添加",
+      "joinedBy_other": "{{by}} 将 {{who}} 添加到了频道",
       "left": "{{who}} 离开了频道",
       "wakeSkipped": "{{name}} 的提及没有传达给 {{agents}}",
       "wakeSkippedAnon": "{{name}} 的提及没有叫到其他智能体",
@@ -25222,6 +25238,20 @@
       "needs": "一个带 JSON 密钥的 Google Cloud 服务账号，并已在 Play Console 中邀请。接下来的页面会显示要邀请的地址。",
       "done": "{{name}} 已能查看你的应用：{{account}}。每次发布都会先问你。"
     },
+    "heygen": {
+      "name": "HeyGen",
+      "text": "智能体根据脚本或简短的想法，在你的 HeyGen 账号中制作 AI 数字人视频。",
+      "how": "输入一个代码，一分钟搞定",
+      "asks": "每个视频都会先问你",
+      "can": {
+        "1": "根据脚本或简短的想法制作数字人视频",
+        "2": "使用你的数字人、声音、风格和模板",
+        "3": "查找你的视频并下载以便分享",
+        "ask": "在 HeyGen 中创建、更改或删除任何内容，一定会请你审批"
+      },
+      "needs": "一个 HeyGen 账号。在 HeyGen 网站上输入一个代码，登录一次即可。",
+      "done": "{{name}} 现在以 {{account}} 的身份在 HeyGen 上制作视频。"
+    },
     "flow": {
       "title": "{{name}} 的 {{plugin}}",
       "doneTitle": "{{plugin}} 已连接",
@@ -25232,6 +25262,7 @@
         "scan": "正在生成代码",
         "signIn": "正在登录",
         "ask": "正在等待授权",
+        "device": "正在用代码登录",
         "check": "正在检查账号"
       },
       "goesOn": "会自动继续。你可以关闭此窗口。",
@@ -25241,6 +25272,7 @@
       "whenAllowed": "你在服务页面上允许后会自动继续。",
       "whenInvited": "收到邀请后会自动继续。",
       "whenApiOn": "API 开启后会自动继续。",
+      "whenTyped": "你输入代码后会自动继续。",
       "continue": "继续",
       "connect": "连接",
       "tryAgain": "重试",
@@ -25308,6 +25340,13 @@
       "waitingApi": "正在等待 API。{{name}} 会自动检查。",
       "apiText": "还差一步：在服务账号所在的项目中启用 Google Play Developer Reporting API。",
       "openApi": "在 Google Cloud 中打开"
+    },
+    "deviceFlow": {
+      "text": "打开 {{plugin}}，登录 {{name}} 要用的账号，然后输入这个代码。",
+      "code": "要在 {{plugin}} 上输入的代码",
+      "open": "打开 {{plugin}}",
+      "expired": "代码已过期。",
+      "newCode": "获取新代码"
     },
     "state": {
       "ready": "已是最新",
