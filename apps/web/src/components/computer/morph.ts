@@ -1,0 +1,66 @@
+import { flushSync } from "react-dom";
+
+/**
+ * The computer's full screen comes and goes as one movement (ADR 0058 §18): a view transition of the page, whose parts
+ * are named only while it runs (`html[data-cmp-morph]`, computer.css). Opening, the screen grows from where it was (the
+ * window, or the card in the conversation) to where it goes, the agent's face and its sky go down from the window's
+ * head into the dock, and the dock opens out of the face. Closing runs it back; going to another agent's computer from
+ * the dock crossfades the screens while the faces trade places. Where the engine has no view transitions, or the person
+ * asked for less motion, the change is at once, and the dock comes in by itself unless motion is off
+ * (`html[data-cmp-enter]`).
+ */
+export type MorphKind = "open" | "close" | "swap";
+
+type Transition = { finished: Promise<void> };
+type WithTransitions = Document & { startViewTransition?: (update: () => void) => Transition };
+
+/** How long the dock's own entrance takes where there is no view transition (computer.css, `cmp-dock-in`). */
+const ENTER_MS = 400;
+
+let running = 0;
+
+const stillMotion = () => typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+export interface MorphMarks {
+  /** While the page still shows what was: names what the movement starts from. */
+  before?: () => void;
+  /** Inside the change, once React drew it: names what the movement ends on (and unnames what it started from). */
+  after?: () => void;
+  /** Once it ended, or at once with no movement: takes back what `before` and `after` named. */
+  done?: () => void;
+}
+
+/** Runs `update` (a React state change) as the full screen's movement of `kind` (see above). */
+export function morph(kind: MorphKind, update: () => void, marks: MorphMarks = {}) {
+  const root = document.documentElement;
+  const doc = document as WithTransitions;
+  const token = ++running;
+  if (stillMotion() || typeof doc.startViewTransition !== "function") {
+    update();
+    marks.done?.();
+    if (stillMotion() || kind === "close") return;
+    root.dataset.cmpEnter = kind;
+    setTimeout(() => {
+      if (running === token) delete root.dataset.cmpEnter;
+    }, ENTER_MS);
+    return;
+  }
+  root.dataset.cmpMorph = kind;
+  marks.before?.();
+  const done = () => {
+    marks.done?.();
+    if (running === token) delete root.dataset.cmpMorph;
+  };
+  try {
+    doc
+      .startViewTransition(() => {
+        flushSync(update);
+        marks.after?.();
+      })
+      .finished.then(done, done);
+  } catch {
+    // An engine that refuses this transition (another one is starting): the change alone.
+    update();
+    done();
+  }
+}
