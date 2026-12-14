@@ -1555,10 +1555,11 @@ html:not([data-pointer]) .ac-face-edit:focus-visible {
 }
 /*
  * The one frame of every card in a message (tokens.css `--msg-card-*`): the column's width up to the cards' one width,
- * the bubble's corners with the one toward the speaker cut, the bubbles' own gray with no line in every look (ADR 0259,
- * addendum of 2026-12-14). What it holds (a detail, an option, a field, a tile) stands on wells of the page's color, as
- * a bubble's code does. A card keeps its own padding and insides; it never sets its own corners, face or edge. Over a
- * wallpaper it is lifted as the bubbles are. A kit card (`Card`) placed straight in a message is one of them too.
+ * the bubble's corners with the one toward the speaker cut, the bubbles' own gray with no line in Bolhas (ADR 0259,
+ * addendum of 2026-12-14). What it holds (a detail, an option, a field, a tile) stands on its wells
+ * (`--msg-card-well`), as a bubble's code does. A card keeps its own padding and insides; it never sets its own
+ * corners, face or edge. Over a wallpaper it is lifted as the bubbles are. A kit card (`Card`) placed straight in a
+ * message is one of them too.
  */
 .ac-msgcard,
 .ac-msg__body > .ac-card {
@@ -1571,14 +1572,26 @@ html:not([data-pointer]) .ac-face-edit:focus-visible {
   box-shadow: var(--msg-card-edge);
   --raised: var(--bg);
   --surface-raised: var(--bg);
-  --sunken: var(--bg);
-  --surface-sunken: var(--bg);
-  --card-well: var(--bg);
-  --msg-well: var(--bg);
+  --sunken: var(--msg-card-well);
+  --surface-sunken: var(--msg-card-well);
+  --card-well: var(--msg-card-well);
+  --msg-well: var(--msg-card-well);
 }
-/* A row with a hover plate (the looks without bubbles): the card's gray is a tint over the row, a step off its plate. */
+/*
+ * The looks with no bubbles (ADR 0273, addendum of 2026-12-14, second round): a card is a white card with the kit's
+ * ring, every corner round (no bubble to join), what it holds on the plate's gray, so it reads as an object under the
+ * words and stands apart from the row's hover plate.
+ */
 .ac-msg:is([data-look="comfortable"], [data-look="left"], [data-look="compact"]) {
-  --msg-card-face: var(--plate);
+  --msg-card-face: var(--raised-2);
+  --msg-card-edge: var(--e1);
+  --msg-card-cut: var(--msg-card-r);
+  --msg-card-well: var(--plate);
+}
+/* Compact: a row that opens with a card (no words, its name hidden in its turn) has its clock on the card's first
+   line, the cards' top padding (`--msg-card-pad`) under the row's. */
+.ac-msg[data-look="compact"]:has(> .ac-msg__body > .ac-visually-hidden:first-child + .ac-msgcard) > .ac-msg__clock {
+  translate: 0 var(--space-3);
 }
 .ac-msg--own .ac-msgcard,
 .ac-msg--own .ac-msg__body > .ac-card {
