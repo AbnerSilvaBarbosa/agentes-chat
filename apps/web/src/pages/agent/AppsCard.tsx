@@ -64,7 +64,7 @@ export function AppsCard() {
               })}
             </span>
           ) : (
-            <p className="small muted">{t("agentPage.overview.noConnectors")}</p>
+            <span className="small muted">{t("agentPage.overview.noConnectors")}</span>
           )}
           {builtins.length > 0 && (
             <div>
