@@ -1114,7 +1114,9 @@ export function BrowserCard({
     reconnecting,
     starting: starting || (!lastStep && !pic && !shows),
     ask,
-    host,
+    // In the computer's full screen the address bar right over the page says the site: the dock's line leaves it out,
+    // and keeps to one row beside the hand-back (ADR 0058 §19).
+    host: surface && head?.full ? "" : host,
     profile: profile ? { machineName: profile.machine?.name ?? null } : null,
     now: lastStep ? lowerFirst(stepText(t, lastStep), i18n.language) : null,
   });

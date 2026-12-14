@@ -324,6 +324,10 @@
   padding: 0;
   border-top: 0;
 }
+/* One row, as the desktop's: where to type a code is the card's and the window's to say, not the dock's. */
+.cmp-dock__foot .brw-ac__hint {
+  display: none;
+}
 .cmp-dock__acts {
   display: flex;
   flex: none;

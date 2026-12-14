@@ -954,6 +954,30 @@ describe("full screen's dock (ADR 0058 §19)", () => {
     expect(t.opened).toEqual([{ agentId: ATLAS_ID, options: { full: true } }]);
   });
 
+  test("helping on the agent's page: the address bar over it says the site, the dock's line only who asked", async () => {
+    const mine = screenAsk({
+      id: "h-page",
+      screen: "browser",
+      instructions: "Entrar no painel da loja",
+      status: "active",
+      controllerUserId: "u-walter",
+      expiresAt: null,
+    });
+    const t = await dialog({
+      handoff: mine,
+      browser: true,
+      desktop: { ...RUNNING, canControl: false },
+      start: { full: true },
+    });
+    const url = "https://loja.example.com/entrar";
+    await act(async () => t.sockets.realtime.last().open());
+    await act(async () => t.sockets.realtime.last().push({ ...pageFrame, metadata: { ...pageFrame.metadata, url } }));
+    await settle(2);
+    expect(box().querySelector(".brw-ac.is-surface.is-control")).not.toBeNull();
+    expect((box().querySelector(".brw-go input") as HTMLInputElement).value).toBe("loja.example.com/entrar");
+    expect(dock().querySelector(".cmp-dock__t")?.textContent).toBe("AdaVocê no controle · a Ada pediu");
+  });
+
   test("each face says whose computer it opens, as a sentence about that agent does: da Lia, on hover too", async () => {
     await dialog({ atlas: true, atlasName: "Lia", start: { full: true } });
     const lia = within(dock()).getByRole("button", { name: "Abrir o computador da Lia" });
