@@ -5837,6 +5837,19 @@
       "browser": "Aveva bisogno di qualcuno nel browser",
       "desktop": "Aveva bisogno di qualcuno sul computer"
     },
+    "card": {
+      "approval": "Richiesta di approvazione",
+      "secret": "Richiesta di segreto",
+      "question": "Domanda",
+      "location": "Richiesta di posizione",
+      "browser": "Aiuto nel browser",
+      "desktop": "Aiuto sul computer",
+      "proposal": "Proposta di modifica",
+      "agent": "Nuovo agente",
+      "team": "Nuovo team",
+      "firstTask": "Primo compito",
+      "code": "Sessione di codice"
+    },
     "waitingYou": "ti aspetta",
     "waitingFor": "aspetta {{name}}",
     "seeChange": "Vedi la modifica",

@@ -6397,6 +6397,23 @@ export const en = {
       browser: "Needed someone in the browser",
       desktop: "Needed someone on the computer",
     },
+    /**
+     * What a request is, on its card's first line in a conversation (ADR 0273, addendum of 2026-12-14). Nothing there
+     * says it waits for the viewer: its buttons ask.
+     */
+    card: {
+      approval: "Approval request",
+      secret: "Secret request",
+      question: "Question",
+      location: "Location request",
+      browser: "Help in the browser",
+      desktop: "Help on the computer",
+      proposal: "Change proposal",
+      agent: "New agent",
+      team: "New team",
+      firstTask: "First task",
+      code: "Code session",
+    },
     waitingYou: "waiting for you",
     waitingFor: "waiting for {{name}}",
     seeChange: "See the change",

@@ -5428,6 +5428,19 @@
       "browser": "브라우저에서 누군가의 도움이 필요했어요",
       "desktop": "컴퓨터에서 누군가의 도움이 필요했어요"
     },
+    "card": {
+      "approval": "승인 요청",
+      "secret": "비밀 정보 요청",
+      "question": "질문",
+      "location": "위치 요청",
+      "browser": "브라우저 도움 요청",
+      "desktop": "컴퓨터 도움 요청",
+      "proposal": "변경 제안",
+      "agent": "새 에이전트",
+      "team": "새 팀",
+      "firstTask": "첫 작업",
+      "code": "코드 세션"
+    },
     "waitingYou": "내 확인 대기",
     "waitingFor": "{{name}}님 대기 중",
     "seeChange": "변경 내용 보기",

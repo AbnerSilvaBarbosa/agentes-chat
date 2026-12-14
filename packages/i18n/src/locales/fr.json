@@ -5830,6 +5830,19 @@
       "browser": "Avait besoin de quelqu'un dans le navigateur",
       "desktop": "Avait besoin de quelqu'un sur l'ordinateur"
     },
+    "card": {
+      "approval": "Demande d'approbation",
+      "secret": "Demande de secret",
+      "question": "Question",
+      "location": "Demande de position",
+      "browser": "Aide dans le navigateur",
+      "desktop": "Aide sur l'ordinateur",
+      "proposal": "Proposition de modification",
+      "agent": "Nouvel agent",
+      "team": "Nouvelle équipe",
+      "firstTask": "Première tâche",
+      "code": "Session de code"
+    },
     "waitingYou": "vous attend",
     "waitingFor": "attend {{name}}",
     "seeChange": "Voir la modification",

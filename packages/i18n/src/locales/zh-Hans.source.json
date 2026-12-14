@@ -6288,12 +6288,6 @@
   "surface.view.plan.paidNoSession": {
     "value": "Payment received. You can go back to the chat."
   },
-  "surface.view.secret.lead.vault": {
-    "value": "It goes straight into the Vault, never through the chat. Agents use it without seeing it."
-  },
-  "surface.view.secret.lead.request": {
-    "value": "{{agent}} asked for it. It goes straight to its computer, never through the chat."
-  },
   "surface.view.secret.usedBy": {
     "value": "Used by {{agents}}"
   },
@@ -6332,12 +6326,6 @@
   },
   "surface.view.connected.lead": {
     "value": "You can go back to the chat now."
-  },
-  "surface.view.connect.lead.personal": {
-    "value": "Your own connection. Your agents use it when you ask them."
-  },
-  "surface.view.connect.lead.team": {
-    "value": "For the whole team. Agents use it within their permissions."
   },
   "surface.view.connect.signIn": {
     "value": "Sign in to {{name}}"
@@ -13837,6 +13825,39 @@
   },
   "ask.kindDoneOther.desktop": {
     "value": "Needed someone on the computer"
+  },
+  "ask.card.approval": {
+    "value": "Approval request"
+  },
+  "ask.card.secret": {
+    "value": "Secret request"
+  },
+  "ask.card.question": {
+    "value": "Question"
+  },
+  "ask.card.location": {
+    "value": "Location request"
+  },
+  "ask.card.browser": {
+    "value": "Help in the browser"
+  },
+  "ask.card.desktop": {
+    "value": "Help on the computer"
+  },
+  "ask.card.proposal": {
+    "value": "Change proposal"
+  },
+  "ask.card.agent": {
+    "value": "New agent"
+  },
+  "ask.card.team": {
+    "value": "New team"
+  },
+  "ask.card.firstTask": {
+    "value": "First task"
+  },
+  "ask.card.code": {
+    "value": "Code session"
   },
   "ask.waitingYou": {
     "value": "waiting for you"

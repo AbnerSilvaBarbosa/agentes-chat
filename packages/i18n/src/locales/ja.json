@@ -5430,6 +5430,19 @@
       "browser": "ブラウザで誰かの操作が必要でした",
       "desktop": "コンピューターで誰かの操作が必要でした"
     },
+    "card": {
+      "approval": "承認リクエスト",
+      "secret": "シークレットのリクエスト",
+      "question": "質問",
+      "location": "位置情報のリクエスト",
+      "browser": "ブラウザでの操作依頼",
+      "desktop": "コンピューターでの操作依頼",
+      "proposal": "変更の提案",
+      "agent": "新しいエージェント",
+      "team": "新しいチーム",
+      "firstTask": "最初のタスク",
+      "code": "コードセッション"
+    },
     "waitingYou": "あなたの対応待ち",
     "waitingFor": "{{name}}の対応待ち",
     "seeChange": "変更を見る",

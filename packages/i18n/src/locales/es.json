@@ -5825,6 +5825,19 @@
       "browser": "Necesitó a alguien en el navegador",
       "desktop": "Necesitó a alguien en la computadora"
     },
+    "card": {
+      "approval": "Solicitud de aprobación",
+      "secret": "Solicitud de secreto",
+      "question": "Pregunta",
+      "location": "Solicitud de ubicación",
+      "browser": "Ayuda en el navegador",
+      "desktop": "Ayuda en la computadora",
+      "proposal": "Propuesta de cambio",
+      "agent": "Nuevo agente",
+      "team": "Nuevo equipo",
+      "firstTask": "Primera tarea",
+      "code": "Sesión de código"
+    },
     "waitingYou": "esperándote",
     "waitingFor": "esperando a {{name}}",
     "seeChange": "Ver el cambio",

@@ -5652,6 +5652,19 @@
       "browser": "Had iemand nodig in de browser",
       "desktop": "Had iemand nodig op de computer"
     },
+    "card": {
+      "approval": "Verzoek om goedkeuring",
+      "secret": "Verzoek om een geheim",
+      "question": "Vraag",
+      "location": "Verzoek om locatie",
+      "browser": "Hulp in de browser",
+      "desktop": "Hulp op de computer",
+      "proposal": "Wijzigingsvoorstel",
+      "agent": "Nieuwe agent",
+      "team": "Nieuw team",
+      "firstTask": "Eerste taak",
+      "code": "Codesessie"
+    },
     "waitingYou": "wacht op jou",
     "waitingFor": "wacht op {{name}}",
     "seeChange": "Wijziging bekijken",

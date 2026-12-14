@@ -5628,6 +5628,19 @@
       "browser": "Tarayıcıda birine ihtiyacı vardı",
       "desktop": "Bilgisayarda birine ihtiyacı vardı"
     },
+    "card": {
+      "approval": "Onay isteği",
+      "secret": "Gizli bilgi isteği",
+      "question": "Soru",
+      "location": "Konum isteği",
+      "browser": "Tarayıcıda yardım",
+      "desktop": "Bilgisayarda yardım",
+      "proposal": "Değişiklik önerisi",
+      "agent": "Yeni ajan",
+      "team": "Yeni ekip",
+      "firstTask": "İlk görev",
+      "code": "Kod oturumu"
+    },
     "waitingYou": "sizi bekliyor",
     "waitingFor": "{{name}} bekleniyor",
     "seeChange": "Değişikliği gör",

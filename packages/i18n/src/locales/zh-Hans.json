@@ -5429,6 +5429,19 @@
       "browser": "曾需要有人在浏览器中操作",
       "desktop": "曾需要有人在电脑上操作"
     },
+    "card": {
+      "approval": "审批请求",
+      "secret": "机密信息请求",
+      "question": "问题",
+      "location": "位置请求",
+      "browser": "浏览器操作请求",
+      "desktop": "电脑操作请求",
+      "proposal": "更改提议",
+      "agent": "新智能体",
+      "team": "新团队",
+      "firstTask": "第一个任务",
+      "code": "代码会话"
+    },
     "waitingYou": "等你处理",
     "waitingFor": "等待 {{name}}",
     "seeChange": "查看更改",

@@ -6123,6 +6123,23 @@ export const ptBR = {
       browser: "Precisou de alguém no navegador",
       desktop: "Precisou de alguém no computador",
     },
+    /**
+     * What a request is, on its card's first line in a conversation (ADR 0273, addendum of 2026-12-14). Nothing there
+     * says it waits for the viewer: its buttons ask.
+     */
+    card: {
+      approval: "Pedido de aprovação",
+      secret: "Pedido de segredo",
+      question: "Pergunta",
+      location: "Pedido de localização",
+      browser: "Ajuda no navegador",
+      desktop: "Ajuda no computador",
+      proposal: "Proposta de mudança",
+      agent: "Novo agente",
+      team: "Novo time",
+      firstTask: "Primeira tarefa",
+      code: "Sessão de código",
+    },
     waitingYou: "esperando você",
     waitingFor: "esperando {{name}}",
     seeChange: "Ver a mudança",

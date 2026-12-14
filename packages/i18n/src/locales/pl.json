@@ -6049,6 +6049,19 @@
       "browser": "Potrzebna była czyjaś pomoc w przeglądarce",
       "desktop": "Potrzebna była czyjaś pomoc przy komputerze"
     },
+    "card": {
+      "approval": "Prośba o zatwierdzenie",
+      "secret": "Prośba o sekret",
+      "question": "Pytanie",
+      "location": "Prośba o lokalizację",
+      "browser": "Pomoc w przeglądarce",
+      "desktop": "Pomoc przy komputerze",
+      "proposal": "Propozycja zmiany",
+      "agent": "Nowy agent",
+      "team": "Nowy zespół",
+      "firstTask": "Pierwsze zadanie",
+      "code": "Sesja kodu"
+    },
     "waitingYou": "czeka na ciebie",
     "waitingFor": "czeka na: {{name}}",
     "seeChange": "Zobacz zmianę",

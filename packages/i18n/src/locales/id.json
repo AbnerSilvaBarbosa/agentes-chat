@@ -5448,6 +5448,19 @@
       "browser": "Telah membutuhkan seseorang di browser",
       "desktop": "Telah membutuhkan seseorang di komputer"
     },
+    "card": {
+      "approval": "Permintaan persetujuan",
+      "secret": "Permintaan rahasia",
+      "question": "Pertanyaan",
+      "location": "Permintaan lokasi",
+      "browser": "Bantuan di browser",
+      "desktop": "Bantuan di komputer",
+      "proposal": "Usulan perubahan",
+      "agent": "Agen baru",
+      "team": "Tim baru",
+      "firstTask": "Tugas pertama",
+      "code": "Sesi kode"
+    },
     "waitingYou": "menunggumu",
     "waitingFor": "menunggu {{name}}",
     "seeChange": "Lihat perubahannya",
