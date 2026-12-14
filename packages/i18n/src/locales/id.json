@@ -15879,7 +15879,8 @@
       "pick": "Pilih agen",
       "picked_other": "{{count}} agen dipilih",
       "done": "Selesai",
-      "levelOf": "Akses {{name}}"
+      "levelOf": "Akses {{name}}",
+      "all": "Pilih semua"
     },
     "adjust": "Sesuaikan",
     "opening": "Membuka halaman {{name}}…",

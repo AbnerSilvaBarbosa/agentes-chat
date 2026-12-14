@@ -438,10 +438,12 @@ function WhoPage({ item }: { item: ConnectedItem }) {
     }
   };
   // A check on gives the connection's top level (an agent already on part of it keeps that); off takes it away.
-  const check = (id: string, on: boolean) => {
-    const to = on ? checkedLevel(levels, level(id)) : "none";
-    if (to !== "custom") void save([{ id, to }]);
-  };
+  const check = (ids: readonly string[], on: boolean) =>
+    void save(
+      ids
+        .map((id) => ({ id, to: on ? checkedLevel(levels, level(id)) : "none" }))
+        .filter((c): c is { id: string; to: Level } => c.to !== "custom"),
+    );
   if (!loaded)
     return (
       <DialogBody className="conn-page">
@@ -483,7 +485,7 @@ function WhoPage({ item }: { item: ConnectedItem }) {
                 line={line(a)}
                 checked={level(a.id) !== "none"}
                 busy={busy}
-                onChange={(on) => check(a.id, on)}
+                onChange={(on) => check([a.id], on)}
                 tail={tail(a)}
               />
             ))}
@@ -689,7 +691,8 @@ function AgentCheck({
 
 /**
  * "Escolher agentes": a check per agent over the connection's dialog, a search once the list is long, each check saved
- * at once; "Pronto" closes it.
+ * at once; "Selecionar todos" over the list turns every agent shown (the search's, while one is typed) on or off at
+ * once; "Pronto" closes it.
  */
 function AgentsPickDialog({
   open,
@@ -710,7 +713,7 @@ function AgentsPickDialog({
   /** After a checked agent's name: its level, to pick. */
   tail: (agent: Agent) => ReactNode;
   busy: boolean;
-  onToggle: (agentId: string, on: boolean) => void;
+  onToggle: (agentIds: readonly string[], on: boolean) => void;
   onClose: () => void;
 }) {
   const { t } = useTranslation();
@@ -718,6 +721,7 @@ function AgentsPickDialog({
   const q = query.trim().toLocaleLowerCase();
   const shown = q ? agents.filter((a) => `${a.name} ${a.role}`.toLocaleLowerCase().includes(q)) : agents;
   const count = agents.filter((a) => checked(a.id)).length;
+  const shownOn = shown.filter((a) => checked(a.id)).length;
   return (
     <Dialog
       open={open}
@@ -742,6 +746,31 @@ function AgentsPickDialog({
         emptyText={t("agentPicker.empty", { q: query.trim() })}
       >
         <div className="conn-who">
+          {shown.length > 1 && (
+            <div className="scope-row conn-who__row conn-who__row--check">
+              <span className="conn-who__check">
+                <Checkbox
+                  id="conn-who-all"
+                  checked={shownOn === 0 ? false : shownOn === shown.length ? true : "indeterminate"}
+                  disabled={busy}
+                  onCheckedChange={(on) =>
+                    onToggle(
+                      shown.map((a) => a.id),
+                      on,
+                    )
+                  }
+                />
+              </span>
+              <label
+                htmlFor="conn-who-all"
+                className="conn-who__pick ac-mediarow ac-mediarow--row ac-mediarow--control"
+              >
+                <span className="ac-mediarow__head conn-who__agent">
+                  <b>{t("connectorUse.who.all")}</b>
+                </span>
+              </label>
+            </div>
+          )}
           {shown.map((a) => (
             <AgentCheck
               key={a.id}
@@ -749,7 +778,7 @@ function AgentsPickDialog({
               line={line(a)}
               checked={checked(a.id)}
               busy={busy}
-              onChange={(on) => onToggle(a.id, on)}
+              onChange={(on) => onToggle([a.id], on)}
               tail={tail(a)}
             />
           ))}

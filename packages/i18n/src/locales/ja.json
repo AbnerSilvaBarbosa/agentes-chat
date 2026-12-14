@@ -15822,7 +15822,8 @@
       "pick": "エージェントを選ぶ",
       "picked_other": "{{count}} 体を選択中",
       "done": "完了",
-      "levelOf": "{{name}} のアクセス"
+      "levelOf": "{{name}} のアクセス",
+      "all": "すべて選択"
     },
     "adjust": "調整",
     "opening": "{{name}}のページを開いています…",

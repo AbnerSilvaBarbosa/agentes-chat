@@ -40113,6 +40113,9 @@
   "connectorUse.who.levelOf": {
     "value": "{{name}}'s access"
   },
+  "connectorUse.who.all": {
+    "value": "Select all"
+  },
   "connectorUse.adjust": {
     "value": "Adjust"
   },

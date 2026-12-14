@@ -17502,7 +17502,8 @@
       "picked_many": "Выбрано {{count}} агентов",
       "picked_other": "Выбрано {{count}} агента",
       "done": "Готово",
-      "levelOf": "Доступ: {{name}}"
+      "levelOf": "Доступ: {{name}}",
+      "all": "Выбрать все"
     },
     "adjust": "Настроить",
     "opening": "Открываем страницу {{name}}…",

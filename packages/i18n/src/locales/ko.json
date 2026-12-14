@@ -15816,7 +15816,8 @@
       "pick": "에이전트 고르기",
       "picked_other": "에이전트 {{count}}명 선택됨",
       "done": "완료",
-      "levelOf": "{{name}}의 접근 권한"
+      "levelOf": "{{name}}의 접근 권한",
+      "all": "모두 선택"
     },
     "adjust": "조정",
     "opening": "{{name}} 페이지를 여는 중…",
