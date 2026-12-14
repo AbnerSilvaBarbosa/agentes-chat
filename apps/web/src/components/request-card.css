@@ -822,10 +822,12 @@ html:not([data-pointer]) .rq__choice:focus-visible {
 .rq-done {
   max-width: var(--msg-card-w);
 }
-/* The mark: the pill's own, a pixel square or bar on its words' first line. */
+/* The mark: the pill's own, a pixel square or bar on its words' first line, in one 8 wide column, so its words start
+   on one edge whichever it is. */
 .rq-done__mark {
   display: inline-grid;
   place-items: center;
+  width: var(--space-2);
   height: 18px;
 }
 .rq-done__mark > span {
@@ -1164,12 +1166,6 @@ html:not([data-pointer]) .rq__choice:focus-visible {
 .rq__details > .ap-more:not(:empty) {
   flex-wrap: wrap;
   row-gap: var(--space-2);
-}
-/* Decided, every request of a card is one line in the stream. */
-.rq-dones {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
 }
 /* Replaced by the newer request under it: one quiet line, its title and how it ended. */
 .rq__item--replaced .rq__wt b {

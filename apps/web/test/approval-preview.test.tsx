@@ -74,10 +74,9 @@ describe("an approval's preview: what will happen, in what Detalhes opens", () =
     await renderApp(`/org/${ORG_ID}/c/${ENG_ID}`, { api: createFakeApi(state) });
     await settle(4);
     const line = screen().getByRole("group", { name: "Aprovação concluída" });
-    // No card stays: the kit's event line.
-    expect(line.classList.contains("ac-eventpill")).toBe(true);
-    expect(line.querySelector(".rq")).toBeNull();
-    expect(line.textContent).toContain("Aprovado por você");
+    // The card stays (the second round's decided card): how it ended in the buttons' place.
+    expect(line.classList.contains("rq--ended")).toBe(true);
+    expect(line.querySelector(".rq__result-text")?.textContent).toBe("Aprovado por você");
     expect(within(line).queryByRole("button", { name: /^Aprovar/ })).toBeNull();
     await click(within(line).getByRole("button", { name: "Detalhes do pedido" }));
     expect(line.querySelector(".rq__details .email-letter")).not.toBeNull();

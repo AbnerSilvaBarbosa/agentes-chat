@@ -216,3 +216,87 @@ export const WaitingForSomeoneElse: StoryObj = screen(`/org/${ORG_ID}/dm/agent/$
   state: asks("bubbles", "u-joao"),
   play: arrived,
 });
+
+/**
+ * Two of Ada's own requests (`request_approval`, ADR 0126), one refused and one approved, each answered by her reply:
+ * decided, a request stays its card (in Bolhas the agent's bubble), its title and why kept, how it ended in the
+ * buttons' place, and "Details" opening her words alone, never the tool's values.
+ */
+const decided =
+  (style: ChatStyle) =>
+  (s: FakeState): FakeState => {
+    const dm = seedDm(s, { type: "agent", id: ADA_ID }, { ago: 40, body: "Hi, what should I test?" });
+    const me = s.me?.user.id ?? "";
+    const ada = { type: "agent", id: ADA_ID } as const;
+    const base = s.approvals.find((a) => a.id === "ap-merge");
+    if (!base) return s;
+    // Only these two of hers: none asked before them still waits, so neither says it waits behind one.
+    s.approvals = s.approvals.filter((a) => a.agentId !== ADA_ID);
+    const ask = (id: string, messageId: string, title: string, status: "approved" | "refused", minutes: number) => ({
+      ...base,
+      id,
+      tool: "request_approval",
+      scope: "",
+      connectionId: null,
+      connector: null,
+      channelId: dm,
+      threadId: null,
+      messageId,
+      title,
+      detail: "After the decision I only say in the chat whether it was approved or refused. Nothing else changes.",
+      params: {
+        summary: title,
+        details: "After the decision I only say in the chat whether it was approved or refused. Nothing else changes.",
+      },
+      why: "You asked for a test of the approval flow: approving or refusing changes nothing.",
+      status,
+      createdAt: ago(minutes),
+      decidedAt: ago(minutes - 1),
+      decidedByUserId: me,
+      canDecide: true,
+    });
+    s.approvals.push(
+      ask("ap-test-1", "d-2", "Test card: approving or refusing changes nothing", "refused", 20),
+      ask("ap-test-2", "d-5", "Test card 2: approving or refusing changes nothing", "approved", 10),
+    );
+    const card = (id: string, approvalId: string, title: string, minutes: number) =>
+      said(
+        id,
+        ada,
+        `Approval request: ${title}`,
+        minutes,
+        { meta: { approvalId, bodyCode: "approval_request", bodyParams: { title } } },
+        dm,
+      );
+    s.messages.push(
+      said("d-1", { type: "person", id: me }, "Send me a test card", 22, {}, dm),
+      card("d-2", "ap-test-1", "Test card: approving or refusing changes nothing", 20),
+      said("d-3", ada, "You refused the card, so I changed nothing and won't try again.", 18, {}, dm),
+      said("d-4", { type: "person", id: me }, "Send another one", 12, {}, dm),
+      card("d-5", "ap-test-2", "Test card 2: approving or refusing changes nothing", 10),
+      said("d-6", ada, "You approved the test card. Nothing stands behind it, so nothing changed.", 8, {}, dm),
+    );
+    return withChatPrefs(s, { dmStyle: style, channelStyle: style });
+  };
+
+/** Waits for the two decided requests. */
+const settled = async () => {
+  await waitFor(
+    () => {
+      if (document.querySelectorAll(".rq--ended").length < 2) throw new Error("the two decided requests aren't in yet");
+    },
+    { timeout: 5000 },
+  );
+};
+
+/** Decided in Bolhas: each request stays Ada's bubble, how it ended where its buttons were. */
+export const DecidedInBubbles: StoryObj = screen(`/org/${ORG_ID}/dm/agent/${ADA_ID}`, {
+  state: decided("bubbles"),
+  play: settled,
+});
+
+/** Decided without bubbles: each request stays its white card under her name. */
+export const DecidedInComfortable: StoryObj = screen(`/org/${ORG_ID}/dm/agent/${ADA_ID}`, {
+  state: decided("comfortable"),
+  play: settled,
+});
