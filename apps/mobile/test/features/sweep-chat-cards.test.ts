@@ -143,6 +143,9 @@ describe("the kit's press, not one of its own", () => {
     expect(link).toContain("<PressScale");
     expect(link).toContain("fill={false}");
     expect(link).toContain("hitSlop={{ top: (TOUCH - THREAD_LINK) / 2, bottom: (TOUCH - THREAD_LINK) / 2 }}");
+    // Closed: a check and "Fechada" where a state shows, its last reply's time after, as the web's line.
+    expect(link).toContain('<Icon name="check" size={14} color={c.faint} />');
+    expect(link).toContain('t("threads.status.closed")');
   });
 
   test("a task's card and a handed task's chip: the kit's press, the cards' padding, a 44 chip whose words shrink", () => {

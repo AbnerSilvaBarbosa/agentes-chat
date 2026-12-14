@@ -788,15 +788,16 @@ export function ThreadLink({ thread }: { thread: ThreadInfo }) {
             {threadWorkWord(t, state, { at: thread.laterAt, locale: i18n.language, now })}
           </Text>
         </View>
+      ) : thread.state === "closed" ? (
+        <View style={styles.tstate}>
+          <Icon name="check" size={14} color={c.faint} />
+          <Text variant="footnote" numberOfLines={1} style={[styles.bold, { color: c.muted }]}>
+            {t("threads.status.closed")}
+          </Text>
+        </View>
       ) : null}
       <Text variant="footnote" tone="faint" numberOfLines={1} style={styles.shrink}>
-        {thread.state === "closed"
-          ? ` · ${t("mobile.chat.closed")}`
-          : state
-            ? held
-              ? ` · ${held}`
-              : ""
-            : ` · ${when.short(thread.lastActivityAt)}`}
+        {state ? (held ? ` · ${held}` : "") : ` · ${when.short(thread.lastActivityAt)}`}
       </Text>
       <Disclosure />
     </PressScale>
