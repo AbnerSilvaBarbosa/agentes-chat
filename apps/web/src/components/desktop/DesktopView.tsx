@@ -619,7 +619,8 @@ export function DesktopView({
     >
       {!preview && (
         <DialogHead
-          sub={withAgentFace(sub, name, agentId)}
+          // The dock's line is the dialog's, without a second face beside the one it shows (ADR 0058 §19).
+          sub={head?.full ? head.watching : withAgentFace(sub, name, agentId)}
           actions={
             <>
               {!inControl && watchActs}

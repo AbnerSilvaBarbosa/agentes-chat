@@ -15,7 +15,10 @@ export interface DialogHeadSlots {
   foot?: HTMLElement | null;
   full: boolean;
   setFull: (full: boolean) => void;
-  /** What the sub-line says while live and watching (the dialog knows of requests, holds and pauses). */
+  /**
+   * What the sub-line says while live and watching (the dialog knows of requests, holds and pauses). In full screen the
+   * dock's words after the name, in control too: who else holds the computer, or nothing (ADR 0058 §19).
+   */
   watching: string;
   /** The screen asks before taking control; Escape dismisses that question first. */
   setAsk?: (dismiss: (() => void) | null) => void;

@@ -11,6 +11,7 @@ import {
   asksMe,
   type ComputerSurface,
   cantShow,
+  dockSubLine,
   entryLine,
   entryState,
   liveSubLine,
@@ -293,7 +294,12 @@ export function ComputerStage({
   const paused = f?.edition === "selfhost" && machine && isPaused(machine, now) ? machine.paused : null;
   const waiting = waitingFor && isWaitingHandoff(waitingFor, now) ? waitingFor : null;
   const mine = controlledBy(f?.handoff, me.user.id);
-  const watching = f ? liveSubLine(t, f, { name: agent.name, person, nowMs: now }) : t("agentComputer.sub.watching");
+  // In full screen the dock's words after the name: who else holds the computer, or nothing (ADR 0058 §19).
+  const watching = slots.full
+    ? dockSubLine(t, f, { person })
+    : f
+      ? liveSubLine(t, f, { name: agent.name, person, nowMs: now })
+      : t("agentComputer.sub.watching");
   // A picture kept for a view that doesn't come (a cover took the stage) is for none that comes later.
   const kept = slots.picture;
   useLayoutEffect(() => {

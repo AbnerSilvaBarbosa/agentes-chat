@@ -1675,7 +1675,7 @@ describe("the dialog's size (computer.css)", () => {
     expect(t.sockets.desktops.length).toBeGreaterThan(1);
   });
 
-  test("watching in full screen no line goes under the screen: the dock says what the agent does", async () => {
+  test("watching in full screen no line goes under the screen, and the dock's says nothing while the agent has it", async () => {
     fullScreen();
     await dialog();
     await connected();
@@ -1683,7 +1683,9 @@ describe("the dialog's size (computer.css)", () => {
     await click(view().getByRole("button", { name: "Tela cheia" }));
     expect(classes()).toContain("is-full");
     expect(document.querySelector(".dsk-line")).toBeNull();
-    expect(document.querySelector(".cmp-dock .cmp-sub")?.textContent).toBe("Ao vivo · você está assistindo");
+    // A screen that moves says it is live: no "Ao vivo" beside the agent's name, nor a second face of the agent.
+    expect(document.querySelector(".cmp-dock .cmp-sub")?.textContent).toBe("");
+    expect(document.querySelectorAll(".cmp-dock .ac-avatar")).toHaveLength(1);
   });
 
   test("the head's icon buttons are whole 32 px squares 8 apart, with every icon button's plate under the pointer", async () => {

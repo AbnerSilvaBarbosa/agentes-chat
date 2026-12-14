@@ -387,9 +387,9 @@ export function BrowserCard({
   const chat = !surface && !onFold;
   const root = useRef<HTMLDivElement>(null);
   // Full screen fills the app's window, never the display (ADR 0058 §19), as one movement out of the card and back.
-  // In the conversation it is the agent's computer itself, grown out of this card (its dock: the other agents, a line
-  // to the agent), which shrinks back into it keeping the person's control; a shared profile, or a computer this
-  // person may not open, gets the card alone at full size.
+  // In the conversation it is the agent's computer itself, grown out of this card (its dock: a line to the agent),
+  // which shrinks back into it keeping the person's control; a shared profile, or a computer this person may not open,
+  // gets the card alone at full size.
   const opensWhole = useOpensComputer(agent ?? { id: agentId, ownerUserId: null }, chat && !profile);
   const grow = () => {
     const card = root.current;
@@ -1114,9 +1114,7 @@ export function BrowserCard({
     reconnecting,
     starting: starting || (!lastStep && !pic && !shows),
     ask,
-    // In the computer's full screen the address bar right over the page says the site: the dock's line leaves it out,
-    // and keeps to one row beside the hand-back (ADR 0058 §19).
-    host: surface && head?.full ? "" : host,
+    host,
     profile: profile ? { machineName: profile.machine?.name ?? null } : null,
     now: lastStep ? lowerFirst(stepText(t, lastStep), i18n.language) : null,
   });
@@ -1382,7 +1380,8 @@ export function BrowserCard({
         // The dialog's head says it; above the page, the site it is on.
         <>
           <DialogHead
-            sub={withAgentFace(surfaceSub, name, agentId)}
+            // The dock's line is the dialog's, without a second face beside the one it shows (ADR 0058 §19).
+            sub={head?.full ? head.watching : withAgentFace(surfaceSub, name, agentId)}
             actions={
               <>
                 {!inControl && watchActs}
