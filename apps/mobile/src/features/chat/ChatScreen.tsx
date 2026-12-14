@@ -216,7 +216,8 @@ function Chat({
   const when = useWhen();
   // The requests waiting here and which messages are on screen: the line above the composer says when one
   // waits out of view (waiting beats working).
-  const [asks] = useState(() => new AskStore());
+  // They dock over the composer (`AskDock`): none is ever out of view.
+  const [asks] = useState(() => new AskStore(true));
   const awayAsk = useAwayAsk(asks);
 
   const data = useChatData({ channelId, threadId, orgId, meId, api, dir });
@@ -1098,6 +1099,7 @@ function Chat({
                 member={member}
                 awayAsk={awayAsk}
                 seeAsk={seeAsk}
+                asking={shownMessages}
                 runs={runs}
                 lineBase={lineBase}
                 consultData={consultData}
