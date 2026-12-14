@@ -87,7 +87,11 @@ describe("the defaults", () => {
       expect(turn.querySelector(".ac-msg__text > .ac-msg__bubble-face .ac-avatar")).toBeTruthy();
       expect(head?.querySelector(".ac-msg__author")?.textContent).toContain(name);
       expect(head?.querySelector(".ac-msg__time")?.textContent).toContain(":");
-      expect(head?.nextElementSibling).toBe(turn.querySelector(".ac-msg__text"));
+      // Its name right over its words, or over the work that led to them where the workspace shows it (the tests'
+      // fake does): never between them.
+      const next = head?.nextElementSibling;
+      const words = next?.matches(".ac-tools") ? next.nextElementSibling : next;
+      expect(words === turn.querySelector(".ac-msg__text")).toBe(true);
     }
     const mine = row("w1");
     expect(mine.dataset.tone).toBe("ink");
@@ -596,7 +600,7 @@ test("in bubbles, the cards under someone else's words keep the one frame of a m
     /\.ac-msg__body > \.ac-msg__text ~ :is\(\.ag-rcs, \.rq, \.ag-chgs\) \{\s*margin-top: var\(--msg-card-gap\);/,
   );
   // A request joins its turn as a bubble does: a bubble's corners, squared off toward the words over it and the turn's
-  // messages around it.
+  // message before it. Its foot stays round: the decision ends the run.
   expect(looks).toMatch(/:not\(\.ac-msg--own\) \.ac-msg__body > \.rq \{[^}]*border-radius: var\(--bubble-r\);/);
   expect(looks).toMatch(
     /\.ac-msg__body > \.ac-msg__text:has\(~ \.rq\) \{\s*border-bottom-left-radius: var\(--bubble-r-joined\);/,
@@ -604,9 +608,7 @@ test("in bubbles, the cards under someone else's words keep the one frame of a m
   expect(looks).toMatch(
     /"end"\]\):not\(\.ac-msg--own\) \.ac-msg__body > \.rq \{\s*border-top-left-radius: var\(--bubble-r-joined\);/,
   );
-  expect(looks).toMatch(
-    /"mid"\]\):not\(\.ac-msg--own\) \.ac-msg__body > \.rq \{\s*border-bottom-left-radius: var\(--bubble-r-joined\);/,
-  );
+  expect(looks).not.toMatch(/\.ac-msg__body > \.rq \{\s*border-bottom-left-radius/);
   expect(looks).not.toContain("rq--alone");
   const base = readFileSync(new URL("../src/chat/looks.css", import.meta.url), "utf8");
   expect(base).not.toContain(".ag-rcg, .rq) {");

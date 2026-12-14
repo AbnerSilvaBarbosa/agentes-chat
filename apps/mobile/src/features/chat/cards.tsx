@@ -33,19 +33,23 @@ import { joinNames, nextLabel, whenAt } from "@agenteschat/client/lib/format";
 import { agentGrammar } from "@agenteschat/client/lib/grammar";
 import { MAX_MESSAGE_LENGTH } from "@agenteschat/client/lib/message-length";
 import { breaksAfterSlashes } from "@agenteschat/client/lib/text";
-import { useRef, useState } from "react";
+import { useContext, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Pressable, StyleSheet, View } from "react-native";
 import Animated, { FadeIn } from "react-native-reanimated";
 import {
   Button,
   Count,
+  DECISION_CLEAR,
+  DecisionEdges,
+  DecisionKeys,
   Disclosure,
   EventPillAction,
   Icon,
   LineIcon,
   MESSAGE_CARD_X,
   PressScale,
+  RADIUS,
   Text,
   TOUCH,
   useReducedMotion,
@@ -80,12 +84,11 @@ import {
   AskFoot,
   AskResult,
   useAskStore,
-  useAskTint,
   WHERE_MARK,
   WhereLine,
 } from "./asks";
 import { markName, threadFaces } from "./logic";
-import { useMessageCardCorners } from "./look";
+import { useCardWell, useMessageCardCorners } from "./look";
 import { useRowDirectory, useRowMeId, useRowRoles } from "./row-data";
 import { WaitMark } from "./WaitMark";
 
@@ -288,7 +291,6 @@ function GroupDecision({
   onDecide: (ids: string[], decision: "approve" | "refuse") => void;
 }) {
   const { t } = useTranslation();
-  const tint = useAskTint(list[0]?.agentId ?? "");
   const scope = approveAllScope(list).ids;
   return (
     <ApprovalDecision
@@ -298,7 +300,7 @@ function GroupDecision({
       onApprove={() => onDecide(scope, "approve")}
       onRefuse={() => onDecide(scope, "refuse")}
       disabled={busy}
-      tint={tint}
+      request
     />
   );
 }
@@ -309,7 +311,6 @@ function LoneDecision({ approval: a }: { approval: Approval }) {
   const asks = useAskStore();
   const { approve, pending, high } = useApproveNow(a, () => asks?.settle(a.id));
   const { refuse, pending: refusing } = useRefuseApproval(a, () => asks?.settle(a.id));
-  const tint = useAskTint(a.agentId);
   return (
     <ApprovalDecision
       high={high}
@@ -318,7 +319,7 @@ function LoneDecision({ approval: a }: { approval: Approval }) {
       onApprove={() => approve()}
       onRefuse={refuse}
       disabled={pending || refusing}
-      tint={tint}
+      request
     />
   );
 }
@@ -429,7 +430,6 @@ function ApprovalAsk({ approval: a }: { approval: Approval }) {
   // system's alert, with the reason optional.
   const { approve, pending, high } = useApproveNow(a, () => asks?.settle(a.id));
   const { refuse, pending: refusing } = useRefuseApproval(a, () => asks?.settle(a.id));
-  const tint = useAskTint(a.agentId);
   const title = approvalHeadline(t, a, i18n.language);
   const where = useApprovalWhere(a, title);
   if (a.status !== "pending") return <ApprovalDone approval={a} />;
@@ -468,7 +468,7 @@ function ApprovalAsk({ approval: a }: { approval: Approval }) {
                 onApprove={() => approve()}
                 onRefuse={refuse}
                 disabled={pending || refusing}
-                tint={tint}
+                request
               />
             ) : (
               // No one named to wait for: who can decide it, in the buttons' place.
@@ -502,7 +502,6 @@ export function QuestionCard({ question, asker }: { question: AgentQuestion; ask
   const toast = useToast();
   const sheet = useSheet();
   const asks = useAskStore();
-  const tint = useAskTint(question.agentId);
   const [answered, setAnswered] = useState<AgentQuestion | null>(null);
   const [picking, setPicking] = useState<string | null>(null);
   const q = answered ?? question;
@@ -602,32 +601,27 @@ export function QuestionCard({ question, asker }: { question: AgentQuestion; ask
       asker={asker}
       waitsFor="you"
       lead={q.text}
+      // Its answers, then "Another answer" their last line (a free answer in a sheet), as the web's.
+      body={
+        choices.length > 0 ? (
+          <AskChoices
+            options={choices.map((label) => ({ label }))}
+            picked={picking === null ? null : choices.indexOf(picking)}
+            busy={busy}
+            onPick={(i) => void answer({ choice: choices[i] ?? "" })}
+            other={{ label: t("ask.otherAnswer"), onPress: write }}
+          />
+        ) : undefined
+      }
       foot={
         <AskFoot>
-          {choices.length > 0 ? (
-            <AskChoices
-              options={choices.map((label) => ({ label }))}
-              picked={picking === null ? null : choices.indexOf(picking)}
-              busy={busy}
-              onPick={(i) => void answer({ choice: choices[i] ?? "" })}
-            />
-          ) : null}
-          {/* The request cards' decision: with choices, "Another answer" (a free answer in a sheet) and "Skip" as words
-              under them; with none, "Answer" in the agent's color and "Skip" as words. */}
+          {/* The request cards' decision: with choices, Skip alone, a key across the card; with none, "Answer", the
+              card's one strong button, and Skip beside it. */}
           <AskButtons
             request
             primary={
-              choices.length > 0 ? (
-                <Button variant="text" size="ask" muted label={t("ask.otherAnswer")} disabled={busy} onPress={write} />
-              ) : (
-                <Button
-                  variant="primary"
-                  size="ask"
-                  tint={tint}
-                  label={t("question.answer")}
-                  disabled={skipping}
-                  onPress={write}
-                />
+              choices.length > 0 ? null : (
+                <Button variant="primary" size="ask" label={t("question.answer")} disabled={skipping} onPress={write} />
               )
             }
             secondary={
@@ -660,22 +654,39 @@ export interface AskOption {
  * A request's options as full-width rows, a question's choices and a choice card's options alike (ADR 0124): the
  * option's words in the card's text, medium, what it adds a muted line under them, its number (where it has one) on
  * their first line. The one picked fills in ink. Each is the kit's press: it eases down under the finger and taps
- * once (the answer adds none).
+ * once (the answer adds none). In a request of a conversation each is a key of the card, as its other buttons are
+ * (white and lifted on the agent's bubble, the plate's gray on a white card), 8 from its edges with their corner (ADR
+ * 0273, addendum of 2026-12-14, the second round). `other` ("Another answer", "Use another") is its last line, as the
+ * web's: an answer of one's own, so no plate of its own, its words quiet and, beside numbered options, a pen in their
+ * column; what was written there before shows under its words, filled in ink once it is the pick.
  */
 export function AskChoices({
   options,
   picked,
   busy,
   onPick,
+  other,
 }: {
   options: AskOption[];
   picked: number | null;
   busy: boolean;
   onPick: (index: number) => void;
+  other?: { label: string; onPress: () => void; picked?: boolean; detail?: string | null } | null;
 }) {
   const c = useColors();
+  // On a message's card, each option is a well of the page's color, as its other parts; on a request's, a key.
+  const well = useCardWell();
+  const keys = useContext(DecisionKeys);
+  const edges = useContext(DecisionEdges);
+  const numbered = options.some((o) => o.mark);
+  const row = (on: boolean, plate: boolean) => [
+    styles.optBox,
+    edges ? styles.optKey : null,
+    { backgroundColor: on ? c.ink : plate ? (keys?.fill ?? well) : "transparent" },
+    keys?.lift && plate && !on ? { boxShadow: keys.lift } : null,
+  ];
   return (
-    <View style={styles.opts}>
+    <View style={[styles.opts, edges ? { marginHorizontal: DECISION_CLEAR - edges.x } : null]}>
       {options.map((o, i) => {
         const on = picked === i;
         const ink = on ? c.bg : c.ink;
@@ -689,7 +700,7 @@ export function AskChoices({
             accessibilityRole="button"
             accessibilityLabel={[o.mark, o.label, o.detail].filter(Boolean).join(". ")}
             accessibilityState={{ selected: on, disabled: busy }}
-            style={[styles.optBox, { backgroundColor: on ? c.ink : c.sunken }]}
+            style={row(on, true)}
             contentStyle={styles.opt}
           >
             <View style={styles.optLine}>
@@ -712,6 +723,36 @@ export function AskChoices({
           </PressScale>
         );
       })}
+      {other ? (
+        <PressScale
+          to={0.98}
+          disabled={busy}
+          onPress={other.onPress}
+          accessibilityRole="button"
+          accessibilityLabel={[other.label, other.detail].filter(Boolean).join(". ")}
+          accessibilityState={{ selected: Boolean(other.picked), disabled: busy }}
+          style={row(Boolean(other.picked), false)}
+          contentStyle={styles.opt}
+        >
+          <View style={styles.optLine}>
+            {numbered ? (
+              <View style={styles.optPen}>
+                <LineIcon variant="subhead" name="pen" size={12} color={other.picked ? c.bg : c.muted} />
+              </View>
+            ) : null}
+            <View style={styles.optWords}>
+              <Text variant="subhead" style={[styles.optText, { color: other.picked ? c.bg : c.muted }]}>
+                {other.label}
+              </Text>
+              {other.detail ? (
+                <Text variant="footnote" style={{ color: other.picked ? c.bg : c.muted }}>
+                  {other.detail}
+                </Text>
+              ) : null}
+            </View>
+          </View>
+        </PressScale>
+      ) : null}
     </View>
   );
 }
@@ -933,6 +974,10 @@ const styles = StyleSheet.create({
   opts: { gap: 8 },
   // A choice: its box (the color, the corner) and the row inside it, which grows with its words.
   optBox: { borderRadius: 14 },
+  // On a request in a conversation: the corner of its buttons, a key of the card.
+  optKey: { borderRadius: RADIUS.md },
+  // "Another answer"'s pen beside numbered options: in their number's column, on the words' first line.
+  optPen: { minWidth: 12 },
   opt: {
     flexDirection: "row",
     alignItems: "center",

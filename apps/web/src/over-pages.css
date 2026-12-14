@@ -69,14 +69,12 @@
   margin-top: var(--msg-card-gap);
 }
 /*
- * In bubbles a request is one more of the agent's messages in its turn (ADR 0273, addendum of 2026-12-13), in the
- * message cards' frame: its words start where a bubble's do (`--bubble-x`), 12 above and under them, a bubble's corners,
- * and the corners it shares with the words over it and with its turn's messages around it square off as a turn's
- * bubbles do (chat/looks.css). Here, unlayered: the cards' own sheets are.
+ * In bubbles a request is one more of the agent's bubbles in its turn, the request itself on the bubble (ADR 0273,
+ * addenda of 2026-12-13 and 2026-12-14; request-card.css). The corner it shares with the words over it, or with its
+ * turn's message before it, squares off as a turn's bubbles do (chat/looks.css). Its foot stays round: the decision
+ * ends the turn's run of bubbles. Here, unlayered: the cards' own sheets are.
  */
 .ac-msg[data-look="bubbles"]:not(.ac-msg--own) .ac-msg__body > .rq {
-  --rq-x: var(--bubble-x);
-  padding-block: var(--space-3);
   border-radius: var(--bubble-r);
 }
 .ac-msg[data-look="bubbles"]:not(.ac-msg--own) .ac-msg__body > .ac-msg__text:has(~ .rq) {
@@ -85,9 +83,6 @@
 .ac-msg[data-look="bubbles"]:not(.ac-msg--own) .ac-msg__body > .ac-msg__text ~ .rq,
 .ac-msg[data-look="bubbles"]:is([data-run="mid"], [data-run="end"]):not(.ac-msg--own) .ac-msg__body > .rq {
   border-top-left-radius: var(--bubble-r-joined);
-}
-.ac-msg[data-look="bubbles"]:is([data-run="start"], [data-run="mid"]):not(.ac-msg--own) .ac-msg__body > .rq {
-  border-bottom-left-radius: var(--bubble-r-joined);
 }
 
 /*

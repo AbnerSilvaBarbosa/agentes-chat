@@ -6154,112 +6154,45 @@ html:not([data-pointer]) .tr-subj__h:focus-visible {
 
 /* Composer area: the floating card sits on the page with breathing room. */
 
-/* "Lembrete" next to the agent's name on a reminder message; "Rotina «X»" on what a routine found. Its words on the
-   baseline of the words around it (the name's, Ver relatório after it), its glyph or face in their line's middle. */
+/*
+ * What a message is, beside its author's name (a routine it answers, a reminder, an app, who asked it, a fast reply):
+ * quiet, as a done reply's work there (`.ac-tools__via`, ADR 0273, addendum of 2026-12-14, second round), faint and
+ * regular, its words on the name's baseline, its glyph or face in their line's middle. What opens something (a
+ * routine, its report) inks under the pointer; what follows it on the line (`--then`) comes after a dot.
+ */
 .msg-reminder {
   display: inline-flex;
   align-items: baseline;
-  gap: 4px;
+  gap: var(--space-1);
   margin-left: 6px;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--muted);
+  font-size: var(--text-sm);
+  font-weight: 400;
+  color: var(--faint);
 }
 .msg-reminder > :is(.ac-icon, .ac-brand, .ac-avatar) {
   align-self: center;
 }
 .msg-reminder--link {
+  padding: 0;
+  border: 0;
+  background: none;
+  font-family: inherit;
   text-decoration: none;
+  cursor: pointer;
 }
 .msg-reminder--link:hover {
   color: var(--ink);
 }
-
-/* A routine's or a reminder's message opens with its head (`MessageHead`), as on the phone: the tile as tall as the
-   name's line and beside it alone, the kind under the name, and a hairline 12 over the words. The name and the kind
-   are one line each. In the words' own column, whatever the look: a bubble's, under its name. */
-.msg-head {
-  position: relative;
-  display: flex;
-  align-items: flex-start;
-  gap: 8px;
-  margin-bottom: 12px;
-  padding-bottom: 12px;
-  border-bottom: 1px solid var(--line);
-  white-space: normal;
-  overflow-wrap: normal;
-}
-.msg-head .msg-head__tile {
-  border-radius: 30%;
-}
-.msg-head__words {
-  flex: 1;
-  min-width: 0;
-  display: grid;
-}
-.msg-head__open {
-  display: grid;
-  min-width: 0;
-  color: inherit;
-  text-decoration: none;
-}
-/* The whole head opens the routine: the link's box stretched over it, the hairline's room left out. */
-.msg-head__open::after {
-  content: "";
-  position: absolute;
-  inset: 0 0 13px;
-  border-radius: 6px;
-}
-html:not([data-pointer]) .msg-head__open:focus-visible {
-  outline: none;
-}
-html:not([data-pointer]) .msg-head__open:focus-visible::after {
-  box-shadow: var(--focus-ring);
-}
-.msg-head__name {
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-  font-size: 15px;
-  line-height: 20px;
-  font-weight: 600;
-  color: var(--ink);
-}
-/* Keep the report button's focus ring inside the clip, even when its label fills the line. */
-.msg-head__kind {
-  margin: calc(-1 * var(--ring-room));
-  padding: var(--ring-room);
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-  font-size: 13px;
-  line-height: 18px;
-  color: var(--faint);
-}
-/* Over the stretched link: "See the report" unfolds the report, as the tag's did. */
-.msg-head__report {
-  position: relative;
-  z-index: 1;
-  padding: 0;
-  border: 0;
-  background: transparent;
-  font: inherit;
-  font-weight: 600;
-  color: var(--muted);
-  cursor: pointer;
-}
-.msg-head__report:hover {
-  color: var(--ink);
-}
-html:not([data-pointer]) .msg-head__report:focus-visible {
+html:not([data-pointer]) .msg-reminder--link:focus-visible {
   outline: none;
   border-radius: 2px;
   box-shadow: var(--focus-ring);
 }
-/* An unfolded report under the head stands 8 over the words: its own box holds the gap, the report sets none. */
-.msg-head__unfolded {
-  margin-bottom: 8px;
-  white-space: normal;
+.msg-reminder--then {
+  margin-left: var(--space-1);
+}
+.msg-reminder--then::before {
+  content: "·";
 }
 
 .sandbox-warning {

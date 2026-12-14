@@ -50,6 +50,7 @@ import { WALLPAPER_LIFT } from "@agenteschat/ui/sky/wallpaper";
 import type { TFunction } from "i18next";
 import type { AppColors, Scheme } from "@/ui/palette";
 import { agentLook, previewOf } from "../shared/logic";
+import type { AskKind } from "./ask-store";
 import { continuesReply } from "./media";
 
 /**
@@ -146,6 +147,16 @@ export const chatNameOf = (text: ChatText) => ({
  */
 export const chatTimeOf = (text: ChatText) => ({
   fontSize: Math.max(11, text.fontSize - 3),
+  lineHeight: text.lineHeight - 3,
+});
+/**
+ * A request's title in a conversation (ADR 0273, addendum of 2026-12-14, the second round): the words' size on a line
+ * two points tighter (16 on 21 at the default), its one strong type.
+ */
+export const chatTitleOf = (text: ChatText) => ({ fontSize: text.fontSize, lineHeight: text.lineHeight - 2 });
+/** What a request says quietly under its title (where it acts, the agent's why): a point under the words (15 on 20). */
+export const chatQuietOf = (text: ChatText) => ({
+  fontSize: text.fontSize - 1,
   lineHeight: text.lineHeight - 3,
 });
 /** Code, inline or in its card: the mono face runs wide, so two points under the words (14 on 22 at the default). */
@@ -903,6 +914,97 @@ export const showBubbleAuthor = (names: boolean, helping: boolean) => names || h
 /** A flat, opaque surface, including over wallpaper and behind clipped words. */
 export const incomingFill = (colors: Pick<AppColors, "raised2" | "sunken">, scheme: Scheme, wallpaper?: boolean) =>
   wallpaper ? WALLPAPER_LIFT[scheme] : scheme === "dark" ? colors.raised2 : colors.sunken;
+
+/**
+ * Where a card stands, for its material (`cardMaterial`): in a message of a conversation of bubbles, in a message of
+ * the looks without bubbles (Comfortable, left, Compact), or away from a message (a mission's screen, the inbox).
+ */
+export type CardPlace = "bubbles" | "lines" | "away";
+
+/**
+ * The material of a card (ADR 0259 and ADR 0273, addenda of 2026-12-14, the second round). In a conversation of
+ * bubbles, the bubbles' own: someone else's bubble's gray with no line, so the words, a file, a request and the work of
+ * one turn read as one stack of the same frames, what sits inside it (a detail, an option, a field, a file's tile) a
+ * well of the page's color. In the looks without bubbles there is no bubble to join: a white card with the cards' ring
+ * (`line`), every corner round, what it holds on the plate's gray, so it reads as an object under the words. Away from
+ * a message (a mission's screen, the inbox) the app's raised card with its line, its wells the sunken gray.
+ */
+export function cardMaterial(
+  place: CardPlace,
+  colors: Pick<AppColors, "bg" | "raised" | "raised2" | "sunken" | "plate">,
+  scheme: Scheme,
+  wallpaper?: boolean,
+): { fill: string; well: string; line: boolean } {
+  if (place === "bubbles") return { fill: incomingFill(colors, scheme, wallpaper), well: colors.bg, line: false };
+  if (place === "lines") return { fill: colors.raised2, well: colors.plate, line: true };
+  return { fill: colors.raised, well: colors.sunken, line: true };
+}
+
+/**
+ * What a request's second button, its options and its field stand on (ADR 0273, addendum of 2026-12-14, the second
+ * round): on the agent's bubble a key, white and lifted a step off the gray in light (a lighter plate in dark, where no
+ * shadow reads), the web's `--msg-key`; on a white card or away from a message, the plate's gray, flat. Android's
+ * lift keeps its shadow and drops the ring, as its elevations do.
+ */
+export function askKey(
+  place: CardPlace,
+  colors: Pick<AppColors, "msgKey" | "plate">,
+  scheme: Scheme,
+  os: "ios" | "android" = "ios",
+): { fill: string; lift: string | null } {
+  if (place !== "bubbles") return { fill: colors.plate, lift: null };
+  if (scheme === "dark") return { fill: colors.msgKey, lift: null };
+  return { fill: colors.msgKey, lift: os === "android" ? KEY_SHADOW : `${KEY_SHADOW}, ${KEY_RING}` };
+}
+
+/** A key's lift on the bubble's gray in light: a soft shadow under it and, on iOS, the hairline ring of its edge. */
+const KEY_SHADOW = "0px 1px 2px 0px rgba(0, 0, 0, 0.08)";
+const KEY_RING = "0px 0px 0px 0.5px rgba(60, 60, 67, 0.12)";
+
+/**
+ * The kinds where an agent asks a person for something: with no heading of its own (a question, the browser it needs
+ * you in), its words are what it asks, the card's title. The others (a proposal, a new agent, a team, a first task)
+ * offer a change: their kind is the title and the agent's words are said under it.
+ */
+const ASKING: ReadonlySet<AskKind> = new Set<AskKind>([
+  "approval",
+  "secret",
+  "question",
+  "location",
+  "browser",
+  "desktop",
+  "code",
+]);
+
+/**
+ * What titles a request's card in a conversation (ADR 0273, addendum of 2026-12-14, the second round), its one strong
+ * line with no mark before it: what it asks for (`heading`: an action, a secret's label), else the agent's own words
+ * when they are what it asks (a question), else the kind's words ("Change proposal"), nothing for a card whose words
+ * already say what happened (`headless`).
+ */
+export function askTitleOf(card: {
+  kind: AskKind;
+  heading: boolean;
+  lead: string;
+  headless: boolean;
+}): "heading" | "lead" | "kind" | null {
+  if (card.heading) return "heading";
+  if (ASKING.has(card.kind) && card.lead) return "lead";
+  return card.headless ? null : "kind";
+}
+
+/**
+ * Where a done reply's work says itself in its row (ADR 0273, addendum of 2026-12-14, the second round), as the web's
+ * `WorkPlace`: on the name's line, right after the name in Bolhas (`"name"`, where the time shows only on a pull) and
+ * after the time in the other looks (`"time"`); a line of its own where that line would be, before the words, in a row
+ * with none (`"line"`: a grouped row, a DM's bubbles); after the words and their cards in Compact, whose name's line
+ * holds the words (`"after"`). Opened, its lines are a card under that line: before the words, after them in Compact.
+ */
+export function workPlaceOf(style: ChatStyle, nameLine: boolean): "name" | "time" | "line" | "after" {
+  if (style === "compact") return "after";
+  if (!nameLine) return "line";
+  return style === "bubbles" ? "name" : "time";
+}
 
 const NAME_INK_CACHE = new Map<string, string>();
 

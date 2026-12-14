@@ -496,24 +496,27 @@ describe("agent questions (ask_user)", () => {
     // A request card: who asks and what kind of request (waiting for me needs no words); the choices in its footer.
     // Docked over the composer, away from its message, its message's name line leads it.
     expect(card.getAttribute("data-ask-kind")).toBe("question");
-    expect(card.querySelector(".rq__head .rq__kind")?.textContent).toBe("Pergunta");
-    expect(card.querySelector(".rq__head .profile-trigger--name")?.textContent).toBe("Ada");
+    expect(card.closest(".rq-dock")).not.toBeNull();
+    expect(card.querySelector(".rq__face")).not.toBeNull();
+    expect(card.querySelector(".rq__lead--title")?.textContent).toBe("Faço o deploy agora ou depois das 18h?");
+    // Docked, away from its bubble, it names who asks beside its face.
+    expect(card.querySelector(".rq__who")?.textContent).toBe("Ada");
     // With choices, writing another answer is "Outra resposta": a field opens in the card, focused.
     await click(within(card).getByRole("button", { name: "Outra resposta" }));
     expect(document.activeElement === within(card).getByRole("textbox", { name: "Sua resposta" })).toBe(true);
     await click(within(card).getByRole("button", { name: "Depois das 18h" }));
     await settle(4);
-    // Answered: the same card, the question still its words, the answer bold where the choices were.
+    // Answered: the same card, the question still its title, the answer bold where the choices were.
     const done = screen().getByRole("group", { name: "Pergunta de Ada" });
     expect(done.classList.contains("rq--ended")).toBe(true);
-    expect(done.querySelector(".rq__lead")?.textContent).toBe("Faço o deploy agora ou depois das 18h?");
+    expect(done.querySelector(".rq__top-words")?.textContent).toBe("Faço o deploy agora ou depois das 18h?");
     expect(done.querySelector(".rq__result-text")?.textContent).toBe("Você respondeu: Depois das 18h");
-    // The channel byline still opens the profile. No request actions remain.
+    // No request actions remain (the name over the bubble is the row's, as any message's).
     expect(
       within(done)
         .queryAllByRole("button")
         .map((button) => button.textContent),
-    ).toEqual(["Ada"]);
+    ).toEqual([]);
     expect(done.querySelector(".rq__result-mark[data-done]")).not.toBeNull();
     expect(done.querySelector("b")?.textContent).toBe("Depois das 18h");
     expect(done.closest("article")?.textContent).toContain("Faço o deploy agora ou depois das 18h?");

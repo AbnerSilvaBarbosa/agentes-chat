@@ -689,6 +689,7 @@
     "fr": [
       "callRecap.minutes",
       "chat.consultPair.exchangeQuestion",
+      "ask.card.question",
       "aiHub.detail.agents",
       "artifacts.versionShort",
       "surface.approval.pullRequest",

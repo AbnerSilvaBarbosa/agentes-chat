@@ -88,8 +88,8 @@ describe("an approval's preview: what will happen, in what Detalhes opens", () =
       a.params = { repo: "agentes-chat/app", pull_number: 42 };
     });
     expect(card.querySelector(".rq__preview")).toBeNull();
-    // The action as the card's head (ADR 0273).
-    expect(card.querySelector(".rq__heading")).not.toBeNull();
+    // The action on the card's first line (ADR 0273, addendum of 2026-12-14, second round).
+    expect(card.querySelector(".rq__heading b")?.textContent).toBe("Fazer um merge");
   });
 
   test("nothing to draw: no preview, the action's line", async () => {
@@ -97,8 +97,8 @@ describe("an approval's preview: what will happen, in what Detalhes opens", () =
       a.params = {};
     });
     expect(card.querySelector(".rq__preview")).toBeNull();
-    // The action as the card's head (ADR 0273).
-    expect(card.querySelector(".rq__heading")).not.toBeNull();
+    // The action on the card's first line (ADR 0273, addendum of 2026-12-14, second round).
+    expect(card.querySelector(".rq__heading b")?.textContent).toBe("Fazer um merge");
   });
 });
 

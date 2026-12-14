@@ -1,7 +1,9 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, within } from "storybook/test";
-import { ENG_ID, ORG_ID, screen } from "../app";
+import type { FakeState } from "../../test/fake-api";
+import { ADA_ID, ENG_ID, ORG_ID, screen } from "../app";
 import { groupedMessages } from "./grouped";
+import { said } from "./said";
 
 const meta = {
   title: "Web/Chat/Channel",
@@ -9,15 +11,257 @@ const meta = {
 } satisfies Meta;
 export default meta;
 
+/**
+ * Ada's merge as a real one comes: the pull request and its repository in the tool's values, and her reason (an
+ * approval card's title, where it acts and its why).
+ */
+function realMerge(state: FakeState) {
+  const merge = state.approvals.find((a) => a.id === "ap-merge");
+  if (merge) {
+    merge.params = { owner: "agentes-chat", repo: "app", pullNumber: 42, merge_method: "squash" };
+    merge.why = "Fixes the magic link sign-in. All 214 tests passed.";
+  }
+  return state;
+}
+
 /** #eng as Walter sees it: João asks Ada, Ada answers and asks to merge the fix. Also at the tablet widths. */
 export const Messages: StoryObj = {
   ...screen(`/org/${ORG_ID}/c/${ENG_ID}`, {
+    state: realMerge,
     play: async () => {
       const [answer] = await within(document.body).findAllByText(/^Found it:/);
       await expect(answer).toBeVisible();
     },
   }),
   tags: ["mid-width"],
+};
+
+/**
+ * For someone who turned on every agent's work (Settings, your account), what Ada did for her answer as a real reply
+ * carries it (`meta.work`), and her run's steps, read when it opens: she searched GitHub's issues, read the pull request
+ * and filed the fix.
+ */
+function withWork(state: FakeState) {
+  for (const org of state.me?.organizations ?? []) org.showActivity = true;
+  const answer = state.messages.find((m) => m.id === "m-2");
+  if (!answer) return realMerge(state);
+  const start = Date.parse(answer.createdAt) - 40_000;
+  const at = (s: number) => new Date(start + s * 1000).toISOString();
+  const calls = [
+    { name: "github_search_issues", connector: "GitHub", service: "github" },
+    { name: "github_get_pr", connector: "GitHub", service: "github" },
+    { name: "create_issue" },
+  ];
+  answer.meta = { ...answer.meta, work: { steps: calls.length, durationMs: 40_000, calls } };
+  state.runs.push({
+    id: "r-1",
+    agentId: answer.author.id ?? "",
+    channelId: ENG_ID,
+    threadId: "m-1",
+    trigger: "mention",
+    status: "done",
+    error: null,
+    what: "Login answers 401",
+    turns: 1,
+    inputTokens: 1140,
+    outputTokens: 100,
+    createdAt: at(0),
+    finishedAt: at(40),
+  });
+  state.runSteps = {
+    ...state.runSteps,
+    "r-1": [
+      ...calls.flatMap((call, i) => [
+        { seq: i * 2 + 1, kind: "tool_call", data: { toolUseId: `t${i}`, ...call }, createdAt: at(2 + i * 12) },
+        {
+          seq: i * 2 + 2,
+          kind: "tool_result",
+          data: { toolUseId: `t${i}`, isError: false },
+          createdAt: at(9 + i * 12),
+        },
+      ]),
+      { seq: 7, kind: "message", data: {}, createdAt: at(40) },
+    ],
+  };
+  return realMerge(state);
+}
+
+/** Ada's answer in #eng, the row a run of hers left: what she did says itself on her name's line or after her words. */
+const answerRow = async () => {
+  const [answer] = await within(document.body).findAllByText(/^Found it:/);
+  const row = answer?.closest("article");
+  const via = row?.querySelector<HTMLElement>(".ac-tools__via");
+  const tools = row?.querySelector(".ac-tools");
+  if (!answer || !row || !via || !tools) throw new Error("Missing what Ada did");
+  return { answer, row, via, tools };
+};
+
+/**
+ * The same, with every agent's work shown: "What she did" on Ada's name's line, quiet as the rest of that line (ADR 0273,
+ * addendum of 2026-12-14, second round), never between her words and the merge she asks for.
+ */
+export const MessagesWithTheWork: StoryObj = {
+  ...screen(`/org/${ORG_ID}/c/${ENG_ID}`, {
+    state: withWork,
+    play: async () => {
+      const { answer, row, via, tools } = await answerRow();
+      await expect(row.querySelector(".ac-msg__head")?.contains(via)).toBe(true);
+      await expect(tools.compareDocumentPosition(answer) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    },
+  }),
+};
+
+/** Opened from the name's line: her steps are a card under it, before her words. */
+export const MessagesWithTheWorkOpen: StoryObj = {
+  ...screen(`/org/${ORG_ID}/c/${ENG_ID}`, {
+    state: withWork,
+    play: async () => {
+      const { via, tools } = await answerRow();
+      via.click();
+      await expect(
+        await within(tools as HTMLElement).findByText("Created a task", {}, { timeout: 5000 }),
+      ).toBeVisible();
+      await expect(via.getAttribute("aria-expanded")).toBe("true");
+    },
+  }),
+};
+
+/** Comfortable: on the name's line after the time. */
+export const MessagesWithTheWorkComfortable: StoryObj = {
+  ...screen(`/org/${ORG_ID}/c/${ENG_ID}`, {
+    state: (state) => {
+      for (const org of state.me?.organizations ?? []) {
+        org.chatPrefs = { channelStyle: "comfortable", dmStyle: "comfortable" };
+      }
+      return withWork(state);
+    },
+    play: async () => {
+      const { row, via } = await answerRow();
+      const time = row.querySelector(".ac-msg__head .ac-msg__time");
+      if (!time) throw new Error("Missing the time");
+      await expect(time.compareDocumentPosition(via) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    },
+  }),
+};
+
+/** Compact keeps an agent's words on its name's line: what it did comes after them. */
+export const MessagesWithTheWorkCompact: StoryObj = {
+  ...screen(`/org/${ORG_ID}/c/${ENG_ID}`, {
+    state: (state) => {
+      for (const org of state.me?.organizations ?? []) {
+        org.chatPrefs = { channelStyle: "compact", dmStyle: "compact" };
+      }
+      return withWork(state);
+    },
+    play: async () => {
+      const { answer, tools } = await answerRow();
+      await expect(tools.compareDocumentPosition(answer) & Node.DOCUMENT_POSITION_PRECEDING).toBeTruthy();
+    },
+  }),
+};
+
+/** A recording's wave, as the server keeps it (`meta.voice.peaks`). */
+const PEAKS = [
+  0.2, 0.35, 0.6, 0.45, 0.8, 0.55, 0.3, 0.7, 0.9, 0.5, 0.35, 0.6, 0.75, 0.4, 0.25, 0.5, 0.65, 0.35, 0.2, 0.3,
+];
+
+/** João and Walter answer by voice: each recording with what it says under it. */
+function withVoices(state: FakeState) {
+  state.messages.push(
+    said(
+      "v-1",
+      { type: "person", id: "u-joao" },
+      "The 401s stopped after the rollback, I'm checking the logs now.",
+      3,
+      {
+        meta: { voice: { clipId: "clip-joao", durationMs: 9_000, peaks: PEAKS } },
+      },
+    ),
+    said("v-2", { type: "person", id: "u-walter" }, "I'll review the PR after lunch and let you know.", 2, {
+      meta: { voice: { clipId: "clip-walter", durationMs: 12_000, peaks: PEAKS.slice().reverse() } },
+    }),
+  );
+  return realMerge(state);
+}
+
+/** A voice message shows its words under its wave (ADR 0100, addendum of 2026-12-14). */
+export const MessagesWithVoices: StoryObj = {
+  ...screen(`/org/${ORG_ID}/c/${ENG_ID}`, {
+    state: withVoices,
+    play: async () => {
+      await expect(
+        await within(document.body).findByText(
+          "I'll review the PR after lunch and let you know.",
+          {},
+          { timeout: 5000 },
+        ),
+      ).toBeVisible();
+    },
+  }),
+};
+
+/** The same in Comfortable. */
+export const MessagesWithVoicesComfortable: StoryObj = {
+  ...screen(`/org/${ORG_ID}/c/${ENG_ID}`, {
+    state: (state) => {
+      for (const org of state.me?.organizations ?? []) {
+        org.chatPrefs = { channelStyle: "comfortable", dmStyle: "comfortable" };
+      }
+      return withVoices(state);
+    },
+  }),
+};
+
+/**
+ * What a routine left and a reminder, each saying so on its name's line (ADR 0273, addendum of 2026-12-14, second
+ * round): "Resumo das 9h" opens the routine, "Ver relatório" unfolds its report; "Lembrete" and whom it is for.
+ */
+function withRoutine(state: FakeState) {
+  const ada = { type: "agent", id: ADA_ID } as const;
+  state.messages.push(
+    said("rt-report", ada, "", 6, {
+      meta: {
+        notice: {
+          kind: "routine_handoff",
+          text: "Report: 3 pull requests wait for review, the oldest from Monday. Staging deploys at 2 PM.",
+          refs: { routineName: "Resumo das 9h", routineId: "rt-9" },
+        },
+      },
+    }),
+    said("rt-said", ada, "Good morning. Three pull requests wait for review and staging deploys at 2 PM.", 5, {
+      meta: { routine: { id: "rt-9", name: "Resumo das 9h", runId: "rr-9", noticeId: "rt-report" } },
+    }),
+    said("rt-remind", ada, "@walter Reminder: call the supplier about the renewal", 4, {
+      meta: { reminder: true, routine: { id: "rt-call", name: "Reminder: call", runId: "rr-c" } },
+    }),
+  );
+  return realMerge(state);
+}
+
+export const MessagesFromARoutine: StoryObj = {
+  ...screen(`/org/${ORG_ID}/c/${ENG_ID}`, {
+    state: withRoutine,
+    play: async () => {
+      await expect(await within(document.body).findByRole("link", { name: /Resumo das 9h/ })).toBeVisible();
+    },
+  }),
+};
+
+/** The same in Comfortable, its report open. */
+export const MessagesFromARoutineComfortable: StoryObj = {
+  ...screen(`/org/${ORG_ID}/c/${ENG_ID}`, {
+    state: (state) => {
+      for (const org of state.me?.organizations ?? []) {
+        org.chatPrefs = { channelStyle: "comfortable", dmStyle: "comfortable" };
+      }
+      return withRoutine(state);
+    },
+    play: async () => {
+      const open = await within(document.body).findByRole("button", { name: "Ver relatório" }, { timeout: 5000 });
+      open.click();
+      await expect(await within(document.body).findByText(/the oldest from Monday/)).toBeVisible();
+    },
+  }),
 };
 
 export const GroupedMessages: StoryObj = {

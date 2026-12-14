@@ -103,10 +103,15 @@ describe("a rule for every agent", () => {
     const meta = { bodyCode: "rule_spread", bodyParams: { agent: "@ada", rule: "Responda em português.", total: 2 } };
     const { state } = await go(withCard(seedState(), [row("r1")], spread, "Should that hold for all?", meta));
     const card = screen().getByRole("group", { name: "Uma regra para todos os agentes" });
-    // The card asks it whole, by the agent's name: the message's words aren't repeated above it.
-    expect(card.querySelector(".rq__lead")?.textContent).toBe(
+    // The card asks it whole, by the agent's name, as its title: the message's words aren't repeated above it.
+    expect(card.querySelector(".rq__lead--title")?.textContent).toBe(
       "Você pediu a Ada: “Responda em português.”. Vale para todos os 2 agentes?",
     );
+    // Applying it to all is its one main action, keeping it for Ada a key beside it.
+    expect(within(card).getByRole("button", { name: "Aplicar a todos" }).classList.contains("ac-btn--primary")).toBe(
+      true,
+    );
+    expect(within(card).getByRole("button", { name: "Só Ada" }).classList.contains("ac-btn--well")).toBe(true);
     expect(said().split("Você pediu").length).toBe(2);
     expect(within(card).getByRole("button", { name: "Só Ada" })).toBeTruthy();
     await click(within(card).getByRole("button", { name: "Aplicar a todos" }));
@@ -156,9 +161,9 @@ describe("instructions that disagree", () => {
     expect(sides.map((s) => s.textContent)).toEqual(["AdaDiscounts up to 10%.", "AtlasDiscounts up to 15%."]);
     expect(sides.every((s) => s.querySelector(".ac-avatar"))).toBe(true);
     expect(c.textContent).not.toContain("@");
-    // Neither version is the lesser choice: both buttons are filled.
+    // Neither version is the lesser choice: both are keys of one look, as a question's choices.
     for (const name of ["up to 10%", "up to 15%"])
-      expect(within(c).getByRole("button", { name }).classList.contains("ac-btn--tint")).toBe(true);
+      expect(within(c).getByRole("button", { name }).classList.contains("ac-btn--well")).toBe(true);
     await click(within(c).getByRole("button", { name: "up to 10%" }));
     expect(state.calls.filter((x) => x.method.startsWith("proposals.")).map((x) => [x.method, x.args[1]])).toEqual([
       ["proposals.accept", "c2"],
@@ -166,7 +171,10 @@ describe("instructions that disagree", () => {
     ]);
     const picked = screen().getByRole("group", { name: "Instruções que não batem" });
     expect(ending(picked)).toBe("Escolhida: up to 10%");
-    expect(picked.querySelector(".rq__kind")?.textContent).toBe("Perguntou");
+    // Picked, the question stays its title over how it ended.
+    expect(picked.querySelector(".rq__top-words")?.textContent).toBe(
+      "As instruções de Ada e Atlas dizem coisas diferentes. Qual vale?",
+    );
   });
 
   test("three versions, several agents on one, long names and lines: a button each", async () => {
@@ -189,7 +197,7 @@ describe("instructions that disagree", () => {
     };
     await go(withCard(state, [row("c1"), row("c2"), row("c3")], card, ""));
     const c = screen().getByRole("group", { name: "Instruções que não batem" });
-    expect(c.querySelectorAll(".rq__foot .ac-btn--tint").length).toBe(3);
+    expect(c.querySelectorAll(".rq__foot .ac-btn--well").length).toBe(3);
     expect(c.querySelector(".proposal-row")?.querySelectorAll(".ac-who").length).toBe(2);
   });
 });

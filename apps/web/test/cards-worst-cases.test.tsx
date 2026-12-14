@@ -39,16 +39,18 @@ function worst(status: "pending" | "approved") {
 }
 
 describe("a request card at its worst", () => {
-  test("its why draws code as code, Detalhes at the decision's end, a long value on a row of its own", async () => {
+  test("its why draws code as code, Detalhes at its title line's end, a long value on a row of its own", async () => {
     await renderApp(`/org/${ORG_ID}/c/${ENG_ID}`, { api: createFakeApi(worst("pending")) });
     await settle(4);
     const card = screen().getByRole("group", { name: "Pedido de aprovação" });
+    // In Bolhas the request is the agent's bubble itself: its why the muted line under its title (ADR 0273, addendum of
+    // 2026-12-14, second round).
     expect(card.querySelector(".rq__why code.ac-inlinecode")?.textContent).toBe(
       "bun test apps/web/test/request-card.test.tsx",
     );
     expect(card.querySelector(".rq__why strong")?.textContent).toBe("aprovação");
-    const more = card.querySelector(".rq__foot .rq__end > .rq__more") as HTMLElement;
-    expect(more.textContent).toBe("Detalhes");
+    const more = card.querySelector(".rq__top .rq__chev") as HTMLElement;
+    expect(more.getAttribute("aria-label")).toBe("Detalhes do pedido");
     await act(async () => fireEvent.click(more));
     await settle(3);
     // The text it will write stands on its own over the decision (ADR 0273); the other values are rows, a long one
@@ -100,16 +102,17 @@ describe("a request card at its worst", () => {
     await settle(4);
     const card = screen().getByRole("group", { name: "Pergunta de Ada" });
     expect(card.classList.contains("rq--ended")).toBe(true);
-    expect(card.querySelector(".rq__lead")?.textContent).toContain("Para qual endereço mando a nota fiscal");
+    // What it asked stays its first line.
+    expect(card.querySelector(".rq__top-words")?.textContent).toContain("Para qual endereço mando a nota fiscal");
     const answer = card.querySelector(".rq__result-text") as HTMLElement;
     expect(answer.textContent).toContain("Respondida por João Guilherme de Albuquerque Vasconcelos Neto");
     expect(answer.querySelector("b")?.textContent).toContain(LONG_ADDRESS);
-    // The channel byline still opens the profile. No choices remain.
+    // No choices remain (the name over the bubble is the row's, as any message's).
     expect(
       within(card)
         .queryAllByRole("button")
         .map((button) => button.textContent),
-    ).toEqual(["Ada"]);
+    ).toEqual([]);
   });
 });
 
@@ -127,7 +130,7 @@ function always(state = worst("pending")) {
 }
 
 describe("an email to an address that never breaks on its own", () => {
-  test("the well's title gets the card's width under the mark, the address breaks only where it must", async () => {
+  test("the title gets the card's width after the kind's mark, the address breaks only where it must", async () => {
     const state = seedState();
     const first = state.approvals[0];
     if (!first) throw new Error("no approval");
@@ -146,24 +149,26 @@ describe("an email to an address that never breaks on its own", () => {
     await renderApp(`/org/${ORG_ID}/c/${ENG_ID}`, { api: createFakeApi(state) });
     await settle(4);
     const card = screen().getByRole("group", { name: "Pedido de aprovação" });
-    expect(card.querySelector(".rq__heading b")?.textContent).toContain(LONG_ADDRESS);
+    expect(card.querySelector(".rq__top-words")?.textContent).toContain(LONG_ADDRESS);
   });
 });
 
 describe("a request card's footer in long languages", () => {
-  test("two buttons and Detalhes, in German and Japanese: 32 tall, 8 apart, wrapping at their own widths", async () => {
+  test("the decision alone, its two buttons, in German and Japanese, Detalhes on the title line", async () => {
     const { services } = await renderApp(`/org/${ORG_ID}/c/${ENG_ID}`, { api: createFakeApi(always()) });
     await settle(4);
-    const foot = () => document.querySelector('.rq[data-ask-kind="approval"] .rq__foot');
+    const card = () => document.querySelector('.rq[data-ask-kind="approval"]');
     const row = () =>
-      [...(foot()?.children ?? [])].map((el) =>
-        el.matches(".rq__end") ? "details" : el.className.includes("ac-btn") ? "button" : el.className,
+      [...(card()?.querySelector(".rq__foot")?.children ?? [])].map((el) =>
+        el.matches(".rq__end") ? "end" : el.className.includes("ac-btn") ? "button" : el.className,
       );
-    expect(row()).toEqual(["button", "button", "details"]);
-    await showIn(services, "de");
-    expect(row()).toEqual(["button", "button", "details"]);
-    await showIn(services, "ja");
-    expect(row()).toEqual(["button", "button", "details"]);
+    // "Detalhes" is the chevron at the title line's end, never in the footer (ADR 0273, addendum of 2026-12-14, second
+    // round).
+    for (const language of ["pt-BR", "de", "ja"] as const) {
+      if (language !== "pt-BR") await showIn(services, language);
+      expect(row()).toEqual(["button", "button"]);
+      expect(card()?.querySelector(":scope > .rq__top .rq__chev")).not.toBeNull();
+    }
   });
 });
 

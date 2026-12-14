@@ -226,19 +226,11 @@ export function ApprovalAsk({
           </>
         )
       }
-      // No countdown (ADR 0273): when it runs out shows in its details.
-      end={
-        refusing ? (
-          tail
-        ) : (
-          <>
-            <RequestMore open={open} onClick={() => setOpen(!open)} name={t("approval.requestDetails")}>
-              {t("common.details")}
-            </RequestMore>
-            {tail}
-          </>
-        )
-      }
+      // "Details" under what it asks, over the decision (ADR 0273, addendum of 2026-12-14). No countdown (ADR 0273):
+      // when it runs out shows in its details.
+      more={t("common.details")}
+      moreName={t("approval.requestDetails")}
+      end={tail}
       what={glance.title}
       locked={deciding}
     />

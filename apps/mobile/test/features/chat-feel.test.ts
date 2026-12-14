@@ -495,7 +495,7 @@ describe("a voice message's row", () => {
 
   test("it plays at once with its button spinning; only a failed player asks the server whether the audio is gone", () => {
     expect(row).toContain("const starting = useSyncExternalStore(subscribePlayback, startingId) === clipId;");
-    expect(row).toContain('<ActivityIndicator size="small" color={c.bg} />');
+    expect(row).toContain('<ActivityIndicator size="small" color={own?.fill ?? c.bg} />');
     const toggle = between(row, "const toggle = () => {", "const seek =");
     expect(toggle.indexOf("const failed = (reason?: unknown) => {")).toBeGreaterThan(-1);
     expect(toggle.indexOf("isGone?.()")).toBeGreaterThan(toggle.indexOf("const failed = (reason?: unknown) => {"));

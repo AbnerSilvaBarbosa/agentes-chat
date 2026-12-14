@@ -3,7 +3,7 @@
 - Status: Accepted. Amended 2026-12-02: no card or list shows the values a request runs with (addendum). Amended
   2026-12-03: a request in a conversation is its message's card, with one time, and folds once decided (addendum).
   Amended 2026-12-13: in a conversation a request is one more of the agent's messages, one width, no sky or face
-  (addendum)
+  (addendum). Amended 2026-12-14: one anatomy for every request, its decision side by side (addendum).
 - Date: 2026-12-01
 - Code: client `lib/approval-words.ts` (`approvalTitle`, `approvalDoing`, GitHub titles), `lib/approval-review.ts`
   (`approvalPlace`, `whereOnCard`, `approvalDetail`, `approvalChange`, `approvalWarning`), `lib/approval-kind.ts`
@@ -141,3 +141,55 @@ first line.
 Code: web `components/RequestCard.tsx`, `request-card.css`, `over-pages.css`, `chat/looks.css`,
 `code/CodeSuggestionCard.tsx`; phone `features/chat/asks.tsx` (`AskCard`, `AskWell`'s `mark`),
 `features/coding/SuggestionCard.tsx`; tests `apps/web/test/request-card.test.tsx`, `code-suggestion.test.tsx`.
+
+## Addendum (2026-12-14): one anatomy for every request, its decision side by side
+
+Seen in the catalog on the web: a merge's card said "Merge" at the size of its why, its main action was a capsule
+("✓ Approve merge") that wrapped at 390, "Refuse" was bare words, and "Details" stood alone at the far end of a wide
+empty strip. A code session's card had no step between its four lines and showed its code mark twice. The amber
+"Waiting for you" chip, with the wait mark's square, said over the card what its buttons already said. An event an
+agent proposed was another shape again: a one-line capsule with the square and two kinds of buttons. The chat's
+prototype (its direction A) reads every request one way, on the web and the phone:
+
+1. **A first line says what it is**: its kind's mark at 14 and its name as a noun (`ask.card`: "Pedido de aprovação",
+   "Pergunta", "Sessão de código", "Proposta de evento"), faint and at a medium weight. This brings back the kind line
+   that §1 of the addendum of 2026-12-03 took away, as the card's quietest line rather than a sentence of what it asks:
+   the title still says that. An approval in its own conversation has it too.
+2. **Nothing says it waits for the viewer**: its buttons ask. The wait mark leaves a request's first line in a
+   conversation (§1 of the addendum of 2026-12-13), and no chip takes its place.
+3. **Who else decides is a neutral chip at the first line's end** ("Esperando João"), on a card with no buttons. This
+   replaces §4 of the addendum of 2026-12-03.
+4. **Four steps of type.** What it is, faint. Its title at 16 on 22, weight 600, the card's strongest words. Where it
+   acts and the agent's why, muted, the why at a message's size and two lines at most. "Detalhes" in ink at 13 with a
+   muted chevron, under the why and over the decision, never at the decision's end. A code session's repository loses
+   the code mark its first line already shows.
+5. **The decision side by side**, 8 from the card's edges and 8 apart, as wide as each other, 40 tall with the card's
+   18 corner less those 8. The main action comes last, on the right, in the agent's deep tone. The others are flat
+   plates of the card's well (the kit's `well` variant, which `ButtonTint` gives a decision's other buttons). Every
+   button is its words alone: an icon made "✓ Aprovar merge" wrap first. When a button's words don't fit on one line
+   at half the width, each takes a row of its own, the main one on top, as a phone's alert stacks them. A question's
+   choices, a secret's field and Skip stand on the same edges.
+6. **An agent's event proposal is a request** (kind `event`): the event's title, when it is and who goes under it,
+   the agent's note, then "Outro horário" beside "Confirmar e convidar". Decided, one line says how it ended, as
+   before.
+7. **In the bubbles look the request is a card inside the agent's bubble**, as a chat app holds a poll or a link. The
+   agent's words (its why) are on the bubble's gray as any bubble's, and under them, on the page's color, the card
+   holds the first line, the title, "Detalhes" and the decision, 4 from the bubble's sides and foot, its corners the
+   bubble's less those 4. What were the card's wells (a second choice, a field, the details) take the bubble's gray.
+   The bubble is named over it as any message is, so the card's first line has no name. It squares off the corner it
+   shares with the words over it, the card's corner following, and its foot stays round: the decision ends the turn.
+   In that look this replaces §3 of the addendum of 2026-12-13, where the request's words started on `--bubble-x`
+   inside a card cut to the bubble's corners.
+8. **The agent's work comes before its words.** Where a workspace shows the agents' work (`showActivity`, off for a
+   new account), "O que ela fez" sat between an agent's words and the request after them, breaking the reading. It
+   now comes first, as the work that led to the words, the same place live, kept and saved, its words on the edge of
+   the message's words. The compact look keeps the words on the name's line, so there it follows them and their
+   cards.
+
+Code: ui `components/Button.tsx` (`ButtonTint`, the `well` variant), `components/Message.tsx`,
+`styles/components.css` (`.ac-btn--tint`, `.ac-btn--well`, a message's closed `.ac-tools`); web
+`components/RequestCard.tsx` (`KIND_ICON`, `ASKS`, the first line, `rq--bubble` and `RequestAloneContext`),
+`request-card.css`, `over-pages.css`, `pages/ChannelPage.tsx` (`workFirst`), `ApprovalAsk.tsx`,
+`code/CodeSuggestionCard.tsx`, `calendar/ProposalCard.tsx`; words `ask.card`; tests
+`apps/web/test/chat-looks.test.tsx`, `chat-cards.test.tsx`, `approve-always.test.tsx`, `cards-worst-cases.test.tsx`,
+`action-card.test.tsx`, `secret-card.test.tsx`, `packages/ui/test/components.test.tsx`.

@@ -270,6 +270,7 @@ describe("Canal", () => {
     const { socket } = await open(state);
     const card = screen().getByRole("group", { name: "Pedido de aprovação" });
     expect(screen().getAllByRole("group", { name: "Pedido de aprovação" })).toHaveLength(1);
+    // Docked over the composer it reads as it does away from the conversation: its title under its face.
     expect(card.querySelector(".rq__heading b")?.textContent).toBe("Ada pede 3 aprovações");
     const items = () => [...card.querySelectorAll(".rq__items > .rq__item")] as HTMLElement[];
     expect(items()).toHaveLength(3);

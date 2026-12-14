@@ -66,3 +66,22 @@ independently for each kind of conversation. Existing memberships need no update
   join without repeating the speaker.
 - A standalone event is centered as a unit. Wrapped lines start under the first word. Its mark and time remain
   on the first line. A join that names the inviter uses one sentence, such as “Lia added Ada to the channel”.
+
+## Addendum (2026-12-14): one material for a turn's bubbles and cards
+
+A turn mixed three materials: someone else's bubble, gray with no line; a card in a message (a request, a file, a
+block, a poll, a hand-off), white with a hairline; and what the card held (an option, a file's tile, a block's parts),
+a third gray. Beside iMessage and WhatsApp the turn read as broken. On the web and the phone, in every look:
+
+- A card in a message takes someone else's bubble's gray, with no line (web `--msg-card-face` from `--msg-bubble`,
+  `--msg-card-edge: none`; phone `cardMaterial` in `features/chat/logic.ts`, through `useMessageCardFrame`). Away from
+  a message a card stays raised.
+- What a card holds stands on wells of the page's color, 10 round, 8 from the card's edge: inside `.ac-msgcard` the
+  web's `--sunken`, `--raised` and `--msg-well` are the page's color, and the phone's frame gives its `well`.
+- Where rows show a hover plate (Confortável, Esquerda, Compacto) the card is a tint over its row, so the plate
+  darkens it too. Over a conversation's background it is lifted as the bubbles are.
+
+Code: `packages/ui/src/styles/tokens.css` (`--msg-bubble`), `components.css` (`.ac-msgcard`), the token generator in
+`packages/tokens`; phone `features/chat/look.ts` (`useMessageCardFrame`), `logic.ts` (`cardMaterial`),
+`shared/parts.tsx`, `blocks/SpecBlock.tsx`, `blocks/PollCard.tsx`, `files/MessageFiles.tsx`; tests
+`apps/mobile/test/features/card-material.test.ts`, `chat-bubble-cards.test.ts`.

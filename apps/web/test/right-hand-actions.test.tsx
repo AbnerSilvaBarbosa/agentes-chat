@@ -366,7 +366,7 @@ describe("a change in the workspace that names all it does", () => {
     );
     expect(within(over).queryByRole("button", { name: "Aplicar" })).toBeNull();
     // Its sentence says what was done: nothing over it still says it proposes a change.
-    expect(over.querySelector(".rq__kind")).toBeNull();
+    expect(over.querySelector(".rq__top")).toBeNull();
   });
 
   test("who was already invited is read from the answer to their own tap, and stays when the card everyone reads arrives", async () => {
