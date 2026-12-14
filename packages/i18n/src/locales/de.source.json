@@ -14014,6 +14014,30 @@
   "ask.otherAnswer": {
     "value": "Another answer"
   },
+  "ask.dock.label": {
+    "value": {
+      "one": "A request waiting for you",
+      "other": "{{count}} requests waiting for you"
+    }
+  },
+  "ask.dock.count": {
+    "value": "{{at}} of {{count}}"
+  },
+  "ask.dock.previous": {
+    "value": "Previous request"
+  },
+  "ask.dock.next": {
+    "value": "Next request"
+  },
+  "ask.dock.fold": {
+    "value": "Fold the request"
+  },
+  "ask.dock.unfold": {
+    "value": "Open the request"
+  },
+  "ask.dock.below": {
+    "value": "Below"
+  },
   "ask.bar.approval": {
     "value": "<b>{{name}}</b> is waiting for your approval"
   },

@@ -5894,6 +5894,17 @@
     "seeChange": "Ver el cambio",
     "seeScreen": "Ver la pantalla",
     "otherAnswer": "Otra respuesta",
+    "dock": {
+      "label_one": "Una solicitud te espera",
+      "label_many": "{{count}} solicitudes te esperan",
+      "label_other": "{{count}} solicitudes te esperan",
+      "count": "{{at}} de {{count}}",
+      "previous": "Solicitud anterior",
+      "next": "Siguiente solicitud",
+      "fold": "Plegar la solicitud",
+      "unfold": "Abrir la solicitud",
+      "below": "Abajo"
+    },
     "bar": {
       "approval": "<b>{{name}}</b> espera tu aprobación",
       "secret": "<b>{{name}}</b> espera un secreto",

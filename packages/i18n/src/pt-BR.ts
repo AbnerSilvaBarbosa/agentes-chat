@@ -6195,7 +6195,7 @@ export const ptBR = {
     /** The request dock over the composer (`RequestDock`): what waits for the viewer, and its controls. */
     dock: {
       label_one: "Um pedido esperando você",
-      label: "{{count}} pedidos esperando você",
+      label_other: "{{count}} pedidos esperando você",
       count: "{{at}} de {{count}}",
       previous: "Pedido anterior",
       next: "Próximo pedido",

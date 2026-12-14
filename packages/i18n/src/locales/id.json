@@ -5515,6 +5515,15 @@
     "seeChange": "Lihat perubahannya",
     "seeScreen": "Lihat layarnya",
     "otherAnswer": "Jawaban lain",
+    "dock": {
+      "label_other": "{{count}} permintaan menunggumu",
+      "count": "{{at}} dari {{count}}",
+      "previous": "Permintaan sebelumnya",
+      "next": "Permintaan berikutnya",
+      "fold": "Ciutkan permintaan",
+      "unfold": "Buka permintaan",
+      "below": "Di bawah"
+    },
     "bar": {
       "approval": "<b>{{name}}</b> menunggu persetujuanmu",
       "secret": "<b>{{name}}</b> menunggu rahasia",

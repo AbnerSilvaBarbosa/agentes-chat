@@ -6119,6 +6119,18 @@
     "seeChange": "Zobacz zmianę",
     "seeScreen": "Zobacz ekran",
     "otherAnswer": "Inna odpowiedź",
+    "dock": {
+      "label_one": "Czeka na ciebie jedna prośba",
+      "label_few": "Czekają na ciebie {{count}} prośby",
+      "label_many": "Czeka na ciebie {{count}} próśb",
+      "label_other": "Czeka na ciebie {{count}} prośby",
+      "count": "{{at}} z {{count}}",
+      "previous": "Poprzednia prośba",
+      "next": "Następna prośba",
+      "fold": "Zwiń prośbę",
+      "unfold": "Otwórz prośbę",
+      "below": "Poniżej"
+    },
     "bar": {
       "approval": "<b>{{name}}</b> czeka na twoje zatwierdzenie",
       "secret": "<b>{{name}}</b> czeka na sekret",

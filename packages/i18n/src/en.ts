@@ -6472,7 +6472,7 @@ export const en = {
     /** The request dock over the composer (`RequestDock`): what waits for the viewer, and its controls. */
     dock: {
       label_one: "A request waiting for you",
-      label: "{{count}} requests waiting for you",
+      label_other: "{{count}} requests waiting for you",
       count: "{{at}} of {{count}}",
       previous: "Previous request",
       next: "Next request",

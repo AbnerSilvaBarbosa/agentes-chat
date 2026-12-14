@@ -5726,6 +5726,16 @@
     "seeChange": "Änderung ansehen",
     "seeScreen": "Bildschirm ansehen",
     "otherAnswer": "Andere Antwort",
+    "dock": {
+      "label_one": "Eine Anfrage wartet auf dich",
+      "label_other": "{{count}} Anfragen warten auf dich",
+      "count": "{{at}} von {{count}}",
+      "previous": "Vorherige Anfrage",
+      "next": "Nächste Anfrage",
+      "fold": "Anfrage einklappen",
+      "unfold": "Anfrage öffnen",
+      "below": "Weiter unten"
+    },
     "bar": {
       "approval": "<b>{{name}}</b> wartet auf deine Freigabe",
       "secret": "<b>{{name}}</b> wartet auf ein Secret",

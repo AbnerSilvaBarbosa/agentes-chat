@@ -5696,6 +5696,16 @@
     "seeChange": "Değişikliği gör",
     "seeScreen": "Ekranı gör",
     "otherAnswer": "Başka bir yanıt",
+    "dock": {
+      "label_one": "Seni bekleyen bir istek var",
+      "label_other": "Seni bekleyen {{count}} istek var",
+      "count": "{{at}} / {{count}}",
+      "previous": "Önceki istek",
+      "next": "Sonraki istek",
+      "fold": "İsteği daralt",
+      "unfold": "İsteği aç",
+      "below": "Aşağıda"
+    },
     "bar": {
       "approval": "<b>{{name}}</b> onayınızı bekliyor",
       "secret": "<b>{{name}}</b> gizli bilgi bekliyor",

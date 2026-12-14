@@ -5496,6 +5496,15 @@
     "seeChange": "查看更改",
     "seeScreen": "查看屏幕",
     "otherAnswer": "其他回答",
+    "dock": {
+      "label_other": "{{count}} 个请求在等你",
+      "count": "{{at}} / {{count}}",
+      "previous": "上一个请求",
+      "next": "下一个请求",
+      "fold": "收起请求",
+      "unfold": "展开请求",
+      "below": "在下方"
+    },
     "bar": {
       "approval": "<b>{{name}}</b> 正在等你审批",
       "secret": "<b>{{name}}</b> 正在等待机密信息",

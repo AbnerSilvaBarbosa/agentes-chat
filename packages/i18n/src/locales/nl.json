@@ -5722,6 +5722,16 @@
     "seeChange": "Wijziging bekijken",
     "seeScreen": "Scherm bekijken",
     "otherAnswer": "Ander antwoord",
+    "dock": {
+      "label_one": "Er wacht een verzoek op je",
+      "label_other": "Er wachten {{count}} verzoeken op je",
+      "count": "{{at}} van {{count}}",
+      "previous": "Vorig verzoek",
+      "next": "Volgend verzoek",
+      "fold": "Verzoek inklappen",
+      "unfold": "Verzoek openen",
+      "below": "Hieronder"
+    },
     "bar": {
       "approval": "<b>{{name}}</b> wacht op je goedkeuring",
       "secret": "<b>{{name}}</b> wacht op een geheim",
