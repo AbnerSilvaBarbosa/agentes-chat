@@ -159,9 +159,10 @@
 .rq-stub__what::before {
   content: " · ";
 }
+/* As tall as one of the words' lines, the drawing centred in it: on the first line, however many they take. */
 .rq-stub__icon {
   flex: none;
-  margin-top: 2px;
+  height: 1lh;
   color: var(--warn);
 }
 .rq-stub__where {
