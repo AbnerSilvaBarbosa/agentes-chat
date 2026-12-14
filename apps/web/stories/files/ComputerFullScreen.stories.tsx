@@ -1,6 +1,6 @@
 import type { ApiClient, BrowserHandoff } from "@agenteschat/client";
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { waitFor } from "storybook/test";
+import { userEvent, waitFor, within } from "storybook/test";
 import { fakeBrowserOf, fakeMachinesOf } from "../../test/fake-api";
 import { ADA_ID, ATLAS_ID, ENG_ID, NOW, ORG_ID, screen } from "../app";
 import { dialogOpen, press } from "../plays";
@@ -31,11 +31,22 @@ const onServer = async (api: ApiClient) => {
 };
 
 /**
- * From the conversation's details, as a person finds it there: Watch, in its Computer section. The window comes with
- * the dialogs' entrance, so it is visible a moment after it is there.
+ * As a person finds it: Watch in the Computer section of the conversation's details on a wide window, the head's
+ * Computer button on a phone, where the details are a sheet. The window comes with the dialogs' entrance, so it is
+ * visible a moment after it is there.
  */
 const openComputer = async () => {
-  await press("Watch");
+  const entry = await waitFor(
+    () => {
+      const found =
+        within(document.body).queryAllByRole("button", { name: "Watch" })[0] ??
+        document.querySelector<HTMLElement>(".dm-computer");
+      if (!found) throw new Error("no way to Ada's computer");
+      return found;
+    },
+    { timeout: 5000 },
+  );
+  await userEvent.click(entry);
   await waitFor(() => dialogOpen("Ada's computer"), { timeout: 5000 });
 };
 
