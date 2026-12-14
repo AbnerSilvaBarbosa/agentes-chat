@@ -70,6 +70,19 @@ html[data-pointer] :focus-visible {
   outline-offset: 1px;
 }
 /*
+ * Whatever a click acts on shows the hand, as a link does: a browser gives a button, a summary or a checkbox the arrow,
+ * so a button whose own rule forgot the cursor read as plain text under the mouse. Off, it shows why nothing happens.
+ * No weight, as the ring above: a part's own cursor (a scrim's arrow, a handle's grab) wins.
+ */
+:where(button, summary, select, [role="button"], [role="tab"], [role^="menuitem"], [role="option"]),
+:where([role="radio"], [role="checkbox"], [role="switch"], input:is([type="checkbox"], [type="radio"])),
+:where(input:is([type="file"], [type="color"]), label:has(> input:is([type="checkbox"], [type="radio"]))) {
+  cursor: pointer;
+}
+:where(:disabled, [aria-disabled="true"], label:has(> input:disabled)) {
+  cursor: not-allowed;
+}
+/*
  * How far a control's ring reaches past its box: a field's (`--field-ring`, 4px) is the widest, a button's and this
  * outline take 3. A box that clips or scrolls what it holds keeps this much room around it (as padding, its margin
  * giving it back when nothing may move), or the ring is cut flat at its edge (rule 15, the geometry check's
