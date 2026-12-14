@@ -162,8 +162,13 @@
 /* As tall as one of the words' lines, the drawing centred in it: on the first line, however many they take. */
 .rq-stub__icon {
   flex: none;
-  height: 1lh;
+  height: 20px;
   color: var(--warn);
+}
+@supports (top: 1lh) {
+  .rq-stub__icon {
+    height: 1lh;
+  }
 }
 .rq-stub__where {
   flex: none;
