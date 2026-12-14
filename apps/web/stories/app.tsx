@@ -70,10 +70,19 @@ function fixClock() {
  * story's own changes, which may look a seeded name up, and after them, for what a fake's helper added.
  */
 const seeded = (option: ScreenOptions["state"]) => {
-  if (typeof option !== "function") return inEnglish(seedState(option));
-  const state = inEnglish(seedState());
+  if (typeof option !== "function") return inEnglish(asShipped(seedState(option)));
+  const state = inEnglish(asShipped(seedState()));
   return inEnglish(option(state) ?? state);
 };
+
+/**
+ * The tests' Walter sees every agent's work (`showActivity`). A person's account starts without it: the pictures show
+ * what a new account sees, and a story about the work turns it on.
+ */
+function asShipped(state: FakeState) {
+  for (const org of state.me?.organizations ?? []) org.showActivity = false;
+  return state;
+}
 
 async function startApp(path: string, options: ScreenOptions, globals: StoryContext["globals"]) {
   fixClock();

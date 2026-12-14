@@ -173,8 +173,6 @@ const asks =
         params: { owner: "agentes-chat", repo: "app", pullNumber: 42, merge_method: "squash" },
         why: "The tests passed and João approved the review. The merge ships the login fix.",
       });
-    const org = s.me?.organizations[0];
-    if (org) org.showActivity = false;
     return withChatPrefs(s, { dmStyle: style, channelStyle: style });
   };
 
