@@ -33,7 +33,7 @@ import { Cover } from "../browser/Cover";
 import { AskActions, HandBackFoot, TakeOnPicture, useAskControl } from "../computer/control";
 import { CantShowCover, ScreenNotice } from "../computer/covers";
 import { Egress } from "../computer/Egress";
-import { DialogHead, FullButton, useDialogHead, useSayFailed } from "../computer/head";
+import { DialogFoot, DialogHead, FullButton, useDialogHead, useSayFailed } from "../computer/head";
 import { useOrg } from "../org-context";
 import { colorOf } from "../Sky";
 import { DesktopLink } from "./link";
@@ -750,23 +750,25 @@ export function DesktopView({
         </div>
       )}
       {inControl && (
-        <HandBackFoot
-          title={t("browser.inCard.backTitle", g)}
-          label={handBackLabel}
-          grammar={g}
-          note={backNote}
-          onNote={setBackNote}
-          pending={actions.done.isPending}
-          locked={actions.failed.isPending}
-          onBack={finish}
-          other={
-            asked && (
-              <Button size="sm" variant="ghost" loading={actions.failed.isPending} onClick={giveUp}>
-                {t("browser.inCard.couldnt")}
-              </Button>
-            )
-          }
-        />
+        <DialogFoot>
+          <HandBackFoot
+            title={t("browser.inCard.backTitle", g)}
+            label={handBackLabel}
+            grammar={g}
+            note={backNote}
+            onNote={setBackNote}
+            pending={actions.done.isPending}
+            locked={actions.failed.isPending}
+            onBack={finish}
+            other={
+              asked && (
+                <Button size="sm" variant="ghost" loading={actions.failed.isPending} onClick={giveUp}>
+                  {t("browser.inCard.couldnt")}
+                </Button>
+              )
+            }
+          />
+        </DialogFoot>
       )}
       {/* Watching, under the screen and the covers it opens from by itself, so the window's foot is as deep as its
           sides and the screen opens in place. The ⓘ (what may be checked in control) comes with control;

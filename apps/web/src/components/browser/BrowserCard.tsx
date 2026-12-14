@@ -100,7 +100,7 @@ import { useToast } from "@/lib/toast";
 import { useBrowserLive, useConnectionStatus, useStreams } from "@/realtime/context";
 import { AgentWho } from "../AgentAvatar";
 import { AskActions, HandBackFoot, TakeOnPicture, useAskControl } from "../computer/control";
-import { DialogHead, FullButton, FullScreenButton, useDialogHead, useSayFailed } from "../computer/head";
+import { DialogFoot, DialogHead, FullButton, FullScreenButton, useDialogHead, useSayFailed } from "../computer/head";
 import { useOpenComputer, useOpenedComputer } from "../computer/open";
 import { DesktopView } from "../desktop/DesktopView";
 import { PASTE_MAX_BYTES, pasteBytes } from "../desktop/paste";
@@ -1650,42 +1650,44 @@ export function BrowserCard({
           </div>
         ) : null)}
       {inControl && !failing && (
-        <HandBackFoot
-          title={
-            profile
-              ? profile.agentIds.length > 0
-                ? t("browser.profiles.backWhen", { count: profile.agentIds.length })
-                : t("browser.profiles.backWhenNone")
-              : t("browser.inCard.backTitle", g)
-          }
-          label={profile ? t("browser.profiles.handBack") : handBackLabel}
-          grammar={g}
-          {...(profile
-            ? {}
-            : {
-                note: backNote,
-                onNote: setBackNote,
-                onTypeInPage: pasteText,
-                hint: ask ? t("browser.inCard.typeHint") : undefined,
-              })}
-          pending={profile ? profileActions.handback.isPending : actions.done.isPending}
-          onBack={finish}
-          other={
-            ask && (
-              <Button
-                size="sm"
-                variant="ghost"
-                disabled={actions.done.isPending}
-                onClick={() => {
-                  setNote((words) => words || backNote);
-                  setFailing(true);
-                }}
-              >
-                {surface ? t("browser.inCard.couldnt") : t("browser.inCard.giveUp")}
-              </Button>
-            )
-          }
-        />
+        <DialogFoot>
+          <HandBackFoot
+            title={
+              profile
+                ? profile.agentIds.length > 0
+                  ? t("browser.profiles.backWhen", { count: profile.agentIds.length })
+                  : t("browser.profiles.backWhenNone")
+                : t("browser.inCard.backTitle", g)
+            }
+            label={profile ? t("browser.profiles.handBack") : handBackLabel}
+            grammar={g}
+            {...(profile
+              ? {}
+              : {
+                  note: backNote,
+                  onNote: setBackNote,
+                  onTypeInPage: pasteText,
+                  hint: ask ? t("browser.inCard.typeHint") : undefined,
+                })}
+            pending={profile ? profileActions.handback.isPending : actions.done.isPending}
+            onBack={finish}
+            other={
+              ask && (
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  disabled={actions.done.isPending}
+                  onClick={() => {
+                    setNote((words) => words || backNote);
+                    setFailing(true);
+                  }}
+                >
+                  {surface ? t("browser.inCard.couldnt") : t("browser.inCard.giveUp")}
+                </Button>
+              )
+            }
+          />
+        </DialogFoot>
       )}
       {otherInControl && !hidden && (
         <div className="brw-ac__foot">
