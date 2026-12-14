@@ -6469,6 +6469,17 @@ export const en = {
     seeChange: "See the change",
     seeScreen: "See the screen",
     otherAnswer: "Another answer",
+    /** The request dock over the composer (`RequestDock`): what waits for the viewer, and its controls. */
+    dock: {
+      label_one: "A request waiting for you",
+      label: "{{count}} requests waiting for you",
+      count: "{{at}} of {{count}}",
+      previous: "Previous request",
+      next: "Next request",
+      fold: "Fold the request",
+      unfold: "Open the request",
+      below: "Below",
+    },
     /** The activity bar above the composer while a request is out of view. */
     bar: {
       approval: "<b>{{name}}</b> is waiting for your approval",
