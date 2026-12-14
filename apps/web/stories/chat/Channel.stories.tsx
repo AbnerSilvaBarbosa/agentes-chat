@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, within } from "storybook/test";
+import type { FakeState } from "../../test/fake-api";
 import { ENG_ID, ORG_ID, screen } from "../app";
 import { groupedMessages } from "./grouped";
 
@@ -9,9 +10,23 @@ const meta = {
 } satisfies Meta;
 export default meta;
 
+/**
+ * Ada's merge as a real one comes: the pull request and its repository in the tool's values, and her reason (an
+ * approval card's title, where it acts and its why).
+ */
+function realMerge(state: FakeState) {
+  const merge = state.approvals.find((a) => a.id === "ap-merge");
+  if (merge) {
+    merge.params = { owner: "agentes-chat", repo: "app", pullNumber: 42, merge_method: "squash" };
+    merge.why = "Fixes the magic link sign-in. All 214 tests passed.";
+  }
+  return state;
+}
+
 /** #eng as Walter sees it: João asks Ada, Ada answers and asks to merge the fix. Also at the tablet widths. */
 export const Messages: StoryObj = {
   ...screen(`/org/${ORG_ID}/c/${ENG_ID}`, {
+    state: realMerge,
     play: async () => {
       const [answer] = await within(document.body).findAllByText(/^Found it:/);
       await expect(answer).toBeVisible();

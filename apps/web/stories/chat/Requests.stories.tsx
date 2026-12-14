@@ -137,6 +137,7 @@ const asks =
         threadId: null,
         messageId: "q-5",
         createdAt: ago(5),
+        params: { owner: "agentes-chat", repo: "app", pullNumber: 42, merge_method: "squash" },
         why: "The tests passed and João approved the review. The merge ships the login fix.",
       });
     const org = s.me?.organizations[0];
@@ -164,6 +165,18 @@ export const InBubbles: StoryObj = screen(`/org/${ORG_ID}/dm/agent/${ADA_ID}`, {
 /** Without bubbles: each request a card's width, under its message's name. */
 export const InComfortable: StoryObj = screen(`/org/${ORG_ID}/dm/agent/${ADA_ID}`, {
   state: asks("comfortable"),
+  play: arrived,
+});
+
+/** In Esquerda: the same cards under each message's name, every row on the left (ADR 0273, addendum of 2026-12-14). */
+export const InLeft: StoryObj = screen(`/org/${ORG_ID}/dm/agent/${ADA_ID}`, {
+  state: asks("left"),
+  play: arrived,
+});
+
+/** In Compacto: the same cards in the tight rhythm, a card's anatomy unchanged. */
+export const InCompact: StoryObj = screen(`/org/${ORG_ID}/dm/agent/${ADA_ID}`, {
+  state: asks("compact"),
   play: arrived,
 });
 
