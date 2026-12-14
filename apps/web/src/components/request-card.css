@@ -484,11 +484,12 @@ html:not([data-pointer]) .rq__more:focus-visible {
 }
 /* What "Ver …" opens: the whole action. "Aprovar sempre" and where the request came from live here too. */
 /* On a card it is a well of the card (ADR 0259, addendum of 2026-12-14): its well's color, 8 from the card's edges,
-   the card's corner less those 8. */
+   the card's corner less those 8. 16 in from its sides, as a card's: a ghost button reaching out by its plate from a
+   row of them ("Aprovar sempre") still shows it 8 from them on hover. */
 .rq > .rq__details,
 .rq__item > .rq__details {
   margin: var(--space-1) calc(var(--space-2) - var(--rq-x)) 0;
-  padding: var(--space-2) var(--space-3);
+  padding: var(--space-2) var(--space-4);
   border-radius: var(--radius-md);
   background: var(--sunken);
 }
