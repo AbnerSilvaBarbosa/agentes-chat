@@ -122,8 +122,8 @@ describe("a help request opens the agent's browser in its card", () => {
     expect(request).toBeTruthy();
     expect(request.getAttribute("role")).toBe("group");
     expect(request.getAttribute("data-ask-kind")).toBe("browser");
-    // Its first line is what it asks, after the kind's mark (ADR 0273, addendum of 2026-12-14, second round).
-    expect(request.querySelector(".rq__top .rq__mark")).not.toBeNull();
+    // Its first line is what it asks, with no kind's mark (ADR 0273, addendum of 2026-12-14, second round).
+    expect(request.querySelector(".rq__top .rq__mark")).toBeNull();
     expect(request.querySelector(".rq__top-words")?.textContent).toBe("Entrar no painel com a conta de teste");
     // Waiting for me needs no words on the card (its buttons say it).
     expect(request.textContent?.toLowerCase()).not.toContain("esperando você");

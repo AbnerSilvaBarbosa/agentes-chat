@@ -382,6 +382,7 @@ export const SELF_TESTED = [
   "stampover",
   "msgaside",
   "plateover",
+  "rowbadge",
   "pillstart",
   "strayend",
   "formfill",
