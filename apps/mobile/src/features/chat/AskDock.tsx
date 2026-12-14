@@ -1,7 +1,7 @@
 import { browserHandoffOf, type Message } from "@agenteschat/client";
 import { agentProposalOf } from "@agenteschat/client/lib/action-cards";
 import { useMemo } from "react";
-import { ScrollView, StyleSheet, useWindowDimensions, View } from "react-native";
+import { ScrollView, StyleSheet, useWindowDimensions, View, type ViewStyle } from "react-native";
 import Animated, { FadeIn, FadeOut } from "react-native-reanimated";
 import { useReducedMotion, useTheme } from "@/ui";
 import { COMPOSER_FIELD, fieldSurface } from "@/ui/Composer";
@@ -20,11 +20,19 @@ import { SecretItemsCard } from "./SecretItemsCard";
 /** The dock's corner: the composer's capsule's, so the two read as one place to answer in. */
 const DOCK_R = COMPOSER_FIELD / 2;
 /** Each card stacked behind the front one shows this much of its top edge. */
-const PEEK = 6;
+const PEEK = SPACE[2];
+
+/** The tray's surface: the field's outline, a step under its fill. */
+const traySurface = (colors: Parameters<typeof fieldSurface>[0]): ViewStyle => ({
+  ...fieldSurface(colors),
+  backgroundColor: colors.sunken,
+});
 
 /**
- * The requests waiting for the person here, docked over the composer (the web's `RequestDock`): the front one whole on
- * the field's surface, up to two edges of the others stacked behind its top, oldest first. Its card is the message's own
+ * The requests waiting for the person here, as a tray that comes out from behind the composer (the web's
+ * `RequestDock`): its top corners the field's, its bottom under the field, the field's outline on a step under its fill,
+ * so the two read as one place to answer in. The front request whole, up to two edges of the others stacked behind its
+ * top, oldest first. Its card is the message's own
  * (the same component the row draws, `InDockContext` telling it where it is); the message keeps a stub that brings it
  * forward (`AskStub`). Answered, it leaves the dock and its message shows it as the record of how it ended. Its words
  * scroll inside past 45% of the window. Empty, it draws nothing.
@@ -45,10 +53,15 @@ export function AskDock({ messages }: { messages: readonly Message[] }) {
       exiting={reduced ? undefined : FadeOut.duration(160)}
       style={[styles.dock, { paddingTop: behind * PEEK }]}
     >
-      {behind > 1 ? <View style={[styles.peek, styles.far, fieldSurface(colors)]} /> : null}
-      {behind > 0 ? <View style={[styles.peek, { top: (behind - 1) * PEEK }, fieldSurface(colors)]} /> : null}
-      <View style={[styles.box, fieldSurface(colors)]}>
-        <ScrollView style={{ maxHeight: height * 0.45 }} bounces={false} keyboardShouldPersistTaps="handled">
+      {behind > 1 ? <View style={[styles.peek, styles.far, traySurface(colors)]} /> : null}
+      {behind > 0 ? <View style={[styles.peek, { top: (behind - 1) * PEEK }, traySurface(colors)]} /> : null}
+      <View style={[styles.box, traySurface(colors)]}>
+        <ScrollView
+          style={{ maxHeight: height * 0.45 }}
+          contentContainerStyle={styles.under}
+          bounces={false}
+          keyboardShouldPersistTaps="handled"
+        >
           <InDockContext.Provider value>
             <DockedAsks key={front.id} message={front} />
           </InDockContext.Provider>
@@ -85,17 +98,26 @@ function DockedAsks({ message: m }: { message: Message }) {
 }
 
 const styles = StyleSheet.create({
-  dock: { marginBottom: SPACE[2] },
-  box: { borderRadius: DOCK_R, borderCurve: "continuous", overflow: "hidden" },
-  // An edge of a card behind: the field's surface, narrower the further back.
+  // Its last corner's worth runs under the field, drawn after it.
+  dock: { marginBottom: -DOCK_R },
+  box: {
+    borderTopLeftRadius: DOCK_R,
+    borderTopRightRadius: DOCK_R,
+    borderCurve: "continuous",
+    overflow: "hidden",
+  },
+  under: { paddingBottom: DOCK_R },
+  // An edge of a card behind: the tray's surface, narrower and fainter the further back.
   peek: {
     position: "absolute",
     top: 0,
-    left: SPACE[3],
-    right: SPACE[3],
-    height: SPACE[6],
-    borderRadius: DOCK_R,
+    left: SPACE[4],
+    right: SPACE[4],
+    height: SPACE[8],
+    borderTopLeftRadius: DOCK_R,
+    borderTopRightRadius: DOCK_R,
     borderCurve: "continuous",
+    opacity: 0.8,
   },
-  far: { left: SPACE[6], right: SPACE[6], opacity: 0.7 },
+  far: { left: SPACE[8], right: SPACE[8], opacity: 0.5 },
 });
