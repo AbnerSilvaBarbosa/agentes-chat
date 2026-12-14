@@ -15267,6 +15267,9 @@ html:not([data-pointer]) .store-back:focus-visible {
   transition:
     background-color 0.15s,
     color 0.15s;
+  /* Where its count is centred (`.sidebar__tile-count`): a pixel past its icon's top right corner. */
+  --tile-mark-x: calc(50% + var(--control-icon-md) / 2 + 1px);
+  --tile-mark-y: calc(50% - var(--control-icon-md) / 2 - 0.5px);
 }
 .sidebar__tile > .ac-icon {
   width: var(--control-icon-md);
@@ -15285,17 +15288,19 @@ html:not([data-pointer]) .sidebar__tile:focus-visible {
   outline: none;
   box-shadow: var(--focus-ring);
 }
-/* A tile's count, on one anchor for every tile, past its top right corner: solid ink for what is only unread (the
-   icon must not show through), red for what is for me, cut from the tile by the column's ring. Its top sits half a
-   pixel off the grid on purpose: figures land on whole device pixels, and from a whole-pixel top the cap-height
-   centring (4.5px down a 16px pill) rounds them a device pixel low; measured centred at 2x for 1 to 99+. */
+/* A tile's count sits on its icon's corner, one spot on every tile: on the tile's corner, the tile having no plate at
+   rest, it floated off the icon it counts. Its first figure is centred on that spot and a longer count grows away
+   from the icon, which stays in sight. Solid ink for what is only unread (the icon must not show through), red for
+   what is for me, cut from the icon by the column's ring. Its top sits half a pixel off the grid on purpose: figures
+   land on whole device pixels, and from a whole-pixel top the cap-height centring (4.5px down a 16px pill) rounds them
+   a device pixel low; measured centred at 2x for 1 to 99+. */
 .sidebar__tile[data-mark] {
   color: var(--ink);
 }
 .sidebar__tile > .sidebar__tile-count {
   position: absolute;
-  top: -1.5px;
-  right: -4px;
+  top: calc(var(--tile-mark-y) - 8px);
+  left: calc(var(--tile-mark-x) - 8px);
   min-width: 16px;
   height: 16px;
   padding: 0 4px;
