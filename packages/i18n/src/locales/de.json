@@ -14019,7 +14019,9 @@
     "reopen": "Wieder anzeigen",
     "answeredBy": "{{name}} hat gewählt",
     "failed": "Deine Auswahl wurde nicht gesendet. Versuch es noch einmal.",
-    "tooLongFix": "Kürze die Antwort."
+    "tooLongFix": "Kürze die Antwort.",
+    "recommended": "Empfohlen",
+    "goingWith": "Damit geht es weiter"
   },
   "drive": {
     "title": "Drive",

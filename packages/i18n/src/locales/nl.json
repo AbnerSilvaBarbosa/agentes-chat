@@ -14087,7 +14087,9 @@
     "reopen": "Opnieuw tonen",
     "answeredBy": "{{name}} koos",
     "failed": "Je keuze is niet verstuurd. Probeer het opnieuw.",
-    "tooLongFix": "Maak het antwoord korter."
+    "tooLongFix": "Maak het antwoord korter.",
+    "recommended": "Aanbevolen",
+    "goingWith": "Hiermee gaat het verder"
   },
   "drive": {
     "title": "Drive",

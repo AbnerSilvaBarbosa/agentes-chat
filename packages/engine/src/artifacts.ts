@@ -186,7 +186,11 @@ export type ArtifactContent =
    */
   | { kind: "block"; spec?: BlockSpec; html?: string; subtitle?: string }
   | { kind: "poll"; question: string; options: string[]; multiple: boolean }
-  | { kind: "choices"; questions: ChoiceQuestion[] }
+  /**
+   * `goOn`: the agent went on with each question's recommended option without waiting; a different pick reaches it as
+   * the person's message and it redoes the work from there.
+   */
+  | { kind: "choices"; questions: ChoiceQuestion[]; goOn?: true }
   | FileContent
   /**
    * A live file (ADR 0196 §7): its preview (the top-left cells, the first slide, the canvas's first shapes, a
@@ -200,7 +204,8 @@ export type ArtifactContent =
  */
 export interface ChoiceQuestion {
   question: string;
-  options: { label: string; description?: string }[];
+  /** `recommended`: the agent's pick, at most one per question. */
+  options: { label: string; description?: string; recommended?: true }[];
 }
 
 /**
@@ -217,7 +222,10 @@ export function choicesText(questions: ChoiceQuestion[]): string {
     .map((q, i) =>
       [
         questions.length > 1 ? `${i + 1}. ${q.question}` : q.question,
-        ...q.options.map((o, j) => `${j + 1}) ${o.label}${o.description ? ` (${o.description})` : ""}`),
+        ...q.options.map(
+          (o, j) =>
+            `${j + 1}) ${o.label}${o.description ? ` (${o.description})` : ""}${o.recommended ? " [recommended]" : ""}`,
+        ),
       ].join("\n"),
     )
     .join("\n\n");
@@ -430,16 +438,25 @@ export function validateContent(raw: unknown): TextContent {
           if (!label) throw new ValidationError("every option needs a label");
           if (label.length > L.choiceLabelChars || description.length > L.choiceDescriptionChars)
             throw tooBig("option");
-          return description ? { label, description } : { label };
+          return {
+            label,
+            ...(description ? { description } : {}),
+            ...(o.recommended === true ? { recommended: true as const } : {}),
+          };
         });
         if (options.length < 2 || options.length > L.choiceOptions)
           throw new ValidationError(`a question takes 2 to ${L.choiceOptions} options`);
         if (new Set(options.map((o) => o.label)).size !== options.length)
           throw new ValidationError("options must differ");
+        if (options.filter((o) => o.recommended).length > 1)
+          throw new ValidationError("recommend at most one option per question");
         const named = options.filter((o) => !OTHER_OPTION.test(o.label));
         return { question, options: named.length > 0 ? named : options };
       });
-      return { kind: "choices", questions };
+      if (c.goOn !== true) return { kind: "choices", questions };
+      if (!questions.every((q) => q.options.some((o) => o.recommended)))
+        throw new ValidationError("going on needs a recommended option in every question");
+      return { kind: "choices", questions, goOn: true };
     }
     case "diagram": {
       if (typeof c.mermaid !== "string") throw new ValidationError("diagram needs mermaid source");
@@ -509,7 +526,7 @@ function encode(content: TextContent): { body: Uint8Array; contentType: string }
         "application/json",
       );
     case "choices":
-      return text(JSON.stringify({ questions: content.questions }), "application/json");
+      return text(JSON.stringify({ questions: content.questions, goOn: content.goOn }), "application/json");
     case "diagram":
       return text(content.mermaid, "text/plain; charset=utf-8");
     case "table":
@@ -528,8 +545,10 @@ function decode(kind: Exclude<ArtifactKind, "file" | LiveArtifactKind>, body: Ui
       return { kind, ...(JSON.parse(s) as { spec?: BlockSpec; html?: string; subtitle?: string }) };
     case "poll":
       return { kind, ...(JSON.parse(s) as { question: string; options: string[]; multiple: boolean }) };
-    case "choices":
-      return { kind, questions: (JSON.parse(s) as { questions: ChoiceQuestion[] }).questions };
+    case "choices": {
+      const { questions, goOn } = JSON.parse(s) as { questions: ChoiceQuestion[]; goOn?: true };
+      return { kind, questions, ...(goOn ? { goOn } : {}) };
+    }
     case "diagram":
       return { kind, mermaid: s };
     case "table": {

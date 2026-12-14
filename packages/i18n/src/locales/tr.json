@@ -13950,7 +13950,9 @@
     "reopen": "Yeniden göster",
     "answeredBy": "{{name}} seçti",
     "failed": "Seçiminiz gönderilemedi. Tekrar deneyin.",
-    "tooLongFix": "Cevabı kısalt."
+    "tooLongFix": "Cevabı kısalt.",
+    "recommended": "Önerilen",
+    "goingWith": "Bununla devam ediliyor"
   },
   "drive": {
     "title": "Drive",

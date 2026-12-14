@@ -14559,7 +14559,9 @@
     "reopen": "Mostra di nuovo",
     "answeredBy": "{{name}} ha scelto",
     "failed": "La tua scelta non è stata inviata. Riprova.",
-    "tooLongFix": "Accorcia la risposta."
+    "tooLongFix": "Accorcia la risposta.",
+    "recommended": "Consigliata",
+    "goingWith": "Si procede con questa"
   },
   "drive": {
     "title": "Drive",

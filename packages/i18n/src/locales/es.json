@@ -14457,7 +14457,9 @@
     "reopen": "Mostrar de nuevo",
     "answeredBy": "{{name}} eligió",
     "failed": "Tu elección no se envió. Inténtalo de nuevo.",
-    "tooLongFix": "Acorta la respuesta."
+    "tooLongFix": "Acorta la respuesta.",
+    "recommended": "Recomendada",
+    "goingWith": "Siguiendo con esta"
   },
   "drive": {
     "title": "Drive",

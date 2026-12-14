@@ -34079,6 +34079,12 @@
   "choices.tooLongFix": {
     "value": "Shorten the answer."
   },
+  "choices.recommended": {
+    "value": "Recommended"
+  },
+  "choices.goingWith": {
+    "value": "Going with this"
+  },
   "drive.title": {
     "value": "Drive"
   },

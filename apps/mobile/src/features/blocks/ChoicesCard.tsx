@@ -2,6 +2,7 @@ import { useAnswerChoices, useArtifact, useChoices } from "@agenteschat/client";
 import {
   answeredFirst,
   type ChoiceDraft,
+  choiceDetail,
   choiceLetter,
   choiceSummary,
   emptyDraft,
@@ -142,8 +143,9 @@ export function ChoicesCard({ id, version }: { id: string; version?: number }) {
   // Its options numbered. Back on a question answered in words, what was written shows after them, picked; pressed,
   // the sheet opens again with it.
   const written = d.picks[d.step] === other ? d.others[d.step] : null;
+  const mark = t(a.content.goOn ? "choices.goingWith" : "choices.recommended");
   const options: AskOption[] = [
-    ...q.options.map((o, i) => ({ label: o.label, detail: o.description, mark: choiceLetter(i) })),
+    ...q.options.map((o, i) => ({ label: o.label, detail: choiceDetail(o, mark), mark: choiceLetter(i) })),
     ...(written ? [{ label: written, mark: choiceLetter(other) }] : []),
   ];
   return (
