@@ -1,5 +1,5 @@
 import type { RunPosition } from "@agenteschat/client/lib/chat";
-import { createContext, type ReactNode, useContext } from "react";
+import { createContext, useContext } from "react";
 import type { ViewStyle } from "react-native";
 import { corners, RADIUS } from "@/ui/radius";
 
@@ -34,14 +34,3 @@ export const BUBBLE_PART_CORNERS = bubbleCorners("solo", false);
  */
 export const MESSAGE_CARD_CORNERS = corners(BUBBLE_RADIUS, BUBBLE_RADIUS, BUBBLE_RADIUS, BUBBLE_RADIUS);
 export const MY_BUBBLE_CORNERS = corners(24, RADIUS.sm, 24, 24);
-
-/**
- * A message in bubbles with no words whose one card is a request (an approval, a question, a secret): its name (`who`)
- * leads the card's first line. Null elsewhere.
- */
-export interface BubbleHead {
-  /** The message's name line. */
-  who: ReactNode;
-}
-export const BubbleHeadContext = createContext<BubbleHead | null>(null);
-export const useBubbleHead = () => useContext(BubbleHeadContext);

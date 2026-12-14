@@ -39,7 +39,7 @@ describe("a routine's message opens with its head", () => {
     expect(row).toContain("{routine && !headed ? (");
     expect(row).toContain("{routine && report && !headed ? (");
     // The byline is above the bubble. The routine leads the bubble and stays under the name in the other looks.
-    expect(row).toMatch(/\{askAlone \? null : speaker\}[\s\S]+?<ThreadBubbleVeil [^>]+>\s+\{routineHead\}/);
+    expect(row).toMatch(/\{speaker\}[\s\S]+?<ThreadBubbleVeil [^>]+>\s+\{routineHead\}/);
     expect(row).toMatch(/\{nameLine && !bubbled \? who\(false\) : null\}\s+\{routineHead\}/);
     // A head of its own is no tag: a DM's bubble with nothing else to say opens with no name line.
     expect(row).toContain("((reminder || routine) && !headed)");

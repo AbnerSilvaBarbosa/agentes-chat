@@ -50,6 +50,7 @@ import { WALLPAPER_LIFT } from "@agenteschat/ui/sky/wallpaper";
 import type { TFunction } from "i18next";
 import type { AppColors, Scheme } from "@/ui/palette";
 import { agentLook, previewOf } from "../shared/logic";
+import type { AskKind } from "./ask-store";
 import { continuesReply } from "./media";
 
 /**
@@ -146,6 +147,16 @@ export const chatNameOf = (text: ChatText) => ({
  */
 export const chatTimeOf = (text: ChatText) => ({
   fontSize: Math.max(11, text.fontSize - 3),
+  lineHeight: text.lineHeight - 3,
+});
+/**
+ * A request's title in a conversation (ADR 0273, addendum of 2026-12-14, the second round): the words' size on a line
+ * two points tighter (16 on 21 at the default), its one strong type.
+ */
+export const chatTitleOf = (text: ChatText) => ({ fontSize: text.fontSize, lineHeight: text.lineHeight - 2 });
+/** What a request says quietly under its title (where it acts, the agent's why): a point under the words (15 on 20). */
+export const chatQuietOf = (text: ChatText) => ({
+  fontSize: text.fontSize - 1,
   lineHeight: text.lineHeight - 3,
 });
 /** Code, inline or in its card: the mono face runs wide, so two points under the words (14 on 22 at the default). */
@@ -949,6 +960,38 @@ export function askKey(
 /** A key's lift on the bubble's gray in light: a soft shadow under it and, on iOS, the hairline ring of its edge. */
 const KEY_SHADOW = "0px 1px 2px 0px rgba(0, 0, 0, 0.08)";
 const KEY_RING = "0px 0px 0px 0.5px rgba(60, 60, 67, 0.12)";
+
+/**
+ * The kinds where an agent asks a person for something: with no heading of its own (a question, the browser it needs
+ * you in), its words are what it asks, the card's title. The others (a proposal, a new agent, a team, a first task)
+ * offer a change: their kind is the title and the agent's words are said under it.
+ */
+const ASKING: ReadonlySet<AskKind> = new Set<AskKind>([
+  "approval",
+  "secret",
+  "question",
+  "location",
+  "browser",
+  "desktop",
+  "code",
+]);
+
+/**
+ * What titles a request's card in a conversation (ADR 0273, addendum of 2026-12-14, the second round), its one strong
+ * line with no mark before it: what it asks for (`heading`: an action, a secret's label), else the agent's own words
+ * when they are what it asks (a question), else the kind's words ("Change proposal"), nothing for a card whose words
+ * already say what happened (`headless`).
+ */
+export function askTitleOf(card: {
+  kind: AskKind;
+  heading: boolean;
+  lead: string;
+  headless: boolean;
+}): "heading" | "lead" | "kind" | null {
+  if (card.heading) return "heading";
+  if (ASKING.has(card.kind) && card.lead) return "lead";
+  return card.headless ? null : "kind";
+}
 
 const NAME_INK_CACHE = new Map<string, string>();
 

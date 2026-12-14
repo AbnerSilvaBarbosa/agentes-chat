@@ -1,6 +1,7 @@
 import { expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import { bubbleFaceAt } from "../../src/features/chat/logic";
 import { variantMetrics } from "../../src/ui/type-scale";
 
 const src = (path: string) => readFileSync(join(import.meta.dir, "../../src", path), "utf8");
@@ -10,7 +11,7 @@ test("in bubbles, the cards under a message's words are parts of that message, i
   // The bubbles' own gray (its material is a value: test/features/card-material.test.ts), their light edge over a
   // background.
   expect(row).toContain("const bubblePart = bubbled ? { fill: otherFill, edge: bubbleEdge } : null;");
-  expect(row).toContain("<RowParts top={cardTop} part={bubblePart} head={bubbleHead}>");
+  expect(row).toContain("<RowParts top={cardTop} part={bubblePart}>");
   expect(row).toContain("<BubblePartContext.Provider value={part}>");
   // One gap between every part of a message (its bubble, a card, its thread, its reactions), as between bubbles:
   // nothing joins closer, nothing stands further; cards of a message with no words start where it does.
@@ -140,14 +141,22 @@ test("one hierarchy for the words of every card in a message", () => {
     expect([file, src(file).includes('<Text variant="label" tone="ink2"')]).toEqual([file, true]);
 });
 
-test("a message that is only a request is a bubble of its own: its name leads the card's first line, no time on it", () => {
+test("a message that is only a request is the agent's bubble itself: its name over it, its face at its foot", () => {
   const row = src("features/chat/MessageRow.tsx");
   expect(row).toContain("[approvalId, question, secret].filter(Boolean).length === 1;");
-  expect(row).toContain("const askAlone = bubbled && askOnly;");
+  // The request counts as the message's bubble: its face at the foot of a turn's last one, as any bubble's (ADR 0273,
+  // addendum of 2026-12-14, the second round), and its name over it, never inside the card.
+  expect(row).toContain("const placement = bubbled && look.faces ? bubbleFaceAt(runAt, inBubble || askOnly) : null;");
+  expect([bubbleFaceAt("solo", true), bubbleFaceAt("end", true), bubbleFaceAt("start", true)]).toEqual([
+    "base",
+    "base",
+    "space",
+  ]);
+  expect(row).not.toContain("BubbleHead");
   const asks = src("features/chat/asks.tsx");
-  // One line: the name, then what it asks in words. No time on the card: it reads as a message.
-  expect(asks).toContain("{who ? <View style={styles.who}>{who}</View> : null}");
-  expect(asks).not.toContain("bubbleHead.time");
+  // No name and no time on the card: it reads as a message, the name line over it keeps those.
+  expect(asks).not.toContain("useBubbleHead");
+  expect(asks).not.toContain(".time}");
   // No sky across a request card's top; a preview fades into the card's own face.
   expect(asks).not.toContain("<CardSky agentId={agentId} fill={fill} ended={ended} />");
   expect(asks).toContain("colors={[withOpacity(fill, 0), fill]}");

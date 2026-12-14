@@ -140,14 +140,7 @@ import { AwayPill, BrainWait } from "../outages/WaitCard";
 import { SettingsProposals } from "../right-hand/SettingsCard";
 import { ReplyChips, TeamCard } from "../right-hand/TeamCard";
 import { TeamWeek } from "../right-hand/TeamWeekCard";
-import {
-  type BubbleHead,
-  BubbleHeadContext,
-  type BubblePart,
-  BubblePartContext,
-  bubbleCorners,
-  MY_BUBBLE_CORNERS,
-} from "../shared/bubble-part";
+import { type BubblePart, BubblePartContext, bubbleCorners, MY_BUBBLE_CORNERS } from "../shared/bubble-part";
 import { AgentFace, Face, withAgentFaces } from "../shared/Face";
 import { useColors, useOrgId } from "../shared/hooks";
 import { agentLook } from "../shared/logic";
@@ -911,7 +904,7 @@ function RowBody({
       {inBubble && showBubbleAuthor(look.names, Boolean(helping)) ? (
         <View style={styles.byline}>
           {authorName}
-          {look.names && !askAlone && !faceLane ? clock(true) : null}
+          {look.names && !faceLane ? clock(true) : null}
         </View>
       ) : !inBubble ? (
         authorName
@@ -1094,18 +1087,12 @@ function RowBody({
   // A DM's bubbles name nobody (`look.names` off): a card that comes alone (a question, the browser) carries no name
   // line either, unless a tag has something to say.
   const nameLine = !grouped && !(bubbled && !look.names && !tagged);
-  // A message that is only a request (an approval, a question, a secret): in bubbles it is a bubble of its own, its
-  // name leading the card's first line (`BubbleHeadContext`), not a line above it. Its card says no time (it reads as
-  // a message); the name line over it keeps the message's, and a bubble's is on the pull, as every bubble's.
+  // A message that is only a request (an approval, a question, a secret): in bubbles the request is the agent's bubble
+  // itself (ADR 0273, addendum of 2026-12-14, the second round), its name over it and its face at its foot as any
+  // bubble's.
   const askOnly =
-    nameLine &&
-    !body &&
-    !media &&
-    !words &&
-    !voiceOf(meta) &&
-    [approvalId, question, secret].filter(Boolean).length === 1;
-  const askAlone = bubbled && askOnly;
-  const placement = bubbled && look.faces ? bubbleFaceAt(askAlone ? "solo" : runAt, inBubble) : null;
+    !body && !media && !words && !voiceOf(meta) && [approvalId, question, secret].filter(Boolean).length === 1;
+  const placement = bubbled && look.faces ? bubbleFaceAt(runAt, inBubble || askOnly) : null;
   const faceLane = placement === "base" || placement === "space";
   const face = (size: number) =>
     app ? <AppMark color={app.color} name={app.name} size={size} /> : <Face who={m.author} size={size} live={false} />;
@@ -1117,7 +1104,6 @@ function RowBody({
         <View style={lookRows.bubbleAuthor}>{who(true)}</View>
       </View>
     ) : null;
-  const bubbleHead = askAlone ? { who: speaker } : null;
   const nameOrWords = Boolean(inBubble || (nameLine && !bubbled) || pinLine || reportOpened || opener || words);
   // In bubbles, the cards under these words are parts of the same message (`BubblePartContext`): the one gap under it
   // (`cardTop`), its edge over a background, and the bubbles' own gray (never a mention's amber, which is the words').
@@ -1199,8 +1185,8 @@ function RowBody({
             <>
               {/* Its event lines (stopped, a stand-in, a request) start where its words start, as on the web. */}
               <EventPillStart.Provider value>
-                <RowParts top={cardTop} part={bubblePart} head={bubbleHead}>
-                  {askAlone ? null : speaker}
+                <RowParts top={cardTop} part={bubblePart}>
+                  {speaker}
                   {!inBubble && endFace}
                   {nameOrWords ? (
                     <View onLayout={inBubble ? lane.onArea : undefined}>
@@ -1818,26 +1804,13 @@ const PIN_GAP = 2;
 const AMBER_TINT = 0x21 / 0xff;
 
 /**
- * A row's parts' context: how far a card stands off what is above it (`RowPartContext`), in bubbles that it is a
- * bubble of this message (`BubblePartContext`), and for a request alone in bubbles the message's name
- * (`BubbleHeadContext`).
+ * A row's parts' context: how far a card stands off what is above it (`RowPartContext`), and in bubbles that it is a
+ * bubble of this message (`BubblePartContext`).
  */
-function RowParts({
-  top,
-  part,
-  head,
-  children,
-}: {
-  top: number;
-  part: BubblePart | null;
-  head: BubbleHead | null;
-  children: ReactNode;
-}) {
+function RowParts({ top, part, children }: { top: number; part: BubblePart | null; children: ReactNode }) {
   return (
     <RowPartContext.Provider value={top}>
-      <BubblePartContext.Provider value={part}>
-        <BubbleHeadContext.Provider value={head}>{children}</BubbleHeadContext.Provider>
-      </BubblePartContext.Provider>
+      <BubblePartContext.Provider value={part}>{children}</BubblePartContext.Provider>
     </RowPartContext.Provider>
   );
 }

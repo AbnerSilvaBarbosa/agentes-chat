@@ -83,10 +83,14 @@ describe("the phone's request, read in the order it is decided (ADR 0273)", () =
     expect(ask).toContain('see={{ label: t("common.details"), onPress: () => router.push(`/approval/${a.id}`) }}');
     const asks = read("chat/asks.tsx");
     const card = fn(asks, "AskCard");
-    // What it asks for first, then the agent's why in one quiet line under it.
-    expect(card.indexOf("{heading ? (")).toBeLessThan(card.indexOf("{lead && heading ? ("));
-    expect(card).toContain('<Text variant="footnote" tone="muted" numberOfLines={1} style={styles.why}>');
-    expect(card.indexOf("{see ? (")).toBeLessThan(card.indexOf("{answer ? ("));
+    // What it asks for first, its title line with "Details" at its end, then where it acts and the agent's why under
+    // it, quiet, two lines at most (the whole of it on its sheet); how it ended last.
+    const top = between(card, "<View style={styles.heading}>\n        {titleLine}", "</View>");
+    expect(top.indexOf("{titleLine}")).toBeLessThan(top.indexOf("{whereLine}"));
+    expect(top.indexOf("{whereLine}")).toBeLessThan(top.indexOf("{why}"));
+    expect(card).toContain('<Text variant="footnote" tone="muted" numberOfLines={2} style={quietSize} {...sized}>');
+    expect(between(card, "const titleLine =", "const whereLine =")).toContain("{chevron}");
+    expect(card.indexOf("{top}")).toBeLessThan(card.indexOf("{last}"));
     // The text is the app's markdown at the card's size, never the conversation's.
     expect(read("approvals/parts.tsx")).toContain("<MessageText body={change.text} card selectable={false} />");
     expect(read("chat/MessageText.tsx")).toContain('const variant = card ? "small" : small ? "footnote" : "body";');
