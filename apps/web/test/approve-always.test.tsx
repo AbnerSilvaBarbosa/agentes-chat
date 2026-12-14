@@ -335,7 +335,7 @@ describe("a custom server's own tool, as Higgsfield's", () => {
     await renderApp(`/org/${ORG_ID}/c/${ENG_ID}`, { api });
     await settle(4);
     const card = screen().getByRole("group", { name: "Pedido de aprovação" });
-    expect(card.querySelector(".rq__top-words")?.textContent).toBe("Gerar imagem");
+    expect(card.querySelector(".rq__heading b")?.textContent).toBe("Gerar imagem");
     expect(card.textContent).not.toContain("generate_image");
     expect((await cardItems(card))[0]?.description).toBe(
       "Cobre Gerar imagem, de agora em diante, com qualquer valor. Para desfazer: Ferramentas e acesso, na página da Ada.",
