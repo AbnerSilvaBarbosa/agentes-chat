@@ -1293,6 +1293,20 @@
       }
     },
     /**
+     * A conversation's row holds the badges on its faces: a long list skips painting a row off screen
+     * (`content-visibility`), which cuts whatever leaves the row's box, as it cut a bubble face's badge under its foot.
+     */
+    rowbadge(out) {
+      for (const badge of document.querySelectorAll(".channel__messages > .ac-msg .ac-avatar__badge")) {
+        if (!seen(badge)) continue;
+        const row = badge.closest(".channel__messages > .ac-msg");
+        const b = badge.getBoundingClientRect();
+        const r = row.getBoundingClientRect();
+        const px = Math.max(r.top - b.top, b.bottom - r.bottom, r.left - b.left, b.right - r.right);
+        if (px > 0.5) out.push({ rule: "rowbadge", node: badge, el: sig(badge), box: sig(row), px: +px.toFixed(1) });
+      }
+    },
+    /**
      * A line inside a message (a stopped reply, a stand-in, a request) starts where the message's words start, and so
      * do its actions when they wrap under its sentence: only a line standing alone in the conversation is centred. A
      * line set to the end (an own bubble's tab) is its look's choice.
