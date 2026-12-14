@@ -18,7 +18,7 @@ import { SHARED_SEAT } from "@agenteschat/client/lib/seat";
 import { SeatContext } from "@agenteschat/client/lib/seat-context";
 import { act, cleanup, fireEvent, within } from "@testing-library/react";
 import { ComputerDialog } from "@/components/computer/ComputerDialog";
-import { type OpenComputer, OpenComputerContext, type OpenComputerOptions } from "@/components/computer/open";
+import type { OpenComputerOptions } from "@/components/computer/open";
 import { useChannelRealtime } from "@/realtime/context";
 import { ADA_ID, ATLAS_ID, createFakeApi, ENG_ID, fakeBrowserOf, fakeMachinesOf, ORG_ID, seedState } from "./fake-api";
 import { fakeSockets } from "./fake-socket";
@@ -91,14 +91,11 @@ interface Options {
   start?: OpenComputerOptions;
   /** Atlas works on the same computer, its screen up too. */
   atlas?: boolean;
-  /** Atlas goes by another name (one a sentence about her says "da" for). */
-  atlasName?: string;
 }
 
 /** Walter (an owner of Acme) opens Ada's computer. */
 async function backend(o: Options = {}) {
   const state = seedState();
-  if (o.atlasName) for (const a of state.agents) if (a.id === ATLAS_ID) a.name = o.atlasName;
   if (o.browser) {
     state.scopes[ADA_ID] = [...(state.scopes[ADA_ID] ?? []), { connectionId: null, scope: "browser:use" }];
   }
@@ -138,18 +135,12 @@ async function dialog(o: Options = {}) {
   const found = await adaOf(b);
   const ada = o.rightHand ? ({ ...found, builtin: "right_hand" } as Agent) : found;
   let closed = 0;
-  /** What the dialog opened in the workspace's one dialog: another agent's computer, from the dock. */
-  const opened: { agentId: string; options?: OpenComputerOptions }[] = [];
-  const open: OpenComputer = (agentId, _seat, options) =>
-    void opened.push({ agentId, ...(options ? { options } : {}) });
   const r = await renderPage(
-    <OpenComputerContext.Provider value={open}>
-      <ComputerDialog agent={ada} open onClose={() => closed++} {...(o.start ? { start: o.start } : {})} />
-    </OpenComputerContext.Provider>,
+    <ComputerDialog agent={ada} open onClose={() => closed++} {...(o.start ? { start: o.start } : {})} />,
     { api: b.api, org: true, createSocket: b.sockets.factory },
   );
   await settle(8);
-  return { ...r, ...b, closed: () => closed, opened };
+  return { ...r, ...b, closed: () => closed };
 }
 
 const sub = () => (document.querySelector(".ac-dialog__sub") as HTMLElement | null)?.textContent ?? null;
@@ -931,7 +922,7 @@ describe("full screen's dock (ADR 0058 §19)", () => {
   test("opened straight into full screen: the dock says whose computer it is, and leads back to the window or closes", async () => {
     const t = await dialog({ start: { full: true } });
     expect(box().classList.contains("is-full")).toBe(true);
-    expect(dock().querySelector(".cmp-dock__t > b")?.textContent).toBe("Ada");
+    expect(dock().querySelector(".cmp-dock__name")?.textContent).toBe("Ada");
     // The head's buttons are the dock's now: no second way to full screen, one way out of it.
     expect(view().queryByRole("button", { name: "Tela cheia" })).toBeNull();
     await click(within(dock()).getByRole("button", { name: "Sair da tela cheia" }));
@@ -945,31 +936,33 @@ describe("full screen's dock (ADR 0058 §19)", () => {
   });
 
   test("a dark island of one row and one height: the face fills its square, the name and its line on one line", async () => {
-    await dialog({ atlas: true, start: { full: true } });
+    await dialog({ start: { full: true } });
     // An island in the dark look whatever the app's, as the notice island is, over the screen's dark room.
     expect(dock().getAttribute("data-theme")).toBe("dark");
     expect(dock().querySelector(".cmp-dock__face > .ac-avatar")?.classList.contains("ac-avatar--fill")).toBe(true);
     // One line beside the face centres on it, as the buttons' words do: no rise to the face's top.
-    expect(dock().querySelector(".cmp-dock__t > b")?.classList.contains("ac-captop")).toBe(false);
+    expect(dock().querySelector(".cmp-dock__name b")?.classList.contains("ac-captop")).toBe(false);
     expect(dock().querySelector(".cmp-dock__say input")?.classList.contains("ac-input--sm")).toBe(true);
     const buttons = [...dock().querySelectorAll("button")];
-    expect(buttons.length).toBeGreaterThan(3);
+    // Its ways out, every one of the small buttons' height: no face nor arrow that would need a guess.
+    expect(buttons.map((b) => b.getAttribute("aria-label") ?? b.textContent)).toEqual(["Sair da tela cheia", "Fechar"]);
     expect(buttons.filter((b) => !b.classList.contains("ac-btn--sm"))).toEqual([]);
     // The head's sky stays with the window's head: at the dock's height it drew only noise along its edge.
     expect(dock().querySelector(".cmp-strip")).toBeNull();
   });
 
-  test("the other agents on its computers are a tap away, each opening its own in full screen", async () => {
-    const t = await dialog({ atlas: true, start: { full: true } });
-    const atlas = within(dock()).getByRole("button", { name: "Abrir o computador do Atlas" });
-    expect(atlas.closest(".cmp-dock__agents")).not.toBeNull();
-    // The agent shown isn't offered again.
-    expect(within(dock()).queryByRole("button", { name: "Abrir o computador da Ada" })).toBeNull();
-    await click(atlas);
-    expect(t.opened).toEqual([{ agentId: ATLAS_ID, options: { full: true } }]);
+  test("watching, the dock is whose computer and a line to the agent: one face, no word that only says it is live", async () => {
+    // Atlas on the same computer is no second face: his own computer opens from his.
+    await dialog({ atlas: true, start: { full: true } });
+    expect(dock().querySelectorAll(".ac-avatar")).toHaveLength(1);
+    expect(within(dock()).queryByRole("button", { name: "Abrir o computador do Atlas" })).toBeNull();
+    // The screen moving says it is live and the name says whose: the line beside it is empty while the agent has it.
+    expect(dock().querySelector(".cmp-dock__t")?.textContent).toBe("Ada");
+    // No arrow beside the field: Enter sends, as the chat's composer does.
+    expect(within(dock()).queryByRole("button", { name: "Enviar" })).toBeNull();
   });
 
-  test("helping on the agent's page: the address bar over it says the site, the dock's line only who asked", async () => {
+  test("helping on the agent's page: the address bar over it says the site, the dock the agent's name alone", async () => {
     const mine = screenAsk({
       id: "h-page",
       screen: "browser",
@@ -990,22 +983,32 @@ describe("full screen's dock (ADR 0058 §19)", () => {
     await settle(2);
     expect(box().querySelector(".brw-ac.is-surface.is-control")).not.toBeNull();
     expect((box().querySelector(".brw-go input") as HTMLInputElement).value).toBe("loja.example.com/entrar");
-    expect(dock().querySelector(".cmp-dock__t")?.textContent).toBe("AdaVocê no controle · a Ada pediu");
+    // Who asked is the request's line over the screen, and the dock's buttons say who holds it: beside the one face,
+    // the name alone.
+    expect(dock().querySelector(".cmp-dock__t")?.textContent).toBe("Ada");
+    expect(dock().querySelectorAll(".ac-avatar")).toHaveLength(1);
   });
 
-  test("each face says whose computer it opens, as a sentence about that agent does: da Lia, on hover too", async () => {
-    await dialog({ atlas: true, atlasName: "Lia", start: { full: true } });
-    const lia = within(dock()).getByRole("button", { name: "Abrir o computador da Lia" });
-    expect(lia.getAttribute("title")).toBe("Abrir o computador da Lia");
+  test("someone else at the computer: the dock's one line says who, after the name", async () => {
+    await dialog({
+      start: { full: true },
+      handoff: screenAsk({ kind: "takeover", status: "active", controllerUserId: "u-joao", expiresAt: null }),
+    });
+    expect(dock().querySelector(".cmp-dock__t")?.textContent).toBe("AdaJoão no controle");
+    expect(dock().classList.contains("is-control")).toBe(false);
   });
 
   test("a line to the agent without leaving its screen: in its DM when it works nowhere this tab listens", async () => {
     const t = await dialog({ start: { full: true } });
     const field = within(dock()).getByRole("textbox", { name: "Mensagem para Ada" }) as HTMLInputElement;
-    const send = within(dock()).getByRole("button", { name: "Enviar" }) as HTMLButtonElement;
-    expect(send.disabled).toBe(true);
+    expect(field.getAttribute("enterkeyhint")).toBe("send");
+    const form = field.closest("form") as HTMLFormElement;
+    // Enter on an empty field sends nothing.
+    await act(async () => fireEvent.submit(form));
+    await settle(2);
+    expect(calls(t, "chat.post")).toEqual([]);
     await act(async () => fireEvent.change(field, { target: { value: "Use a conta de teste" } }));
-    await act(async () => fireEvent.submit(field.closest("form") as HTMLFormElement));
+    await act(async () => fireEvent.submit(form));
     await settle(4);
     expect(calls(t, "dms.open")).toEqual([[ORG_ID, { agentId: ADA_ID }]]);
     expect(calls(t, "chat.post").map(([, , input]) => (input as { body: string }).body)).toEqual([
@@ -1021,12 +1024,12 @@ describe("full screen's dock (ADR 0058 §19)", () => {
     });
     expect(dock().classList.contains("is-control")).toBe(true);
     const foot = dock().querySelector(".cmp-dock__foot > .brw-ac__back") as HTMLElement;
-    // Its buttons alone: the dock's line already says who is in control and who waits, so no title.
-    expect(dock().querySelector(".cmp-dock__t")?.textContent).toBe("AdaVocê no controle · a\u00a0Ada espera");
+    // Its buttons alone, no title: Devolver says who holds it. One line of words, the name, beside the one face.
+    expect(dock().querySelector(".cmp-dock__t")?.textContent).toBe("Ada");
+    expect(dock().querySelectorAll(".ac-avatar")).toHaveLength(1);
     expect(foot.querySelector(".brw-ac__say")).toBeNull();
     expect([...foot.querySelectorAll("button")].map((b) => b.textContent)).toEqual(["Deixar um recado", "Devolver"]);
     expect(within(dock()).queryByRole("textbox")).toBeNull();
-    expect(dock().querySelector(".cmp-dock__agents")).toBeNull();
     // The note a field of the buttons' height, Enter handing back as it does in the bar under the screen.
     await click(within(foot).getByRole("button", { name: "Deixar um recado" }));
     const note = within(foot).getByRole("textbox", { name: "Recado para a Ada" });

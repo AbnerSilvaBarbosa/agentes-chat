@@ -243,13 +243,14 @@
 /*
  * An island as the notice island is: dark glass in the band's middle, as wide as what it holds. One row of the ruler's
  * small controls (32) and 8 round them, its corners theirs plus that 8. Everything stands on the row's middle: the
- * face, the buttons, the field and the words, which are all of one size, so the name, its line and every button's
- * words share one baseline. The glass's ring keeps its edge on the screen's dark room.
+ * face, the buttons, the field and one line of words, all of one size, so the name and every button's words share one
+ * baseline. The row never breaks: past the room the window gives it, the line to the agent (or the note) gives way
+ * first, down to its least, then the name, cut at its end (whole in its tip). The glass's ring keeps its edge on the
+ * screen's dark room.
  */
 .cmp-dock-band > .cmp-dock {
   position: relative;
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
   gap: var(--space-2);
   box-sizing: border-box;
@@ -260,17 +261,13 @@
   /* Its words in its own look's ink: the app's is still the light look's where the app is light. */
   color: var(--ink);
 }
-/*
- * Who it is: the face, then the name and what it does now on its line, apart from the controls after them. The field
- * gives way before it does, and past that the ways out take a line of their own: its words wrap only when they are
- * longer than this share of the dock.
- */
+/* Who it is: the face, then the name and who else holds the computer, apart from the controls after them. */
 .cmp-dock__who {
   display: flex;
   flex: 0 1 auto;
   align-items: center;
   gap: var(--space-2);
-  max-width: 360px;
+  min-width: 0;
   margin-inline-end: var(--space-2);
 }
 .cmp-dock__face {
@@ -280,38 +277,45 @@
   width: var(--control-h-sm);
   height: var(--control-h-sm);
 }
+/* One line of one size: a button's line (the kit's), so its words and these stand on the same pixel. */
 .cmp-dock__t {
   display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
+  align-items: center;
   column-gap: var(--space-2);
   min-width: 0;
   font-size: var(--control-fs-sm);
-  /* A button's line (the kit's), so its words and these stand on the same pixel. */
   line-height: normal;
+  white-space: nowrap;
 }
-.cmp-dock__t > b {
+.cmp-dock__name {
+  min-width: 0;
+}
+/* The dock holds one line of words, never two or three (a product decision): a name past its room ends cut. */
+.cmp-dock__name > b {
+  display: block;
+  overflow: hidden;
   font-weight: 600;
+  text-overflow: ellipsis;
 }
 .cmp-dock__t :is(.cmp-sub, .cmp-said) {
+  flex: none;
   color: var(--muted);
 }
 .cmp-dock__t .cmp-said {
   color: var(--ink);
 }
-/* The other agents: each face a button with its plate, apart from the agent shown. */
-.cmp-dock__agents {
-  display: flex;
-  flex: none;
-  align-items: center;
-  gap: var(--space-2);
+/* Nobody holding the computer, the name stands alone: no room kept for a line, as the window's head keeps. */
+.cmp-dock__t .cmp-sub:empty {
+  display: none;
 }
-/* A line to the agent: the field takes what the dock has left, its send at its end. */
+/*
+ * A line to the agent: its field alone (Enter sends), the first to give way: its share of the shrinking a hundred
+ * times the name's, so the name wraps only once the field is down to its least.
+ */
 .cmp-dock__say {
   display: flex;
-  flex: 0 1 auto;
+  flex: 0 100 auto;
   align-items: center;
-  gap: var(--space-2);
   width: 320px;
   min-width: 160px;
   margin: 0;
@@ -319,18 +323,22 @@
 .cmp-dock__foot:empty {
   display: none;
 }
-/* In control the hand-back bar's buttons take the middle, at its end, the note's field before them while it is open. */
+/*
+ * In control the hand-back bar's buttons take the middle, the note's field before them while it is open: one row, the
+ * note the first to give way, as the line to the agent is.
+ */
 .cmp-dock__foot {
-  flex: 1 1 auto;
-  min-width: 0;
+  flex: 0 100 auto;
 }
 .cmp-dock__foot > .brw-ac__back {
   padding: 0;
   border-top: 0;
 }
-/* The note, open: as wide as the line to the agent is while watching, the dock growing by it on the same row. */
+.cmp-dock__foot :is(.brw-ac__row, .brw-ac__ways) {
+  flex-wrap: nowrap;
+}
 .cmp-dock__foot .brw-ac__note {
-  flex: 0 1 auto;
+  flex: 0 100 auto;
   width: 320px;
   min-width: 160px;
 }
@@ -348,45 +356,59 @@
   background: var(--raised);
   box-shadow: var(--e2);
 }
-.cmp-dock__acts {
+/* The screen's own actions (take control, what the agent keeps running), then the ways out at the dock's end. */
+:is(.cmp-dock__acts, .cmp-dock__out) {
   display: flex;
   flex: none;
   align-items: center;
   gap: var(--space-2);
+}
+.cmp-dock__acts:not(:has(button)) {
+  display: none;
+}
+.cmp-dock__out {
   margin-inline-start: auto;
 }
 /*
- * A narrow window (a phone's, a tablet's upright): two rows, who it is and the ways out on the first, never cut off,
- * the other agents and the line to the agent (or the hand-back's buttons) under them, as wide as the dock. Who it is
- * takes two lines there, the name's capitals at the face's top and what it does under it, as the window's head says
- * them; the hand-back's buttons fill each line they take, so the main one never stands alone at a line's start.
+ * A narrow window (a phone's, a tablet's upright): who it is and the ways out on the first row, its one line on the
+ * face's middle; what to do under them, as wide as the dock: the line to the agent and the screen's actions beside it
+ * (each on a row of its own on a phone, its buttons filling it), or the hand-back's buttons, which fill each line they
+ * take so the main one never stands alone at a line's start.
  */
 @media (max-width: 760px) {
   .cmp-dock-band > .cmp-dock {
     display: grid;
     width: 100%;
-    grid-template-columns: auto minmax(0, 1fr) auto;
-    grid-template-areas:
-      "who who acts"
-      "agents line line";
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas: "who out";
   }
-  .cmp-dock-band > .cmp-dock:not(:has(> .cmp-dock__agents)) {
+  .cmp-dock-band > .cmp-dock:has(> .cmp-dock__say, > .cmp-dock__foot:not(:empty)) {
     grid-template-areas:
-      "who who acts"
-      "line line line";
+      "who out"
+      "line line";
+  }
+  .cmp-dock-band > .cmp-dock:has(> .cmp-dock__acts button) {
+    grid-template-areas:
+      "who out"
+      "acts acts";
+  }
+  .cmp-dock-band > .cmp-dock:has(> .cmp-dock__say, > .cmp-dock__foot:not(:empty)):has(> .cmp-dock__acts button) {
+    grid-template-areas:
+      "who out"
+      "line acts";
   }
   .cmp-dock__who {
     grid-area: who;
-    align-items: flex-start;
-    max-width: none;
     margin-inline-end: 0;
   }
-  .cmp-dock__t {
-    flex-direction: column;
-    align-items: flex-start;
+  .cmp-dock__say,
+  .cmp-dock__foot {
+    grid-area: line;
+    width: auto;
+    min-width: 0;
   }
-  .cmp-dock__t > b {
-    margin-block-start: calc(var(--cap-top) - 0.5lh);
+  .cmp-dock__foot :is(.brw-ac__row, .brw-ac__ways) {
+    flex-wrap: wrap;
   }
   .cmp-dock__foot .brw-ac__ways {
     flex: 1 1 100%;
@@ -394,26 +416,29 @@
   .cmp-dock__foot .brw-ac__ways > * {
     flex: 1 1 auto;
   }
-  .cmp-dock__agents {
-    grid-area: agents;
-  }
-  .cmp-dock__say,
-  .cmp-dock__foot {
-    grid-area: line;
-  }
-  .cmp-dock__say,
   .cmp-dock__foot .brw-ac__note {
+    flex: 1 1 100%;
     width: auto;
     min-width: 0;
   }
-  .cmp-dock__foot .brw-ac__note {
-    flex: 1 1 100%;
-  }
-  /* On the face's middle, as tall as it, however far its two lines reach under it. */
   .cmp-dock__acts {
     grid-area: acts;
-    align-self: start;
+  }
+  .cmp-dock__out {
+    grid-area: out;
     margin-inline-start: 0;
+  }
+}
+@media (max-width: 640px) {
+  .cmp-dock-band > .cmp-dock:has(> .cmp-dock__say, > .cmp-dock__foot:not(:empty)):has(> .cmp-dock__acts button) {
+    grid-template-areas:
+      "who out"
+      "line line"
+      "acts acts";
+  }
+  .cmp-dock__acts > *,
+  .cmp-dock__acts > .cmp-acts > * {
+    flex: 1 1 auto;
   }
 }
 
@@ -898,11 +923,12 @@
   .cmp-dialog .ac-dialog__sub:has(> .cmp-said) {
     white-space: normal;
   }
-  .cmp-acts > .ac-btn:has(> .ac-icon) {
+  /* The head's alone: the full screen's dock has the room for their words on its first row, and an icon alone said nothing. */
+  .cmp-acts:not(.cmp-dock *) > .ac-btn:has(> .ac-icon) {
     width: var(--control-h-sm);
     padding: 0;
   }
-  .cmp-acts > .ac-btn .cmp-act-label {
+  .cmp-acts:not(.cmp-dock *) > .ac-btn .cmp-act-label {
     position: absolute;
     width: 1px;
     height: 1px;
@@ -910,7 +936,7 @@
     clip: rect(0 0 0 0);
     white-space: nowrap;
   }
-  .cmp-acts > .cmp-take {
+  .cmp-acts:not(.cmp-dock *) > .cmp-take {
     --lead-air: initial;
     --lead-rise: initial;
   }

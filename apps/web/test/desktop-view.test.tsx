@@ -1511,8 +1511,14 @@ describe("the dialog's size (computer.css)", () => {
   });
 
   /** A phone's rule: one of `@media (max-width: 640px)`. */
-  const phoneRule = async (selector: string) =>
-    (await css()).split("@media (max-width: 640px) {")[1]?.split(`\n  ${selector} {`)[1]?.split("}")[0] ?? "";
+  /** A rule in any of the sheet's phone blocks (the window's head has one, the full screen's dock another). */
+  const phoneRule = async (selector: string) => {
+    for (const block of (await css()).split("@media (max-width: 640px) {").slice(1)) {
+      const body = block.split(`\n  ${selector} {`)[1];
+      if (body !== undefined) return body.split("}")[0] ?? "";
+    }
+    return "";
+  };
 
   test("a phone's head keeps one row and one height: an action its icon alone, the face aside", async () => {
     // No second row for the actions: the head is the kit's one flex row. (The full screen's dock, in a band of its own,
@@ -1521,10 +1527,11 @@ describe("the dialog's size (computer.css)", () => {
     const head = rules.filter(([, selector]) => selector?.includes(".ac-dialog__head"));
     expect(head.length).toBeGreaterThan(0);
     for (const [, , body] of head) expect(body).not.toContain("grid-template");
-    const square = await phoneRule(".cmp-acts > .ac-btn:has(> .ac-icon)");
+    // The head's alone: the full screen's dock keeps their words, an icon alone saying nothing there.
+    const square = await phoneRule(".cmp-acts:not(.cmp-dock *) > .ac-btn:has(> .ac-icon)");
     expect(square).toContain("width: var(--control-h-sm)");
     expect(square).toContain("padding: 0");
-    const words = await phoneRule(".cmp-acts > .ac-btn .cmp-act-label");
+    const words = await phoneRule(".cmp-acts:not(.cmp-dock *) > .ac-btn .cmp-act-label");
     expect(words).toContain("position: absolute");
     expect(words).toContain("clip: rect(0 0 0 0)");
     // The name and the line under it keep a line each beside the controls: the title names the agent, so the face goes,
@@ -1537,7 +1544,7 @@ describe("the dialog's size (computer.css)", () => {
     // A failed action's words in the line's place wrap whole instead, for the moment they show.
     expect(await phoneRule(".cmp-dialog .ac-dialog__sub:has(> .cmp-said)")).toContain("white-space: normal");
     // An icon alone sits in the middle of its square: no reaching out by its drawing's air there.
-    const square2 = await phoneRule(".cmp-acts > .cmp-take");
+    const square2 = await phoneRule(".cmp-acts:not(.cmp-dock *) > .cmp-take");
     expect(square2).toContain("--lead-air: initial");
     expect(square2).toContain("--lead-rise: initial");
     // On a phone the body takes the head's 16 px inset, as the kit's head does there.

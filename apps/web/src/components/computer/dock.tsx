@@ -1,29 +1,21 @@
 import type { Agent, LiveRun } from "@agenteschat/client";
-import { sendHelpers, useMachines, usePostMessage, useSendDm } from "@agenteschat/client";
+import { sendHelpers, usePostMessage, useSendDm } from "@agenteschat/client";
 import { mayAsk, startsDm } from "@agenteschat/client/lib/audience";
-import { agentGrammar } from "@agenteschat/client/lib/grammar";
-import { Button, CloseButton, cx, Input } from "@agenteschat/ui";
-import { type CSSProperties, type ReactNode, type Ref, useState } from "react";
+import { CloseButton, cx, Input, Tip } from "@agenteschat/ui";
+import { type ReactNode, type Ref, useLayoutEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { AgentAvatar } from "@/components/AgentAvatar";
-import { useDirectory } from "@/hooks/useDirectory";
 import { useOrg } from "../org-context";
-import { useOpensComputer } from "./facts";
 import { FullScreenButton, useSayFailed } from "./head";
-import { morph } from "./morph";
-import { useOpenComputer } from "./open";
-
-/** As many other agents' faces as the dock shows: past them it would push the screen's own controls off. */
-const RAIL_MAX = 5;
 
 /**
  * The computer's full screen dock (ADR 0058 §19): a glass bar in its own band under the agent's screen, never over it
- * (the agent's desktop keeps its own dock along its bottom). The agent and what it does now, the other agents whose
- * computers this person may watch (one press goes to theirs, still full screen), a line to the agent where it works,
- * the screen's own actions, and the ways out: back to the window, or closed. In control the hand-back bar's buttons
- * take the middle (`foot`). One row: every control of one height, the small buttons' (32), the agent's name and its
- * line on one line beside its face, so every word in the dock stands on one baseline. Its parts land here through the
- * dialog's head slots (`line`, `acts`, `foot`), so each view says them once, in the window's head or here.
+ * (the agent's desktop keeps its own dock along its bottom). Whose computer it is (one face, one name, and who else
+ * holds it when another person does), a line to the agent where it works, the screen's own actions, and the ways out:
+ * back to the window, or closed. In control the hand-back bar's buttons take the middle (`foot`). One row: every
+ * control of one height, the small buttons' (32), and one line of words beside the face, so every word in the dock
+ * stands on one baseline. Its parts land here through the dialog's head slots (`line`, `acts`, `foot`), so each view
+ * says them once, in the window's head or here.
  */
 export function ComputerDock({
   agent,
@@ -40,9 +32,9 @@ export function ComputerDock({
   agent: Agent;
   /** How the dialog names the agent (its shared place says so). */
   name: string;
-  /** This person is in control: the hand-back bar takes the middle, no other agent nor line to it. */
+  /** This person is in control: the hand-back bar takes the middle, no line to the agent. */
   mine: boolean;
-  /** The line under the name: what the agent does now, or what just failed (the dialog's sub-line). */
+  /** The words after the name: who else holds the computer, or what just failed (the dialog's sub-line). */
   line: ReactNode;
   /** What the agent keeps running there (ADR 0176). */
   kept: ReactNode;
@@ -60,20 +52,21 @@ export function ComputerDock({
       {/* The dark look whatever the app's, as the notice island's: a black island over the screen's dark room. */}
       <div className={cx("cmp-dock ac-glass", mine && "is-control")} data-theme="dark">
         <span className="cmp-dock__who">
-          <span className="cmp-face cmp-dock__face" style={{ "--cmp-vt": `cmp-a-${agent.id}` } as CSSProperties}>
+          <span className="cmp-face cmp-dock__face">
             <AgentAvatar agentId={agent.id} name={agent.name} size="fill" />
           </span>
           <span className="cmp-dock__t">
-            <b>{name}</b>
+            <DockName name={name} />
             {line}
           </span>
         </span>
-        {!mine && <DockAgents current={agent.id} />}
         {!mine && <DockMessage agent={agent} run={run} />}
         <div ref={setFoot} className="cmp-dock__foot" />
         <span className="cmp-dock__acts">
           {kept}
           <span ref={setActs} className="cmp-acts ac-acts" />
+        </span>
+        <span className="cmp-dock__out">
           <FullScreenButton full onToggle={onShrink} />
           {onClose && <CloseButton label={t("common.close")} onClick={onClose} />}
         </span>
@@ -83,52 +76,26 @@ export function ComputerDock({
 }
 
 /**
- * The other agents with a computer this person may watch, each its face: one press shows that computer instead, still
- * full screen, the two faces trading places (`morph("swap")`).
+ * The agent's name, on the dock's one line: cut at its end where the window leaves it no room (a long name, a narrow
+ * window), and then whole in its tip, on hover and on the keys' focus.
  */
-function DockAgents({ current }: { current: string }) {
-  const { org } = useOrg();
-  const dir = useDirectory(org.id);
-  const machines = useMachines(org.id).data ?? [];
-  const seen = new Set<string>([current]);
-  const others: Agent[] = [];
-  for (const m of machines) {
-    for (const a of m.agents) {
-      const agent = dir.agentById.get(a.id);
-      if (seen.has(a.id) || !agent) continue;
-      seen.add(a.id);
-      others.push(agent);
-    }
-  }
-  if (others.length === 0) return null;
+function DockName({ name }: { name: string }) {
+  const ref = useRef<HTMLElement>(null);
+  const [cut, setCut] = useState(false);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: another name may be cut or not in a box of the same size
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el || typeof ResizeObserver === "undefined") return;
+    const check = () => setCut(el.scrollWidth > el.clientWidth);
+    check();
+    const sizes = new ResizeObserver(check);
+    sizes.observe(el);
+    return () => sizes.disconnect();
+  }, [name]);
   return (
-    <span className="cmp-dock__agents">
-      {others.slice(0, RAIL_MAX).map((a) => (
-        <DockAgent key={a.id} agent={a} />
-      ))}
-    </span>
-  );
-}
-
-function DockAgent({ agent }: { agent: Agent }) {
-  const { t } = useTranslation();
-  const opens = useOpensComputer(agent);
-  const openComputer = useOpenComputer();
-  if (!opens) return null;
-  // "do Atlas", "da Ada": the name says which, as the profile card's own button does.
-  const label = t("agentComputer.openOf", agentGrammar(agent.name));
-  return (
-    <Button
-      size="sm"
-      iconOnly
-      className="cmp-dock__agent"
-      aria-label={label}
-      title={label}
-      style={{ "--cmp-vt": `cmp-a-${agent.id}` } as CSSProperties}
-      onClick={() => morph("swap", () => openComputer(agent.id, undefined, { full: true }))}
-    >
-      <AgentAvatar agentId={agent.id} name={agent.name} size="sm" />
-    </Button>
+    <Tip className="cmp-dock__name" tip={cut ? name : null} look="ac-msg__tip" tabIndex={cut ? 0 : undefined}>
+      <b ref={ref}>{name}</b>
+    </Tip>
   );
 }
 
@@ -169,7 +136,10 @@ function DmMessage({ agentId, name }: { agentId: string; name: string }) {
   );
 }
 
-/** The field and its send: Enter sends, the field empties for the next line. */
+/**
+ * The field to the agent: Enter sends it, as in the chat's composer, and it empties for the next line. No send button:
+ * an arrow alone beside it said nothing, and the field's own words say where the line goes.
+ */
 function MessageField({ name, onSend }: { name: string; onSend: (body: string) => void }) {
   const { t } = useTranslation();
   const [text, setText] = useState("");
@@ -193,15 +163,7 @@ function MessageField({ name, onSend }: { name: string; onSend: (body: string) =
         placeholder={label}
         aria-label={label}
         autoComplete="off"
-      />
-      <Button
-        type="submit"
-        size="sm"
-        variant={body ? "primary" : "ghost"}
-        iconOnly
-        icon="send"
-        aria-label={t("channel.send")}
-        disabled={!body}
+        enterKeyHint="send"
       />
     </form>
   );
