@@ -460,11 +460,14 @@
  * Take control's icon keeps the pill's padding by its ink and sits on its words' capitals' middle (the kit's
  * `--lead-air`, `--lead-rise`): the person leaves 3.4 of its 20 units before it and its ink's middle is 0.4 under its
  * box's. Raised, it shows its ring and shadow about 1.5 px past its box (the kit's `--e1`), where a glyph beside it
- * shows nothing past its ink: the row's gaps keep that much more room on its sides, so they read even.
+ * shows nothing past its ink: the head's gaps keep that much more room on its sides, so they read even. In the dock
+ * the buttons beside it are raised as it is, so it keeps their edges, on the row's own on a phone.
  */
 .cmp-acts > .cmp-take {
   --lead-air: calc(var(--control-icon-sm) * 3.4 / 20);
   --lead-rise: calc(var(--control-icon-sm) * 0.4 / 20 + var(--cap-mid));
+}
+.cmp-acts:not(.cmp-dock *) > .cmp-take {
   margin-inline: 1.5px;
 }
 .cmp-sub:empty::before {

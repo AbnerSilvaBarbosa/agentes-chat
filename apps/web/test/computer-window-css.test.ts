@@ -86,7 +86,9 @@ test("the head ships as one centred block: as much room over it as under it, the
   expect(await ships(COMPUTER, `src/${COMPUTER}`, ".cmp-dialog .ac-dialog__head")).toContain(
     "padding-block:var(--space-4)",
   );
-  expect(await ships(COMPUTER, `src/${COMPUTER}`, ".cmp-acts > .cmp-take", undefined, ["--lead-rise"])).toContain(
+  await ships(COMPUTER, `src/${COMPUTER}`, ".cmp-acts > .cmp-take", undefined, ["--lead-rise"]);
+  // The room for its ring in the window's head; in the dock the buttons beside it are raised as it is.
+  expect(await ships(COMPUTER, `src/${COMPUTER}`, ".cmp-acts:not(.cmp-dock *) > .cmp-take")).toContain(
     "margin-inline:1.5px",
   );
 });

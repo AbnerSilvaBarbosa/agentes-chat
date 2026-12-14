@@ -1771,9 +1771,10 @@ describe("the dialog's size (computer.css)", () => {
   });
 
   test("the head's gaps read even by what shows: Take control's ring and shadow get their room", async () => {
-    // A raised button shows past its box (the default's ring); the glyphs beside it don't.
+    // A raised button shows past its box (the default's ring); the glyphs beside it don't. In the full screen's dock the
+    // buttons beside it are raised as it is: it keeps their edges there.
     const text = await css();
-    expect(rule(text, ".cmp-acts > .cmp-take")).toContain("margin-inline: 1.5px");
+    expect(rule(text, ".cmp-acts:not(.cmp-dock *) > .cmp-take")).toContain("margin-inline: 1.5px");
     const tokens = await Bun.file(
       new URL("../../../packages/ui/src/styles/tokens.css", import.meta.url).pathname,
     ).text();
