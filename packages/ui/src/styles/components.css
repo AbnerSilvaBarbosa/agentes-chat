@@ -1741,8 +1741,14 @@ html:not([data-pointer]) .ac-msg--grouped:focus-within .ac-msg__gutter--aside > 
 .ac-msg.ac-msg .ac-msg__body > :is(.ac-msg__text, .ac-msg-media) ~ :is(.rq, .mi-card, .iw-card, .brw-ac, .work-slot) {
   margin-top: var(--msg-card-gap);
 }
-/* The name stays on its words, and a line's caption on its bubble. */
-.ac-msg .ac-msg__body > .ac-msg__head + :is(.ac-msg__text, .ac-msg__error-row, .rq-done, .rq-open) {
+/* The name stays on its words, and a line's caption on its bubble, past the work that says itself on the name's line
+   while it is closed (`.ac-tools--away`). */
+.ac-msg .ac-msg__body > .ac-msg__head + :is(.ac-msg__text, .ac-msg__error-row, .rq-done, .rq-open),
+.ac-msg
+  .ac-msg__body
+  > .ac-msg__head
+  + .ac-tools--away:not([data-open])
+  + :is(.ac-msg__text, .ac-msg__error-row, .rq-done, .rq-open) {
   margin-top: 2px;
 }
 .ac-msg.ac-msg .ac-msg__body > :is(.ac-msg__own-foot, .ac-msg__foot) {
@@ -8712,8 +8718,9 @@ article.ac-msg[data-bubble-face]:not(:has(> .ac-msg__bubble-time)) {
   .ac-msg__time {
   opacity: 0;
 }
-/* One compact byline above the first bubble. */
-.ac-msg .ac-msg__body > .ac-msg__bubble-head + :is(.ac-msg__text, .ac-eventpill) {
+/* One compact byline above the first bubble, past the work that says itself on it while it is closed. */
+.ac-msg .ac-msg__body > .ac-msg__bubble-head + :is(.ac-msg__text, .ac-eventpill),
+.ac-msg .ac-msg__body > .ac-msg__bubble-head + .ac-tools--away:not([data-open]) + :is(.ac-msg__text, .ac-eventpill) {
   margin-top: var(--msg-part-gap);
 }
 .ac-msg__bubble-head {
@@ -10980,23 +10987,23 @@ html:not([data-pointer]) .ac-msg:focus-within .ac-react--add,
   max-width: var(--msg-card-w);
   overflow: hidden;
 }
-.ac-tools:not(.ac-msgcard) {
+.ac-tools:not(.ac-msgcard, .ac-tools--quiet) {
   width: fit-content;
   max-width: 100%;
   border-radius: var(--control-r-sm);
 }
-.ac-tools:not(.ac-msgcard) > .ac-tools__head {
+.ac-tools:not(.ac-msgcard, .ac-tools--quiet) > .ac-tools__head {
   min-height: var(--control-h-sm);
   padding-inline: var(--space-2);
 }
 /* Closed in a message, its words on the edge of the message's words (a bubble's, `--bubble-x` in, in Bolhas), the
    plate round them reaching 8 past it, as a thread's line does: name, work and words read down one edge. */
-.ac-msg__body > .ac-tools:not(.ac-msgcard) {
+.ac-msg__body > .ac-tools:not(.ac-msgcard, .ac-tools--quiet) {
   --tools-in: calc(-1 * var(--space-2));
   max-width: calc(100% - var(--tools-in));
   margin-inline-start: var(--tools-in);
 }
-.ac-msg[data-look="bubbles"] .ac-msg__body > .ac-tools:not(.ac-msgcard) {
+.ac-msg[data-look="bubbles"] .ac-msg__body > .ac-tools:not(.ac-msgcard, .ac-tools--quiet) {
   --tools-in: calc(var(--bubble-x) - var(--space-2));
 }
 /* Its logos, mark and chevron in the lines' columns: 12 in from the card's edges (a line's 4 and 8), 10 apart. */
@@ -11266,12 +11273,98 @@ html:not([data-pointer]) .ac-tools--one .ac-tools__row:focus-visible {
   /* A server's or a Vault key's name is one long word ("Left out: …"). */
   overflow-wrap: anywhere;
 }
+/*
+ * A done reply's work in a message (`ToolBlock` `quiet`, ADR 0273, addendum of 2026-12-14, second round): one quiet
+ * line, faint and regular as the rest of the name's line it stands on (`.ac-msg__work`, empty with no work), or where
+ * that line would be, on the words' edge (a bubble's, `--bubble-x` in); the pointer inks it, as a routine's tag. Open,
+ * its lines are a card under it, before the words and apart from them as any card, the room over it gliding open with
+ * it. Closed on the name's line it takes no room: the name stays on its words.
+ */
+.ac-msg__work {
+  display: inline-flex;
+  min-width: 0;
+}
+.ac-msg__work:empty {
+  display: none;
+}
+.ac-tools__via {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  max-width: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  font-size: var(--text-sm);
+  font-weight: 400;
+  color: var(--faint);
+  text-align: start;
+  cursor: pointer;
+}
+.ac-tools--quiet > .ac-tools__via {
+  line-height: var(--msg-line-tight);
+}
+.ac-msg[data-look="bubbles"] .ac-tools--quiet > .ac-tools__via {
+  margin-inline-start: var(--bubble-x);
+}
+.ac-tools__via:hover {
+  color: var(--ink2);
+}
+html:not([data-pointer]) .ac-tools__via:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+  border-radius: var(--radius-cut);
+}
+.ac-tools__via[aria-expanded="true"] .ac-tools__chev {
+  transform: rotate(90deg);
+}
+/* A finger's press reaches above and under the line, taking no room, as a link's does (`.ac-link--action`). */
+@media (pointer: coarse) {
+  .ac-tools__via::after {
+    content: "";
+    position: absolute;
+    inset: calc(-1 * var(--space-3)) 0;
+  }
+}
+.ac-tools.ac-tools--quiet {
+  overflow: visible;
+}
+.ac-tools--quiet > .ac-tools__fold {
+  margin-top: 0;
+}
+.ac-tools--quiet[data-open] > .ac-tools__fold {
+  margin-top: var(--msg-part-gap);
+}
+/* In Bolhas its card, between the name and the words, ends where the agent's widest bubble does. */
+.ac-msg[data-look="bubbles"] .ac-tools--quiet > .ac-tools__fold {
+  max-width: var(--bubble-w);
+}
+.ac-tools--quiet .ac-tools__lines {
+  border-top: 0;
+}
+.ac-msg.ac-msg .ac-msg__body > .ac-tools--away {
+  margin: 0;
+}
+.ac-msg.ac-msg .ac-msg__body > .ac-tools--quiet[data-open] + * {
+  margin-top: var(--msg-card-gap);
+}
 @media (prefers-reduced-motion: no-preference) {
   .ac-tools {
     animation: ac-rise 0.3s var(--out) both;
   }
   .ac-tools__fold {
     transition: grid-template-rows 0.45s var(--out);
+  }
+  /* A done reply's work: the room over its card and under it glide with its fold. */
+  .ac-tools--quiet > .ac-tools__fold {
+    transition:
+      grid-template-rows 0.45s var(--out),
+      margin-top 0.45s var(--out);
+  }
+  .ac-msg__body > .ac-tools--quiet + * {
+    transition: margin-top 0.45s var(--out);
   }
   .ac-tools__text {
     animation: ac-tools-swap 0.35s var(--out) both;

@@ -39,6 +39,12 @@ export const MessageLookContext = createContext<MessageLook | null>(null);
 const BubbleQuote = createContext<ReactNode>(null);
 /** Anchor to the bubble itself, even when reactions, a file or a thread follow it. */
 const BubbleEdge = createContext<ReactNode>(null);
+/**
+ * Where a done reply's work says itself (`ToolBlock`'s `quiet`, ADR 0273, addendum of 2026-12-14, second round): its
+ * name's line, where one shows and holds no words (Compact's does: there the work follows them). Null in a message with
+ * no such line: the work says itself where that line would be. Undefined outside a message.
+ */
+export const WorkPlace = createContext<HTMLElement | null | undefined>(undefined);
 
 export interface MessageProps extends Omit<HTMLAttributes<HTMLElement>, "children"> {
   /** In grouped bubbles, the last message carries the turn's avatar. */
@@ -252,6 +258,11 @@ export function Message({
   const markNode = mark && <span className="ac-msg__mark">{mark}</span>;
   const gutterAside = groupedAside && look?.faces !== false;
   const footAside = groupedAside && look?.faces === false;
+  // A done reply's work on the name's line (`WorkPlace`): in Bolhas right after the name, as the time there shows only
+  // on hover, elsewhere after the time and its note.
+  const workOnName = showName && drawn !== "compact";
+  const [workPlace, setWorkPlace] = useState<HTMLElement | null>(null);
+  const workSlot = workOnName && <span ref={setWorkPlace} className="ac-msg__work" />;
   // The keys' focus in my row: its head is hidden, so its time's details open under its bubble.
   const [keysIn, setKeysIn] = useState(false);
   useEffect(() => {
@@ -314,6 +325,7 @@ export function Message({
       </span>
       {showHead && !showName && tags}
       {!bubbles && !grouped && !waiting && !mine && markNode}
+      {bubbles && workSlot}
       {!peekTime && clock}
       {note && (
         // Focusable so the reason is reachable without a mouse.
@@ -335,6 +347,7 @@ export function Message({
       {/* A run's earlier row of mine has no line under it once sent, so none while it sends: its hidden head
           reads the state out. */}
       {headStatus && statusNode}
+      {!bubbles && workSlot}
       {headAside && !cornerAside && asideNode}
     </div>
   );
@@ -468,7 +481,7 @@ export function Message({
               ) : null
             }
           >
-            {children}
+            <WorkPlace.Provider value={workOnName ? workPlace : null}>{children}</WorkPlace.Provider>
           </BubbleEdge.Provider>
         </BubbleQuote.Provider>
         {bodyAside && asideNode}
