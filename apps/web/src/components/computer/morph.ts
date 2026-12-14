@@ -2,14 +2,14 @@ import { flushSync } from "react-dom";
 
 /**
  * The computer's full screen comes and goes as one movement (ADR 0058 §18): a view transition of the page, whose parts
- * are named only while it runs (`html[data-cmp-morph]`, computer.css). Opening, the screen grows from where it was (the
- * window, or the card in the conversation) to where it goes, the agent's face and its sky go down from the window's
- * head into the dock, and the dock opens out of the face. Closing runs it back; going to another agent's computer from
- * the dock crossfades the screens while the faces trade places. Where the engine has no view transitions, or the person
- * asked for less motion, the change is at once, and the dock comes in by itself unless motion is off
- * (`html[data-cmp-enter]`).
+ * are named only while it runs (`html[data-cmp-morph]`, computer.css). `open`: the window grows into the app, its screen
+ * with it, the agent's face and its sky go down from the window's head into the dock, and the dock rises last. `grow`:
+ * a card in the conversation does the same, its page becoming the screen. `close` and `shrink` run them back. `swap`,
+ * going to another agent's computer from the dock: the screens trade in place while the faces trade places. Where the
+ * engine has no view transitions, or the person asked for less motion, the change is at once, and the dock comes in by
+ * itself unless motion is off (`html[data-cmp-enter]`).
  */
-export type MorphKind = "open" | "close" | "swap";
+export type MorphKind = "open" | "close" | "grow" | "shrink" | "swap";
 
 type Transition = { finished: Promise<void> };
 type WithTransitions = Document & { startViewTransition?: (update: () => void) => Transition };
@@ -38,7 +38,7 @@ export function morph(kind: MorphKind, update: () => void, marks: MorphMarks = {
   if (stillMotion() || typeof doc.startViewTransition !== "function") {
     update();
     marks.done?.();
-    if (stillMotion() || kind === "close") return;
+    if (stillMotion() || kind === "close" || kind === "shrink") return;
     root.dataset.cmpEnter = kind;
     setTimeout(() => {
       if (running === token) delete root.dataset.cmpEnter;
@@ -63,4 +63,15 @@ export function morph(kind: MorphKind, update: () => void, marks: MorphMarks = {
     update();
     done();
   }
+}
+
+/**
+ * What the card a full screen grows out of (or shrinks back into) is in the movement, named only while it runs
+ * (computer.css `[data-cmp-from]`): `frame`, what grows, its page the screen; `behind`, the card itself left in the
+ * conversation under the dialog it became, unseen until the movement ends; null once it ended.
+ */
+export function markFrom(card: HTMLElement | null | undefined, as: "frame" | "behind" | null) {
+  if (!card) return;
+  if (as) card.dataset.cmpFrom = as;
+  else delete card.dataset.cmpFrom;
 }

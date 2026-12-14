@@ -100,7 +100,9 @@ import { useToast } from "@/lib/toast";
 import { useBrowserLive, useConnectionStatus, useStreams } from "@/realtime/context";
 import { AgentWho } from "../AgentAvatar";
 import { AskActions, HandBackFoot, TakeOnPicture, useAskControl } from "../computer/control";
+import { useOpensComputer } from "../computer/facts";
 import { DialogFoot, DialogHead, FullButton, FullScreenButton, useDialogHead, useSayFailed } from "../computer/head";
+import { markFrom, morph } from "../computer/morph";
 import { useOpenComputer, useOpenedComputer } from "../computer/open";
 import { DesktopView } from "../desktop/DesktopView";
 import { PASTE_MAX_BYTES, pasteBytes } from "../desktop/paste";
@@ -384,11 +386,25 @@ export function BrowserCard({
   // view, framed in the agent's color.
   const chat = !surface && !onFold;
   const root = useRef<HTMLDivElement>(null);
+  // Full screen fills the app's window, never the display (ADR 0058 §18), as one movement out of the card and back.
+  // In the conversation it is the agent's computer itself, grown out of this card (its dock: the other agents, a line
+  // to the agent), which shrinks back into it keeping the person's control; a shared profile, or a computer this
+  // person may not open, gets the card alone at full size.
+  const opensWhole = useOpensComputer(agent ?? { id: agentId, ownerUserId: null });
+  const grow = () => {
+    const card = root.current;
+    if (chat && !profile && opensWhole) openComputer(agentId, seat, { full: true, from: card });
+    else morph("grow", () => setFull(true), { before: () => markFrom(card, "frame"), done: () => markFrom(card, null) });
+  };
+  const shrink = () => {
+    const card = root.current;
+    morph("shrink", () => setFull(false), { before: () => markFrom(card, "frame"), done: () => markFrom(card, null) });
+  };
   // In the conversation the card never closes (its page stays in view): folding there only leaves full screen.
   const fold = () => {
     if (surface) return;
     if (onFold) onFold();
-    else setFull(false);
+    else shrink();
   };
   // In the conversation the page streams only while the card is on screen; off screen it keeps the last frame.
   // Except for the person in control: their watching is what keeps their control (2 min without it ends it).
@@ -529,22 +545,9 @@ export function BrowserCard({
     root.current?.scrollIntoView({ block: "center", behavior: scrollMotion() });
   }, [asked]);
 
-  // Full screen: the browser's own when it allows it (above everything, Esc leaves it); either way the
-  // card fills the window.
-  useEffect(() => {
-    const el = root.current;
-    if (!full || !el) return;
-    const left = () => {
-      if (!document.fullscreenElement) setFull(false);
-    };
-    document.addEventListener("fullscreenchange", left);
-    if (typeof el.requestFullscreen === "function") el.requestFullscreen().catch(() => {});
-    return () => {
-      document.removeEventListener("fullscreenchange", left);
-      if (document.fullscreenElement === el) document.exitFullscreen().catch(() => {});
-    };
-  }, [full]);
-  // Esc leaves full screen (a scroll's hint on screen goes first), before a dialog or the page hears it.
+  // Esc leaves the card's full screen (a scroll's hint on screen goes first), before a dialog or the page hears it.
+  const shrinkRef = useRef(shrink);
+  shrinkRef.current = shrink;
   useEffect(() => {
     if (!full) return;
     const onKey = (e: globalThis.KeyboardEvent) => {
@@ -553,7 +556,7 @@ export function BrowserCard({
       e.stopPropagation();
       const hinted = scrollIdle.current !== null;
       setCapturing(false);
-      if (!hinted) setFull(false);
+      if (!hinted) shrinkRef.current();
     };
     document.addEventListener("keydown", onKey, true);
     return () => document.removeEventListener("keydown", onKey, true);
@@ -1313,7 +1316,7 @@ export function BrowserCard({
             // The page takes the person's clicks: full screen sits here, not over it.
             <span className="brw-mf__acts">
               {seeWhole}
-              {!blocker && <FullScreenButton full={full} onToggle={() => setFull(true)} />}
+              {!blocker && <FullScreenButton full={full} onToggle={grow} />}
             </span>
           ) : (
             // Focusable so the steps also open from the keyboard.
@@ -1363,7 +1366,7 @@ export function BrowserCard({
           <span className="brw-ac__acts">
             {!inControl && watchActs}
             {seeWhole}
-            {!blocker && <FullScreenButton full={full} onToggle={() => setFull((v) => !v)} />}
+            {!blocker && <FullScreenButton full={full} onToggle={full ? shrink : grow} />}
             {!full && (
               <Button
                 size="sm"
@@ -1510,7 +1513,7 @@ export function BrowserCard({
             <span className={confirmStop ? "brw-mf__over is-pinned" : "brw-mf__over"}>
               {watchActs}
               {seeWhole}
-              {!blocker && <FullScreenButton full={full} onToggle={() => setFull(true)} />}
+              {!blocker && <FullScreenButton full={full} onToggle={grow} />}
             </span>
           )}
         </div>

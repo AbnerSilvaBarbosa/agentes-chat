@@ -56,7 +56,7 @@ import { ComputerDock } from "./dock";
 import { type AgentComputerView, useAgentComputer } from "./facts";
 import { DialogHead, DialogHeadContext, type DialogHeadSlots, type KeptPicture } from "./head";
 import { KeptRunningButton } from "./KeptRunning";
-import { morph } from "./morph";
+import { markFrom, morph } from "./morph";
 import { type OpenComputerOptions, useOpenComputer } from "./open";
 import "./computer.css";
 
@@ -88,16 +88,6 @@ function useReadyFlash(surface: ComputerSurface | null) {
   }, [flashing]);
   return flashing;
 }
-
-/**
- * The card a dialog grew out of (`OpenComputerOptions.from`): its page takes the screen's place in the full screen's
- * movement, named only while it runs (computer.css), and never together with the dialog's own screen.
- */
-const markCard = (card: HTMLElement | null | undefined, on: boolean) => {
-  if (!card) return;
-  if (on) card.dataset.cmpFrom = "";
-  else delete card.dataset.cmpFrom;
-};
 
 /**
  * The dialog. Closing it in control of a take over hands it back at once; the agent's own request keeps its
@@ -139,7 +129,11 @@ export function ComputerDialog({
       if (next) morph("open", () => setFullNow(true));
       // Grown out of a card: back into it, the dialog gone and the person's control where it was.
       else if (from?.isConnected)
-        morph("close", onClose, { after: () => markCard(from, true), done: () => markCard(from, false) });
+        morph("shrink", onClose, {
+          before: () => markFrom(from, "behind"),
+          after: () => markFrom(from, "frame"),
+          done: () => markFrom(from, null),
+        });
       else morph("close", () => setFullNow(false));
     },
     [from, onClose],
@@ -242,7 +236,8 @@ export function ComputerDialog({
           setFoot={setFoot}
           run={view.run}
           onShrink={() => setFull(false)}
-          onClose={close}
+          // Grown out of a card, its way out is back into it: no close beside it.
+          {...(from ? {} : { onClose: close })}
         />
       )}
     </Dialog>

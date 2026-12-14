@@ -52,7 +52,8 @@ export function ComputerDock({
   /** The run at work on the computer, in a conversation this tab listens to: the line to the agent goes there. */
   run: LiveRun | undefined;
   onShrink: () => void;
-  onClose: () => void;
+  /** Absent: the way out is `onShrink` alone (a full screen grown out of a card goes back into it). */
+  onClose?: () => void;
 }) {
   const { t } = useTranslation();
   const color = colorOf(agent);
@@ -76,7 +77,7 @@ export function ComputerDock({
           {kept}
           <span ref={setActs} className="cmp-acts ac-acts" />
           <FullScreenButton full onToggle={onShrink} />
-          <CloseButton label={t("common.close")} onClick={onClose} />
+          {onClose && <CloseButton label={t("common.close")} onClick={onClose} />}
         </span>
       </div>
     </div>

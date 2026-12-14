@@ -795,26 +795,35 @@
 /* ---------- the full screen's movement (morph.ts, ADR 0058 §18) ---------- */
 
 /*
- * Named only while it runs (`html[data-cmp-morph]`). The screen, or what holds its place (a cover, the agent's page, the
- * wait, or the card it grew out of), grows into the window and back; the agent's face and its sky go between the
- * window's head and the dock; the dock opens out under them. What stays on screen moves (`--move` over `--dur-morph`);
- * the dock comes as an arrival (`--out`) and leaves fast. Going to another agent's computer, the screens trade in place
- * and each face on the dock goes where it goes next, the two agents trading places.
+ * Named only while it runs (`html[data-cmp-morph]`). The window, or the card it grew out of, grows into the app and back,
+ * its screen (or what holds its place: a cover, the agent's page, the wait) with it; out of the window the agent's face
+ * and its sky go down from its head into the dock, which a card has neither of: there they come with the dock. What
+ * stays on screen moves (`--move` over `--dur-morph`); the dock comes as an arrival (`--out`) and leaves fast. Going to
+ * another agent's computer, the screens trade in place and each face on the dock goes where it goes next, the two
+ * agents trading places.
  */
-html[data-cmp-morph]:not([data-cmp-morph="swap"]) .cmp-dialog {
+html[data-cmp-morph]:not([data-cmp-morph="swap"]) .cmp-dialog,
+html[data-cmp-morph] [data-cmp-from="frame"] {
   view-transition-name: cmp-frame;
+}
+/* The card left under the dialog it became: drawn apart, and not at all, so it never shows twice. */
+html[data-cmp-morph] [data-cmp-from="behind"] {
+  view-transition-name: cmp-behind;
+}
+html[data-cmp-morph]::view-transition-group(cmp-behind) {
+  display: none;
 }
 html[data-cmp-morph] .cmp-dialog > .ac-dialog__head {
   view-transition-name: cmp-head;
 }
 html[data-cmp-morph] .cmp-dialog :is(.dsk-screen, .cmp-stage__box, .brw-ac__page, .cmp-prep),
-html[data-cmp-morph] [data-cmp-from] .brw-ac__page {
+html[data-cmp-morph] [data-cmp-from="frame"] .brw-ac__page {
   view-transition-name: cmp-screen;
 }
-html[data-cmp-morph]:not([data-cmp-morph="swap"]) .cmp-dialog .cmp-face {
+html:is([data-cmp-morph="open"], [data-cmp-morph="close"]) .cmp-dialog .cmp-face {
   view-transition-name: cmp-face;
 }
-html[data-cmp-morph]:not([data-cmp-morph="swap"]) .cmp-dialog .cmp-strip {
+html:is([data-cmp-morph="open"], [data-cmp-morph="close"]) .cmp-dialog .cmp-strip {
   view-transition-name: cmp-strip;
 }
 html[data-cmp-morph] .cmp-dock {
@@ -867,22 +876,43 @@ html[data-cmp-morph]::view-transition-old(cmp-head) {
   animation-duration: var(--dur-fast);
 }
 /*
+ * A card's picture (its title over the page, its foot under it) is another shape than the full screen's: drawn across
+ * the app it would stretch its words, so it is seen only near the card, in the movement's first third growing and its
+ * last third shrinking.
+ */
+html[data-cmp-morph="grow"]::view-transition-old(cmp-frame) {
+  animation: cmp-fade-out calc(var(--dur-morph) / 3) linear both;
+}
+html[data-cmp-morph="shrink"]::view-transition-new(cmp-frame) {
+  animation: cmp-fade-in calc(var(--dur-morph) / 3) linear calc(var(--dur-morph) * 2 / 3) both;
+}
+/*
  * The dock arrives once the screen has most of its room, rising into its band. Its group moves, not its picture: the
  * group carries the dock's glass (its backdrop filter), which would stay behind a picture that fades alone.
  */
-html[data-cmp-morph="open"]::view-transition-group(cmp-dock) {
+html:is([data-cmp-morph="open"], [data-cmp-morph="grow"])::view-transition-group(cmp-dock) {
   animation: cmp-dock-in var(--dur-base) var(--out) calc(var(--dur-morph) - var(--dur-base)) both;
 }
-html[data-cmp-morph="close"]::view-transition-group(cmp-dock) {
+html:is([data-cmp-morph="close"], [data-cmp-morph="shrink"])::view-transition-group(cmp-dock) {
   animation: cmp-dock-out var(--dur-fast) var(--out) both;
 }
-html[data-cmp-morph="open"]::view-transition-new(cmp-dock),
-html[data-cmp-morph="close"]::view-transition-old(cmp-dock) {
+html:is([data-cmp-morph="open"], [data-cmp-morph="grow"])::view-transition-new(cmp-dock),
+html:is([data-cmp-morph="close"], [data-cmp-morph="shrink"])::view-transition-old(cmp-dock) {
   animation: none;
 }
 /* With no view transitions, the dock still arrives (`data-cmp-enter`); the rest changes at once. */
-html[data-cmp-enter="open"] .cmp-dock {
+html:is([data-cmp-enter="open"], [data-cmp-enter="grow"]) .cmp-dock {
   animation: cmp-dock-in var(--dur-base) var(--out) both;
+}
+@keyframes cmp-fade-in {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes cmp-fade-out {
+  to {
+    opacity: 0;
+  }
 }
 @keyframes cmp-dock-in {
   from {
