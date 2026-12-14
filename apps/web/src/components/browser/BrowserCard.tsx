@@ -401,9 +401,13 @@ export function BrowserCard({
     const card = root.current;
     morph("shrink", () => setFull(false), { before: () => markFrom(card, "frame"), done: () => markFrom(card, null) });
   };
-  // In the conversation the card never closes (its page stays in view): folding there only leaves full screen.
+  // In the conversation the card never closes (its page stays in view): folding there only leaves full screen. In the
+  // dialog, the person's turn ending leaves its full screen, as the screen's own Devolver does.
   const fold = () => {
-    if (surface) return;
+    if (surface) {
+      if (head?.full) head.setFull(false);
+      return;
+    }
     if (onFold) onFold();
     else shrink();
   };
