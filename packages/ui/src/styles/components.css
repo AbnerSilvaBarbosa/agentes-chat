@@ -9680,9 +9680,10 @@ button.ac-voice__play:active {
   max-width: calc(100% + 2 * var(--voice-out));
   margin-inline: calc(-1 * var(--voice-out));
 }
-/* Under the words typed beside it, 8 under them (over it a quote keeps its own 4). */
-.ac-msg__text > :not(.ac-msg__reply) ~ .ac-voice--bubble .ac-voice__bar {
-  margin-top: var(--space-2);
+/* Under what stands over it in the bubble (the words typed beside it, a quote), 4 under it, as its words stand under
+   the player. */
+.ac-voice--bubble:not(:first-child) .ac-voice__bar {
+  margin-top: var(--space-1);
 }
 /* My bubble in Confortável stands 7 over and under its words: one that holds a voice keeps 8, as in Bolhas. */
 .ac-msg--own .ac-msg__text:has(> .ac-voice--bubble) {
