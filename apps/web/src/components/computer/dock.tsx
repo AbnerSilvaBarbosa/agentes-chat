@@ -1,8 +1,8 @@
 import type { Agent, LiveRun } from "@agenteschat/client";
 import { sendHelpers, usePostMessage, useSendDm } from "@agenteschat/client";
 import { mayAsk, startsDm } from "@agenteschat/client/lib/audience";
-import { CloseButton, cx, Input, Tip } from "@agenteschat/ui";
-import { type ReactNode, type Ref, useLayoutEffect, useRef, useState } from "react";
+import { Button, CloseButton, cx, Popover, Textarea, Tip } from "@agenteschat/ui";
+import { type ReactNode, type Ref, type RefObject, useLayoutEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { AgentAvatar } from "@/components/AgentAvatar";
 import { useOrg } from "../org-context";
@@ -11,11 +11,11 @@ import { FullScreenButton, useSayFailed } from "./head";
 /**
  * The computer's full screen dock (ADR 0058 §19): a glass bar in its own band under the agent's screen, never over it
  * (the agent's desktop keeps its own dock along its bottom). Whose computer it is (one face, one name, and who else
- * holds it when another person does), a line to the agent where it works, the screen's own actions, and the ways out:
- * back to the window, or closed. In control the hand-back bar's buttons take the middle (`foot`). One row: every
- * control of one height, the small buttons' (32), and one line of words beside the face, so every word in the dock
- * stands on one baseline. Its parts land here through the dialog's head slots (`line`, `acts`, `foot`), so each view
- * says them once, in the window's head or here.
+ * holds it when another person does), then what to do: a message to the agent where it works and the screen's own
+ * actions, every one a button with its words; then the ways out, back to the window or closed. In control the
+ * hand-back bar's buttons take the middle (`foot`). One row: every control of one height, the small buttons' (32), and
+ * one line of words beside the face, so every word in the dock stands on one baseline. Its parts land here through the
+ * dialog's head slots (`line`, `acts`, `foot`), so each view says them once, in the window's head or here.
  */
 export function ComputerDock({
   agent,
@@ -32,7 +32,7 @@ export function ComputerDock({
   agent: Agent;
   /** How the dialog names the agent (its shared place says so). */
   name: string;
-  /** This person is in control: the hand-back bar takes the middle, no line to the agent. */
+  /** This person is in control: the hand-back bar takes the middle, no message to the agent. */
   mine: boolean;
   /** The words after the name: who else holds the computer, or what just failed (the dialog's sub-line). */
   line: ReactNode;
@@ -40,17 +40,18 @@ export function ComputerDock({
   kept: ReactNode;
   setActs: Ref<HTMLSpanElement>;
   setFoot: Ref<HTMLDivElement>;
-  /** The run at work on the computer, in a conversation this tab listens to: the line to the agent goes there. */
+  /** The run at work on the computer, in a conversation this tab listens to: a message to the agent goes there. */
   run: LiveRun | undefined;
   onShrink: () => void;
   /** Absent: the way out is `onShrink` alone (a full screen grown out of a card goes back into it). */
   onClose?: () => void;
 }) {
   const { t } = useTranslation();
+  const island = useRef<HTMLDivElement>(null);
   return (
     <div className="cmp-dock-band">
       {/* The dark look whatever the app's, as the notice island's: a black island over the screen's dark room. */}
-      <div className={cx("cmp-dock ac-glass", mine && "is-control")} data-theme="dark">
+      <div ref={island} className={cx("cmp-dock ac-glass", mine && "is-control")} data-theme="dark">
         <span className="cmp-dock__who">
           <span className="cmp-face cmp-dock__face">
             <AgentAvatar agentId={agent.id} name={agent.name} size="fill" />
@@ -60,9 +61,9 @@ export function ComputerDock({
             {line}
           </span>
         </span>
-        {!mine && <DockMessage agent={agent} run={run} />}
         <div ref={setFoot} className="cmp-dock__foot" />
         <span className="cmp-dock__acts">
+          {!mine && <DockMessage agent={agent} run={run} island={island} />}
           {kept}
           <span ref={setActs} className="cmp-acts ac-acts" />
         </span>
@@ -100,17 +101,21 @@ function DockName({ name }: { name: string }) {
 }
 
 /**
- * A line to the agent without leaving its screen, as the chat's composer would send it: where it works now (it joins
+ * A message to the agent without leaving its screen, as the chat's composer would send it: where it works now (it joins
  * the run, the phone's screen has the same, ADR 0098), else in its DM, for whoever writes there.
  */
-function DockMessage({ agent, run }: { agent: Agent; run: LiveRun | undefined }) {
+function DockMessage({ agent, run, island }: { agent: Agent; run: LiveRun | undefined; island: Island }) {
   const { org } = useOrg();
   if (!mayAsk(org, agent)) return null;
-  if (run) return <RunMessage key={`${run.channelId}:${run.threadId ?? ""}`} run={run} name={agent.name} />;
-  return startsDm(org, agent) ? <DmMessage agentId={agent.id} name={agent.name} /> : null;
+  if (run)
+    return <RunMessage key={`${run.channelId}:${run.threadId ?? ""}`} run={run} name={agent.name} island={island} />;
+  return startsDm(org, agent) ? <DmMessage agentId={agent.id} name={agent.name} island={island} /> : null;
 }
 
-function RunMessage({ run, name }: { run: LiveRun; name: string }) {
+/** The dock itself, which the message's card opens on. */
+type Island = RefObject<HTMLDivElement | null>;
+
+function RunMessage({ run, name, island }: { run: LiveRun; name: string; island: Island }) {
   const { t } = useTranslation();
   const { org, me } = useOrg();
   const sayFailed = useSayFailed();
@@ -120,51 +125,86 @@ function RunMessage({ run, name }: { run: LiveRun; name: string }) {
     onFailed: () => sayFailed(t("browser.live.actionFailed")),
   });
   const { send } = sendHelpers(post);
-  return <MessageField name={name} onSend={(body) => send(body, run.threadId)} />;
+  return <MessageButton name={name} island={island} onSend={(body) => send(body, run.threadId)} />;
 }
 
-function DmMessage({ agentId, name }: { agentId: string; name: string }) {
+function DmMessage({ agentId, name, island }: { agentId: string; name: string; island: Island }) {
   const { t } = useTranslation();
   const { org } = useOrg();
   const sayFailed = useSayFailed();
   const dm = useSendDm(org.id);
   return (
-    <MessageField
+    <MessageButton
       name={name}
+      island={island}
       onSend={(body) => dm.mutate({ agentId, body }, { onError: () => sayFailed(t("browser.live.actionFailed")) })}
     />
   );
 }
 
 /**
- * The field to the agent: Enter sends it, as in the chat's composer, and it empties for the next line. No send button:
- * an arrow alone beside it said nothing, and the field's own words say where the line goes.
+ * A message to the agent behind one button: a field always open in the dock was one more thing to read there. It opens
+ * a card on the dock, as wide as it is and on its edges, the screen still in sight, dark as the dock is: its field takes
+ * the focus, Enter sends (Shift+Enter a new line) and the card closes, Esc closes it keeping what was written for the
+ * next time.
  */
-function MessageField({ name, onSend }: { name: string; onSend: (body: string) => void }) {
+function MessageButton({ name, island, onSend }: { name: string; island: Island; onSend: (body: string) => void }) {
   const { t } = useTranslation();
+  const [open, setOpen] = useState(false);
   const [text, setText] = useState("");
   const label = t("channel.composerDm", { name });
   const body = text.trim();
+  const send = () => {
+    if (!body) return;
+    onSend(body);
+    setText("");
+    setOpen(false);
+  };
   return (
-    <form
-      className="cmp-dock__say"
-      onSubmit={(e) => {
-        e.preventDefault();
-        if (!body) return;
-        onSend(body);
-        setText("");
-      }}
+    <Popover
+      label={label}
+      side="top"
+      align="center"
+      // On the dock rather than its button: on the island's edges, the room between its own parts (8) apart.
+      placeBy={island}
+      sideOffset={8}
+      theme="dark"
+      open={open}
+      onOpenChange={setOpen}
+      className="cmp-say"
+      trigger={
+        <Button size="sm" icon="comment">
+          {t("rightHand.profile.message")}
+        </Button>
+      }
     >
-      <Input
-        size="sm"
-        className="cmp-dock__field"
-        value={text}
-        onChange={(e) => setText(e.target.value)}
-        placeholder={label}
-        aria-label={label}
-        autoComplete="off"
-        enterKeyHint="send"
-      />
-    </form>
+      <form
+        className="cmp-say__form"
+        onSubmit={(e) => {
+          e.preventDefault();
+          send();
+        }}
+      >
+        <Textarea
+          autoGrow
+          rows={2}
+          value={text}
+          onChange={(e) => setText(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key !== "Enter" || e.shiftKey || e.nativeEvent.isComposing) return;
+            e.preventDefault();
+            send();
+          }}
+          placeholder={label}
+          aria-label={label}
+          enterKeyHint="send"
+        />
+        <div className="cmp-say__acts">
+          <Button type="submit" size="sm" variant="primary" disabled={!body}>
+            {t("channel.send")}
+          </Button>
+        </div>
+      </form>
+    </Popover>
   );
 }

@@ -942,24 +942,29 @@ describe("full screen's dock (ADR 0058 §19)", () => {
     expect(dock().querySelector(".cmp-dock__face > .ac-avatar")?.classList.contains("ac-avatar--fill")).toBe(true);
     // One line beside the face centres on it, as the buttons' words do: no rise to the face's top.
     expect(dock().querySelector(".cmp-dock__name b")?.classList.contains("ac-captop")).toBe(false);
-    expect(dock().querySelector(".cmp-dock__say input")?.classList.contains("ac-input--sm")).toBe(true);
     const buttons = [...dock().querySelectorAll("button")];
-    // Its ways out, every one of the small buttons' height: no face nor arrow that would need a guess.
-    expect(buttons.map((b) => b.getAttribute("aria-label") ?? b.textContent)).toEqual(["Sair da tela cheia", "Fechar"]);
+    // What to do says it in words, then the ways out, every one of the small buttons' height: no face nor arrow that
+    // would need a guess.
+    expect(buttons.map((b) => b.getAttribute("aria-label") ?? b.textContent)).toEqual([
+      "Mensagem",
+      "Sair da tela cheia",
+      "Fechar",
+    ]);
     expect(buttons.filter((b) => !b.classList.contains("ac-btn--sm"))).toEqual([]);
     // The head's sky stays with the window's head: at the dock's height it drew only noise along its edge.
     expect(dock().querySelector(".cmp-strip")).toBeNull();
   });
 
-  test("watching, the dock is whose computer and a line to the agent: one face, no word that only says it is live", async () => {
+  test("watching, the dock is whose computer and a message to the agent: one face, no word that only says it is live", async () => {
     // Atlas on the same computer is no second face: his own computer opens from his.
     await dialog({ atlas: true, start: { full: true } });
     expect(dock().querySelectorAll(".ac-avatar")).toHaveLength(1);
     expect(within(dock()).queryByRole("button", { name: "Abrir o computador do Atlas" })).toBeNull();
     // The screen moving says it is live and the name says whose: the line beside it is empty while the agent has it.
     expect(dock().querySelector(".cmp-dock__t")?.textContent).toBe("Ada");
-    // No arrow beside the field: Enter sends, as the chat's composer does.
-    expect(within(dock()).queryByRole("button", { name: "Enviar" })).toBeNull();
+    // No field kept open in the dock: one button with its words opens it.
+    expect(within(dock()).queryByRole("textbox")).toBeNull();
+    expect(within(dock()).getByRole("button", { name: "Mensagem" }).getAttribute("aria-haspopup")).toBe("dialog");
   });
 
   test("helping on the agent's page: the address bar over it says the site, the dock the agent's name alone", async () => {
@@ -998,26 +1003,61 @@ describe("full screen's dock (ADR 0058 §19)", () => {
     expect(dock().classList.contains("is-control")).toBe(false);
   });
 
-  test("a line to the agent without leaving its screen: in its DM when it works nowhere this tab listens", async () => {
+  test("a message to the agent without leaving its screen: in its DM when it works nowhere this tab listens", async () => {
     const t = await dialog({ start: { full: true } });
-    const field = within(dock()).getByRole("textbox", { name: "Mensagem para Ada" }) as HTMLInputElement;
+    const opener = within(dock()).getByRole("button", { name: "Mensagem" });
+    await click(opener);
+    // A card over the dock, dark as the dock is (it lives on the page's floating layer, out of the dock's tree), its
+    // field holding the focus.
+    const card = screen().getByRole("dialog", { name: "Mensagem para Ada" });
+    expect(card.getAttribute("data-theme")).toBe("dark");
+    expect(dock().contains(card)).toBe(false);
+    const field = within(card).getByRole("textbox", { name: "Mensagem para Ada" }) as HTMLTextAreaElement;
+    expect(document.activeElement).toBe(field);
     expect(field.getAttribute("enterkeyhint")).toBe("send");
-    const form = field.closest("form") as HTMLFormElement;
-    // Enter on an empty field sends nothing.
-    await act(async () => fireEvent.submit(form));
+    // Enter on an empty field sends nothing, and Enviar is off.
+    expect((within(card).getByRole("button", { name: "Enviar" }) as HTMLButtonElement).disabled).toBe(true);
+    await act(async () => fireEvent.keyDown(field, { key: "Enter" }));
     await settle(2);
     expect(calls(t, "chat.post")).toEqual([]);
+    // Shift+Enter is a new line, as in the chat's composer.
     await act(async () => fireEvent.change(field, { target: { value: "Use a conta de teste" } }));
-    await act(async () => fireEvent.submit(form));
+    await act(async () => fireEvent.keyDown(field, { key: "Enter", shiftKey: true }));
+    await settle(2);
+    expect(calls(t, "chat.post")).toEqual([]);
+    await act(async () => fireEvent.keyDown(field, { key: "Enter" }));
     await settle(4);
     expect(calls(t, "dms.open")).toEqual([[ORG_ID, { agentId: ADA_ID }]]);
     expect(calls(t, "chat.post").map(([, , input]) => (input as { body: string }).body)).toEqual([
       "Use a conta de teste",
     ]);
-    expect(field.value).toBe("");
+    // Sent, the card closes and the focus goes back to its button; opened again, its field is empty.
+    expect(screen().queryByRole("dialog", { name: "Mensagem para Ada" })).toBeNull();
+    expect(document.activeElement).toBe(opener);
+    await click(opener);
+    expect((screen().getByRole("textbox", { name: "Mensagem para Ada" }) as HTMLTextAreaElement).value).toBe("");
   });
 
-  test("in control the dock holds the hand-back row, the person being the one at work: no line to the agent", async () => {
+  test("closed with Esc, the message card keeps what was written for the next time", async () => {
+    const t = await dialog({ start: { full: true } });
+    const opener = within(dock()).getByRole("button", { name: "Mensagem" });
+    await click(opener);
+    const field = screen().getByRole("textbox", { name: "Mensagem para Ada" });
+    await act(async () => fireEvent.change(field, { target: { value: "Ainda pensando" } }));
+    await act(async () => fireEvent.keyDown(field, { key: "Escape" }));
+    await settle(2);
+    expect(screen().queryByRole("dialog", { name: "Mensagem para Ada" })).toBeNull();
+    // The computer's window stays open under it: Esc closed the card alone.
+    expect(dock()).not.toBeNull();
+    expect(t.closed()).toBe(0);
+    expect(calls(t, "chat.post")).toEqual([]);
+    await click(opener);
+    expect((screen().getByRole("textbox", { name: "Mensagem para Ada" }) as HTMLTextAreaElement).value).toBe(
+      "Ainda pensando",
+    );
+  });
+
+  test("in control the dock holds the hand-back row, the person being the one at work: no message to the agent", async () => {
     await dialog({
       start: { full: true },
       handoff: screenAsk({ kind: "takeover", status: "active", controllerUserId: "u-walter", expiresAt: null }),
@@ -1030,6 +1070,7 @@ describe("full screen's dock (ADR 0058 §19)", () => {
     expect(foot.querySelector(".brw-ac__say")).toBeNull();
     expect([...foot.querySelectorAll("button")].map((b) => b.textContent)).toEqual(["Deixar um recado", "Devolver"]);
     expect(within(dock()).queryByRole("textbox")).toBeNull();
+    expect(within(dock()).queryByRole("button", { name: "Mensagem" })).toBeNull();
     // The note a field of the buttons' height, Enter handing back as it does in the bar under the screen.
     await click(within(foot).getByRole("button", { name: "Deixar um recado" }));
     const note = within(foot).getByRole("textbox", { name: "Recado para a Ada" });

@@ -243,10 +243,10 @@
 /*
  * An island as the notice island is: dark glass in the band's middle, as wide as what it holds. One row of the ruler's
  * small controls (32) and 8 round them, its corners theirs plus that 8. Everything stands on the row's middle: the
- * face, the buttons, the field and one line of words, all of one size, so the name and every button's words share one
- * baseline. The row never breaks: past the room the window gives it, the line to the agent (or the note) gives way
- * first, down to its least, then the name, cut at its end (whole in its tip). The glass's ring keeps its edge on the
- * screen's dark room.
+ * face, the buttons and one line of words, all of one size, so the name and every button's words share one baseline.
+ * The row never breaks: past the room the window gives it, the hand-back's note (in control) gives way first, down to
+ * its least, then the name, cut at its end (whole in its tip). The glass's ring keeps its edge on the screen's dark
+ * room.
  */
 .cmp-dock-band > .cmp-dock {
   position: relative;
@@ -308,24 +308,13 @@
 .cmp-dock__t .cmp-sub:empty {
   display: none;
 }
-/*
- * A line to the agent: its field alone (Enter sends), the first to give way: its share of the shrinking a hundred
- * times the name's, so the name wraps only once the field is down to its least.
- */
-.cmp-dock__say {
-  display: flex;
-  flex: 0 100 auto;
-  align-items: center;
-  width: 320px;
-  min-width: 160px;
-  margin: 0;
-}
 .cmp-dock__foot:empty {
   display: none;
 }
 /*
  * In control the hand-back bar's buttons take the middle, the note's field before them while it is open: one row, the
- * note the first to give way, as the line to the agent is.
+ * note the first to give way, its share of the shrinking a hundred times the name's, so the name is cut only once the
+ * note is down to its least.
  */
 .cmp-dock__foot {
   flex: 0 100 auto;
@@ -356,7 +345,7 @@
   background: var(--raised);
   box-shadow: var(--e2);
 }
-/* The screen's own actions (take control, what the agent keeps running), then the ways out at the dock's end. */
+/* What to do (a message to the agent, what it keeps running, take control), then the ways out at the dock's end. */
 :is(.cmp-dock__acts, .cmp-dock__out) {
   display: flex;
   flex: none;
@@ -371,9 +360,9 @@
 }
 /*
  * A narrow window (a phone's, a tablet's upright): who it is and the ways out on the first row, its one line on the
- * face's middle; what to do under them, as wide as the dock: the line to the agent and the screen's actions beside it
- * (each on a row of its own on a phone, its buttons filling it), or the hand-back's buttons, which fill each line they
- * take so the main one never stands alone at a line's start.
+ * face's middle; what to do under them, as wide as the dock: the buttons filling their row, or the hand-back's, which
+ * fill each line they take so the main one never stands alone at a line's start, and the screen's own beside them (on
+ * a row of their own on a phone).
  */
 @media (max-width: 760px) {
   .cmp-dock-band > .cmp-dock {
@@ -382,7 +371,7 @@
     grid-template-columns: minmax(0, 1fr) auto;
     grid-template-areas: "who out";
   }
-  .cmp-dock-band > .cmp-dock:has(> .cmp-dock__say, > .cmp-dock__foot:not(:empty)) {
+  .cmp-dock-band > .cmp-dock:has(> .cmp-dock__foot:not(:empty)) {
     grid-template-areas:
       "who out"
       "line line";
@@ -392,7 +381,7 @@
       "who out"
       "acts acts";
   }
-  .cmp-dock-band > .cmp-dock:has(> .cmp-dock__say, > .cmp-dock__foot:not(:empty)):has(> .cmp-dock__acts button) {
+  .cmp-dock-band > .cmp-dock:has(> .cmp-dock__foot:not(:empty)):has(> .cmp-dock__acts button) {
     grid-template-areas:
       "who out"
       "line acts";
@@ -401,10 +390,8 @@
     grid-area: who;
     margin-inline-end: 0;
   }
-  .cmp-dock__say,
   .cmp-dock__foot {
     grid-area: line;
-    width: auto;
     min-width: 0;
   }
   .cmp-dock__foot :is(.brw-ac__row, .brw-ac__ways) {
@@ -421,8 +408,15 @@
     width: auto;
     min-width: 0;
   }
+  /* Past the room of one row (what the agent keeps running there too, on a phone) the next button goes under. */
   .cmp-dock__acts {
+    flex-wrap: wrap;
+    row-gap: var(--space-2);
     grid-area: acts;
+  }
+  .cmp-dock__acts > *,
+  .cmp-dock__acts > .cmp-acts > * {
+    flex: 1 1 auto;
   }
   .cmp-dock__out {
     grid-area: out;
@@ -430,16 +424,33 @@
   }
 }
 @media (max-width: 640px) {
-  .cmp-dock-band > .cmp-dock:has(> .cmp-dock__say, > .cmp-dock__foot:not(:empty)):has(> .cmp-dock__acts button) {
+  .cmp-dock-band > .cmp-dock:has(> .cmp-dock__foot:not(:empty)):has(> .cmp-dock__acts button) {
     grid-template-areas:
       "who out"
       "line line"
       "acts acts";
   }
-  .cmp-dock__acts > *,
-  .cmp-dock__acts > .cmp-acts > * {
-    flex: 1 1 auto;
-  }
+}
+
+/*
+ * A message to the agent (dock.tsx `MessageButton`): a card on the dock, as wide as it is (the box it is placed by), dark
+ * as it is, with the room of a popover that holds controls (8), so its corner is the composer's, the button's corner
+ * plus that room. The field over the whole card, as tall as two lines and growing with its text, then Enviar on the
+ * room in its corner.
+ */
+.cmp-say[role="dialog"] {
+  --menu-pad: var(--space-2);
+  width: var(--radix-popover-trigger-width);
+}
+.cmp-say__form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+}
+.cmp-say__acts {
+  display: flex;
+  justify-content: flex-end;
 }
 
 /*
