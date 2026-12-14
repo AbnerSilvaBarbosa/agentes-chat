@@ -73,9 +73,56 @@
   font-size: 11px;
 }
 .cal-week__day {
+  container-type: inline-size;
+  position: relative;
   display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 0;
+  padding-block: var(--space-2);
+}
+.cal-week__due {
+  position: absolute;
+  inset-inline-start: calc(50% + var(--space-4));
+  bottom: var(--space-2h);
+  display: inline-flex;
+  align-items: center;
   justify-content: center;
-  padding: 8px 4px;
+  gap: var(--space-half);
+  min-height: var(--control-h-sm);
+  padding-inline: var(--space-1);
+  border-radius: var(--radius-item);
+  color: var(--muted);
+  font-size: var(--text-xs);
+}
+.cal-due-link {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: start;
+  gap: var(--space-2);
+  padding: var(--space-2);
+  border-radius: var(--radius-item);
+  color: var(--ink);
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+.cal-week__due:is(:hover, [aria-expanded="true"]),
+.cal-due-link:hover {
+  background: var(--plate);
+  color: var(--ink);
+}
+/* On a narrow week one touch target fits underneath the other. */
+@container (max-width: 119px) {
+  .cal-week__due {
+    position: static;
+    min-width: min(100%, var(--control-h-sm));
+    padding-inline: 0;
+  }
+}
+@container (max-width: 44px) {
+  .cal-week__due svg {
+    display: none;
+  }
 }
 .cal-week__daybtn {
   display: inline-flex;

@@ -1188,7 +1188,7 @@ describe("Calendário", () => {
     expect(screen().getByRole("heading", { level: 1, name: "Calendário" })).toBeTruthy();
     expect(document.querySelectorAll(".cal-week__col")).toHaveLength(7);
     expect(screen().getByRole("button", { name: "Daily de produto, 10:00–11:00" })).toBeTruthy();
-    expect(screen().getByRole("button", { name: "#133 Fechar a release, dia todo" })).toBeTruthy();
+    expect(screen().getByRole("button", { name: /^Prazos de tarefas · seg/ })).toBeTruthy();
     // The workspace's routines live on their own page: none of their runs is on the calendar.
     expect(screen().queryByRole("button", { name: /Resumo da semana|Erros do Sentry/ })).toBeNull();
 
@@ -1196,7 +1196,7 @@ describe("Calendário", () => {
     const filters = screen().getByRole("group", { name: "Filtros" });
     expect(within(filters).queryByRole("button", { name: /^Rotinas/ })).toBeNull();
     await click(within(filters).getByRole("button", { name: /^Prazos de tarefas/ }));
-    expect(screen().queryByRole("button", { name: /Fechar a release/ })).toBeNull();
+    expect(screen().queryByRole("button", { name: /^Prazos de tarefas ·/ })).toBeNull();
     expect(screen().getByRole("button", { name: "Daily de produto, 10:00–11:00" })).toBeTruthy();
     // "Dias úteis": Monday to Friday only.
     await click(screen().getByRole("button", { name: "Dias úteis" }));

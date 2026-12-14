@@ -12,6 +12,7 @@ const meta = {
         "pages/CalendarPage.tsx",
         "components/calendar/EventDialog.tsx",
         "components/calendar/EventChip.tsx",
+        "components/calendar/TimeGrid.tsx",
         "components/calendar/MonthView.tsx",
         "components/calendar/SeriesPrompt.tsx",
       ],
@@ -25,6 +26,16 @@ const page = () => within(document.body);
 
 /** The week: events, and the due dates of tasks. */
 export const Week: StoryObj = screen(path);
+
+/** A week's deadlines stay beside their dates, with the full titles one click away. */
+export const DayDeadlines: StoryObj = screen(path, {
+  play: async () => {
+    await userEvent.click(await page().findByRole("radio", { name: "Week" }, { timeout: 5000 }));
+    const [due] = await page().findAllByRole("button", { name: /^Task due dates ·/ }, { timeout: 5000 });
+    await userEvent.click(due as HTMLElement);
+    await expect(await page().findByRole("link", { name: /Login answers 401/ })).toBeVisible();
+  },
+});
 
 /** A day with nothing on it. */
 export const QuietDay: StoryObj = screen(`${path}?day=2027-03-03`);
