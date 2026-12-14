@@ -5902,7 +5902,8 @@
       "send": "Gönder"
     },
     "waiting": {
-      "title": "Sizi bekleyenler"
+      "title": "Sizi bekleyenler",
+      "hint": "Onay istekleri, sorular ve bahsetmeler burada görünür."
     },
     "working": {
       "title": "Şu anda çalışanlar",
@@ -23128,6 +23129,13 @@
     "stopOnHome": "Ana sayfadan kaldır",
     "onHome": "Ana sayfada",
     "onHomeDone": "Ana sayfa artık bu panoyu gösteriyor",
+    "switch": "Panoyu değiştir",
+    "seeAllBoards": "Tüm panoları gör",
+    "workspaceDefault": "Çalışma alanı varsayılanı",
+    "makeDefault": "Herkes için varsayılan yap",
+    "clearDefault": "Herkes için varsayılanı kaldır",
+    "defaultHint": "Mevcut ve yeni üyeler başka bir pano seçmedikçe ana sayfada bu panoyu görür.",
+    "clearDefaultHint": "Çalışma alanının varsayılanını kullanan üyeler tekrar Ana sayfam ekranını görür.",
     "groups": {
       "workspace": "Çalışma alanı",
       "roles": "Rolleriniz",

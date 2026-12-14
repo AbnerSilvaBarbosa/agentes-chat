@@ -6433,7 +6433,7 @@ export const ptBR = {
       agent: "Agente",
       send: "Enviar",
     },
-    waiting: { title: "Esperando você" },
+    waiting: { title: "Esperando você", hint: "Pedidos de aprovação, perguntas e menções aparecem aqui." },
     working: {
       title: "Trabalhando agora",
       none: "Nenhum agente trabalhando agora.",
@@ -24508,6 +24508,13 @@ export const ptBR = {
     stopOnHome: "Tirar do Início",
     onHome: "No Início",
     onHomeDone: "O Início agora mostra este painel",
+    switch: "Trocar painel",
+    seeAllBoards: "Ver todos os painéis",
+    workspaceDefault: "Padrão do workspace",
+    makeDefault: "Definir como padrão para todos",
+    clearDefault: "Remover padrão para todos",
+    defaultHint: "Membros atuais e novos veem este painel no Início, a menos que escolham outro.",
+    clearDefaultHint: "Quem segue o padrão do workspace voltará a ver o Meu Início.",
     groups: {
       workspace: "Do workspace",
       roles: "Dos seus cargos",

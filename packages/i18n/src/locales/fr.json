@@ -6118,7 +6118,8 @@
       "send": "Envoyer"
     },
     "waiting": {
-      "title": "Vous attend"
+      "title": "Vous attend",
+      "hint": "Les demandes d’approbation, les questions et les mentions s’affichent ici."
     },
     "working": {
       "title": "En cours",
@@ -23997,6 +23998,13 @@
     "stopOnHome": "Retirer de l'accueil",
     "onHome": "Sur l'accueil",
     "onHomeDone": "L'accueil affiche maintenant ce tableau de bord",
+    "switch": "Changer de tableau de bord",
+    "seeAllBoards": "Voir tous les tableaux de bord",
+    "workspaceDefault": "Par défaut dans l’espace de travail",
+    "makeDefault": "Définir par défaut pour tous",
+    "clearDefault": "Retirer comme choix par défaut pour tous",
+    "defaultHint": "Les membres actuels et futurs verront ce tableau de bord sur l’accueil, sauf s’ils en choisissent un autre.",
+    "clearDefaultHint": "Les membres qui suivent le choix par défaut de l’espace de travail verront de nouveau Mon accueil.",
     "groups": {
       "workspace": "Espace de travail",
       "roles": "Vos rôles",

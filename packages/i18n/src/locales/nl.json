@@ -5929,7 +5929,8 @@
       "send": "Versturen"
     },
     "waiting": {
-      "title": "Wacht op jou"
+      "title": "Wacht op jou",
+      "hint": "Hier verschijnen goedkeuringsverzoeken, vragen en vermeldingen."
     },
     "working": {
       "title": "Nu bezig",
@@ -23386,6 +23387,13 @@
     "stopOnHome": "Van Start halen",
     "onHome": "Op Start",
     "onHomeDone": "Start toont nu dit dashboard",
+    "switch": "Van dashboard wisselen",
+    "seeAllBoards": "Alle dashboards bekijken",
+    "workspaceDefault": "Standaard van de werkruimte",
+    "makeDefault": "Instellen als standaard voor iedereen",
+    "clearDefault": "Standaard voor iedereen verwijderen",
+    "defaultHint": "Huidige en nieuwe leden zien dit dashboard op Start, tenzij ze een ander dashboard kiezen.",
+    "clearDefaultHint": "Leden die de standaard van de werkruimte volgen, zien weer Mijn start.",
     "groups": {
       "workspace": "Werkruimte",
       "roles": "Jouw rollen",

@@ -6125,7 +6125,8 @@
       "send": "Invia"
     },
     "waiting": {
-      "title": "Ti aspetta"
+      "title": "Ti aspetta",
+      "hint": "Qui trovi le richieste di approvazione, le domande e le menzioni."
     },
     "working": {
       "title": "Al lavoro ora",
@@ -24017,6 +24018,13 @@
     "stopOnHome": "Togli dalla Home",
     "onHome": "Nella Home",
     "onHomeDone": "La Home ora mostra questa dashboard",
+    "switch": "Cambia dashboard",
+    "seeAllBoards": "Vedi tutte le dashboard",
+    "workspaceDefault": "Predefinita per lo spazio di lavoro",
+    "makeDefault": "Imposta come predefinita per tutti",
+    "clearDefault": "Rimuovi come predefinita per tutti",
+    "defaultHint": "I membri attuali e futuri vedranno questa dashboard nella Home, a meno che non ne scelgano un’altra.",
+    "clearDefaultHint": "Chi usa la dashboard predefinita dello spazio di lavoro tornerà a vedere La mia Home.",
     "groups": {
       "workspace": "Spazio di lavoro",
       "roles": "I tuoi ruoli",

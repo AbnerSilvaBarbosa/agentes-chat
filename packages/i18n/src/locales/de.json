@@ -5930,7 +5930,8 @@
       "send": "Senden"
     },
     "waiting": {
-      "title": "Wartet auf dich"
+      "title": "Wartet auf dich",
+      "hint": "Hier erscheinen Freigabeanfragen, Fragen und Erwähnungen."
     },
     "working": {
       "title": "Arbeitet gerade",
@@ -23207,6 +23208,13 @@
     "stopOnHome": "Von Start entfernen",
     "onHome": "Auf Start",
     "onHomeDone": "Start zeigt jetzt dieses Dashboard",
+    "switch": "Dashboard wechseln",
+    "seeAllBoards": "Alle Dashboards anzeigen",
+    "workspaceDefault": "Workspace-Standard",
+    "makeDefault": "Als Standard für alle festlegen",
+    "clearDefault": "Standard für alle entfernen",
+    "defaultHint": "Aktuelle und neue Mitglieder sehen dieses Dashboard auf Start, sofern sie kein anderes auswählen.",
+    "clearDefaultHint": "Wer dem Workspace-Standard folgt, sieht wieder „Mein Start“.",
     "groups": {
       "workspace": "Workspace",
       "roles": "Deine Rollen",
