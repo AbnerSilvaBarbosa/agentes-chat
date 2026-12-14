@@ -390,11 +390,12 @@ export function BrowserCard({
   // In the conversation it is the agent's computer itself, grown out of this card (its dock: the other agents, a line
   // to the agent), which shrinks back into it keeping the person's control; a shared profile, or a computer this
   // person may not open, gets the card alone at full size.
-  const opensWhole = useOpensComputer(agent ?? { id: agentId, ownerUserId: null });
+  const opensWhole = useOpensComputer(agent ?? { id: agentId, ownerUserId: null }, chat && !profile);
   const grow = () => {
     const card = root.current;
     if (chat && !profile && opensWhole) openComputer(agentId, seat, { full: true, from: card });
-    else morph("grow", () => setFull(true), { before: () => markFrom(card, "frame"), done: () => markFrom(card, null) });
+    else
+      morph("grow", () => setFull(true), { before: () => markFrom(card, "frame"), done: () => markFrom(card, null) });
   };
   const shrink = () => {
     const card = root.current;

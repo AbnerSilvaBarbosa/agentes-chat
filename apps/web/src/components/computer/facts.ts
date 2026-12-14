@@ -43,22 +43,24 @@ function useScreenRun(agentId: string): LiveRun | undefined {
  * workspace's computer setup), its screen as this person may see it (`GET …/desktop`: a 403 means they may
  * not watch it, and see no entry), its computer, browser, open request and live work. `poll`: how often the
  * screen's state is asked again; `runs`: also ask whether the agent has a run going (its runs list, which
- * admins and its owner may read); `wake`: the view opens the computer (`useDesktopStatus`).
+ * admins and its owner may read); `wake`: the view opens the computer (`useDesktopStatus`); `enabled: false`: asks
+ * nothing, for a view that may not need it.
  */
 export function useAgentComputer(
   agent: Pick<Agent, "id" | "ownerUserId" | "ownerRoleId">,
-  options: { poll?: number | false; runs?: boolean; wake?: boolean } = {},
+  options: { poll?: number | false; runs?: boolean; wake?: boolean; enabled?: boolean } = {},
 ) {
   const { org, me } = useOrg();
   const myRoleIds = useMyRoleIds();
   const api = useApi();
-  const setupQ = useComputerSetup(org.id);
+  const enabled = options.enabled ?? true;
+  const setupQ = useComputerSetup(org.id, enabled);
   const edition = computerEdition(setupQ.data);
   const setup = setupView(setupQ.data, setupQ.dataUpdatedAt);
-  const desktopQ = useDesktopStatus(org.id, agent.id, { poll: options.poll, wake: options.wake });
+  const desktopQ = useDesktopStatus(org.id, agent.id, { poll: options.poll, wake: options.wake, enabled });
   const forbidden = desktopQ.error instanceof ApiError && desktopQ.error.status === 403;
   const watches = desktopQ.isSuccess;
-  const machines = useMachines(org.id);
+  const machines = useMachines(org.id, enabled);
   const machine = machines.data?.find((m) => m.agents.some((a) => a.id === agent.id)) ?? null;
   const browserQ = useAgentBrowserSettings(org.id, agent.id, watches);
   const scopesQ = useQuery({
@@ -131,8 +133,8 @@ export type AgentComputerView = ReturnType<typeof useAgentComputer>;
  * Whether this person may open the agent's computer from a shortcut (its card): they may watch it and it has one. A
  * self-hosted agent with no computer yet has nothing to open there (its page offers to pick one).
  */
-export function useOpensComputer(agent: Pick<Agent, "id" | "ownerUserId" | "ownerRoleId">): boolean {
-  const view = useAgentComputer(agent);
+export function useOpensComputer(agent: Pick<Agent, "id" | "ownerUserId" | "ownerRoleId">, enabled = true): boolean {
+  const view = useAgentComputer(agent, { enabled });
   const f = view.facts;
   return Boolean(view.ready && !view.forbidden && f && entryState(f).kind !== "noComputer");
 }
