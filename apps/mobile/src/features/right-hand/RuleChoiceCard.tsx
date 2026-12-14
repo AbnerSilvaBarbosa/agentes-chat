@@ -79,22 +79,26 @@ export function RuleChoiceView({ message: m, card }: { message: Message; card: R
     };
   }
   const mine = card.forUserId === meId;
-  // Versions that disagree weigh the same: each is a main action.
+  // A rule for every agent is the card's one main action; versions that disagree weigh the same, keys of one look as a
+  // question's choices, none of them the one strong button (as the web's, ADR 0273, addendum's second round).
+  const button = (c: RuleChoiceCard["choices"][number]) => (
+    <Button
+      key={`${c.key}:${c.line}`}
+      variant={c.key === "all" ? "primary" : "ghost"}
+      size="ask"
+      muted
+      wrap
+      label={wordsOf(c)}
+      disabled={decide.isPending}
+      onPress={() => pick(c)}
+    />
+  );
+  const all = card.choices.find((c) => c.key === "all");
   const decision = mine ? (
     <AskButtons
       request
-      primary={card.choices.map((c) => (
-        <Button
-          key={`${c.key}:${c.line}`}
-          variant={c.key === "just" ? "ghost" : "primary"}
-          size="ask"
-          muted
-          wrap
-          label={wordsOf(c)}
-          disabled={decide.isPending}
-          onPress={() => pick(c)}
-        />
-      ))}
+      primary={all ? button(all) : null}
+      secondary={card.choices.filter((c) => c !== all).map(button)}
     />
   ) : null;
   return (
