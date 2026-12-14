@@ -1,6 +1,7 @@
 import type { Agent, LiveRun } from "@agenteschat/client";
 import { sendHelpers, useMachines, usePostMessage, useSendDm } from "@agenteschat/client";
 import { mayAsk, startsDm } from "@agenteschat/client/lib/audience";
+import { agentGrammar } from "@agenteschat/client/lib/grammar";
 import { Button, CloseButton, cx, Input, SkyStrip } from "@agenteschat/ui";
 import { type CSSProperties, type ReactNode, type Ref, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -117,7 +118,8 @@ function DockAgent({ agent }: { agent: Agent }) {
   const opens = useOpensComputer(agent);
   const openComputer = useOpenComputer();
   if (!opens) return null;
-  const label = t("agentComputer.openOf", { name: agent.name });
+  // "do Atlas", "da Ada": the name says which, as the profile card's own button does.
+  const label = t("agentComputer.openOf", agentGrammar(agent.name));
   return (
     <Button
       size="sm"
@@ -125,6 +127,7 @@ function DockAgent({ agent }: { agent: Agent }) {
       iconOnly
       className="cmp-dock__agent"
       aria-label={label}
+      title={label}
       style={{ "--cmp-vt": `cmp-a-${agent.id}` } as CSSProperties}
       onClick={() => morph("swap", () => openComputer(agent.id, undefined, { full: true }))}
     >

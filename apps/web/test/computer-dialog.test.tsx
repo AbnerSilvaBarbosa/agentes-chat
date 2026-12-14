@@ -91,11 +91,14 @@ interface Options {
   start?: OpenComputerOptions;
   /** Atlas works on the same computer, its screen up too. */
   atlas?: boolean;
+  /** Atlas goes by another name (one a sentence about her says "da" for). */
+  atlasName?: string;
 }
 
 /** Walter (an owner of Acme) opens Ada's computer. */
 async function backend(o: Options = {}) {
   const state = seedState();
+  if (o.atlasName) for (const a of state.agents) if (a.id === ATLAS_ID) a.name = o.atlasName;
   if (o.browser) {
     state.scopes[ADA_ID] = [...(state.scopes[ADA_ID] ?? []), { connectionId: null, scope: "browser:use" }];
   }
@@ -949,6 +952,12 @@ describe("full screen's dock (ADR 0058 §19)", () => {
     expect(within(dock()).queryByRole("button", { name: "Abrir o computador da Ada" })).toBeNull();
     await click(atlas);
     expect(t.opened).toEqual([{ agentId: ATLAS_ID, options: { full: true } }]);
+  });
+
+  test("each face says whose computer it opens, as a sentence about that agent does: da Lia, on hover too", async () => {
+    await dialog({ atlas: true, atlasName: "Lia", start: { full: true } });
+    const lia = within(dock()).getByRole("button", { name: "Abrir o computador da Lia" });
+    expect(lia.getAttribute("title")).toBe("Abrir o computador da Lia");
   });
 
   test("a line to the agent without leaving its screen: in its DM when it works nowhere this tab listens", async () => {
