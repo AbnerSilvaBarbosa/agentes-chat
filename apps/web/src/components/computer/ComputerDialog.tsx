@@ -229,7 +229,6 @@ export function ComputerDialog({
           agent={agent}
           name={name}
           mine={mine}
-          working={working}
           line={line(setDockSub)}
           kept={kept}
           setActs={setDockActs}

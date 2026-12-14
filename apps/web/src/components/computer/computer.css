@@ -242,7 +242,7 @@
 }
 /*
  * Glass, concentric with the field in it (its 12 plus the 8 round it), one row as tall as the field: the face, the
- * small buttons and the field all on its middle. The agent's sky along its top edge, as along the window's.
+ * small buttons and the field all on its middle.
  */
 .cmp-dock-band > .cmp-dock {
   position: relative;
@@ -256,12 +256,6 @@
   padding: var(--space-2);
   border-radius: var(--radius-section);
   overflow: hidden;
-}
-/* The agent's sky along its top edge, as thin as a rule: the window's strip, come down. */
-.cmp-dock > .cmp-strip {
-  position: absolute;
-  inset: 0 0 auto;
-  height: var(--space-1);
 }
 .cmp-dock__who {
   display: flex;
@@ -878,10 +872,10 @@
 /*
  * Named only while it runs (`html[data-cmp-morph]`). The window, or the card it grew out of, grows into the app and back,
  * its screen (or what holds its place: a cover, the agent's page, the wait) with it; out of the window the agent's face
- * and its sky go down from its head into the dock, which a card has neither of: there they come with the dock. What
- * stays on screen moves (`--move` over `--dur-morph`); the dock comes as an arrival (`--out`) and leaves fast. Going to
- * another agent's computer, the screens trade in place and each face on the dock goes where it goes next, the two
- * agents trading places.
+ * goes down from its head into the dock (the head's sky stays with the head), and from a card it comes with the dock.
+ * What stays on screen moves (`--move` over `--dur-morph`); the dock comes as an arrival (`--out`) and leaves fast.
+ * Going to another agent's computer, the screens trade in place and each face on the dock goes where it goes next, the
+ * two agents trading places.
  */
 html[data-cmp-morph]:not([data-cmp-morph="swap"]) .cmp-dialog,
 html[data-cmp-morph] [data-cmp-from="frame"] {
@@ -909,9 +903,6 @@ html[data-cmp-morph] [data-cmp-from="frame"] .brw-go {
 html:is([data-cmp-morph="open"], [data-cmp-morph="close"]) .cmp-dialog .cmp-face {
   view-transition-name: cmp-face;
 }
-html:is([data-cmp-morph="open"], [data-cmp-morph="close"]) .cmp-dialog .cmp-strip {
-  view-transition-name: cmp-strip;
-}
 html[data-cmp-morph] .cmp-dock {
   view-transition-name: cmp-dock;
 }
@@ -922,15 +913,9 @@ html[data-cmp-morph]::view-transition-group(*) {
   animation-duration: var(--dur-morph);
   animation-timing-function: var(--move);
 }
-/*
- * Layered as they are drawn, but the sky: it slides behind the screen, seen only past its edges on its way. Going to
- * another agent nothing is reordered: the faces stay over the dock they move on.
- */
+/* Layered as they are drawn. Going to another agent nothing is reordered: the faces stay over the dock they move on. */
 html[data-cmp-morph]:not([data-cmp-morph="swap"])::view-transition-group(cmp-frame) {
   z-index: 1;
-}
-html[data-cmp-morph]:not([data-cmp-morph="swap"])::view-transition-group(cmp-strip) {
-  z-index: 2;
 }
 html[data-cmp-morph]:not([data-cmp-morph="swap"])::view-transition-group(cmp-screen),
 html[data-cmp-morph]:not([data-cmp-morph="swap"])::view-transition-group(cmp-bar),

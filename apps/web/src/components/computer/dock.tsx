@@ -2,13 +2,12 @@ import type { Agent, LiveRun } from "@agenteschat/client";
 import { sendHelpers, useMachines, usePostMessage, useSendDm } from "@agenteschat/client";
 import { mayAsk, startsDm } from "@agenteschat/client/lib/audience";
 import { agentGrammar } from "@agenteschat/client/lib/grammar";
-import { Button, CloseButton, cx, Input, SkyStrip } from "@agenteschat/ui";
+import { Button, CloseButton, cx, Input } from "@agenteschat/ui";
 import { type CSSProperties, type ReactNode, type Ref, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { AgentAvatar } from "@/components/AgentAvatar";
 import { useDirectory } from "@/hooks/useDirectory";
 import { useOrg } from "../org-context";
-import { colorOf } from "../Sky";
 import { useOpensComputer } from "./facts";
 import { FullScreenButton, useSayFailed } from "./head";
 import { morph } from "./morph";
@@ -29,7 +28,6 @@ export function ComputerDock({
   agent,
   name,
   mine,
-  working,
   line,
   kept,
   setActs,
@@ -43,7 +41,6 @@ export function ComputerDock({
   name: string;
   /** This person is in control: the hand-back bar takes the middle, no other agent nor line to it. */
   mine: boolean;
-  working: boolean;
   /** The line under the name: what the agent does now, or what just failed (the dialog's sub-line). */
   line: ReactNode;
   /** What the agent keeps running there (ADR 0176). */
@@ -57,11 +54,9 @@ export function ComputerDock({
   onClose?: () => void;
 }) {
   const { t } = useTranslation();
-  const color = colorOf(agent);
   return (
     <div className="cmp-dock-band">
       <div className={cx("cmp-dock ac-glass", mine && "is-control")}>
-        <SkyStrip className="cmp-strip" color={color} muted={mine} moving={working && !mine} />
         <span className="cmp-dock__who">
           <span className="cmp-face cmp-dock__face" style={{ "--cmp-vt": `cmp-a-${agent.id}` } as CSSProperties}>
             <AgentAvatar agentId={agent.id} name={agent.name} />
