@@ -163,13 +163,18 @@ describe("the phone's request, read in the order it is decided (ADR 0273)", () =
     expect(card).toContain("const withUsername = asksUsername(r);");
     expect(card).toContain("{typing && withUsername ? (");
     expect(card).toContain('t("vault.card.already", { agent: agentName })');
-    // Send, the kit's ink, then Decline as words, each its own width: the request cards' decision.
+    // Send, the card's one strong button, then Decline beside it, a key of the card: the request cards' decision. With
+    // what the Vault keeps to pick from, "Use another" is the last of those lines and Decline stands alone.
     const foot = card.slice(card.indexOf("<AskButtons"), card.indexOf("</AskFoot>")).replace("typing ? (", "");
     expect(foot).toMatch(/^<AskButtons\s+request\s/);
     expect(foot.indexOf('label={t("secret.send")}')).toBeLessThan(foot.indexOf('label={t("secret.decline")}'));
     expect(foot).not.toContain(" wide");
     expect(foot).not.toContain("tint=");
+    expect(foot).not.toContain("vault.card.another");
     expect(foot).toContain('variant="ghost"');
+    expect(card).toContain(
+      'other={another ? null : { label: t("vault.card.another"), onPress: () => setAnother(true) }}',
+    );
   });
 
   test("the phases the web and the phone read a request by live in the client, one word each", () => {

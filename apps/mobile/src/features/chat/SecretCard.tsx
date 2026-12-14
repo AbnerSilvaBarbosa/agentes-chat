@@ -256,6 +256,8 @@ export function SecretCard({ request }: { request: SecretRequest }) {
                     picked={picked}
                     busy={busy !== null}
                     onPick={(i) => void share(i)}
+                    // Their last line, as the web's: typing another one instead, until its field is open.
+                    other={another ? null : { label: t("vault.card.another"), onPress: () => setAnother(true) }}
                   />
                 </>
               ) : null}
@@ -357,7 +359,8 @@ export function SecretCard({ request }: { request: SecretRequest }) {
         foot={
           <AskFoot>
             {mine ? (
-              // The request cards' decision: "Send" in the agent's color, then "Decline" as words, each its own width.
+              // The request cards' decision: "Send", the card's one strong button, and "Decline" beside it; with what
+              // the Vault keeps to pick from, "Decline" alone.
               <AskButtons
                 request
                 primary={
@@ -370,16 +373,7 @@ export function SecretCard({ request }: { request: SecretRequest }) {
                       disabled={busy !== null || looking}
                       onPress={() => void send()}
                     />
-                  ) : (
-                    <Button
-                      variant="text"
-                      size="ask"
-                      muted
-                      label={t("vault.card.another")}
-                      disabled={busy !== null}
-                      onPress={() => setAnother(true)}
-                    />
-                  )
+                  ) : null
                 }
                 secondary={
                   <Button
