@@ -179,9 +179,12 @@
 .cmp-dialog.is-full > .cmp-strip {
   display: none;
 }
-/* Clear of a phone's notch: the window's top is the display's there. */
+/*
+ * Clear of a phone's notch: the window's top is the display's there. Under the screen, the 4 its ring and its focus ring
+ * reach, which the dock's band takes off its own room over the dock.
+ */
 .cmp-dialog.is-full > .cmp-body {
-  padding: calc(var(--space-4) + env(safe-area-inset-top, 0px)) var(--space-4) 0;
+  padding: calc(var(--space-4) + env(safe-area-inset-top, 0px)) var(--space-4) var(--space-1);
 }
 /* What the window says under the screen, on the screen's ground: light words, a link a light one. */
 .cmp-dialog.is-full :is(.cmp-steps-row, .cmp-asked, .dsk-line) {
@@ -233,12 +236,15 @@
 
 /* ---------- the full screen's dock (dock.tsx) ---------- */
 
-/* Its band: the dock in its middle, as far from the screen as from the window's foot past the home bar. */
+/*
+ * Its band: the dock in its middle, 12 under the screen (8 here, past the 4 the body keeps for the screen's rings) and
+ * 16 over the window's foot past the home bar.
+ */
 .cmp-dock-band {
   flex: none;
   display: flex;
   justify-content: center;
-  padding: var(--space-3) var(--space-4) calc(var(--space-4) + env(safe-area-inset-bottom, 0px));
+  padding: var(--space-2) var(--space-4) calc(var(--space-4) + env(safe-area-inset-bottom, 0px));
 }
 /*
  * An island as the notice island is: dark glass in the band's middle, as wide as what it holds. One row of the ruler's
