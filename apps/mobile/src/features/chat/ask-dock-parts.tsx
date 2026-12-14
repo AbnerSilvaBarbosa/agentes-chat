@@ -134,6 +134,7 @@ const styles = StyleSheet.create({
   // The card's outline and cut corner, no fill: a place, not a message.
   stub: {
     alignSelf: "flex-start",
+    maxWidth: "100%",
     borderWidth: StyleSheet.hairlineWidth * 2,
     borderRadius: 20,
     borderTopLeftRadius: 6,
@@ -148,5 +149,5 @@ const styles = StyleSheet.create({
   },
   words: { flexShrink: 1 },
   strong: { fontWeight: weightOn(os, weights.semibold) },
-  where: { flexDirection: "row", alignItems: "center", gap: SPACE[1], marginLeft: SPACE[2] },
+  where: { flexDirection: "row", alignItems: "center", gap: SPACE[1], marginLeft: SPACE[2], flexShrink: 0 },
 });
