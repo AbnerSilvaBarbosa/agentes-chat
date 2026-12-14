@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <!-- Fallback for languages outside the app's list. The other languages are bundled from assets/locales. -->
+  <string name="home_widget_name">Dashboard widget</string>
+  <string name="home_widget_choose">Choose a widget</string>
+  <string name="home_widget_description">See the latest data from a dashboard.</string>
+  <string name="home_widget_empty">Open a widget in agentes and add it to your Home Screen.</string>
+  <string name="home_widget_brand" translatable="false">agentes.chat</string>
+  <color name="home_widget_surface">#FFFFFF</color>
+  <color name="home_widget_ink">#101010</color>
+  <color name="home_widget_muted">#595959</color>
+  <dimen name="home_widget_radius">24dp</dimen>
+</resources>

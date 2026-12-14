@@ -11,5 +11,11 @@
       "See the latest data from a dashboard.": "Veja os dados mais recentes de um painel.",
       "Open a widget in agentes and add it to your Home Screen.": "Abra um widget no agentes e adicione à tela de início."
     }
+  },
+  "android": {
+    "home_widget_name": "Widget do painel",
+    "home_widget_choose": "Escolha um widget",
+    "home_widget_description": "Veja os dados mais recentes de um painel.",
+    "home_widget_empty": "Abra um widget no agentes e adicione à tela de início."
   }
 }

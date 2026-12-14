@@ -11,5 +11,11 @@
       "See the latest data from a dashboard.": "Следите за последними данными на панели.",
       "Open a widget in agentes and add it to your Home Screen.": "Откройте виджет в agentes и добавьте его на главный экран."
     }
+  },
+  "android": {
+    "home_widget_name": "Виджет панели",
+    "home_widget_choose": "Выберите виджет",
+    "home_widget_description": "Следите за последними данными на панели.",
+    "home_widget_empty": "Откройте виджет в agentes и добавьте его на главный экран."
   }
 }

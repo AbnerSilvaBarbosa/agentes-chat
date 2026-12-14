@@ -11,5 +11,11 @@
       "See the latest data from a dashboard.": "Consultez les dernières données d’un tableau de bord.",
       "Open a widget in agentes and add it to your Home Screen.": "Ouvrez un widget dans agentes et ajoutez-le à l’écran d’accueil."
     }
+  },
+  "android": {
+    "home_widget_name": "Widget du tableau de bord",
+    "home_widget_choose": "Choisir un widget",
+    "home_widget_description": "Consultez les dernières données d’un tableau de bord.",
+    "home_widget_empty": "Ouvrez un widget dans agentes et ajoutez-le à l’écran d’accueil."
   }
 }

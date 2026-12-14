@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <color name="home_widget_surface">#202020</color>
+  <color name="home_widget_ink">#EFEFEC</color>
+  <color name="home_widget_muted">#BFBFBC</color>
+</resources>

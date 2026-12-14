@@ -11,5 +11,11 @@
       "See the latest data from a dashboard.": "ダッシュボードの最新データを確認できます。",
       "Open a widget in agentes and add it to your Home Screen.": "agentes でウィジェットを開いてホーム画面に追加してください。"
     }
+  },
+  "android": {
+    "home_widget_name": "ダッシュボードのウィジェット",
+    "home_widget_choose": "ウィジェットを選択",
+    "home_widget_description": "ダッシュボードの最新データを確認できます。",
+    "home_widget_empty": "agentes でウィジェットを開いてホーム画面に追加してください。"
   }
 }

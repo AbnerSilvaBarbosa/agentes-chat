@@ -11,5 +11,11 @@
       "See the latest data from a dashboard.": "Zobacz najnowsze dane z pulpitu.",
       "Open a widget in agentes and add it to your Home Screen.": "Otwórz widżet w agentes i dodaj go do ekranu początkowego."
     }
+  },
+  "android": {
+    "home_widget_name": "Widżet pulpitu",
+    "home_widget_choose": "Wybierz widżet",
+    "home_widget_description": "Zobacz najnowsze dane z pulpitu.",
+    "home_widget_empty": "Otwórz widżet w agentes i dodaj go do ekranu początkowego."
   }
 }

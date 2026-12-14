@@ -11,5 +11,11 @@
       "See the latest data from a dashboard.": "Panodaki en güncel verileri gör.",
       "Open a widget in agentes and add it to your Home Screen.": "agentes’te bir araç takımı açıp ana ekranına ekle."
     }
+  },
+  "android": {
+    "home_widget_name": "Pano araç takımı",
+    "home_widget_choose": "Bir araç takımı seç",
+    "home_widget_description": "Panodaki en güncel verileri gör.",
+    "home_widget_empty": "agentes’te bir araç takımı açıp ana ekranına ekle."
   }
 }
