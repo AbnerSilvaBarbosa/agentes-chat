@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import { workPlaceOf } from "../../src/features/chat/logic";
 
 /** A file of the app, as text: where a reply's parts go lives in components the tests can't render. */
 const source = (path: string) => readFileSync(join(import.meta.dir, "../../src/features/chat", path), "utf8");
@@ -13,17 +14,37 @@ const at = (text: string, pieces: string[]) =>
   });
 const ascending = (xs: number[]) => xs.every((x, i) => i === 0 || (xs[i - 1] ?? 0) < x);
 
-describe("a reply's tools sit last", () => {
-  test("saved: its words, what it changed and its cards, then its tools", () => {
+describe("a done reply's work says itself on its name's line, its lines before the words", () => {
+  test("where its quiet line stands, look by look (`workPlaceOf`)", () => {
+    // On the name's line: right after the name in Bolhas, after the time in the other looks.
+    expect(workPlaceOf("bubbles", true)).toBe("name");
+    expect(workPlaceOf("comfortable", true)).toBe("time");
+    expect(workPlaceOf("left", true)).toBe("time");
+    // A row with no name's line (a grouped one, a DM's bubbles): a line of its own where that line would be.
+    expect(workPlaceOf("comfortable", false)).toBe("line");
+    expect(workPlaceOf("bubbles", false)).toBe("line");
+    // Compact's name's line holds its words: after them and their cards.
+    expect(workPlaceOf("compact", true)).toBe("after");
+    expect(workPlaceOf("compact", false)).toBe("after");
+  });
+
+  test("saved: opened, its lines come before the words; Compact's after the cards, before what waits for a click", () => {
     const row = source("MessageRow.tsx");
+    expect(row).toContain(
+      '{workAt === "name" ? workLine : null}\n          {look.names && !faceLane ? clock(true) : null}',
+    );
+    expect(row).toContain("{!inBubble && !compact ? clock(false) : null}");
+    expect(row).toContain('{workAt === "time" ? workLine : null}');
     expect(
       ascending(
         at(row, [
+          '{workAt === "line" || workAt === "name" ? workFold : null}',
+          "{foldUnderName ? (",
           "{openerPart}\n                          {words}\n                        </>\n                      )}",
           "<Receipts message={m} onTap={onTap} onLongPress={press} />",
-          "{cards}\n                  {/* Its tools after",
-          "<TurnTools",
-          "<SavedTools",
+          "{cards}\n                  {/* Compact's work",
+          '{workAt === "after" ? workLine : null}',
+          '{workAt === "after" ? workFold : null}',
           "<NoAiCard message={m} />",
           // The foot is the reply's last part: only the double tap's one-time hint follows it in the body (the time a
           // pull shows and the 👍 over the row are outside it).
@@ -31,7 +52,8 @@ describe("a reply's tools sit last", () => {
         ]),
       ),
     ).toBe(true);
-    // The cards above the tools are an issue's and a mission's; the thread, the reactions and the send state go under.
+    // The cards above Compact's work are an issue's and a mission's; the thread, the reactions and the send state go
+    // under.
     const [cardsAt, footAt, endAt] = at(row, ["const cards = (", "const foot = (", "\n  if (onRight) {"]);
     const cards = row.slice(cardsAt, footAt);
     const foot = row.slice(footAt, endAt);
@@ -41,10 +63,10 @@ describe("a reply's tools sit last", () => {
       expect([part, foot.includes(part)]).toEqual([part, true]);
   });
 
-  test("what waits for a person's click comes after the tools, the thread and reactions under it", () => {
+  test("what waits for a person's click comes after Compact's work, the thread and reactions under it", () => {
     const row = source("MessageRow.tsx");
     const [toolsAt, footAt] = at(row, [
-      "<SavedTools\n",
+      '{workAt === "after" ? workFold : null}',
       "{foot}\n                </RowParts>\n              </EventPillStart.Provider>\n              {hintNode}\n            </>\n          )}\n        </RowLanes>\n",
     ]);
     const last = row.slice(toolsAt, footAt);

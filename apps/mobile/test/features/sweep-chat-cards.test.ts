@@ -77,7 +77,10 @@ describe("the tools block", () => {
     expect(style(tools, "why")).toContain("marginTop: 6 - (TOUCH - LOGO) / 2");
     expect(tools).toContain("minHeight: TOUCH,");
     expect(tools).toContain("paddingVertical: (TOUCH - LOGO) / 2,");
-    expect(tools.match(/unstable_pressDelay=\{ROW_PRESS_DELAY\}/g)).toHaveLength(2);
+    expect(tools.match(/unstable_pressDelay=\{ROW_PRESS_DELAY\}/g)).toHaveLength(3);
+    // A done reply's quiet line too, from its 16 to 20 points of words.
+    expect(tools).toContain("const VIA_SLOP = { top: 14, bottom: 14, left: 6, right: 6 };");
+    expect(fn(tools, "WorkViaLine")).toContain("hitSlop={VIA_SLOP}");
   });
 });
 

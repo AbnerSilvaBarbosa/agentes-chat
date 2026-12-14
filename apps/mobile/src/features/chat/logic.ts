@@ -993,6 +993,19 @@ export function askTitleOf(card: {
   return card.headless ? null : "kind";
 }
 
+/**
+ * Where a done reply's work says itself in its row (ADR 0273, addendum of 2026-12-14, the second round), as the web's
+ * `WorkPlace`: on the name's line, right after the name in Bolhas (`"name"`, where the time shows only on a pull) and
+ * after the time in the other looks (`"time"`); a line of its own where that line would be, before the words, in a row
+ * with none (`"line"`: a grouped row, a DM's bubbles); after the words and their cards in Compact, whose name's line
+ * holds the words (`"after"`). Opened, its lines are a card under that line: before the words, after them in Compact.
+ */
+export function workPlaceOf(style: ChatStyle, nameLine: boolean): "name" | "time" | "line" | "after" {
+  if (style === "compact") return "after";
+  if (!nameLine) return "line";
+  return style === "bubbles" ? "name" : "time";
+}
+
 const NAME_INK_CACHE = new Map<string, string>();
 
 /**

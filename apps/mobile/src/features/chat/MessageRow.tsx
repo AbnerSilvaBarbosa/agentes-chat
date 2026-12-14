@@ -189,6 +189,7 @@ import {
   readMessageAsOne,
   rowFrame,
   showBubbleAuthor,
+  workPlaceOf,
   workStepsOf,
 } from "./logic";
 import { liftedEdge, lookRows, RowPartContext, useRhythm, useRowLook, WordsSurfaceContext } from "./look";
@@ -219,7 +220,7 @@ import { useStopMovedOn, useStoppedRun } from "./stopped-runs";
 import { RowLanes, SwipeSlide, SwipeTime } from "./swipe-time";
 import { TalkAskLines } from "./TalkAsks";
 import { TeamChecks } from "./TeamChecks";
-import { SavedTools, TurnTools } from "./ToolCalls";
+import { keptWorkVia, SavedTools, savedWorkVia, TurnTools, WorkViaLine } from "./ToolCalls";
 import { ThreadBubbleVeil, ThreadRootMark, useLandingEntrance } from "./thread-open";
 import { keptTurn, stepLimitOf, stoppedOf, turnOpener } from "./turn";
 import { HandedWorkLines, MessageWorkLine, RoutineRunLines } from "./WorkLine";
@@ -362,6 +363,12 @@ function RowBody({
   const toggleReport = () => {
     keepOpen(`report:${m.id}`, !reportOpen);
     setReportOpen(!reportOpen);
+  };
+  // A done reply's work, opened from its quiet line (`WorkViaLine`): it comes back open with its row.
+  const [workOpen, setWorkOpen] = useState(() => keptOpen(`tools:${m.id}`));
+  const toggleWork = () => {
+    keepOpen(`tools:${m.id}`, !workOpen);
+    setWorkOpen(!workOpen);
   };
   const qc = useQueryClient();
   const orgId = useRowOrgId();
@@ -898,16 +905,24 @@ function RowBody({
       style={[
         styles.who,
         m.author.type === "person" && !inBubble && !compact && styles.whoRoom,
-        (inBubble || compact || !words) && styles.whoTight,
+        (inBubble || compact || !words || foldUnderName) && styles.whoTight,
       ]}
     >
       {inBubble && showBubbleAuthor(look.names, Boolean(helping)) ? (
         <View style={styles.byline}>
           {authorName}
+          {/* A done reply's work, right after the name (`workPlaceOf`). */}
+          {workAt === "name" ? workLine : null}
           {look.names && !faceLane ? clock(true) : null}
         </View>
       ) : !inBubble ? (
-        authorName
+        <>
+          {authorName}
+          {/* Over a card that comes alone in bubbles, right after the name too. */}
+          {workAt === "name" ? workLine : null}
+        </>
+      ) : workAt === "name" ? (
+        workLine
       ) : null}
       {app ? <Tag icon="bolt" label={t("integrations.badge")} hint={t("integrations.appTip", { name })} /> : null}
       {app?.sender ? (
@@ -978,6 +993,8 @@ function RowBody({
         </Text>
       ) : null}
       {!inBubble && !compact ? clock(false) : null}
+      {/* A done reply's work, after the time (`workPlaceOf`). */}
+      {workAt === "time" ? workLine : null}
       {brainWait ? <AwayPill message={m} /> : null}
       {m.pinned ? <PinMark /> : null}
       {(receipt || seenBy) && !m.local && !inBubble ? (
@@ -1087,6 +1104,36 @@ function RowBody({
   // A DM's bubbles name nobody (`look.names` off): a card that comes alone (a question, the browser) carries no name
   // line either, unless a tag has something to say.
   const nameLine = !grouped && !(bubbled && !look.names && !tagged);
+  // A done reply's work (ADR 0273, addendum of 2026-12-14, the second round): a quiet line where `workPlaceOf` puts
+  // it, its lines a card under that line once opened (before the words, after them in Compact). Left open, it comes
+  // back open (`keptOpen`).
+  const workAt = workPlaceOf(look.style, nameLine);
+  const workAgent = agent?.name ?? name;
+  const workVia = kept
+    ? keptWorkVia(t, language, workAgent, opened?.lines ?? kept.items, shows)
+    : steps && m.agentRunId && !meta?.workUpdate
+      ? savedWorkVia(t, language, workAgent, meta, onCards, shows)
+      : null;
+  const workLine = workVia ? (
+    <WorkViaLine via={workVia} open={workOpen} onToggle={toggleWork} color={color} text={timeSize} />
+  ) : null;
+  const workFold =
+    !workVia || !workOpen ? null : kept ? (
+      <TurnTools items={opened?.lines ?? kept.items} agentName={workAgent} color={color} done settled quiet />
+    ) : m.agentRunId ? (
+      <SavedTools
+        runId={m.agentRunId}
+        messageId={m.id}
+        meta={meta}
+        agentName={workAgent}
+        color={color}
+        skipScreens={onCards}
+        quiet
+      />
+    ) : null;
+  // Opened under the name's line in the looks without bubbles: the name stands as far over its lines as they stand
+  // over the words.
+  const foldUnderName = workAt === "time" && workFold !== null;
   // A message that is only a request (an approval, a question, a secret): in bubbles the request is the agent's bubble
   // itself (ADR 0273, addendum of 2026-12-14, the second round), its name over it and its face at its foot as any
   // bubble's.
@@ -1187,6 +1234,10 @@ function RowBody({
               <EventPillStart.Provider value>
                 <RowParts top={cardTop} part={bubblePart}>
                   {speaker}
+                  {workAt === "line" && workLine ? (
+                    <View style={bubbled ? styles.workOnBubble : null}>{workLine}</View>
+                  ) : null}
+                  {workAt === "line" || workAt === "name" ? workFold : null}
                   {!inBubble && endFace}
                   {nameOrWords ? (
                     <View onLayout={inBubble ? lane.onArea : undefined}>
@@ -1235,6 +1286,16 @@ function RowBody({
                         <>
                           {nameLine && !bubbled ? who(false) : null}
                           {routineHead}
+                          {foldUnderName ? (
+                            <View
+                              style={{
+                                marginTop: rhythm.part,
+                                marginBottom: reportOpened || opener || words ? rhythm.part : 0,
+                              }}
+                            >
+                              {workFold}
+                            </View>
+                          ) : null}
                           {pinLine}
                           {reportOpened}
                           {openerPart}
@@ -1297,28 +1358,9 @@ function RowBody({
                     />
                   ) : null}
                   {cards}
-                  {/* Its tools after its words, what it changed and its cards: the same place live, kept and saved.
-                    Left open, they come back open (`keptOpen`). */}
-                  {kept ? (
-                    <TurnTools
-                      items={opened?.lines ?? kept.items}
-                      agentName={agent?.name ?? name}
-                      color={color}
-                      done
-                      settled
-                      keep={`tools:${m.id}`}
-                    />
-                  ) : steps && m.agentRunId && !meta?.workUpdate ? (
-                    <SavedTools
-                      runId={m.agentRunId}
-                      messageId={m.id}
-                      meta={meta}
-                      agentName={agent?.name ?? name}
-                      color={color}
-                      skipScreens={onCards}
-                      keep={`tools:${m.id}`}
-                    />
-                  ) : null}
+                  {/* Compact's work: its quiet line after the words and their cards, its lines under it. */}
+                  {workAt === "after" ? workLine : null}
+                  {workAt === "after" ? workFold : null}
                   {/* What waits for a person's click comes last, after the words and the tools. Each card with work of its
                     own before it knows it has nothing to show (queries, the directory, a clock) is drawn only on a
                     message that carries it: under every agent's message, a scroll paid for all of them on each row.
@@ -1893,6 +1935,8 @@ const styles = StyleSheet.create({
     paddingVertical: 2,
     borderRadius: 999,
   },
+  // A done reply's work on a line of its own in a DM's bubbles: on the bubbles' words' edge.
+  workOnBubble: { paddingLeft: SPACE[3] + SPACE[1] / 2 },
   pinLine: { flexDirection: "row", alignItems: "center", gap: 4 },
   reacts: { flexDirection: "row", flexWrap: "wrap", gap: 6 },
   // The thumbs up where the finger was, over the row.
