@@ -1,8 +1,8 @@
-import type { ApiClient } from "@agenteschat/client";
+import type { ApiClient, BrowserHandoff } from "@agenteschat/client";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { waitFor } from "storybook/test";
 import { fakeBrowserOf, fakeMachinesOf } from "../../test/fake-api";
-import { ADA_ID, ATLAS_ID, ORG_ID, screen } from "../app";
+import { ADA_ID, ATLAS_ID, ENG_ID, NOW, ORG_ID, screen } from "../app";
 import { dialogOpen, press } from "../plays";
 
 const meta = {
@@ -74,4 +74,59 @@ export const FullScreenInTheDesktopApp: StoryObj = screen(dm, {
   agentScreen: true,
   desktop: {},
   play: goFull,
+});
+
+const HANDOFF_ID = "h-full";
+
+/** Ada asks Walter for help in her browser, in #eng: the card the conversation shows. */
+const asked: BrowserHandoff = {
+  id: HANDOFF_ID,
+  agentId: ADA_ID,
+  runId: "r-ask",
+  machineId: "machine-1",
+  kind: "ask",
+  instructions: "Sign in to the ads dashboard with the test account",
+  status: "pending",
+  requestedForUserId: "u-walter",
+  controllerUserId: null,
+  note: null,
+  expiresAt: new Date(NOW.getTime() + 10 * 60_000).toISOString(),
+  createdAt: NOW.toISOString(),
+  resolvedAt: null,
+};
+
+/**
+ * From the conversation: Walter opens Ada's request in its card, then its full screen, which grows out of the card
+ * into the app's window, never the display, his control kept.
+ */
+export const FromTheConversation: StoryObj = screen(`/org/${ORG_ID}/c/${ENG_ID}`, {
+  agentScreen: true,
+  state: (state) => {
+    state.messages.push({
+      id: HANDOFF_ID,
+      channelId: ENG_ID,
+      threadId: null,
+      author: { type: "agent", id: ADA_ID },
+      body: `Help needed in the browser: ${asked.instructions}`,
+      mentionedAgentIds: [],
+      agentRunId: "r-ask",
+      createdAt: NOW.toISOString(),
+      meta: {
+        browserHandoff: asked,
+        bodyCode: "browser_handoff",
+        bodyParams: { instructions: asked.instructions },
+      },
+    } as (typeof state.messages)[number]);
+    return state;
+  },
+  prepare: async (api) => {
+    await onServer(api);
+    fakeBrowserOf.get(api)?.handoffs.set(HANDOFF_ID, asked);
+  },
+  play: async () => {
+    await press("Open here");
+    await waitFor(() => document.querySelector(".brw-ac.is-control") ?? Promise.reject(new Error("not in control")), {
+      timeout: 8000,
+    });
+  },
 });
