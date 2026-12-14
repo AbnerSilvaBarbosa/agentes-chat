@@ -10731,7 +10731,7 @@ html:not([data-pointer]) .agp-cell:focus-visible {
   container-type: inline-size;
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(340px, 420px);
-  grid-template-rows: auto auto 1fr;
+  grid-template-rows: auto auto auto 1fr;
   align-items: start;
   gap: 16px 24px;
 }
@@ -10740,7 +10740,7 @@ html:not([data-pointer]) .agp-cell:focus-visible {
 }
 .agp-overview > .agp-overview__side {
   grid-column: 2;
-  grid-row: 1 / span 3;
+  grid-row: 1 / span 4;
 }
 /*
  * The Ficha (Overview): how it works and who it works with, as two lists of rows on the root card's face. A row is

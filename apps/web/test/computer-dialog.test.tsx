@@ -780,7 +780,7 @@ describe("the computer dialog, self-host", () => {
     await dialog({ desktop: { available: false, reason: "no_desktop" } });
     expect(box().textContent).toContain("A Ada não tem tela para mostrar aqui");
     expect(box().textContent).not.toContain("Libere a tela ou o navegador");
-    expect(view().getByRole("button", { name: "Abrir Ferramentas e acesso" })).toBeTruthy();
+    expect(view().getByRole("button", { name: "Abrir Aplicativos" })).toBeTruthy();
   });
 
   test("not allowed: someone who may not watch it reads so", async () => {
