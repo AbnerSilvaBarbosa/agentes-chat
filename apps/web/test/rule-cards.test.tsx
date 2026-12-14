@@ -93,9 +93,6 @@ const click = async (el: HTMLElement) => {
   await act(async () => fireEvent.click(el));
   await settle(6);
 };
-/** The message's words and its card's, which waits docked over the composer: said once between them. */
-const said = () =>
-  `${document.querySelector('[data-message-id="m-rule"]')?.textContent ?? ""}${document.querySelector(".rq-dock")?.textContent ?? ""}`;
 const ending = (c: HTMLElement) => c.querySelector(".rq__result-text")?.textContent;
 
 describe("a rule for every agent", () => {
@@ -104,7 +101,7 @@ describe("a rule for every agent", () => {
     const { state } = await go(withCard(seedState(), [row("r1")], spread, "Should that hold for all?", meta));
     const card = screen().getByRole("group", { name: "Uma regra para todos os agentes" });
     // The card asks it whole, by the agent's name, as its title: the message's words aren't repeated above it.
-    expect(card.querySelector(".rq__lead--title")?.textContent).toBe(
+    expect(card.querySelector(".rq__top-words")?.textContent).toBe(
       "Você pediu a Ada: “Responda em português.”. Vale para todos os 2 agentes?",
     );
     // Applying it to all is its one main action, keeping it for Ada a key beside it.
@@ -112,7 +109,7 @@ describe("a rule for every agent", () => {
       true,
     );
     expect(within(card).getByRole("button", { name: "Só Ada" }).classList.contains("ac-btn--well")).toBe(true);
-    expect(said().split("Você pediu").length).toBe(2);
+    expect(document.querySelector('[data-message-id="m-rule"]')?.textContent?.split("Você pediu").length).toBe(2);
     expect(within(card).getByRole("button", { name: "Só Ada" })).toBeTruthy();
     await click(within(card).getByRole("button", { name: "Aplicar a todos" }));
     expect(state.calls.filter((c) => c.method.startsWith("proposals.")).map((c) => [c.method, c.args[1]])).toEqual([
@@ -150,10 +147,12 @@ describe("instructions that disagree", () => {
       withCard(seedState(), rows, card, "As instruções de @ada e @atlas dizem coisas diferentes."),
     );
     // The card asks which holds itself, by the agents' names: the message's words aren't repeated above it.
-    expect(said().split("dizem coisas diferentes").length).toBe(2);
+    const said = document.querySelector('[data-message-id="m-rule"]')?.textContent ?? "";
+    expect(said.split("dizem coisas diferentes").length).toBe(2);
     const c = screen().getByRole("group", { name: "Instruções que não batem" });
-    expect(c.querySelector(".rq__kind")?.textContent).toBe("Lodi · Pergunta");
-    expect(c.querySelector(".rq__lead")?.textContent).toBe(
+    // A question: what it asks as its title, with no kind's mark.
+    expect(c.querySelector(".rq__top .rq__mark")).toBeNull();
+    expect(c.querySelector(".rq__top-words")?.textContent).toBe(
       "As instruções de Ada e Atlas dizem coisas diferentes. Qual vale?",
     );
     // Each side: the agent's face and name, then its line without the mark of the list it stands in.

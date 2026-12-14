@@ -345,9 +345,9 @@ describe("a change in the workspace that names all it does", () => {
     expect(c.querySelector(".rq__wt b")?.textContent).toBe(
       "Convidar ana@example.com, bia@example.com para o workspace.",
     );
-    // Its role is said in words, and the card, docked over the composer while it waits, says who proposes a change.
+    // Its role is said in words, and the card says it proposes a change while it still does.
     expect(c.querySelector(".rq__wt small")?.textContent).toBe("Com o cargo Vendas.");
-    expect(c.querySelector(".rq__kind")?.textContent).toBe("Lodi · Propõe uma mudança");
+    expect(c.querySelector(".rq__top-words")?.textContent).toBe("Proposta de mudança");
     // Nothing is sent before the tap, and the tap says which action this app showed.
     expect(state.calls.some((x) => x.method === "actionCards.decide")).toBe(false);
     await click(within(c).getByRole("button", { name: "Aplicar" }));

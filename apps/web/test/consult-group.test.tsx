@@ -674,15 +674,11 @@ describe("the talk line before the reply that asked (ConsultPairRow)", () => {
       createdAt: ago(20),
     });
     await open(state);
-    // It waits on me: docked over the composer, its message keeping a stub.
-    const row = screen()
+    const card = screen()
       .getAllByRole("article")
       .find((a) => a.textContent?.includes("fonte paga")) as HTMLElement;
-    expect(row.querySelector(".rq-stub")).not.toBeNull();
-    expect(document.querySelector(".rq-dock .rq")).not.toBeNull();
-    // Whom it helps stays on its message's name line, in the conversation.
-    expect(row.textContent).toContain("ajudando a Ada");
-    await act(async () => fireEvent.click(within(row).getByRole("button", { name: "Ver conversa" })));
+    expect(card.textContent).toContain("ajudando a Ada");
+    await act(async () => fireEvent.click(within(card).getByRole("button", { name: "Ver conversa" })));
     await settle(3);
     expect(panelLabel()).toBe("Conversa entre Ada e Atlas");
     // Over the conversation, in the kit's modal dialog, as a long message opens whole.

@@ -493,14 +493,14 @@ describe("agent questions (ask_user)", () => {
     );
     const card = screen().getByRole("group", { name: "Pergunta de Ada" });
     expect(card.textContent).toContain("Faço o deploy agora ou depois das 18h?");
-    // A request card: who asks and what kind of request (waiting for me needs no words); the choices in its footer.
-    // Docked over the composer, away from its message, its message's name line leads it.
+    // A request card: the question as its title, with no kind's mark (waiting for me needs no words); the choices
+    // under it.
     expect(card.getAttribute("data-ask-kind")).toBe("question");
-    expect(card.closest(".rq-dock")).not.toBeNull();
-    expect(card.querySelector(".rq__face")).not.toBeNull();
-    expect(card.querySelector(".rq__lead--title")?.textContent).toBe("Faço o deploy agora ou depois das 18h?");
-    // Docked, away from its bubble, it names who asks beside its face.
-    expect(card.querySelector(".rq__who")?.textContent).toBe("Ada");
+    expect(card.querySelector(".rq__top .rq__mark")).toBeNull();
+    expect(card.querySelector(".rq__top-words")?.textContent).toBe("Faço o deploy agora ou depois das 18h?");
+    // In Bolhas it is one of Ada's bubbles: named over it as any, its first line only what it asks.
+    expect(card.querySelector(".profile-trigger--name")).toBeNull();
+    expect(card.closest("article")?.querySelector(".profile-trigger--name")?.textContent).toBe("Ada");
     // With choices, writing another answer is "Outra resposta": a field opens in the card, focused.
     await click(within(card).getByRole("button", { name: "Outra resposta" }));
     expect(document.activeElement === within(card).getByRole("textbox", { name: "Sua resposta" })).toBe(true);

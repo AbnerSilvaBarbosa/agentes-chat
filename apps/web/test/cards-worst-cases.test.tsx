@@ -5,7 +5,7 @@ setupDom();
 
 import type { AuditRow, ManagedTask } from "@agenteschat/client";
 import { act, cleanup, fireEvent, within } from "@testing-library/react";
-import { ADA_ID, createFakeApi, ENG_ID, ORG_ID, seedState, withChatPrefs } from "./fake-api";
+import { ADA_ID, createFakeApi, ENG_ID, ORG_ID, seedState } from "./fake-api";
 import { renderApp, screen, settle, showIn } from "./render";
 
 afterEach(() => cleanup());
@@ -38,12 +38,9 @@ function worst(status: "pending" | "approved") {
   return state;
 }
 
-/** The card read in its message, as it stands with requests kept there (Aparência): waiting on me, it docks otherwise. */
-const inMessages = (state: ReturnType<typeof seedState>) => withChatPrefs(state, { dockRequests: false });
-
 describe("a request card at its worst", () => {
   test("its why draws code as code, Detalhes at its title line's end, a long value on a row of its own", async () => {
-    await renderApp(`/org/${ORG_ID}/c/${ENG_ID}`, { api: createFakeApi(inMessages(worst("pending"))) });
+    await renderApp(`/org/${ORG_ID}/c/${ENG_ID}`, { api: createFakeApi(worst("pending")) });
     await settle(4);
     const card = screen().getByRole("group", { name: "Pedido de aprovação" });
     // In Bolhas the request is the agent's bubble itself: its why the muted line under its title (ADR 0273, addendum of
@@ -149,7 +146,7 @@ describe("an email to an address that never breaks on its own", () => {
       body: LONG_VALUE,
       original: null,
     };
-    await renderApp(`/org/${ORG_ID}/c/${ENG_ID}`, { api: createFakeApi(inMessages(state)) });
+    await renderApp(`/org/${ORG_ID}/c/${ENG_ID}`, { api: createFakeApi(state) });
     await settle(4);
     const card = screen().getByRole("group", { name: "Pedido de aprovação" });
     expect(card.querySelector(".rq__top-words")?.textContent).toContain(LONG_ADDRESS);
@@ -158,7 +155,7 @@ describe("an email to an address that never breaks on its own", () => {
 
 describe("a request card's footer in long languages", () => {
   test("the decision alone, its two buttons, in German and Japanese, Detalhes on the title line", async () => {
-    const { services } = await renderApp(`/org/${ORG_ID}/c/${ENG_ID}`, { api: createFakeApi(inMessages(always())) });
+    const { services } = await renderApp(`/org/${ORG_ID}/c/${ENG_ID}`, { api: createFakeApi(always()) });
     await settle(4);
     const card = () => document.querySelector('.rq[data-ask-kind="approval"]');
     const row = () =>

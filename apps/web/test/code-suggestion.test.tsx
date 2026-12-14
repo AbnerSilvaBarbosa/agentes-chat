@@ -73,10 +73,9 @@ async function open(state: ReturnType<typeof seedState>) {
 test("under the reply: what it opens and where, the person's words behind Ver o pedido; Abrir sessão opens it", async () => {
   const state = withSuggestion();
   const { card, router } = await open(state);
-  // What it opens as its title, with no kind's mark: docked over the composer, under the agent's face and name.
-  expect(card.closest(".rq-dock")).not.toBeNull();
-  expect(card.querySelector(".rq__mark")).toBeNull();
-  expect(card.querySelector(".rq__heading b")?.textContent).toBe("Tarefa feita volta ao recarregar");
+  // What it opens as its title, with no kind's mark.
+  expect(card.querySelector(".rq__top .rq__mark")).toBeNull();
+  expect(card.querySelector(".rq__top-words")?.textContent).toBe("Tarefa feita volta ao recarregar");
   expect(card.textContent).toContain("tarefas · no computador da Ada");
   expect(card.textContent).not.toContain(ASK);
   await click(within(card).getByRole("button", { name: /Ver o pedido/ }));
@@ -91,11 +90,8 @@ test("Fazer aqui: the card says the work stays here", async () => {
   const { card } = await open(state);
   await click(within(card).getByRole("button", { name: "Fazer aqui" }));
   expect(state.calls.some((c) => c.method === "code.keepHere")).toBe(true);
-  // Decided, it leaves the dock for its message, where it says how it ended.
-  const done = screen().getByRole("group", { name: "Sugestão de sessão de código" });
-  expect(done.closest("article")).not.toBeNull();
-  expect(done.textContent).toContain("Você preferiu fazer aqui");
-  expect(within(done).queryByRole("button", { name: "Abrir sessão" })).toBeNull();
+  expect(card.textContent).toContain("Você preferiu fazer aqui");
+  expect(within(card).queryByRole("button", { name: "Abrir sessão" })).toBeNull();
 });
 
 test("decided: how it ended, with the way to the session it opened", async () => {

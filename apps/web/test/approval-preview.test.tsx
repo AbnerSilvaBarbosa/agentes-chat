@@ -88,7 +88,7 @@ describe("an approval's preview: what will happen, in what Detalhes opens", () =
     });
     expect(card.querySelector(".rq__preview")).toBeNull();
     // The action on the card's first line (ADR 0273, addendum of 2026-12-14, second round).
-    expect(card.querySelector(".rq__heading b")?.textContent).toBe("Fazer um merge");
+    expect(card.querySelector(".rq__top-words")?.textContent).toBe("Fazer um merge");
   });
 
   test("nothing to draw: no preview, the action's line", async () => {
@@ -97,7 +97,7 @@ describe("an approval's preview: what will happen, in what Detalhes opens", () =
     });
     expect(card.querySelector(".rq__preview")).toBeNull();
     // The action on the card's first line (ADR 0273, addendum of 2026-12-14, second round).
-    expect(card.querySelector(".rq__heading b")?.textContent).toBe("Fazer um merge");
+    expect(card.querySelector(".rq__top-words")?.textContent).toBe("Fazer um merge");
   });
 });
 

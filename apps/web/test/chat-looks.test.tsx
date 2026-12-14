@@ -327,7 +327,7 @@ describe("grouped bubbles", () => {
 });
 
 describe("a row with no bubble in a DM", () => {
-  test("a request alone: no line over its stub, and its card in the dock leads with the agent and what it asks, no time", async () => {
+  test("a request alone is its bubble: no line over it, its first line what it asks with no mark, no time", async () => {
     const state = seedState();
     const channelId = seedDm(state, { type: "agent", id: ADA_ID }, { body: "x" });
     state.messages = [
@@ -342,16 +342,18 @@ describe("a row with no bubble in a DM", () => {
     const card = row("c1");
     expect(card.dataset.look).toBe("bubbles");
     expect(card.dataset.names).toBe("false");
-    // The request is the row (ADR 0273, addendum of 2026-12-03): no line over it, where a time alone beside a face
-    // would read as a broken line. Waiting on me, the row keeps its stub and the card is docked over the composer:
-    // its first line the agent's face, name and what it asks, with no time while it waits (ADR 0277). The row's name
-    // stays for screen readers.
+    // The request is the agent's bubble itself (ADR 0273, addenda of 2026-12-03 and 2026-12-14, second round), with no
+    // line over it in a DM, as any bubble there. Its first line is what it asks for, with no mark before it and no time
+    // while it waits (ADR 0277): the DM says who asks, the buttons that it asks you, so no face, no sky (addendum of
+    // 2026-12-13) and no "waiting for you". The row's name stays for screen readers.
     expect(card.querySelector(".ac-msg__head")).toBeNull();
-    expect(card.querySelector(".rq-stub")).not.toBeNull();
-    const request = document.querySelector(".rq-dock .rq") as HTMLElement;
-    const head = request.querySelector(".rq__head") as HTMLElement;
-    expect(head.querySelector(".rq__face")).not.toBeNull();
-    expect(head.querySelector(".rq__kind")?.textContent).toBe("Ada · Pede sua aprovação");
+    const request = card.querySelector(".rq.rq--alone.rq--bubble") as HTMLElement;
+    const top = request.firstElementChild as HTMLElement;
+    expect(top.matches(".rq__top")).toBe(true);
+    expect(top.querySelector(".rq__mark")).toBeNull();
+    expect(top.querySelector(".rq__top-words")?.textContent).toBe("Fazer um merge");
+    expect(top.querySelector(".rq__chip")).toBeNull();
+    expect(request.querySelector(".rq__face, .ac-approval__sky")).toBeNull();
     expect(request.textContent).not.toMatch(/\d{2}:\d{2}/);
     expect(card.querySelector(".ac-visually-hidden .ac-msg__author")?.textContent).toContain("Ada");
   });
@@ -581,11 +583,9 @@ test("a request keeps its actions without repeating the group byline or adding a
   const card = row("msg-card");
   expect(card.dataset.look).toBe("bubbles");
   expect(card.querySelector(".ac-msg__bubble-head")).toBeNull();
-  // Waiting on me, it is docked over the composer: the row keeps its stub and no sky, the dock's card its actions.
-  expect(card.querySelector(".rq-stub")).toBeTruthy();
-  expect(card.querySelector(".ac-approval__sky")).toBeNull();
-  const request = document.querySelector(".rq-dock .rq");
+  const request = card.querySelector(".rq");
   expect(request).toBeTruthy();
+  expect(request?.querySelector(".ac-approval__sky")).toBeNull();
   expect(request?.querySelector("button")).toBeTruthy();
 });
 
