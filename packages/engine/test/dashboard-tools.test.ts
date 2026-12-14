@@ -590,7 +590,9 @@ describe("read_widget, edit_widget and refresh_widget", () => {
     await f.db.insert(schema.channelMembers).values({ orgId: f.org.id, channelId: f.general.id, userId: nina.id });
     const { board, widget } = await boardWithWidget(theo.id);
     widgetId = widget.id;
-    await setDashboardAudience(dash(), board, "workspace", []);
+    const [boardRow] = await f.db.select().from(schema.dashboards).where(eq(schema.dashboards.id, board.id));
+    if (!boardRow) throw new Error("no board");
+    await setDashboardAudience(dash(), boardRow, "workspace", []);
     await ask("assuma o widget de assinaturas", nina.id);
     expect(results.at(-1)).toContain("can't change widgets");
     const routine = await channelRoutine(f, { prompt: "Assuma o widget de assinaturas." });
