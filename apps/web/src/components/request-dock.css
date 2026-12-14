@@ -5,16 +5,19 @@
  * place to answer in. Up to two edges of the other requests show over its top, stacked.
  */
 .channel__composer:has(> .rq-dock--on) {
+  /* The composer's corner (`--composer-r`: its 36 circles' half and the 8 around them). */
+  --rq-dock-r: 26px;
   isolation: isolate;
 }
 .rq-dock {
-  /* The composer's corner (`--composer-r`: its 36 circles' half and the 8 around them). */
-  --rq-dock-r: 26px;
   --rq-tray: color-mix(in srgb, var(--sunken) 70%, var(--raised));
   position: relative;
-  /* Behind the composer, which covers the tray's last 26. */
+  /* Behind the composer, which comes up over the tray's last 26. */
   z-index: -1;
-  margin-bottom: calc(var(--rq-dock-r) * -1);
+}
+/* Pulled up by the composer, not pushed down by the tray: a read-only notice in its place leaves the tray whole. */
+.rq-dock--on ~ .channel__field {
+  margin-top: calc(var(--rq-dock-r) * -1);
 }
 .rq-dock[hidden] {
   display: none;
@@ -159,15 +162,15 @@
 .rq-stub__what::before {
   content: " · ";
 }
-/* As tall as one of the words' lines, the drawing centred in it: on the first line, however many they take. */
+/* On the first line's capitals, however many lines the words take: its 20px line, `lh` where known. */
 .rq-stub__icon {
   flex: none;
-  height: 20px;
+  translate: 0 calc(10px - var(--cap-mid) - 50%);
   color: var(--warn);
 }
 @supports (top: 1lh) {
   .rq-stub__icon {
-    height: 1lh;
+    translate: 0 calc(0.5lh - var(--cap-mid) - 50%);
   }
 }
 .rq-stub__where {

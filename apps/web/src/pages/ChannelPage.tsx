@@ -3621,6 +3621,7 @@ function ChannelView({
                                 />
                               )}
                               <DraftComposer
+                                className="channel__field"
                                 draft={draft}
                                 handed={handed}
                                 uploading={uploading}
