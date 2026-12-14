@@ -17,8 +17,7 @@ const last = (sheet: string, selector: string, property: string) =>
     .at(-1)?.[1];
 
 describe("a request card on the compact rhythm", () => {
-  test("16 around, the agent's words 8 under the first line, the decision on the card's own padding (no band), its buttons 32 tall and 8 apart, their targets 44 on touch", () => {
-    expect(last(top, ".rq", "padding")).toBe("var(--space-4) var(--rq-x)");
+  test("the agent's words 8 under the first line, the decision on the card's own padding (no band), its buttons 32 tall and 8 apart, their targets 44 on touch", () => {
     expect(last(top, ".rq__lead", "margin")).toBe("var(--space-2) 0 0");
     expect(last(top, ".rq__foot", "margin")).toBe("14px 0 0");
     expect(last(top, ".rq__foot", "padding")).toBeUndefined();
@@ -63,10 +62,8 @@ describe("a request card on the compact rhythm", () => {
     expect(shipped).not.toContain(".rq__well>.rq__more");
   });
 
-  test("the agent's words on a card are a message's words; an approval's why under its action is one quiet line", () => {
+  test("the agent's words on a card are a message's words", () => {
     for (const p of ["font-size", "line-height"]) expect(last(top, ".rq__lead", p)).toBe(last(top, ".ac-msg__text", p));
-    expect(last(top, ".rq__why", "font-size")).toBe("var(--text-sm)");
-    expect(last(top, ".rq__why", "-webkit-line-clamp")).toBe("1");
   });
 
   test("in a message every request is one width in the one frame: the cards' width, and in Bolhas the widest bubble's, on a narrow window too", () => {

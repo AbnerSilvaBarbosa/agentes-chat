@@ -425,8 +425,8 @@ describe("a question for one person", () => {
   test("for someone else: who it waits for, and nothing to press", async () => {
     await openChannel(() => [card("u-joao")]);
     const rq = document.querySelector(".rq") as HTMLElement;
-    expect(rq.textContent).toContain("esperando João");
-    expect(rq.textContent).not.toContain("esperando você");
+    expect(rq.querySelector(".rq__chip--other")?.textContent).toBe("Esperando João");
+    expect(rq.textContent?.toLowerCase()).not.toContain("esperando você");
     expect(within(rq).queryAllByRole("button")).toEqual([]);
     expect(rq.hasAttribute("data-ask-mine")).toBe(false);
   });
@@ -437,7 +437,7 @@ describe("a question for one person", () => {
       const rq = document.querySelector(".rq") as HTMLElement;
       // It waits on them: no words for it on the card, its actions say it.
       expect(rq.hasAttribute("data-ask-mine")).toBe(true);
-      expect(rq.textContent).not.toContain("esperando você");
+      expect(rq.textContent?.toLowerCase()).not.toContain("esperando você");
       expect(within(rq).getByRole("button", { name: "9h" })).toBeTruthy();
       expect(within(rq).getByRole("button", { name: "Pular" })).toBeTruthy();
       cleanup();

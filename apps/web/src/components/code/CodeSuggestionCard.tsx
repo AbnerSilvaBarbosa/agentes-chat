@@ -7,7 +7,7 @@ import {
 import { errorText } from "@agenteschat/client/lib/errors";
 import { whenAt } from "@agenteschat/client/lib/format";
 import { agentGrammar } from "@agenteschat/client/lib/grammar";
-import { Button, Icon } from "@agenteschat/ui";
+import { Button } from "@agenteschat/ui";
 import { useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -81,8 +81,8 @@ export function CodeSuggestionCard({ message, suggestion }: { message: Message; 
       what={suggestion.title}
       heading={{
         title: suggestion.title,
+        // No mark of its own: the card's first line already leads with the code mark.
         where: t("codeSessions.suggestion.detail", { repo: suggestion.repo, ...agentGrammar(name) }),
-        mark: <Icon name="code" size={14} />,
       }}
       more={t("codeSessions.suggestion.more")}
       details={<p className="code-suggest__request">{suggestion.request}</p>}

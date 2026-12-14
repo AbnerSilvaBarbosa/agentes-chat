@@ -4,6 +4,7 @@ import { choiceOfKey } from "@agenteschat/client/lib/choices";
 import {
   actionTone,
   ButtonTint,
+  Chip,
   cx,
   EventPill,
   EventPillMore,
@@ -54,9 +55,10 @@ export type RequestKind =
   | "code";
 
 /**
- * The kinds where an agent asks a person for something (`.rq--ask`): the decision's main action is a capsule in the
- * agent's deep tone and the others are their words alone (`ButtonTint`). The others (a proposal, a new agent, a team, a
- * first task) offer changes with the kit's own buttons. Every request in a message takes one width (request-card.css).
+ * The kinds where an agent asks a person for something (`.rq--ask`): the decision's buttons side by side, its main
+ * action in the agent's deep tone and the others plates of the card's well (`ButtonTint`). The others (a proposal, a
+ * new agent, a team, a first task) offer changes with the kit's own buttons. Every request in a message takes one width
+ * (request-card.css).
  */
 const ASKS: ReadonlySet<RequestKind> = new Set<RequestKind>([
   "approval",
@@ -67,6 +69,27 @@ const ASKS: ReadonlySet<RequestKind> = new Set<RequestKind>([
   "desktop",
   "code",
 ]);
+
+/**
+ * Each kind's mark at the start of its first line in a conversation (ADR 0273, addendum of 2026-12-14): what the card
+ * is at a glance, before its name ("Approval request"). Away from a conversation the agent's face leads instead.
+ */
+const KIND_ICON: Record<RequestKind, IconName> = {
+  approval: "shield",
+  secret: "key",
+  question: "question",
+  location: "pin",
+  browser: "globe",
+  desktop: "computer",
+  proposal: "edit",
+  agent: "sparkle",
+  team: "members",
+  firstTask: "flag",
+  code: "code",
+};
+
+/** A sentence's start in the viewer's language: "waiting for João" leads its chip as "Waiting for João". */
+const leading = (words: string, locale: string) => words.charAt(0).toLocaleUpperCase(locale) + words.slice(1);
 
 /**
  * What a decided request asked, in the past tense ("Asked for your approval"): of the viewer only when it was theirs
@@ -227,16 +250,16 @@ export function AnswerWords({ text }: { text: string }) {
 
 /**
  * One card for every request an agent makes in the conversation, read as one of its messages, so each reads the same
- * way and its decision sits in the same place: a first line saying what it asks in words ("Asks for your approval"); the
- * agent's own words at a message's size; then what it asks for, quieter (its title and one muted line: `heading`, or
- * `object` with "See …" under its words opening it whole); what will happen drawn edge to edge (its preview, as an
- * attachment's cover); anything to fill in; and the decision under them on the left. Someone else decides: who, in the
- * decision's place. One surface, the message cards' frame (`.ac-msgcard`): nothing inside has a background of its own.
- * Never a big title: what it asks reads as the agent's words.
+ * way and its decision sits in the same place (ADR 0273, addendum of 2026-12-14): a first line with its kind's mark,
+ * what it is ("Approval request") and, when someone else decides, who (a neutral chip: waiting for the viewer, its
+ * buttons say it); its title (what it asks for, `heading`, or the agent's question) with where it acts under it; the
+ * agent's why, quieter; `object` with "See …"
+ * under its words opening it whole; what will happen (its preview); "Details"; anything to fill in; and the decision
+ * last, its buttons side by side. One surface, the message cards' frame (`.ac-msgcard`): what it holds (the details,
+ * the choices, the buttons beside the main one) sits in its wells.
  *
  * In a conversation (`MessageLookContext`) it is one more of the agent's messages there (ADR 0273, addendum of
- * 2026-12-13): no face of its own, as the row or the conversation's header already says who asks; while it waits for
- * the viewer the first line starts with the pulsing mark the bar and the divider show (`WaitMark`). Away from a
+ * 2026-12-13): no face of its own, as the row or the conversation's header already says who asks. Away from a
  * conversation (the inbox, a choices file opened from the Drive) the agent's face leads the first line.
  *
  * Decided (`answer`), it is the same card: its first line says it in the past ("Asked for your approval"), what was
@@ -264,6 +287,7 @@ export function RequestCard({
   heading,
   warning,
   more,
+  moreName,
   headless = false,
   preview,
   object,
@@ -317,6 +341,8 @@ export function RequestCard({
   warning?: { text: ReactNode; icon: IconName; tone: "warn" | "quiet" };
   /** "Ver …" right under the preview, with no object line: it opens `details` in the preview's place. */
   more?: string;
+  /** What a screen reader calls `more` when its words alone ("Details") would read like another button of the page. */
+  moreName?: string;
   /** One of several cards under a line that already says what they are: no first line of its own. */
   headless?: boolean;
   /**
@@ -383,23 +409,19 @@ export function RequestCard({
     if (openProp === undefined) setOpenSelf(next);
     onOpenChange?.(next);
   };
-  // Someone else decides. A card with a heading (an approval, a secret) says who where the buttons would be, at its
-  // left as the rest of its words (ADR 0273, addendum of 2026-12-03); the others at the first line's end.
+  // Someone else decides: who, in a chip at the first line's end (ADR 0273, addendum of 2026-12-14). Nothing stands in
+  // the buttons' place.
   const waitsOnOther = !mine && !ended && Boolean(waitingFor);
-  const waits =
-    waitsOnOther && heading && waitingFor ? (
-      <span className="rq__waits">{waitingFor.charAt(0).toLocaleUpperCase(i18n.language) + waitingFor.slice(1)}</span>
-    ) : null;
-  const waitsOnTop = waitsOnOther && !heading;
   // Decided, how it ended takes the buttons' place: one line in its state's color.
   const foot = answer ? (
     <RequestResult answer={answer} />
   ) : (
-    (actions || end || waits) && (
+    (actions || end) && (
       <div className="rq__foot ac-tailrow">
-        {/* An agent asking a person: its main action in the agent's deep tone, the others their words alone. */}
+        {/* An agent asking a person: its main action in the agent's deep tone, the others plates of the card's well,
+            side by side (request-card.css). */}
         <ButtonTint color={ASKS.has(kind) ? actionTone(colorOf(agent)) : null}>
-          {actions || waits}
+          {actions}
           {end && <span className="rq__end ac-tail">{end}</span>}
         </ButtonTint>
       </div>
@@ -417,31 +439,34 @@ export function RequestCard({
   // A message that is only this request, ended with a time of its own (each request's, on a card of several:
   // `ended="dated"`): that time says when, and the message's own leaves (request-card.css).
   const dated = Boolean(head && ended && (answer?.time || over === "dated"));
-  // What it asks, in words: of the viewer while it waits on them, in the past once decided.
+  // What it is, in words, while it waits ("Approval request"); in the past once decided. Away from its conversation,
+  // what it asks ("Asks for your approval") after who asks.
   const kindWords = ended
     ? askedWords(t, kind, waitsOnMe)
-    : asker && mine
-      ? t("chat.request.asksYou", { name: asker })
-      : askKindWords(t, kind, mine);
-  // An approval in its conversation says what it is in its own first line (the action and its service): the row shows
-  // who asks, and the buttons that it asks the viewer. Away from it (who, where) or as a message's only part (the name
-  // in bubbles), the line stays.
-  const bare = kind === "approval" && !who && !source && !close && !head?.who;
-  const topLine = (!headless && !bare) || waitsOnTop;
+    : inChat
+      ? (t as unknown as (key: string) => string)(`ask.card.${kind}`)
+      : asker && mine
+        ? t("chat.request.asksYou", { name: asker })
+        : askKindWords(t, kind, mine);
+  // Every card says what it is on its first line, an approval in its conversation too (ADR 0273, addendum of
+  // 2026-12-14): one anatomy for every request.
+  const topLine = !headless || waitsOnOther;
   const why =
     !folded && lead != null && lead !== "" ? (
-      <p className={heading ? "rq__why" : "rq__lead"}>{inlineWords(lead, "rq")}</p>
+      <p className={heading ? "rq__why" : cx("rq__lead", ASKS.has(kind) && "rq__lead--title")}>
+        {inlineWords(lead, "rq")}
+      </p>
     ) : null;
   const inner = (
     <>
       {topLine && (
-        // What it asks, in one quiet line: the agent's face first away from a conversation (in one, the pulsing mark
-        // while it waits for the viewer), the message's name first in bubbles, who asks and where it was asked around
-        // the kind away from its conversation, then at its end who else decides (on a card with no heading). No time.
+        // What it is, in one quiet line: the agent's face first away from a conversation (in one, its kind's mark),
+        // the message's name first in bubbles, who asks and where it was asked around the kind away from its
+        // conversation, then at its end who else decides. No time.
         <div className="rq__head">
           {!headless &&
             (inChat ? (
-              mine && <WaitMark />
+              <Icon name={KIND_ICON[kind]} size={14} className="rq__mark" />
             ) : (
               <AgentAvatar
                 appearance={lookOf(agent)}
@@ -454,9 +479,9 @@ export function RequestCard({
           {head?.who && <span className="rq__name">{head.who}</span>}
           {!headless && (
             <span className="rq__kind">
-              {who && (
+              {(who || (inChat && asker && !ended)) && (
                 <>
-                  <span className="rq__who">{who}</span>
+                  <span className="rq__who">{who ?? asker}</span>
                   {" · "}
                 </>
               )}
@@ -469,8 +494,11 @@ export function RequestCard({
               )}
             </span>
           )}
-          {/* Who else it waits for; waiting for me needs no words (the buttons say it). */}
-          {waitsOnTop && <span className="rq__state rq__state--other">{waitingFor}</span>}
+          {/* Who else decides, in the kit's neutral chip, since the card then has no buttons (ADR 0273, addendum of
+              2026-12-14). Waiting for the viewer it says nothing: its buttons ask. */}
+          {waitsOnOther && waitingFor && (
+            <Chip className="rq__chip rq__chip--other">{leading(waitingFor, i18n.language)}</Chip>
+          )}
           {close && <span className="rq__close ac-acts">{close}</span>}
         </div>
       )}
@@ -496,7 +524,7 @@ export function RequestCard({
       )}
       {preview && !(open && details) && <div className="rq__preview">{preview}</div>}
       {more && !object && (details || onOpenChange) && (
-        <RequestMore open={open} onClick={toggle}>
+        <RequestMore open={open} onClick={toggle} name={moreName}>
           {more}
         </RequestMore>
       )}

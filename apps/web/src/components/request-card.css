@@ -1,14 +1,17 @@
 /*
  * A request in the conversation (RequestCard), the same for every kind, in the one frame of a message's cards
- * (`.ac-msgcard`: its corners, face and hairline), 16 around (`--rq-x` on the sides: what reaches the card's edges
- * reaches by it). Its first line (what it asks, no time; the agent's face leading it away from a conversation) where it
- * has one; what it asks for; the decision last, the kit's 32 buttons at their words' width from the left.
+ * (`.ac-msgcard`), 16 around (`--rq-x` on the sides, `--rq-y` above and under: what reaches the card's edges reaches
+ * by them). One anatomy for every kind (ADR 0273, addendum of 2026-12-14): its first line (its kind's mark and what it
+ * is, who else decides at its end when it isn't the viewer; the agent's face leading it away from a conversation);
+ * what it asks for, its title over where it acts and the agent's why; "Details"; the decision last, side by side, 8
+ * from the card's edges.
  */
 .rq {
   --rq-x: var(--space-4);
+  --rq-y: var(--space-4);
   position: relative;
   display: block;
-  padding: var(--space-4) var(--rq-x);
+  padding: var(--rq-y) var(--rq-x);
 }
 /* Its own room outside a message: in one, the conversation's rhythm sets it (`.ac-msg .ac-msg__body > *`). */
 :where(:not(.ac-msg__body)) > .rq {
@@ -41,12 +44,29 @@
 .rq:has(> .rq__head > .rq__face, > .rq__well > .rq__logo, .proposal-row) {
   --rq-end: var(--rq-mark);
 }
-/* The first line: the agent's face away from a conversation (the wait mark in one), then what it asks, quiet. */
+/* The first line: its kind's mark in a conversation (the agent's face away from one), what it is, quiet, and at its
+   end on whom it waits, going under them when the line is short of room. */
 .rq__head {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
+  gap: var(--space-1) var(--space-2);
   min-height: 22px;
+}
+/*
+ * Four steps, so the card reads top-down at a glance (ADR 0273, addendum of 2026-12-14): what it is, the quietest
+ * (faint, regular weight); its title, the strongest; where it acts and why, muted; what to press (Details), in ink.
+ */
+.rq__mark {
+  flex: none;
+  color: var(--faint);
+}
+.rq__mark + .rq__kind {
+  font-weight: 500;
+  color: var(--faint);
+}
+.rq__chip {
+  margin-inline-start: auto;
 }
 /* The face at 22, between the kit's 18 and 24. */
 .rq__head > .rq__face {
@@ -62,11 +82,6 @@
 .ib-read .rq:not(:has(> .rq__well > .rq__logo, .proposal-row)),
 .rq .rq__item {
   --rq-end: 16px;
-}
-/* Waiting for the viewer, in a conversation: the pulsing mark the bar and the divider show, where the face would be.
-   Its square, not its box, on the words' edge and the line's gap from them: the box's air (2 a side) given back. */
-.rq__head > .rq-wait {
-  margin-inline: calc(var(--space-1) / -2);
 }
 /* A close at the line's end (a choice card's ×): its 32 square centred on the 22 line without making it taller, its ×
    on the card's padding line (`.ac-acts`). */
@@ -99,11 +114,6 @@
   font-weight: 600;
   color: var(--warn);
   white-space: nowrap;
-}
-.rq__state--other {
-  color: var(--muted);
-  overflow: hidden;
-  text-overflow: ellipsis;
 }
 /* The profile button truncates its own text. Keep the byline open so its focus ring stays visible. */
 .rq__name {
@@ -159,34 +169,34 @@
 .rq__lead {
   white-space: pre-line;
 }
-/* An approval's or a secret's why, under what it asks for: one quiet line, the whole of it in its details. */
+/* An approval's or a secret's why, under what it asks for: two quiet lines at most, the whole of it in its details. */
 .rq__why {
   display: -webkit-box;
   -webkit-box-orient: vertical;
-  -webkit-line-clamp: 1;
-  margin-top: var(--space-1);
-  font-size: var(--text-sm);
-  line-height: 18px;
+  -webkit-line-clamp: 2;
+  margin-top: var(--space-2);
+  font-size: var(--text-md);
+  line-height: 20px;
   color: var(--muted);
   overflow-x: visible;
   overflow-y: clip;
 }
 /*
- * What it asks for (an approval's action, a secret's key): its title, then on the same line where it acts after the
- * service's mark, wrapping under it when the line is full.
+ * What it asks for (an approval's action, a secret's key): its title, the card's one title (ADR 0273, addendum of
+ * 2026-12-14), then under it where it acts after the service's mark.
  */
 .rq__heading {
   display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  column-gap: var(--space-2);
+  flex-direction: column;
+  align-items: flex-start;
   margin-top: var(--space-2);
   min-width: 0;
 }
 /* A word breaks only when it can't fit a line of its own (a long address), never to squeeze the box. */
 .rq__heading > b {
-  font-size: 14px;
-  line-height: 20px;
+  max-width: 100%;
+  font-size: var(--text-lg);
+  line-height: 22px;
   font-weight: 600;
   color: var(--ink);
   overflow-wrap: break-word;
@@ -271,7 +281,7 @@
 }
 /* "Ver …" under the preview, its words on the card's edge (its plate reaches out by its padding). */
 .rq > .rq__more {
-  margin: 2px 0 0 -8px;
+  margin: var(--space-1) 0 0 calc(-1 * var(--space-2));
   height: 28px;
 }
 .rq > .rq__more + .ac-locked > .rq__foot,
@@ -416,32 +426,36 @@
   border-radius: 7px;
   background: none;
   font: inherit;
-  font-size: 12.5px;
+  font-size: var(--text-sm);
   font-weight: 600;
-  color: var(--muted);
+  /* What to press, in ink over the quiet lines around it; its arrow quiet. */
+  color: var(--ink);
   white-space: nowrap;
   cursor: pointer;
 }
 .rq__more:hover {
-  color: var(--ink);
+  background: var(--plate);
 }
 html:not([data-pointer]) .rq__more:focus-visible {
   outline: none;
   box-shadow: var(--focus-ring);
 }
 .rq__more svg {
+  color: var(--muted);
   transition: transform 0.2s var(--out);
 }
 .rq__more[aria-expanded="true"] svg {
   transform: rotate(90deg);
 }
 /* What "Ver …" opens: the whole action. "Aprovar sempre" and where the request came from live here too. */
-/* On a card it is the card's own surface, edge to edge under a hairline. */
+/* On a card it is a well of the card (ADR 0259, addendum of 2026-12-14): its well's color, 8 from the card's edges,
+   the card's corner less those 8. */
 .rq > .rq__details,
 .rq__item > .rq__details {
-  margin: 0 calc(-1 * var(--rq-x));
-  padding: var(--space-3) var(--rq-x);
-  border-top: 1px solid var(--line);
+  margin: var(--space-1) calc(var(--space-2) - var(--rq-x)) 0;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--sunken);
 }
 .rq__item > .rq__details {
   margin: 10px calc(-1 * var(--rq-x)) 0;
@@ -589,6 +603,46 @@ html:not([data-pointer]) .rq__more:focus-visible {
    a kit `.ac-acts`, spaced by it. */
 .rq__foot {
   column-gap: var(--space-2);
+}
+/*
+ * The decision of an agent asking a person (ADR 0273, addendum of 2026-12-14): its buttons side by side, as wide as
+ * each other, the main one last (on the right, as a dialog ends), 8 apart and 8 from the card's edges, so their
+ * corners are the card's less those 8 (the kit's `tint` and `well` buttons). Nothing springs between them.
+ */
+.rq--ask .rq__foot {
+  flex-direction: row-reverse;
+  flex-wrap: nowrap;
+  align-items: stretch;
+  gap: var(--space-2);
+  margin: var(--space-3) calc(var(--space-2) - var(--rq-x)) calc(var(--space-2) - var(--rq-y));
+}
+.rq--ask .rq__foot::after {
+  content: none;
+}
+.rq--ask .rq__foot > *,
+.rq--ask .rq__end > * {
+  flex: 1 1 0;
+  min-width: 0;
+}
+/* What ends the decision (a question's Skip) is one more of its buttons, as wide as the others. */
+.rq--ask .rq__end {
+  display: flex;
+  gap: var(--space-2);
+}
+/* A question's choices are wells of the card, 8 from its edges as its buttons are (ADR 0273, addendum of 2026-12-14),
+   and what is filled in sits there too, with the buttons' corners. */
+.rq--ask .rq__choices {
+  margin-inline: calc(var(--space-2) - var(--rq-x));
+}
+.rq--ask .rq__field {
+  --control-r-md: var(--radius-md);
+  margin-inline: calc(var(--space-2) - var(--rq-x));
+}
+/* What an agent asks with no title of its own (a question, the browser it needs you in): its words are the title. */
+.rq__lead--title {
+  font-size: var(--text-lg);
+  line-height: 22px;
+  font-weight: 600;
 }
 /*
  * An agent asking a person (`.rq--ask`): its footer is a `ButtonTint` in the agent's deep tone (RequestCard): the

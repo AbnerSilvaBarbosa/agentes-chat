@@ -323,7 +323,7 @@ describe("grouped bubbles", () => {
 });
 
 describe("a row with no bubble in a DM", () => {
-  test("a request alone is its bubble: no line over it, its first line what it asks for, no time", async () => {
+  test("a request alone is its bubble: no line over it, its first line what kind it is, no time", async () => {
     const state = seedState();
     const channelId = seedDm(state, { type: "agent", id: ADA_ID }, { body: "x" });
     state.messages = [
@@ -339,14 +339,18 @@ describe("a row with no bubble in a DM", () => {
     expect(card.dataset.look).toBe("bubbles");
     expect(card.dataset.names).toBe("false");
     // The card is the bubble (ADR 0273, addendum of 2026-12-03): no line over it, where a time alone beside a face
-    // would read as a broken line. Its first line is what it asks for, with no time while it waits (ADR 0277): the DM
-    // says who asks, the buttons that it asks you, so no face and no sky (addendum of 2026-12-13). The row's name stays
-    // for screen readers.
+    // would read as a broken line. Its first line says what kind of request it is, then comes what it asks for, with
+    // no time while it waits (ADR 0277, ADR 0273 addendum of 2026-12-14): the DM says who asks, the buttons that it
+    // asks you, so no face, no sky (addendum of 2026-12-13) and no "waiting for you". The row's name stays for screen
+    // readers.
     expect(card.querySelector(".ac-msg__head")).toBeNull();
     const request = card.querySelector(".rq.rq--alone") as HTMLElement;
-    expect(request.querySelector(".rq__head")).toBeNull();
+    const head = request.firstElementChild as HTMLElement;
+    expect(head.matches(".rq__head")).toBe(true);
+    expect(head.querySelector(".rq__kind")?.textContent).toBe("Pedido de aprovação");
+    expect(head.querySelector(".rq__chip")).toBeNull();
+    expect(head.nextElementSibling?.matches(".rq__heading")).toBe(true);
     expect(request.querySelector(".rq__face, .ac-approval__sky")).toBeNull();
-    expect(request.firstElementChild?.matches(".rq__heading")).toBe(true);
     expect(request.textContent).not.toMatch(/\d{2}:\d{2}/);
     expect(card.querySelector(".ac-visually-hidden .ac-msg__author")?.textContent).toContain("Ada");
   });

@@ -76,7 +76,7 @@
  */
 .ac-msg[data-look="bubbles"]:not(.ac-msg--own) .ac-msg__body > .rq {
   --rq-x: var(--bubble-x);
-  padding-block: var(--space-3);
+  --rq-y: var(--space-3);
   border-radius: var(--bubble-r);
 }
 .ac-msg[data-look="bubbles"]:not(.ac-msg--own) .ac-msg__body > .ac-msg__text:has(~ .rq) {

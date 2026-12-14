@@ -166,7 +166,7 @@ describe("a request for several logins and keys", () => {
 
   test("someone else sees who was asked, and no field", async () => {
     await withItems("u-joao");
-    expect(card().querySelector(".rq__foot .rq__waits")?.textContent).toBe("Esperando João");
+    expect(card().querySelector(".rq__chip--other")?.textContent).toBe("Esperando João");
     expect(within(card()).queryByRole("textbox")).toBeNull();
     expect(card().querySelector("input")).toBeNull();
   });

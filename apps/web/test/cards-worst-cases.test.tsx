@@ -39,7 +39,7 @@ function worst(status: "pending" | "approved") {
 }
 
 describe("a request card at its worst", () => {
-  test("its why draws code as code, Detalhes at the decision's end, a long value on a row of its own", async () => {
+  test("its why draws code as code, Detalhes under it, a long value on a row of its own", async () => {
     await renderApp(`/org/${ORG_ID}/c/${ENG_ID}`, { api: createFakeApi(worst("pending")) });
     await settle(4);
     const card = screen().getByRole("group", { name: "Pedido de aprovação" });
@@ -47,7 +47,7 @@ describe("a request card at its worst", () => {
       "bun test apps/web/test/request-card.test.tsx",
     );
     expect(card.querySelector(".rq__why strong")?.textContent).toBe("aprovação");
-    const more = card.querySelector(".rq__foot .rq__end > .rq__more") as HTMLElement;
+    const more = card.querySelector(".rq > .rq__more") as HTMLElement;
     expect(more.textContent).toBe("Detalhes");
     await act(async () => fireEvent.click(more));
     await settle(3);
@@ -151,19 +151,20 @@ describe("an email to an address that never breaks on its own", () => {
 });
 
 describe("a request card's footer in long languages", () => {
-  test("two buttons and Detalhes, in German and Japanese: 32 tall, 8 apart, wrapping at their own widths", async () => {
+  test("the decision alone, its two buttons, in German and Japanese, with Detalhes over it", async () => {
     const { services } = await renderApp(`/org/${ORG_ID}/c/${ENG_ID}`, { api: createFakeApi(always()) });
     await settle(4);
-    const foot = () => document.querySelector('.rq[data-ask-kind="approval"] .rq__foot');
+    const card = () => document.querySelector('.rq[data-ask-kind="approval"]');
     const row = () =>
-      [...(foot()?.children ?? [])].map((el) =>
-        el.matches(".rq__end") ? "details" : el.className.includes("ac-btn") ? "button" : el.className,
+      [...(card()?.querySelector(".rq__foot")?.children ?? [])].map((el) =>
+        el.matches(".rq__end") ? "end" : el.className.includes("ac-btn") ? "button" : el.className,
       );
-    expect(row()).toEqual(["button", "button", "details"]);
-    await showIn(services, "de");
-    expect(row()).toEqual(["button", "button", "details"]);
-    await showIn(services, "ja");
-    expect(row()).toEqual(["button", "button", "details"]);
+    // "Detalhes" sits under what it asks, over the decision (ADR 0273, addendum of 2026-12-14).
+    for (const language of ["pt-BR", "de", "ja"] as const) {
+      if (language !== "pt-BR") await showIn(services, language);
+      expect(row()).toEqual(["button", "button"]);
+      expect(card()?.querySelector(":scope > .rq__more")).not.toBeNull();
+    }
   });
 });
 

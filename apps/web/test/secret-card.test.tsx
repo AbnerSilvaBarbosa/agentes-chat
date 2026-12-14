@@ -73,9 +73,10 @@ describe("secret requests (ADR 0027)", () => {
     const pair = await generateSecretKeyPair();
     const { state, secretRequest } = await withRequest("u-walter", pair.publicKey);
     const card = screen().getByRole("group", { name: "Pedido de segredo de Ada" });
-    // The request card: what kind of request and the secret it names (waiting for me needs no words).
+    // The request card: what kind of request and the secret it names (waiting for me needs no words: its buttons ask).
     expect(card.getAttribute("data-ask-kind")).toBe("secret");
-    expect(card.textContent).toContain("Pede um segredo");
+    expect(card.textContent).toContain("Pedido de segredo");
+    expect(card.querySelector(".rq__chip")).toBeNull();
     expect(card.hasAttribute("data-ask-mine")).toBe(true);
     expect(card.textContent).toContain("publicar o pacote no npm");
     expect(card.textContent).not.toContain("NPM_TOKEN");
@@ -141,8 +142,8 @@ describe("secret requests (ADR 0027)", () => {
     const pair = await generateSecretKeyPair();
     await withRequest("u-joao", pair.publicKey);
     const card = screen().getByRole("group", { name: "Pedido de segredo de Ada" });
-    // Who else decides stands where the buttons would be (ADR 0273, addendum of 2026-12-03).
-    expect(card.querySelector(".rq__foot .rq__waits")?.textContent).toBe("Esperando João");
+    // Who else decides is the chip on the card's first line, and no buttons (ADR 0273, addendum of 2026-12-14).
+    expect(card.querySelector(".rq__chip--other")?.textContent).toBe("Esperando João");
     expect(card.textContent?.toLowerCase()).not.toContain("esperando você");
     expect(within(card).queryByLabelText(KEY_LABEL)).toBeNull();
     expect(within(card).queryByRole("button", { name: "Enviar" })).toBeNull();
