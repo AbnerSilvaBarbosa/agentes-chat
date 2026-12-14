@@ -97,16 +97,16 @@ test("a card under a message stands the card gap off it, in its row or in one of
   ).toBe(true);
 });
 
-test("the list spends the two gaps: no flex gap, and a row gives its plate's room back", () => {
+test("the list spends the two gaps: no flex gap, and a row gives its plate's room back, its end's too", () => {
   expect(last(".channel__messages", "gap")).toBeUndefined();
   const row = ".channel__messages > :not(.channel__empty)";
   expect(last(row, "margin-block")).toBe("var(--row-gap) 0");
   expect(last(row, "--row-gap")).toBe("var(--msg-turn-gap)");
   expect(last(".channel__messages > .ac-msg + .ac-msg--grouped", "--row-gap")).toBe("var(--msg-part-gap)");
   expect(last(".channel__messages > .ac-msg", "margin-block")).toBe(
-    "calc(var(--row-gap) - var(--msg-block)) calc(-1 * var(--msg-block))",
+    "calc(var(--row-gap) - var(--msg-block)) calc(-1 * var(--msg-block-end,var(--msg-block)))",
   );
-  expect(last(".ac-msg", "padding")).toBe("var(--msg-block) var(--msg-inline)");
+  expect(last(".ac-msg", "padding")).toBe("var(--msg-block) var(--msg-inline) var(--msg-block-end,var(--msg-block))");
   // Nothing else sets a row's room: not a look, a run of my rows, or what a row holds.
   const rowRoom = rules(css)
     .filter((r) =>

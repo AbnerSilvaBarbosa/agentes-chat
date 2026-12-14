@@ -109,7 +109,7 @@
   --row-gap: var(--msg-card-gap);
 }
 .channel__messages > .ac-msg {
-  margin-block: calc(var(--row-gap) - var(--msg-block)) calc(-1 * var(--msg-block));
+  margin-block: calc(var(--row-gap) - var(--msg-block)) calc(-1 * var(--msg-block-end, var(--msg-block)));
 }
 .channel__messages > :is(.ac-divider, .channel__notice) {
   padding-block: 0;

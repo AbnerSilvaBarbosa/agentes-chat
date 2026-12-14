@@ -1448,6 +1448,8 @@ html:not([data-pointer]) .ac-face-edit:focus-visible {
  * below spend them. `--msg-card-gap` is a card under a message, in its row or in one of its own, in every look. The
  * numbers are `CHAT_RHYTHM` (packages/client/src/lib/chat-look.ts), which the phone reads.
  * `--msg-block` is the row's plate past its content. It takes no room between rows: the list pays it back.
+ * `--msg-block-end` is its plate under the content where that must be more (a face's badge under a bubble), paid back
+ * the same way.
  */
 :root {
   --msg-part-gap: 8px;
@@ -1503,7 +1505,7 @@ html:not([data-pointer]) .ac-face-edit:focus-visible {
   display: flex;
   align-items: flex-start;
   gap: var(--space-3);
-  padding: var(--msg-block) var(--msg-inline);
+  padding: var(--msg-block) var(--msg-inline) var(--msg-block-end, var(--msg-block));
 }
 /*
  * The row's chrome never selects: a double or triple click on a message's text, copied, gives that text and nothing
@@ -8697,9 +8699,14 @@ article.ac-msg[data-bubble-face]:not(:has(> .ac-msg__bubble-time)) {
   font-size: var(--text-xs);
   line-height: 1;
 }
+/* The face's badge hangs 4 past its corner (`.ac-avatar__badge`), past a bubble's foot: the row holds it in its plate,
+   since a long list skips painting what leaves a row off screen (`content-visibility`), which cut it. */
+article.ac-msg[data-bubble-face]:is([data-run="end"], [data-run="solo"]) {
+  --msg-block-end: max(var(--msg-block), var(--space-1));
+}
 .ac-msg > .ac-msg__bubble-face {
   inset-inline-start: var(--msg-inline);
-  bottom: var(--msg-block);
+  bottom: var(--msg-block-end, var(--msg-block));
 }
 .ac-msg[data-bubble-face] .ac-msg__bubble-head {
   --msg-byline-height: var(--msg-line-tight);
