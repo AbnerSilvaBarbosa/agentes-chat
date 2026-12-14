@@ -10,7 +10,7 @@ import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
 import { useOrg } from "@/providers/org";
 import { Button, Text } from "@/ui";
-import { ASK_FACE, type AskAnswer, AskButtons, AskCard, AskFoot, useAskTint } from "../chat/asks";
+import { ASK_FACE, type AskAnswer, AskButtons, AskCard, AskFoot } from "../chat/asks";
 import { parseInline } from "../chat/logic";
 import { Spans } from "../chat/MessageSpans";
 import { useFailed } from "../routines/hooks";
@@ -31,7 +31,6 @@ export function RuleChoiceView({ message: m, card }: { message: Message; card: R
   const failed = useFailed();
   const rows = useCardProposals(orgId, card.proposalIds);
   const decide = useDecideProposals(orgId);
-  const tint = useAskTint(m.author.id ?? "");
   if (rows.length < card.proposalIds.length) return null;
   const nameOf = (id: string) => dir.anyAgent(id)?.name ?? t("channel.unknownAgent");
   const names = (ids: string[]) => joinNames(ids.map(nameOf), t);
@@ -89,7 +88,6 @@ export function RuleChoiceView({ message: m, card }: { message: Message; card: R
           key={`${c.key}:${c.line}`}
           variant={c.key === "just" ? "ghost" : "primary"}
           size="ask"
-          tint={tint}
           muted
           wrap
           label={wordsOf(c)}

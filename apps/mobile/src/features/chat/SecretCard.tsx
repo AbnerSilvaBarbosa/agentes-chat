@@ -26,7 +26,7 @@ import { chatHref } from "../links/logic";
 import { useColors, useOrgId, useWhen } from "../shared/hooks";
 import { successHaptic } from "../shared/parts";
 import { codeComplete, codeLength, secretToVaultInput, vaultSaveOffered } from "../vault/logic";
-import { type AskAnswer, AskButtons, AskCard, AskFoot, useAskStore, useAskTint, useExpired } from "./asks";
+import { type AskAnswer, AskButtons, AskCard, AskFoot, useAskStore, useExpired } from "./asks";
 import { AskChoices } from "./cards";
 import { useRowDirectory, useRowMeId } from "./row-data";
 
@@ -59,7 +59,6 @@ export function SecretCard({ request }: { request: SecretRequest }) {
   const c = useColors();
   const toast = useToast();
   const asks = useAskStore();
-  const tint = useAskTint(request.agentId);
   const saveToVault = useSaveSecretToVault(orgId);
   // What this phone did to it (the message's copy changes only when the server says so).
   const [answered, setAnswered] = useState<SecretRequest | null>(null);
@@ -366,7 +365,6 @@ export function SecretCard({ request }: { request: SecretRequest }) {
                     <Button
                       variant="primary"
                       size="ask"
-                      tint={tint}
                       label={t("secret.send")}
                       loading={busy === "send"}
                       disabled={busy !== null || looking}

@@ -80,7 +80,6 @@ import {
   AskFoot,
   AskResult,
   useAskStore,
-  useAskTint,
   WHERE_MARK,
   WhereLine,
 } from "./asks";
@@ -287,7 +286,6 @@ function GroupDecision({
   onDecide: (ids: string[], decision: "approve" | "refuse") => void;
 }) {
   const { t } = useTranslation();
-  const tint = useAskTint(list[0]?.agentId ?? "");
   const scope = approveAllScope(list).ids;
   return (
     <ApprovalDecision
@@ -297,7 +295,7 @@ function GroupDecision({
       onApprove={() => onDecide(scope, "approve")}
       onRefuse={() => onDecide(scope, "refuse")}
       disabled={busy}
-      tint={tint}
+      request
     />
   );
 }
@@ -308,7 +306,6 @@ function LoneDecision({ approval: a }: { approval: Approval }) {
   const asks = useAskStore();
   const { approve, pending, high } = useApproveNow(a, () => asks?.settle(a.id));
   const { refuse, pending: refusing } = useRefuseApproval(a, () => asks?.settle(a.id));
-  const tint = useAskTint(a.agentId);
   return (
     <ApprovalDecision
       high={high}
@@ -317,7 +314,7 @@ function LoneDecision({ approval: a }: { approval: Approval }) {
       onApprove={() => approve()}
       onRefuse={refuse}
       disabled={pending || refusing}
-      tint={tint}
+      request
     />
   );
 }
@@ -428,7 +425,6 @@ function ApprovalAsk({ approval: a }: { approval: Approval }) {
   // system's alert, with the reason optional.
   const { approve, pending, high } = useApproveNow(a, () => asks?.settle(a.id));
   const { refuse, pending: refusing } = useRefuseApproval(a, () => asks?.settle(a.id));
-  const tint = useAskTint(a.agentId);
   const title = approvalHeadline(t, a, i18n.language);
   const where = useApprovalWhere(a, title);
   if (a.status !== "pending") return <ApprovalDone approval={a} />;
@@ -467,7 +463,7 @@ function ApprovalAsk({ approval: a }: { approval: Approval }) {
                 onApprove={() => approve()}
                 onRefuse={refuse}
                 disabled={pending || refusing}
-                tint={tint}
+                request
               />
             ) : (
               // No one named to wait for: who can decide it, in the buttons' place.
@@ -501,7 +497,6 @@ export function QuestionCard({ question, asker }: { question: AgentQuestion; ask
   const toast = useToast();
   const sheet = useSheet();
   const asks = useAskStore();
-  const tint = useAskTint(question.agentId);
   const [answered, setAnswered] = useState<AgentQuestion | null>(null);
   const [picking, setPicking] = useState<string | null>(null);
   const q = answered ?? question;
@@ -622,7 +617,6 @@ export function QuestionCard({ question, asker }: { question: AgentQuestion; ask
                 <Button
                   variant="primary"
                   size="ask"
-                  tint={tint}
                   label={t("question.answer")}
                   disabled={skipping}
                   onPress={write}

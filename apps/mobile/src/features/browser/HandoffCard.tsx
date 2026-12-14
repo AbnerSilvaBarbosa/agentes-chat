@@ -15,7 +15,7 @@ import { useTranslation } from "react-i18next";
 import { ActivityIndicator, StyleSheet, View } from "react-native";
 import { useOrg } from "@/providers/org";
 import { Button, LineIcon, PressScale, Text, useToast } from "@/ui";
-import { AskButtons, AskCard, AskFoot, useAskStore, useAskTint } from "../chat/asks";
+import { AskButtons, AskCard, AskFoot, useAskStore } from "../chat/asks";
 import { useCardWell, useMessageCardFrame } from "../chat/look";
 import { openComputer } from "../computer/AgentComputerRow";
 import { IconTile } from "../connectors/ConnectorIcon";
@@ -242,7 +242,6 @@ function HandoffAsk({
   }, [claim, opensScreen, mine, h.id, h.status]);
 
   const notNow = useNotNow(h, () => asks?.settle(h.id));
-  const tint = useAskTint(h.agentId);
 
   return (
     <AskCard
@@ -267,9 +266,7 @@ function HandoffAsk({
           {mine ? (
             <AskButtons
               request
-              primary={
-                <Button variant="primary" size="ask" tint={tint} label={t("mobile.browser.card.open")} onPress={take} />
-              }
+              primary={<Button variant="primary" size="ask" label={t("mobile.browser.card.open")} onPress={take} />}
               secondary={<Button variant="ghost" size="ask" muted label={t("approval.notNow")} onPress={notNow} />}
             />
           ) : null}

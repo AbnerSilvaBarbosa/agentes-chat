@@ -15,7 +15,7 @@ import { StyleSheet, TextInput, View } from "react-native";
 import { Button, fieldText, Locked, Text } from "@/ui";
 import { useColors, useOrgId, useWhen } from "../shared/hooks";
 import { successHaptic } from "../shared/parts";
-import { type AskAnswer, AskButtons, AskCard, AskFoot, useAskStore, useAskTint, useExpired } from "./asks";
+import { type AskAnswer, AskButtons, AskCard, AskFoot, useAskStore, useExpired } from "./asks";
 import { AskChoices } from "./cards";
 import { useRowDirectory, useRowMeId } from "./row-data";
 
@@ -34,7 +34,6 @@ export function SecretItemsCard({ request }: { request: SecretRequest }) {
   const when = useWhen();
   const c = useColors();
   const asks = useAskStore();
-  const tint = useAskTint(request.agentId);
   const [answered, setAnswered] = useState<SecretRequest | null>(null);
   const r = answered ?? request;
   const expired = useExpired(r.expiresAt);
@@ -262,7 +261,6 @@ export function SecretItemsCard({ request }: { request: SecretRequest }) {
                     <Button
                       variant="primary"
                       size="ask"
-                      tint={tint}
                       label={t(item.state ? "secret.items.next" : "secret.items.save")}
                       loading={busy === "save"}
                       disabled={busy !== null || looking}

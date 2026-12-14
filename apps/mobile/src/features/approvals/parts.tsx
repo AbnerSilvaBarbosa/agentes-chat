@@ -31,7 +31,6 @@ import { fromServer, itemName } from "@agenteschat/client/lib/connected";
 import { nextLabel } from "@agenteschat/client/lib/format";
 import { connectorName } from "@agenteschat/client/lib/scopes";
 import { isPersonal } from "@agenteschat/client/lib/workspace-mode";
-import { actionTone } from "@agenteschat/ui/agent/engine";
 import type { TFunction } from "i18next";
 import { useState } from "react";
 import { Trans, useTranslation } from "react-i18next";
@@ -48,7 +47,7 @@ import { ConnectorIcon, IconTile } from "../connectors/ConnectorIcon";
 import { hasOwnMark } from "../connectors/logic";
 import { AgentFace } from "../shared/Face";
 import { useColors, useDirectory, useOrgId } from "../shared/hooks";
-import { agentLook, genderOf } from "../shared/logic";
+import { genderOf } from "../shared/logic";
 import { successHaptic } from "../shared/parts";
 import { ApprovalDecision } from "./ApprovalDecision";
 import { approvalRisk, approvalTable, approveAlwaysToast } from "./logic";
@@ -649,7 +648,7 @@ export function HeldLine({ approval: a, waitsOn }: { approval: Approval; waitsOn
 /**
  * "Aprovar todos" / "Recusar todos" per agent over what waits on you, as the web's inbox: one row for each agent with
  * two or more requests you may decide (`approveAllByAgent`), deciding exactly those. Held when any is high risk. The
- * request cards' decision (`tint`): Approve in the agent's color, then Refuse as its words, each as wide as its words.
+ * decision of a request's screen: Approve, the kit's ink, and Refuse beside it, each as wide as its words.
  */
 export function ApproveAllByAgent() {
   const { t } = useTranslation();
@@ -697,7 +696,6 @@ export function ApproveAllByAgent() {
               onApprove={() => go(g.ids, "approve")}
               onRefuse={() => go(g.ids, "refuse")}
               disabled={decide.isPending}
-              tint={actionTone(agentLook(dir.agentById.get(g.agentId)).color)}
             />
           </View>
         );

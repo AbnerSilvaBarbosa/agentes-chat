@@ -17,7 +17,6 @@ import { askKindWords } from "@agenteschat/client/lib/approval-words";
 import { capitalize } from "@agenteschat/client/lib/format";
 import { can } from "@agenteschat/client/lib/permissions";
 import { secretLabel } from "@agenteschat/client/lib/secret-requests";
-import { actionTone } from "@agenteschat/ui/agent/engine";
 import { LinearGradient } from "expo-linear-gradient";
 import type { TFunction } from "i18next";
 import {
@@ -819,15 +818,6 @@ export function CardSky({
 }
 
 /**
- * A request's main action in its agent's own color, for `Button`'s `tint`: the web's (`actionTone`, the deep tone of
- * its sky, darkened until white words read on it).
- */
-export function useAskTint(agentId: string): string {
-  const dir = useRowDirectory();
-  return actionTone(agentLook(dir.anyAgent(agentId)).color);
-}
-
-/**
  * Where a request acts, under its title (`AskHeading.where`): the service's mark at the text's size on the words' first
  * line, also when they wrap, then the place in words. The card of one request and each request on a card of several
  * draw it the same way.
@@ -958,10 +948,9 @@ export function AskFoot({ children }: { children?: ReactNode }) {
  * (a narrow phone, a larger text size): each keeps a least width that grows with the text, and the row wraps.
  *
  * A request's own decision (`request`: an approval, a secret, a location, help on the agent's screen, a question's
- * answer): the main action first, a capsule in its agent's color, then the other one as its words alone, both at the
- * width of their words from the card's edge, 8 apart; past the card's width the other goes under it. Their buttons are
- * the kit's (`Button size="ask"`): the main one `primary` with `tint={useAskTint(agentId)}`, the other `ghost` and
- * `muted`.
+ * answer): the main action first, the kit's ink, then the other one as its words alone, both at the width of their
+ * words from the card's edge, 8 apart; past the card's width the other goes under it. Their buttons are the kit's
+ * (`Button size="ask"`): the main one `primary`, the other `ghost` and `muted`.
  */
 export function AskButtons({
   primary,

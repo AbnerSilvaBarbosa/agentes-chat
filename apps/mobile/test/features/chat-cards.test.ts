@@ -387,17 +387,20 @@ describe("an approval card's layout", () => {
     // One order, Recusar first, then Aprovar or the hold, then the ⋯ beside it where a surface passes one.
     expect(ascending(at(body, ["label={refuseLabel}", "<HoldButton", 'variant="primary"', 'icon="more"']))).toBe(true);
     expect(body).toContain("showActionSheet(moreTitle, more)");
-    // On a request card in the conversation, the request cards' decision: Approve (or the hold) first in the agent's
-    // color, then Refuse as words, each at the width of its words.
+    // On a request card in the conversation, every request's decision (the kit's `DecisionRow`): Approve (or the
+    // hold), the kit's ink and the card's one strong button, then Refuse, a key of the card, as halves.
     const request = decision.slice(decision.indexOf("function RequestDecision("));
-    const order = ["<HoldButton", 'variant="primary"', "label={refuseLabel}"];
+    const order = ["<DecisionRow", "<HoldButton", 'variant="primary"', "label={refuseLabel}"];
     expect(ascending(at(request, order))).toBe(true);
-    expect(decision).toContain('size={size === "card" ? "ask" : size}');
-    expect(request).toContain("<HoldButton size={size} tint={tint}");
-    expect(request).toContain('<Button variant="ghost" size={size} muted label={refuseLabel}');
+    expect(request).toContain('<HoldButton size="ask" label={label} disabled={disabled} onConfirm={onApprove} />');
+    expect(request).toContain(
+      'other={<Button variant="secondary" size="ask" label={refuseLabel} disabled={disabled} onPress={onRefuse} />}',
+    );
     expect(request).not.toContain(" wide");
+    expect(decision).not.toContain("tint");
     for (const name of ["ApprovalAsk", "LoneDecision", "GroupDecision"]) {
-      expect([name, fn(name).includes("tint={tint}")]).toEqual([name, true]);
+      const own = fn(name).slice(fn(name).indexOf("<ApprovalDecision"));
+      expect([name, /\n\s+request\n/.test(own.slice(0, own.indexOf("/>")))]).toEqual([name, true]);
       expect([name, fn(name).includes("<ApprovalDecision")]).toEqual([name, true]);
       expect([name, fn(name).includes("<HoldButton")]).toEqual([name, false]);
       // No ⋯ on a card: "Always approve" and when it asks are behind Details, on the request's sheet.

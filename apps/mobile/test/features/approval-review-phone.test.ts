@@ -159,12 +159,12 @@ describe("the phone's request, read in the order it is decided (ADR 0273)", () =
     expect(card).toContain("const withUsername = asksUsername(r);");
     expect(card).toContain("{typing && withUsername ? (");
     expect(card).toContain('t("vault.card.already", { agent: agentName })');
-    // Send, in the agent's color, then Decline as words, each its own width: the request cards' decision.
+    // Send, the kit's ink, then Decline as words, each its own width: the request cards' decision.
     const foot = card.slice(card.indexOf("<AskButtons"), card.indexOf("</AskFoot>")).replace("typing ? (", "");
     expect(foot).toMatch(/^<AskButtons\s+request\s/);
     expect(foot.indexOf('label={t("secret.send")}')).toBeLessThan(foot.indexOf('label={t("secret.decline")}'));
     expect(foot).not.toContain(" wide");
-    expect(foot).toContain("tint={tint}");
+    expect(foot).not.toContain("tint=");
     expect(foot).toContain('variant="ghost"');
   });
 
