@@ -1102,9 +1102,12 @@ html:not([data-pointer]) .rq__choice:focus-visible {
   align-items: center;
   row-gap: 8px;
 }
-/* The decision right under rows that end with room of their own (what "See …" opened, a list): no more above it. */
+/* Under what "Details" opened, a well of the card 8 from its sides: the decision 8 under it too. */
 .rq__details + .ac-locked > .rq__foot:first-child,
-.rq__details + .rq__form > .ac-locked > .rq__foot:first-child,
+.rq__details + .rq__form > .ac-locked > .rq__foot:first-child {
+  margin-top: var(--space-2);
+}
+/* The decision right under rows that end with room of their own (a list): no more above it. */
 .rq__items + .rq__foot,
 .rq__items + .rq__note + .rq__foot {
   margin-top: 0;
