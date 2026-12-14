@@ -20,9 +20,10 @@ const RAIL_MAX = 5;
  * The computer's full screen dock (ADR 0058 §19): a glass bar in its own band under the agent's screen, never over it
  * (the agent's desktop keeps its own dock along its bottom). The agent and what it does now, the other agents whose
  * computers this person may watch (one press goes to theirs, still full screen), a line to the agent where it works,
- * the screen's own actions, and the ways out: back to the window, or closed. In control the hand-back bar takes the
- * middle (`foot`). Its parts land here through the dialog's head slots (`line`, `acts`, `foot`), so each view says
- * them once, in the window's head or here.
+ * the screen's own actions, and the ways out: back to the window, or closed. In control the hand-back bar's buttons
+ * take the middle (`foot`). One row: every control of one height, the small buttons' (32), the agent's name and its
+ * line on one line beside its face, so every word in the dock stands on one baseline. Its parts land here through the
+ * dialog's head slots (`line`, `acts`, `foot`), so each view says them once, in the window's head or here.
  */
 export function ComputerDock({
   agent,
@@ -56,13 +57,14 @@ export function ComputerDock({
   const { t } = useTranslation();
   return (
     <div className="cmp-dock-band">
-      <div className={cx("cmp-dock ac-glass", mine && "is-control")}>
+      {/* The dark look whatever the app's, as the notice island's: a black island over the screen's dark room. */}
+      <div className={cx("cmp-dock ac-glass", mine && "is-control")} data-theme="dark">
         <span className="cmp-dock__who">
           <span className="cmp-face cmp-dock__face" style={{ "--cmp-vt": `cmp-a-${agent.id}` } as CSSProperties}>
             <AgentAvatar agentId={agent.id} name={agent.name} size="fill" />
           </span>
           <span className="cmp-dock__t">
-            <b className="ac-captop">{name}</b>
+            <b>{name}</b>
             {line}
           </span>
         </span>
@@ -118,7 +120,6 @@ function DockAgent({ agent }: { agent: Agent }) {
   return (
     <Button
       size="sm"
-      variant="ghost"
       iconOnly
       className="cmp-dock__agent"
       aria-label={label}
@@ -185,6 +186,7 @@ function MessageField({ name, onSend }: { name: string; onSend: (body: string) =
       }}
     >
       <Input
+        size="sm"
         className="cmp-dock__field"
         value={text}
         onChange={(e) => setText(e.target.value)}

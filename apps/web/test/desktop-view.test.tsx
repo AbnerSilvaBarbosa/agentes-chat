@@ -1855,7 +1855,7 @@ describe("the dialog's size (computer.css)", () => {
     const dialog = rule(text, ".ac-dialog.cmp-dialog.is-full");
     expect(dialog).toContain("background: var(--screen-bg)");
     expect(dialog).toContain("border-radius: 0");
-    // The head and the window's sky strip step aside: the dock carries the face, the sky and the actions.
+    // The head and the window's sky strip step aside: the dock carries the face and the actions.
     expect(rule(text, ".cmp-dialog.is-full > .ac-dialog__head,\n.cmp-dialog.is-full > .cmp-strip")).toContain(
       "display: none",
     );
@@ -1865,8 +1865,6 @@ describe("the dialog's size (computer.css)", () => {
     expect(band).toContain("flex: none");
     expect(band).not.toContain("position");
     expect(band).toContain("env(safe-area-inset-bottom, 0px)");
-    // One width watching and in control, so the dock never jumps when control changes hands.
-    expect(rule(text, ".cmp-dock-band > .cmp-dock")).toContain("width: min(880px, 100%)");
     // The ground is the screen's own in both themes: one token, no dark value of its own.
     const tokens = await Bun.file(
       new URL("../../../packages/ui/src/styles/tokens.css", import.meta.url).pathname,

@@ -944,10 +944,17 @@ describe("full screen's dock (ADR 0058 §19)", () => {
     expect(again.closed()).toBe(1);
   });
 
-  test("its words on two lines from the face's top: the face fills its square, the name rises to it, no sky strip", async () => {
-    await dialog({ start: { full: true } });
+  test("a dark island of one row and one height: the face fills its square, the name and its line on one line", async () => {
+    await dialog({ atlas: true, start: { full: true } });
+    // An island in the dark look whatever the app's, as the notice island is, over the screen's dark room.
+    expect(dock().getAttribute("data-theme")).toBe("dark");
     expect(dock().querySelector(".cmp-dock__face > .ac-avatar")?.classList.contains("ac-avatar--fill")).toBe(true);
-    expect(dock().querySelector(".cmp-dock__t > b")?.classList.contains("ac-captop")).toBe(true);
+    // One line beside the face centres on it, as the buttons' words do: no rise to the face's top.
+    expect(dock().querySelector(".cmp-dock__t > b")?.classList.contains("ac-captop")).toBe(false);
+    expect(dock().querySelector(".cmp-dock__say input")?.classList.contains("ac-input--sm")).toBe(true);
+    const buttons = [...dock().querySelectorAll("button")];
+    expect(buttons.length).toBeGreaterThan(3);
+    expect(buttons.filter((b) => !b.classList.contains("ac-btn--sm"))).toEqual([]);
     // The head's sky stays with the window's head: at the dock's height it drew only noise along its edge.
     expect(dock().querySelector(".cmp-strip")).toBeNull();
   });
