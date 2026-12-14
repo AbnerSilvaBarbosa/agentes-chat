@@ -2,10 +2,13 @@ import type { SocketFactory } from "@agenteschat/client";
 
 /**
  * An agent's desktop for the stories: the socket `/api/desktop` would be, answering noVNC's handshake (RFB 3.8, no
- * password) and drawing one still picture, a browser window on a plain desktop.
+ * password) and drawing one still picture, the agent's browser on its desktop as the desktops' look has it (ADR 0058
+ * §15): maximized, ending 60 px over the screen's foot, where the wallpaper's pale band and the floating dock show.
  */
 
 const SIZE = { width: 1280, height: 900 };
+/** Where maximized windows end: the dock floats in the 60 px under them. */
+const WINDOW_FOOT = SIZE.height - 60;
 
 function desktop(): Uint8Array {
   const canvas = document.createElement("canvas");
@@ -17,13 +20,19 @@ function desktop(): Uint8Array {
     c.fillStyle = color;
     c.fillRect(x, y, w, h);
   };
-  box("#24304a", 0, 0, SIZE.width, SIZE.height);
-  box("#ffffff", 80, 60, 1120, 760);
-  box("#e6e8ee", 80, 60, 1120, 84);
-  box("#ffffff", 220, 84, 760, 36);
+  // The wallpaper's band at the foot, the brand's mark on its left as the real one has it.
+  box("#cfe6ff", 0, 0, SIZE.width, SIZE.height);
+  box("#2f6fe0", 32, WINDOW_FOOT + 18, 24, 24);
+  c.fillStyle = "#24304a";
+  c.font = "600 18px sans-serif";
+  c.fillText("agentes.chat", 64, WINDOW_FOOT + 36);
+  // The browser, maximized: its toolbar with the address, then a site's sign-in.
+  box("#ffffff", 0, 0, SIZE.width, WINDOW_FOOT);
+  box("#e6e8ee", 0, 0, SIZE.width, 84);
+  box("#ffffff", 220, 24, 840, 36);
   c.fillStyle = "#3a4256";
   c.font = "20px sans-serif";
-  c.fillText("app.example.com/sign-in", 240, 109);
+  c.fillText("app.example.com/sign-in", 240, 49);
   c.font = "600 44px sans-serif";
   c.fillText("Sign in to Acme", 440, 290);
   for (const y of [340, 420]) {
@@ -34,6 +43,24 @@ function desktop(): Uint8Array {
   c.fillStyle = "#ffffff";
   c.font = "600 22px sans-serif";
   c.fillText("Continue", 595, 548);
+  // The dock, floating in the middle of the foot: the mark, then Browser, Files and Terminal.
+  const dock = { width: 4 * 32 + 3 * 16 + 2 * 8, height: 48 };
+  const left = (SIZE.width - dock.width) / 2;
+  const top = WINDOW_FOOT + 6;
+  c.fillStyle = "rgba(255, 255, 255, 0.88)";
+  c.strokeStyle = "rgba(205, 210, 217, 0.9)";
+  c.beginPath();
+  c.roundRect(left, top, dock.width, dock.height, 16);
+  c.fill();
+  c.stroke();
+  for (const [i, color] of ["#2f6fe0", "#4f8ff7", "#e9a93a", "#1f2128"].entries()) {
+    c.fillStyle = color;
+    c.beginPath();
+    c.roundRect(left + 8 + i * 48, top + 8, 32, 32, 8);
+    c.fill();
+  }
+  // Browser's mark under it: the active window's app.
+  box("#24304a", left + 8 + 48 + 8, top + 43, 16, 2);
   return new Uint8Array(c.getImageData(0, 0, SIZE.width, SIZE.height).data.buffer);
 }
 
