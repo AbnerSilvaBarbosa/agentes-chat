@@ -83,8 +83,8 @@ const STUB_ICONS: Partial<Record<AskKind, IconName>> = {
 };
 
 /**
- * A docked request's place in its message: its kind's icon, what it asks and of what, and where it went ("Below"),
- * on the card's outline with its cut corner. Pressed, its card comes to the front of the dock, open.
+ * A docked request's place in its message: one quiet line with its kind's icon, what it asks and "View". Pressed, its
+ * card comes to the front of the dock, open.
  */
 export function AskStub({ store, ids }: { store: AskStore; ids: readonly string[] }) {
   const { t } = useTranslation();
@@ -101,22 +101,21 @@ export function AskStub({ store, ids }: { store: AskStore; ids: readonly string[
       accessibilityRole="button"
       accessibilityLabel={`${kind}: ${ask.what}. ${t("ask.dock.below")}`}
       fill={false}
-      style={[styles.stub, { borderColor: c.line2 }]}
+      style={styles.stub}
       contentStyle={styles.stubRow}
     >
-      <Icon name={STUB_ICONS[ask.kind] ?? "clock"} size={16} color={c.amber} />
-      <Text variant="footnote" tone="ink2" style={styles.words}>
-        <Text variant="footnote" tone="ink" style={styles.strong}>
+      <View style={styles.stubIcon}>
+        <Icon name={STUB_ICONS[ask.kind] ?? "clock"} size={16} color={c.amber} />
+      </View>
+      <Text variant="footnote" tone="muted" style={styles.words}>
+        <Text variant="footnote" tone="ink2" style={styles.strong}>
           {kind}
         </Text>
         {ask.what ? ` · ${ask.what}` : ""}
-      </Text>
-      <View style={styles.where}>
         <Text variant="footnote" tone="muted" style={styles.strong}>
-          {t("ask.dock.below")}
+          {`  ${t("ask.dock.below")} ↓`}
         </Text>
-        <Icon name="down" size={13} color={c.muted} />
-      </View>
+      </Text>
     </PressScale>
   );
 }
@@ -147,30 +146,20 @@ const styles = StyleSheet.create({
     fontWeight: weightOn(os, weights.semibold),
   },
   flip: { transform: [{ rotate: "180deg" }] },
-  // The card's outline and cut corner, no fill: a place, not a message. The column's whole width, so stubs one under
-  // another share both edges and their "View" one column.
+  // One quiet line, no box: its kind's icon, what it asks in muted type and "View" after the words, the line's 44
+  // target kept by its padding.
   stub: {
-    alignSelf: "stretch",
-    borderWidth: StyleSheet.hairlineWidth * 2,
-    borderRadius: 20,
-    borderTopLeftRadius: 6,
+    alignSelf: "flex-start",
+    maxWidth: "100%",
   },
   stubRow: {
     flexDirection: "row",
-    alignItems: "center",
+    alignItems: "flex-start",
     gap: SPACE[2],
     minHeight: 44,
-    paddingVertical: SPACE[2],
-    paddingHorizontal: SPACE[3],
+    paddingVertical: SPACE[3],
   },
+  stubIcon: { marginTop: 1 },
   words: { flexShrink: 1 },
   strong: { fontWeight: weightOn(os, weights.semibold) },
-  where: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: SPACE[1],
-    marginLeft: "auto",
-    paddingLeft: SPACE[3],
-    flexShrink: 0,
-  },
 });
