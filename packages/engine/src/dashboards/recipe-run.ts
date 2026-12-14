@@ -1,11 +1,13 @@
 import { and, eq, isNull, schema } from "@agenteschat/db";
 import { validateWidgetSpec } from "@agenteschat/ui/widgets/spec";
+import type { Judge } from "../judge";
 import type { RoutineBrief } from "../routine-brief";
 import { addRunStep } from "../runs";
 import { type ToolGateway, unwrappedToolText } from "../tools/gateway";
 import type { ToolContext } from "../tools/types";
+import { widgetAlertDecision } from "./recipe-alert";
 import { readNumber, simpleKpi } from "./recipe-field";
-import { storedRead } from "./recipe-store";
+import { alertKey, storedRead } from "./recipe-store";
 
 const { dashboardWidgets, dashboardWidgetRecipes, dashboards, routines, routineRuns } = schema;
 const DAY = 86_400_000;
@@ -19,7 +21,7 @@ function reviewAfter(schedule: string) {
  * The normal routine has fired, checked the creator and started the run. Only repeat its verified read here,
  * before a model or computer is picked. Returning false continues this very run with the agent.
  */
-export async function tryWidgetRead(ctx: ToolContext, tools: ToolGateway, brief: RoutineBrief) {
+export async function tryWidgetRead(ctx: ToolContext, tools: ToolGateway, brief: RoutineBrief, judge?: Judge) {
   if (!brief.widget || brief.trigger !== "schedule" || !ctx.background || ctx.confidential) return false;
   const { db, orgId, agentId, runId } = ctx;
   const [row] = await db
@@ -58,7 +60,7 @@ export async function tryWidgetRead(ctx: ToolContext, tools: ToolGateway, brief:
   if (widget.schedule === "manual" || Date.now() - recipe.reviewedAt.getTime() >= reviewAfter(widget.schedule))
     return false;
   const check = validateWidgetSpec(widget.spec);
-  if (!check.ok || !simpleKpi(check.spec) || widget.alertEnabled) return false;
+  if (!check.ok || !simpleKpi(check.spec)) return false;
   const spec = check.spec;
   const call = await storedRead(db, widget, spec, recipe);
   if (!call || ctx.signal?.aborted) return false;
@@ -79,16 +81,43 @@ export async function tryWidgetRead(ctx: ToolContext, tools: ToolGateway, brief:
     recipe.field,
   );
   if (value === null) return false;
-  const summary = [spec.prefix, value, spec.suffix].filter((x) => x !== undefined).join(" ");
+  const verdict = await widgetAlertDecision(db, judge, {
+    widget,
+    spec,
+    value,
+    runId,
+    at: new Date(),
+    zone: row.timezone || "UTC",
+    activeAlert: recipe.activeAlert,
+  });
+  if (ctx.signal?.aborted) return false;
+  if (verdict.decision === "review") {
+    await addRunStep(db, { id: runId, orgId }, "context", { widgetReview: { value, ...verdict.review } });
+    return false;
+  }
+  const alerting = verdict.decision === "alert";
+  const format = (n: number) => [spec.prefix, n, spec.suffix].filter((x) => x !== undefined).join(" ");
+  const summary = format(value);
+  const change = value === spec.value ? summary : `${format(spec.value)} → ${summary}`;
+  const alert =
+    alerting && recipe.activeAlert !== alertKey(widget)
+      ? [change, widget.alertCondition.trim()].filter(Boolean).join(" · ")
+      : undefined;
   const saved = await tools.invoke(
     {
       ...ctx,
-      widgetReplay: { fingerprint: recipe.fingerprint, updatedAt: widget.updatedAt, alerting: false },
+      widgetReplay: { fingerprint: recipe.fingerprint, updatedAt: widget.updatedAt, alerting },
     },
-    { toolUseId: Bun.randomUUIDv7(), name: "update_widget", input: { data: { ...spec, value }, summary } },
+    {
+      toolUseId: Bun.randomUUIDv7(),
+      name: "update_widget",
+      input: { data: { ...spec, value }, summary, ...(alert ? { alert } : {}) },
+    },
   );
   if (saved.type !== "result" || saved.output.isError) return false;
   // Facts only. The query, page and MCP arguments stay in the ordinary private tool steps.
-  await addRunStep(db, { id: runId, orgId }, "context", { widgetRead: call.kind }).catch(() => {});
+  await addRunStep(db, { id: runId, orgId }, "context", { widgetRead: call.kind, widgetAlert: verdict.by }).catch(
+    () => {},
+  );
   return true;
 }

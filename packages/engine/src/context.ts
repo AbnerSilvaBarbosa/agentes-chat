@@ -2022,7 +2022,7 @@ async function routineContext(
   const zone = safeZone(row?.timezone ?? orgZone);
   // A widget's refresh (ADR 0135 §5): its widget's own block; it speaks only through update_widget.
   if (brief.widget) {
-    const widget = await widgetRunContext(db, run.orgId, brief.widget, current?.event ?? null);
+    const widget = await widgetRunContext(db, run.orgId, brief.widget, current?.event ?? null, run.id);
     if (widget) {
       const lastAt = last ? (last.startedAt ?? last.at) : null;
       return { zone, ...widget, timeLine: routineTimeLine(brief, zone, lastAt, now) };

@@ -2311,7 +2311,7 @@ async function executeRunInner(
   // a resumed turn and a failed proof keep the normal path, with the same run and the same tool authority.
   const scheduled = fresh && run.background && needsContext ? routineBriefOf(topTrigger?.meta) : null;
   if (scheduled?.widget && scheduled.trigger === "schedule" && agent && !agent.archivedAt && deps.tools) {
-    const updated = await tryWidgetRead(ctx, deps.tools, scheduled).catch(() => false);
+    const updated = await tryWidgetRead(ctx, deps.tools, scheduled, deps.context?.judge).catch(() => false);
     if (updated) return finishBackground("");
   }
   // Claude Code defers our tools itself (its ToolSearch): a new run lists every tool the agent has, the same in every
