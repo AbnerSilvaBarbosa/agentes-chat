@@ -7049,17 +7049,18 @@ html:not([data-pointer]) .ac-btn--primary:focus-visible {
 }
 /*
  * A main action in a color of its own (`Button tint`, or a `primary` in a `ButtonTint`: an agent asking a person, in
- * its deep tone, `--btn-tint`): a capsule filled with it and white words, 30 tall, flat. Hovered a step darker (a
- * step lighter in dark, as the kit's buttons lift there), pressed darker still; off, the kit's faint plate; busy, the
- * spinner in the words' white. After the sizes, so it keeps its shape at any of them. Words longer than its place (a
- * choice in an agent's own words) wrap, never cut.
+ * its deep tone, `--btn-tint`), a decision on a card (ADR 0273, addendum of 2026-12-14): 40 tall, the card's 18 corner
+ * less the 8 around it (`--radius-md`), filled with it and white words, flat, never a capsule (a pill is a label you
+ * don't press). Hovered a step darker (a step lighter in dark, as the kit's buttons lift there), pressed darker still;
+ * off, the kit's faint plate; busy, the spinner in the words' white. After the sizes, so it keeps its shape at any of
+ * them. Words longer than its place (a choice in an agent's own words) wrap, never cut.
  */
 .ac-btn--tint {
   --btn-tint-hover: color-mix(in srgb, var(--btn-tint) 90%, black);
   height: auto;
-  min-height: 30px;
-  padding: var(--space-1) var(--control-px-md);
-  border-radius: 15px;
+  min-height: var(--control-h-md);
+  padding: var(--space-2) var(--control-px-md);
+  border-radius: var(--radius-md);
   font-size: var(--control-fs-md);
   /* Keep the same line box when a label uses a taller fallback font, including Japanese. */
   line-height: 1.5;
@@ -7086,8 +7087,33 @@ html:not([data-pointer]) .ac-btn--primary:focus-visible {
   color: var(--on-dark);
 }
 /*
- * The other choices beside a tinted main action (`variant="quiet"`, or any button with words in a `ButtonTint`): the
- * words alone, muted, as tall as the capsule, ink on hover with no plate. Leading a row, the words start on its edge.
+ * The other choices beside a tinted main action on a card (`variant="well"`, or any button with words in a
+ * `ButtonTint`, ADR 0273, addendum of 2026-12-14): a flat plate of the card's well (the page's color on a message's
+ * card, the sunken gray on a raised one), ink words, as tall as the main action and with its corners. A step of ink
+ * over it on hover, two pressed.
+ */
+.ac-btn--well {
+  height: auto;
+  min-height: var(--control-h-md);
+  padding: var(--space-2) var(--control-px-md);
+  border-radius: var(--radius-md);
+  font-size: var(--control-fs-md);
+  line-height: 1.5;
+  white-space: normal;
+  background: var(--sunken);
+  color: var(--ink);
+  box-shadow: none;
+}
+.ac-btn--well:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--ink) 6%, var(--sunken));
+  box-shadow: none;
+}
+.ac-btn--well:active:not(:disabled) {
+  background: color-mix(in srgb, var(--ink) 10%, var(--sunken));
+}
+/*
+ * Muted words with no plate (`variant="quiet"`): ink on hover, as tall as a capsule of 30. Leading a row, the words
+ * start on its edge.
  */
 .ac-btn--quiet {
   height: 30px;
