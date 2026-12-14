@@ -1,14 +1,20 @@
 /*
- * The request dock (RequestDock): the requests waiting for the viewer, over the composer, the front one whole and up to
- * two edges of the others stacked behind its top. Its card is the conversation's request card on the composer's
- * surface: the same raised fill, hairline and shadow (the kit's `--composer-*`), so the two read as one place to answer
- * in, 8 apart, its corner the composer's.
+ * The request dock (RequestDock): the requests waiting for the viewer, as a tray that comes out from behind the
+ * composer. One outline with it: the tray's top corners are the composer's, its bottom runs under the composer, its
+ * fill the tray's (a step under the composer's raised field) with the composer's hairline, so the two read as one
+ * place to answer in. Up to two edges of the other requests show over its top, stacked.
  */
+.channel__composer:has(> .rq-dock--on) {
+  isolation: isolate;
+}
 .rq-dock {
   /* The composer's corner (`--composer-r`: its 36 circles' half and the 8 around them). */
   --rq-dock-r: 26px;
+  --rq-tray: color-mix(in srgb, var(--sunken) 70%, var(--raised));
   position: relative;
-  margin-bottom: var(--space-2);
+  /* Behind the composer, which covers the tray's last 26. */
+  z-index: -1;
+  margin-bottom: calc(var(--rq-dock-r) * -1);
 }
 .rq-dock[hidden] {
   display: none;
@@ -23,19 +29,20 @@
 .rq-dock__peek {
   position: absolute;
   top: 0;
-  inset-inline: var(--space-3);
-  height: var(--space-6);
-  border-radius: var(--rq-dock-r);
-  background: var(--raised);
-  box-shadow: 0 0 0 1px var(--composer-edge);
+  inset-inline: var(--space-4);
+  height: var(--space-8);
+  border-radius: var(--rq-dock-r) var(--rq-dock-r) 0 0;
+  background: var(--rq-tray);
+  box-shadow: inset 0 0 0 1px var(--composer-edge);
+  opacity: 0.8;
 }
 .rq-dock[data-stack="2"] .rq-dock__peek {
   top: var(--space-2);
 }
 .rq-dock[data-stack="2"] .rq-dock__peek--far {
   top: 0;
-  inset-inline: var(--space-6);
-  opacity: 0.7;
+  inset-inline: var(--space-8);
+  opacity: 0.5;
 }
 .rq-dock__slot {
   position: relative;
@@ -44,7 +51,8 @@
   display: none;
 }
 
-/* The card on the composer's surface, the dock's width, its words scrolling inside past half the window. */
+/* The card is the tray: the dock's width, its words scrolling inside past half the window, its last 26 under the
+   composer. */
 .rq.rq--docked {
   width: 100%;
   max-width: none;
@@ -52,12 +60,10 @@
   max-height: min(48vh, 480px);
   overflow-y: auto;
   overscroll-behavior: contain;
-  background: var(--raised);
-  border-radius: var(--rq-dock-r);
-  box-shadow:
-    0 0 0 1px var(--composer-edge),
-    var(--composer-shadow),
-    var(--top);
+  padding-bottom: calc(var(--space-4) + var(--rq-dock-r));
+  background: var(--rq-tray);
+  border-radius: var(--rq-dock-r) var(--rq-dock-r) 0 0;
+  box-shadow: inset 0 0 0 1px var(--composer-edge);
 }
 /* Its first line holds the dock's controls at its end, centred on it without making it taller. */
 .rq--docked > .rq__head {
@@ -94,6 +100,7 @@
 }
 .rq-dock[data-folded] .rq.rq--docked {
   overflow: hidden;
+  padding-bottom: calc(var(--space-3) + var(--rq-dock-r));
 }
 @media (prefers-reduced-motion: no-preference) {
   .rq-dock--on {
@@ -112,7 +119,7 @@
 @keyframes rq-dock-flash {
   0%,
   30% {
-    background-color: color-mix(in srgb, var(--warn) 12%, var(--raised));
+    background-color: color-mix(in srgb, var(--warn) 12%, var(--rq-tray));
   }
 }
 
