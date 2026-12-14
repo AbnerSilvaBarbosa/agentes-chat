@@ -2,7 +2,14 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import type { ReactNode } from "react";
 import { Avatar } from "../src/components/Avatar";
 import { Mention } from "../src/components/Mention";
-import { DayDivider, Message, type MessageLook, MessageLookContext, MessageText } from "../src/components/Message";
+import {
+  DayDivider,
+  Message,
+  type MessageLook,
+  MessageLookContext,
+  type MessageProps,
+  MessageText,
+} from "../src/components/Message";
 import { VoicePlayer, type VoicePlayerLabels } from "../src/components/VoicePlayer";
 import { Icon } from "../src/icons/Icon";
 
@@ -268,7 +275,7 @@ const voice = (words: string, durationMs: number) => (
   </MessageText>
 );
 /** A voice message in its bubble: the player, then what it says, whole, as the bubble's words. */
-const voices = (args: Story["args"]) => (
+const voices = (args: MessageProps) => (
   <>
     <Message {...args} avatar={<Avatar name="João" />} author="João" time="9:41 AM">
       {voice("The 401s stopped after the rollback, I am checking the logs now.", 9_000)}
