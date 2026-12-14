@@ -53,6 +53,9 @@
  * the kit's small icon button.
  */
 .rq__top {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
   font-size: var(--msg-text);
   line-height: var(--msg-line-tight);
 }
