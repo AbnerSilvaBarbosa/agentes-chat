@@ -1163,6 +1163,10 @@ html:not([data-pointer]) .rq__choice:focus-visible {
   color: var(--ink2);
   overflow-wrap: anywhere;
 }
+/* The why under the title already shows whole: said once. */
+.rq[data-why-whole] > .rq__details .rq__why-all {
+  display: none;
+}
 .rq__details > .ap-more:not(:empty) {
   flex-wrap: wrap;
   row-gap: var(--space-2);

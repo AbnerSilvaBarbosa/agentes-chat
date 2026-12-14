@@ -25,6 +25,7 @@ import {
   type Ref,
   useContext,
   useEffect,
+  useLayoutEffect,
   useRef,
   useState,
 } from "react";
@@ -389,6 +390,20 @@ export function RequestCard({
   }, [registry, mine]);
   const [openSelf, setOpenSelf] = useState(false);
   const open = openProp ?? openSelf;
+  // The why under the title shows two lines at most: when it shows whole, what "Details" opens doesn't say it again.
+  const whyRef = useRef<HTMLParagraphElement>(null);
+  const [whyWhole, setWhyWhole] = useState(false);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: new words may be cut where the old ones weren't, at one height
+  useLayoutEffect(() => {
+    const el = whyRef.current;
+    if (!el) return setWhyWhole(false);
+    const check = () => setWhyWhole(el.scrollHeight <= el.clientHeight + 1);
+    check();
+    if (typeof ResizeObserver === "undefined") return;
+    const watch = new ResizeObserver(check);
+    watch.observe(el);
+    return () => watch.disconnect();
+  }, [lead]);
   const toggle = () => {
     const next = !open;
     if (openProp === undefined) setOpenSelf(next);
@@ -442,7 +457,12 @@ export function RequestCard({
   const leadTitles = !heading && ASKS.has(kind) && said;
   const why =
     said && !(inChat && leadTitles) ? (
-      <p className={heading ? "rq__why" : cx("rq__lead", leadTitles && "rq__lead--title")}>{inlineWords(lead, "rq")}</p>
+      <p
+        ref={heading ? whyRef : undefined}
+        className={heading ? "rq__why" : cx("rq__lead", leadTitles && "rq__lead--title")}
+      >
+        {inlineWords(lead, "rq")}
+      </p>
     ) : null;
   // "Ver …": in a conversation a chevron at the title line's end (named by its words), elsewhere its words.
   const opens = Boolean(more && !object && (details || onOpenChange));
@@ -624,6 +644,7 @@ export function RequestCard({
       data-ask-id={ended ? undefined : id}
       data-ask-kind={kind}
       data-ask-mine={mine ? "" : undefined}
+      data-why-whole={whyWhole ? "" : undefined}
     >
       {top}
       {rest}
