@@ -495,7 +495,7 @@ export function RequestCard({
   // decision, its one strong button. No time.
   const titleWords = heading ? heading.title : leadTitles ? inlineWords(lead, "rq") : topLine ? kindWords : null;
   const titleLine = inChat && (titleWords != null || chip || close || opens) && (
-    <div className="rq__top ac-iconline">
+    <div className="rq__top">
       <span className="rq__top-words">
         {/* Another agent than the conversation's own asks here: who, before what it asks. */}
         {asker && !ended && (
