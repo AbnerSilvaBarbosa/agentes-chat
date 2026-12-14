@@ -5905,16 +5905,16 @@
     "always": {
       "button": "Aprobar siempre",
       "reads": "Aprobar siempre las lecturas",
-      "note": "Cubre {{actions}} de ahora en adelante, con cualquier valor. Para deshacerlo: Herramientas y acceso, en la página de {{name}}.",
-      "noteTarget": "Cubre {{actions}} de ahora en adelante. Para deshacerlo: Herramientas y acceso, en la página de {{name}}.",
-      "noteCommand": "Cubre {{actions}} en la computadora de ahora en adelante, con cualquier argumento. Para deshacerlo: Herramientas y acceso, en la página de {{name}}.",
+      "note": "Cubre {{actions}} de ahora en adelante, con cualquier valor. Para deshacerlo: Aplicaciones, en la página de {{name}}.",
+      "noteTarget": "Cubre {{actions}} de ahora en adelante. Para deshacerlo: Aplicaciones, en la página de {{name}}.",
+      "noteCommand": "Cubre {{actions}} en la computadora de ahora en adelante, con cualquier argumento. Para deshacerlo: Aplicaciones, en la página de {{name}}.",
       "computer": "Comandos en la computadora",
-      "noteReads": "Cubre solo las lecturas de {{actions}} en este proyecto ({{target}}) de ahora en adelante. Lo que cambia datos sigue pidiendo. Para deshacerlo: Herramientas y acceso, en la página de {{name}}.",
-      "noteReadsAll": "Cubre solo las lecturas de {{actions}} en esta conexión de ahora en adelante. Lo que cambia datos sigue pidiendo. Para deshacerlo: Herramientas y acceso, en la página de {{name}}.",
+      "noteReads": "Cubre solo las lecturas de {{actions}} en este proyecto ({{target}}) de ahora en adelante. Lo que cambia datos sigue pidiendo. Para deshacerlo: Aplicaciones, en la página de {{name}}.",
+      "noteReadsAll": "Cubre solo las lecturas de {{actions}} en esta conexión de ahora en adelante. Lo que cambia datos sigue pidiendo. Para deshacerlo: Aplicaciones, en la página de {{name}}.",
       "readsRule": "Lecturas de {{tool}}",
       "pushTo": "push a {{branch}} en {{repo}}",
       "done": "Aprobado. {{name}} no volverá a pedir esto.",
-      "undoHere": "Para deshacerlo, ve a Herramientas y acceso, en la página de {{name}}.",
+      "undoHere": "Para deshacerlo, ve a Aplicaciones, en la página de {{name}}.",
       "open": "Abrir",
       "routine": "Siempre en esta rutina",
       "thisRoutine": "Esta rutina",
@@ -7047,7 +7047,7 @@
     "tabs": {
       "overview": "Resumen",
       "instructions": "Instrucciones",
-      "access": "Herramientas y acceso",
+      "access": "Aplicaciones",
       "skills": "Habilidades",
       "memory": "Memoria",
       "files": "Archivos",
@@ -7927,8 +7927,8 @@
         "lead": "Escribe como lo harías para un colega nuevo: qué hacer, qué evitar, a quién pedir ayuda."
       },
       "tools": {
-        "name": "Herramientas y acceso",
-        "title": "Herramientas y acceso",
+        "name": "Aplicaciones",
+        "title": "Aplicaciones",
         "leadNoAccess": "{{name}} empieza sin acceso a las apps del espacio de trabajo."
       },
       "where": {
@@ -10631,7 +10631,7 @@
       "deniedBy": "Rechazado por {{name}} · {{time}}",
       "alwaysBy": "Permitido en esta misión por {{name}} · {{time}}: {{rules}}",
       "alwaysAgent": "Aprobar siempre para este agente",
-      "alwaysAgentHint": "Aprobar siempre para este agente permite {{kind}} con cualquier argumento, en cada misión y conversación. Para deshacerlo: Herramientas y acceso, en la página del agente.",
+      "alwaysAgentHint": "Aprobar siempre para este agente permite {{kind}} con cualquier argumento, en cada misión y conversación. Para deshacerlo: Aplicaciones, en la página del agente.",
       "alwaysAgentBy": "Permitido para este agente por {{name}} · {{time}}: {{kind}}",
       "state": {
         "allowed": "Aprobado",
@@ -23324,14 +23324,14 @@
       "screensMissing": "{{computer}} todavía no puede mostrar pantallas. En ella:",
       "outdated": "Actualiza agentes en {{computer}} para ver la pantalla de {{name}}.",
       "noScreen": "{{name}} no tiene pantalla para mostrar aquí",
-      "noScreenHelp": "Permite la pantalla o el navegador en Herramientas y acceso.",
+      "noScreenHelp": "Permite la pantalla o el navegador en Aplicaciones.",
       "noComputer": "Elige una computadora para {{name}}.",
       "browserOff": "El navegador de {{name}} está desactivado en {{computer}}",
       "forbidden": "No puedes ver esta computadora.",
       "noRole": "Tu rol no te da acceso a las computadoras de los agentes."
     },
     "closeAsk": "{{name}} te espera 2 min para que vuelvas.",
-    "openAccess": "Abrir Herramientas y acceso",
+    "openAccess": "Abrir Aplicaciones",
     "kept": {
       "title": "Mantenido en marcha",
       "meta": "{{name}} · desde {{since}} · {{until}}",

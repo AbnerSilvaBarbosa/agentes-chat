@@ -6135,17 +6135,17 @@
     "always": {
       "button": "Zawsze zatwierdzaj",
       "reads": "Zawsze zatwierdzaj odczyty",
-      "note": "Obejmuje {{actions}} od teraz, z dowolnymi wartościami. Aby cofnąć: Narzędzia i dostęp na stronie agenta {{name}}.",
-      "noteTarget": "Obejmuje {{actions}} od teraz. Aby cofnąć: Narzędzia i dostęp na stronie agenta {{name}}.",
-      "noteCommand": "Obejmuje {{actions}} na komputerze od teraz, z dowolnymi argumentami. Aby cofnąć: Narzędzia i dostęp na stronie agenta {{name}}.",
+      "note": "Obejmuje {{actions}} od teraz, z dowolnymi wartościami. Aby cofnąć: Aplikacje na stronie agenta {{name}}.",
+      "noteTarget": "Obejmuje {{actions}} od teraz. Aby cofnąć: Aplikacje na stronie agenta {{name}}.",
+      "noteCommand": "Obejmuje {{actions}} na komputerze od teraz, z dowolnymi argumentami. Aby cofnąć: Aplikacje na stronie agenta {{name}}.",
       "computer": "Polecenia na komputerze",
-      "noteReads": "Obejmuje od teraz tylko odczyty przez {{actions}} w tym projekcie ({{target}}). To, co zmienia dane, nadal wymaga zgody. Aby cofnąć: Narzędzia i dostęp na stronie agenta {{name}}.",
-      "noteReadsAll": "Obejmuje od teraz tylko odczyty przez {{actions}} w tym połączeniu. To, co zmienia dane, nadal wymaga zgody. Aby cofnąć: Narzędzia i dostęp na stronie agenta {{name}}.",
+      "noteReads": "Obejmuje od teraz tylko odczyty przez {{actions}} w tym projekcie ({{target}}). To, co zmienia dane, nadal wymaga zgody. Aby cofnąć: Aplikacje na stronie agenta {{name}}.",
+      "noteReadsAll": "Obejmuje od teraz tylko odczyty przez {{actions}} w tym połączeniu. To, co zmienia dane, nadal wymaga zgody. Aby cofnąć: Aplikacje na stronie agenta {{name}}.",
       "readsRule": "Odczyty przez {{tool}}",
       "pushTo": "push do {{branch}} w {{repo}}",
       "done": "Zatwierdzono. {{name}} już nie będzie o to pytać.",
-      "undoHere": "Aby to cofnąć, przejdź do sekcji Narzędzia i dostęp na stronie agenta {{name}}.",
-      "undoHere_female": "Aby to cofnąć, przejdź do sekcji Narzędzia i dostęp na stronie agentki {{name}}.",
+      "undoHere": "Aby to cofnąć, przejdź do sekcji Aplikacje na stronie agenta {{name}}.",
+      "undoHere_female": "Aby to cofnąć, przejdź do sekcji Aplikacje na stronie agentki {{name}}.",
       "open": "Otwórz",
       "routine": "Zawsze w tej rutynie",
       "thisRoutine": "Ta rutyna",
@@ -7345,7 +7345,7 @@
     "tabs": {
       "overview": "Przegląd",
       "instructions": "Instrukcje",
-      "access": "Narzędzia i dostęp",
+      "access": "Aplikacje",
       "skills": "Umiejętności",
       "memory": "Pamięć",
       "files": "Pliki",
@@ -8261,8 +8261,8 @@
         "lead": "Pisz tak, jak dla nowego współpracownika: co robić, czego unikać, kogo prosić o pomoc."
       },
       "tools": {
-        "name": "Narzędzia i dostęp",
-        "title": "Narzędzia i dostęp",
+        "name": "Aplikacje",
+        "title": "Aplikacje",
         "leadNoAccess": "{{name}} zaczyna bez dostępu do aplikacji przestrzeni roboczej."
       },
       "where": {
@@ -11033,7 +11033,7 @@
       "deniedBy": "Odrzucone przez {{name}} · {{time}}",
       "alwaysBy": "Dozwolone w tej misji przez {{name}} · {{time}}: {{rules}}",
       "alwaysAgent": "Zawsze zatwierdzaj dla tego agenta",
-      "alwaysAgentHint": "Zawsze zatwierdzaj dla tego agenta pozwala na {{kind}} z dowolnymi argumentami, w każdej misji i rozmowie. Aby cofnąć: Narzędzia i dostęp na stronie agenta.",
+      "alwaysAgentHint": "Zawsze zatwierdzaj dla tego agenta pozwala na {{kind}} z dowolnymi argumentami, w każdej misji i rozmowie. Aby cofnąć: Aplikacje na stronie agenta.",
       "alwaysAgentBy": "Dozwolone dla tego agenta przez {{name}} · {{time}}: {{kind}}",
       "state": {
         "allowed": "Zatwierdzone",
@@ -24109,7 +24109,7 @@
       "outdated_female": "Zaktualizuj agentes na komputerze {{computer}}, żeby zobaczyć ekran agentki {{name}}.",
       "noScreen": "{{name}} nie ma tu ekranu do pokazania",
       "noScreen_female": "{{name}} nie ma tu ekranu do pokazania",
-      "noScreenHelp": "Zezwól na ekran lub przeglądarkę w sekcji Narzędzia i dostęp.",
+      "noScreenHelp": "Zezwól na ekran lub przeglądarkę w sekcji Aplikacje.",
       "noComputer": "Wybierz komputer dla agenta {{name}}.",
       "noComputer_female": "Wybierz komputer dla agentki {{name}}.",
       "browserOff": "Przeglądarka agenta {{name}} jest wyłączona na komputerze {{computer}}",
@@ -24119,7 +24119,7 @@
     },
     "closeAsk": "{{name}} czeka 2 min na twój powrót.",
     "closeAsk_female": "{{name}} czeka 2 min na twój powrót.",
-    "openAccess": "Otwórz Narzędzia i dostęp",
+    "openAccess": "Otwórz Aplikacje",
     "kept": {
       "title": "Utrzymywane w działaniu",
       "meta": "{{name}} · od {{since}} · {{until}}",

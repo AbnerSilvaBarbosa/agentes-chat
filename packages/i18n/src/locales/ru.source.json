@@ -13998,22 +13998,22 @@
     "value": "Always approve reads"
   },
   "approval.always.note": {
-    "value": "Covers {{actions}} from now on, with any values. To undo: Tools and access, on {{name}}'s page."
+    "value": "Covers {{actions}} from now on, with any values. To undo: Apps, on {{name}}'s page."
   },
   "approval.always.noteTarget": {
-    "value": "Covers {{actions}} from now on. To undo: Tools and access, on {{name}}'s page."
+    "value": "Covers {{actions}} from now on. To undo: Apps, on {{name}}'s page."
   },
   "approval.always.noteCommand": {
-    "value": "Covers {{actions}} on the computer from now on, with any arguments. To undo: Tools and access, on {{name}}'s page."
+    "value": "Covers {{actions}} on the computer from now on, with any arguments. To undo: Apps, on {{name}}'s page."
   },
   "approval.always.computer": {
     "value": "Commands on the computer"
   },
   "approval.always.noteReads": {
-    "value": "Covers only reads by {{actions}} in this project ({{target}}) from now on. Anything that changes data still asks. To undo: Tools and access, on {{name}}'s page."
+    "value": "Covers only reads by {{actions}} in this project ({{target}}) from now on. Anything that changes data still asks. To undo: Apps, on {{name}}'s page."
   },
   "approval.always.noteReadsAll": {
-    "value": "Covers only reads by {{actions}} on this connection from now on. Anything that changes data still asks. To undo: Tools and access, on {{name}}'s page."
+    "value": "Covers only reads by {{actions}} on this connection from now on. Anything that changes data still asks. To undo: Apps, on {{name}}'s page."
   },
   "approval.always.readsRule": {
     "value": "Reads by {{tool}}"
@@ -14025,7 +14025,7 @@
     "value": "Approved. {{name}} won't ask for this again."
   },
   "approval.always.undoHere": {
-    "value": "To undo it, go to Tools and access, on {{name}}'s page."
+    "value": "To undo it, go to Apps, on {{name}}'s page."
   },
   "approval.always.open": {
     "value": "Open"
@@ -16768,7 +16768,7 @@
     "value": "Instructions"
   },
   "agentPage.tabs.access": {
-    "value": "Tools and access"
+    "value": "Apps"
   },
   "agentPage.tabs.skills": {
     "value": "Skills"
@@ -18871,10 +18871,10 @@
     "value": "Write as you would for a new colleague: what to do, what to avoid, who to ask for help."
   },
   "newAgent.steps.tools.name": {
-    "value": "Tools and access"
+    "value": "Apps"
   },
   "newAgent.steps.tools.title": {
-    "value": "Tools and access"
+    "value": "Apps"
   },
   "newAgent.steps.tools.leadNoAccess": {
     "value": "{{name}} starts without access to the workspace's apps."
@@ -24952,7 +24952,7 @@
     "value": "Always approve for this agent"
   },
   "missions.command.alwaysAgentHint": {
-    "value": "Always approve for this agent allows {{kind}} with any arguments, in every mission and conversation. To undo: Tools and access, on the agent's page."
+    "value": "Always approve for this agent allows {{kind}} with any arguments, in every mission and conversation. To undo: Apps, on the agent's page."
   },
   "missions.command.alwaysAgentBy": {
     "value": "Allowed for this agent by {{name}} · {{time}}: {{kind}}"
@@ -55264,7 +55264,7 @@
     "value": "{{name}} has no screen to show here"
   },
   "agentComputer.state.noScreenHelp": {
-    "value": "Allow the screen or the browser in Tools and access."
+    "value": "Allow the screen or the browser in Apps."
   },
   "agentComputer.state.noComputer": {
     "value": "Choose a computer for {{name}}."
@@ -55282,7 +55282,7 @@
     "value": "{{name}} waits 2 min for you to come back."
   },
   "agentComputer.openAccess": {
-    "value": "Open Tools and access"
+    "value": "Open Apps"
   },
   "agentComputer.kept.title": {
     "value": "Kept running"

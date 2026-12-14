@@ -14,7 +14,7 @@ afterEach(() => cleanup());
 const EXECUTOR = "COMPOSIO_MULTI_EXECUTE_TOOL";
 const TITLE = "Composio: GITHUB_CREATE_AN_ISSUE_COMMENT";
 const HINT =
-  "Cobre Comentar numa issue (GitHub), de agora em diante, com qualquer valor. Para desfazer: Ferramentas e acesso, na página da Ada.";
+  "Cobre Comentar numa issue (GitHub), de agora em diante, com qualquer valor. Para desfazer: Aplicativos, na página da Ada.";
 
 /** The seed's first request (Ada's card in #eng) as one through Composio's executor, which offers "Aprovar sempre". */
 function withComposio(state = seedState()) {
@@ -93,14 +93,14 @@ describe("Aprovar sempre on a request", () => {
     expect(screen().getByRole("group", { name: "Aprovação concluída" })).toBeTruthy();
     const toast = screen().getByRole("status");
     expect(toast.textContent).toContain("Aprovado. Ada não pede mais para isso.");
-    expect(toast.textContent).toContain("Para desfazer, vá em Ferramentas e acesso, na página da Ada.");
+    expect(toast.textContent).toContain("Para desfazer, vá em Aplicativos, na página da Ada.");
     await click(within(toast).getByRole("button", { name: "Abrir" }));
-    // Ada's page in the panel beside the conversation, at Ferramentas e acesso: the person stays in the channel.
+    // Ada's page in the panel beside the conversation, at Aplicativos: the person stays in the channel.
     expect(router.state.location.pathname).toBe(`/org/${ORG_ID}/c/${ENG_ID}`);
     const panel = screen().getByRole("complementary", { name: "Perfil da Ada" });
     expect(
       within(panel)
-        .getByRole("tab", { name: /^Ferramentas e acesso/ })
+        .getByRole("tab", { name: /^Aplicativos/ })
         .getAttribute("aria-selected"),
     ).toBe("true");
   });
@@ -150,7 +150,7 @@ describe("Aprovar sempre on a request", () => {
     const [always] = await cardItems(card);
     expect(always?.name).toBe("Aprovar sempre leituras");
     expect(always?.description).toBe(
-      "Cobre só leituras de Rodar SQL, neste projeto (project_id=proj-a), de agora em diante. O que muda dados continua pedindo. Para desfazer: Ferramentas e acesso, na página da Ada.",
+      "Cobre só leituras de Rodar SQL, neste projeto (project_id=proj-a), de agora em diante. O que muda dados continua pedindo. Para desfazer: Aplicativos, na página da Ada.",
     );
     await pickCard(card, "Aprovar sempre leituras");
     expect(approveCalls(state)).toEqual([[ORG_ID, "ap-merge", undefined, true]]);
@@ -213,7 +213,7 @@ describe("Aprovar sempre on a request", () => {
   });
 });
 
-describe("Ferramentas e acesso: Aprovado sempre", () => {
+describe("Aplicativos: Aprovado sempre", () => {
   const rules = (): ApprovalRule[] => [
     {
       id: "rule-1",
@@ -336,7 +336,7 @@ describe("a custom server's own tool, as Higgsfield's", () => {
     expect(card.querySelector(".rq__heading b")?.textContent).toBe("Gerar imagem");
     expect(card.textContent).not.toContain("generate_image");
     expect((await cardItems(card))[0]?.description).toBe(
-      "Cobre Gerar imagem, de agora em diante, com qualquer valor. Para desfazer: Ferramentas e acesso, na página da Ada.",
+      "Cobre Gerar imagem, de agora em diante, com qualquer valor. Para desfazer: Aplicativos, na página da Ada.",
     );
     await pickCard(card, "Aprovar sempre");
     expect(approveCalls(state)).toEqual([[ORG_ID, "ap-merge", undefined, true]]);
@@ -399,7 +399,7 @@ describe("git requests", () => {
     const card = screen().getByRole("group", { name: "Pedido de aprovação" });
     expect(card.textContent).toContain("Enviar para ana/fix em acme/app (24 h, sem force push)");
     expect((await cardItems(card))[0]?.description).toBe(
-      "Cobre enviar para ana/fix em acme/app, de agora em diante. Para desfazer: Ferramentas e acesso, na página da Ada.",
+      "Cobre enviar para ana/fix em acme/app, de agora em diante. Para desfazer: Aplicativos, na página da Ada.",
     );
     await pickCard(card, "Aprovar sempre");
     expect(approveCalls(state)).toEqual([[ORG_ID, "ap-merge", undefined, true]]);
@@ -418,7 +418,7 @@ describe("git requests", () => {
     expect(within(card).getByRole("button", { name: "Aprovar exclusão: segure para confirmar" })).toBeTruthy();
   });
 
-  test("Ferramentas e acesso: a remembered push reads as its branch, and × takes it back", async () => {
+  test("Aplicativos: a remembered push reads as its branch, and × takes it back", async () => {
     const state = seedState();
     state.approvalRules = {
       [ADA_ID]: [
