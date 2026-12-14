@@ -681,8 +681,15 @@ export function AskCard({
             what comes later fades in. */}
         <LayoutAnimationConfig skipEntering>
           {/* In the dock, the dock's surface is its frame. */}
-          <View style={[styles.clip, inDock ? styles.docked : cardCorners]}>
-            <CardSky agentId={agentId} fill={fill} ended={ended} />
+          <View
+            style={[
+              styles.clip,
+              inDock ? styles.docked : cardCorners,
+              inDock && !headControls ? styles.underBar : null,
+            ]}
+          >
+            {/* In the dock, the dock draws the sky across its whole header. */}
+            {inDock ? null : <CardSky agentId={agentId} fill={fill} ended={ended} />}
             {headless && !who ? null : (
               // Who asks and what, in one line: the agent's face (where the row has none beside the card), the
               // message's name in bubbles, then what it asks in words. No time: the card reads as a message. When they
@@ -1431,6 +1438,8 @@ const styles = StyleSheet.create({
   untiled: { marginLeft: 0 },
   pressed: { opacity: 0.7 },
   docked: { borderRadius: 0, borderTopLeftRadius: 0 },
+  // Under the dock's bar of steps: the first line follows the bar as one header.
+  underBar: { paddingTop: 4 },
   flip: { transform: [{ rotate: "180deg" }] },
   exact: { gap: 10, paddingVertical: 12 },
   noTop: { borderTopWidth: 0 },

@@ -10,7 +10,7 @@ import { ProposalCard } from "../agents/ProposalCard";
 import { HandoffCard } from "../browser/HandoffCard";
 import { AskDockControls, InDockContext, useDockState } from "./ask-dock-parts";
 import { secretRequestOf } from "./ask-store";
-import { useAskStore } from "./asks";
+import { CardSky, useAskStore } from "./asks";
 import { ApprovalInline, QuestionCard } from "./cards";
 import { LocationCard } from "./LocationCard";
 import { approvalIdOf, questionOf } from "./logic";
@@ -47,6 +47,7 @@ export function AskDock({ messages }: { messages: readonly Message[] }) {
   const front = dock.front ? byId.get(dock.front) : undefined;
   if (!store || !front) return null;
   const behind = Math.min(dock.entries.length - 1, 2);
+  const stacked = dock.entries.length > 1;
   return (
     <Animated.View
       entering={reduced ? undefined : FadeIn.duration(220)}
@@ -56,7 +57,17 @@ export function AskDock({ messages }: { messages: readonly Message[] }) {
       {behind > 1 ? <View style={[styles.peek, styles.far, traySurface(colors)]} /> : null}
       {behind > 0 ? <View style={[styles.peek, { top: (behind - 1) * PEEK }, traySurface(colors)]} /> : null}
       <View style={[styles.box, traySurface(colors)]}>
-        {dock.entries.length > 1 ? <AskDockControls store={store} bar /> : null}
+        {/* One header across the tray's top: the agent's pixel sky behind the steps and the card's first line alike,
+            the card's words on the tray's own surface under it, no line between. */}
+        {front.author.id ? (
+          <CardSky
+            agentId={front.author.id}
+            fill={colors.sunken}
+            ended={false}
+            style={stacked ? styles.skyStacked : styles.sky}
+          />
+        ) : null}
+        {stacked ? <AskDockControls store={store} bar /> : null}
         <ScrollView
           style={{ maxHeight: height * 0.45 }}
           contentContainerStyle={styles.under}
@@ -111,6 +122,9 @@ const styles = StyleSheet.create({
     overflow: "hidden",
   },
   under: { paddingBottom: DOCK_R },
+  // The header's sky: the card's first line, and the steps' bar over it when requests stack.
+  sky: { height: 56 },
+  skyStacked: { height: 96 },
   // An edge of a card behind: the tray's surface, narrower and fainter the further back.
   peek: {
     position: "absolute",
