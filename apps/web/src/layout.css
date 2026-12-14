@@ -15267,7 +15267,7 @@ html:not([data-pointer]) .store-back:focus-visible {
   transition:
     background-color 0.15s,
     color 0.15s;
-  /* Where its count is centred (`.sidebar__tile-count`): a pixel past its icon's top right corner. */
+  /* Where its count and its dot are centred (`.sidebar__tile-count`): a pixel past its icon's top right corner. */
   --tile-mark-x: calc(50% + var(--control-icon-md) / 2 + 1px);
   --tile-mark-y: calc(50% - var(--control-icon-md) / 2 - 0.5px);
 }
@@ -15317,11 +15317,11 @@ html:not([data-pointer]) .sidebar__tile:focus-visible {
   background: var(--ink);
   color: var(--side);
 }
-/* Only unread, nothing for me (Threads): a dot on the count's corner, no number. */
+/* Only unread, nothing for me (Threads): a dot in the count's place, centred where its first figure is, no number. */
 .sidebar__tile > .sidebar__tile-dot {
   position: absolute;
-  top: 2px;
-  right: 2px;
+  top: calc(var(--tile-mark-y) - 4px);
+  left: calc(var(--tile-mark-x) - 4px);
   width: 8px;
   height: 8px;
   border-radius: var(--radius-full);
