@@ -127,15 +127,15 @@
 
 /*
  * A docked request's place among the messages (RequestStub): a bubble's outline and cut corner, one line of what it asks
- * after the pulsing mark, and where it went at its end. As wide as its words.
+ * after its kind's icon, and "View" at its end. As wide as the message's cards, so stubs one under another share both
+ * edges and their "View" one column.
  */
 .rq-stub {
   display: flex;
-  width: fit-content;
+  width: min(100%, var(--msg-card-w));
   align-self: flex-start;
   align-items: center;
   gap: var(--space-2);
-  max-width: min(100%, var(--msg-card-w));
   min-height: var(--control-h-md);
   padding: var(--space-2) var(--space-3);
   box-sizing: border-box;
@@ -166,7 +166,8 @@
 .rq-stub__where {
   flex: none;
   gap: var(--space-1);
-  margin-inline-start: var(--space-4);
+  margin-inline-start: auto;
+  padding-inline-start: var(--space-4);
   font-weight: 600;
   color: var(--muted);
 }
