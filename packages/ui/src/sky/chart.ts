@@ -271,6 +271,26 @@ export function seriesLinePoints(
   );
 }
 
+export type AxisTick = { x: number; label: string; today?: boolean };
+
+/** Center labels on their points and keep them inside the plot. Reserve today's tick and the ends of
+ * the range first, then fit as many intermediate labels as the measured text allows. */
+export function axisOffsets(ticks: readonly AxisTick[], sizes: Record<string, number>, width: number, gap = 8) {
+  const taken: { left: number; right: number }[] = [];
+  const offsets = new Map<AxisTick, number>();
+  const priority = (tick: AxisTick) => (tick.today ? 2 : tick === ticks[0] || tick === ticks.at(-1) ? 1 : 0);
+  for (const tick of [...ticks].sort((a, b) => priority(b) - priority(a))) {
+    const w = sizes[tick.label];
+    if (typeof w !== "number" || !(w > 0 && w <= width)) continue;
+    const left = Math.max(0, Math.min(tick.x - w / 2, width - w));
+    const right = left + w;
+    if (taken.some((box) => box.right + gap > left && box.left < right + gap)) continue;
+    taken.push({ left, right });
+    offsets.set(tick, left);
+  }
+  return offsets;
+}
+
 /**
  * Series `k`'s tone among `n` (from `chartSlices`): every other slice while they fit, so neighbours read apart, then
  * every slice, so no two series share one. Series 0 gets the first slice, the line's own ink.

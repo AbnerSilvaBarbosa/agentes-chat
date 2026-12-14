@@ -477,7 +477,7 @@ export const helpEn: Record<HelpSlug, HelpDocument> = {
         id: "tool-levels",
         heading: "Each tool of a connected app",
         blocks: [
-          "Each tool of an app connected by its address has its own level, chosen in **Settings\u00a0›\u00a0Connectors and MCPs**, on that connection's tools. On the agent's page, **Tools and access** shows which apps and tools it may use.",
+          "Each tool of an app connected by its address has its own level, chosen in **Settings\u00a0›\u00a0Apps**, on that connection's tools. On the agent's page, **Tools and access** shows which apps and tools it may use.",
           {
             list: [
               "**Only looks**: reads and changes nothing. It never asks.",
@@ -944,7 +944,7 @@ export const helpEn: Record<HelpSlug, HelpDocument> = {
         blocks: [
           {
             list: [
-              "In **Settings › Connectors and MCPs › Integrations**, click **Connect an app**, name it and pick its channels.",
+              "In **Settings › Apps › Integrations**, click **Connect an app**, name it and pick its channels.",
               "Optionally add a webhook address: each agent reply in its channels is sent there, signed with [Standard Webhooks](https://www.standardwebhooks.com).",
               "Copy the token and the webhook secret. They're shown once.",
               "Post an outside conversation's first message without `thread_id`, and the rest with its `id` as `thread_id`. Send the replies in that thread back to the person.",
@@ -1084,7 +1084,7 @@ export const helpEn: Record<HelpSlug, HelpDocument> = {
               "**Settings\u00a0›\u00a0Roles**: Each role adds permissions, channels and agents.",
               "**Settings\u00a0›\u00a0Vault**: Your agents' passwords, keys and contacts. They never see a password.",
               "**Settings\u00a0›\u00a0Agents and access**: What each agent can use: one level per connector.",
-              "**Settings\u00a0›\u00a0Connectors and MCPs**: Services and MCP servers, connected for the team or just for you.",
+              "**Settings\u00a0›\u00a0Apps**: Services and MCP servers, connected for the team or just for you.",
               "**Settings\u00a0›\u00a0Skills**: Markdown instructions agents open when they need them.",
               "**Settings\u00a0›\u00a0Storage**: Where the workspace's files live.",
               "**Settings\u00a0›\u00a0Devices**: Computers, servers and phones the agents work on.",
@@ -1109,7 +1109,7 @@ export const helpEn: Record<HelpSlug, HelpDocument> = {
             list: [
               "Invite someone: **Invite people** in the workspace menu, or **Settings\u00a0›\u00a0Invitations**.",
               "Give the agents an AI: **Settings\u00a0›\u00a0AI and usage**, with a plan you already pay for or an API key ([AI plans and accounts](/help/ai-plans)).",
-              "Connect an app such as email, a calendar or GitHub: **Settings\u00a0›\u00a0Connectors and MCPs**, then choose which agents use it in **Settings\u00a0›\u00a0Agents and access**.",
+              "Connect an app such as email, a calendar or GitHub: **Settings\u00a0›\u00a0Apps**, then choose which agents use it in **Settings\u00a0›\u00a0Agents and access**.",
               'Have something done on a schedule: ask an agent ("every Monday at 9, …") and it makes a routine. **Routines** lists them all.',
               "Give an agent a computer to work on: **Settings\u00a0›\u00a0Devices** ([your computers and phones](/help/computers)).",
               "Use the workspace on your computer or your phone: **Settings\u00a0›\u00a0agentes.chat apps**.",

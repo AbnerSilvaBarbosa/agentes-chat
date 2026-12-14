@@ -160,6 +160,72 @@
   outline: 2px solid #fff;
   outline-offset: 2px;
 }
+/*
+ * Windows (title-bar.ts, ADR 0306): a strip along the top that drags the window, and its minimize, maximize and close,
+ * the kit's `WindowButtons` over a sky (`onDark`, its values here: the cover loads no tokens): 46 wide and 48 tall,
+ * flush with the window's top right corner, over everything on the cover. White marks, a light plate under the pointer
+ * (or where the app says it is, over the middle one's Snap Layouts zone), the close button red as Windows'; behind
+ * another window the marks rest. Neither under the system's own title bar.
+ */
+.cover__strip {
+  position: fixed;
+  inset: 0 0 auto;
+  height: 48px;
+}
+.cover__winbtns {
+  position: fixed;
+  top: 0;
+  right: 0;
+  z-index: 1;
+  display: flex;
+  pointer-events: auto;
+}
+html[data-system-bar] :is(.cover__strip, .cover__winbtns) {
+  display: none;
+}
+.cover__winbtn {
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 48px;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: #fff;
+  cursor: default;
+  transition:
+    background-color 140ms,
+    color 140ms;
+}
+.cover__winbtn > svg {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+html[data-window-inactive] .cover__winbtn {
+  color: rgba(255, 255, 255, 0.45);
+}
+.cover__winbtn:hover,
+html[data-snap] .cover__winbtn--maximize {
+  background: rgba(255, 255, 255, 0.16);
+  color: #fff;
+}
+.cover__winbtn:active,
+html[data-snap="press"] .cover__winbtn--maximize {
+  background: rgba(255, 255, 255, 0.26);
+}
+.cover__winbtn--close:hover {
+  background: #c62f25;
+  color: #fff;
+}
+.cover__winbtn--close:active {
+  background: #a8261d;
+}
 @media (prefers-reduced-motion: reduce) {
   .cover {
     transition: none;

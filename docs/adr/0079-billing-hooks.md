@@ -235,3 +235,10 @@ Deploy order: either. Until the billing service answers the address, the step sh
   that browser. The phone says nothing of it (App Store 3.1.1), and a self-hosted server never has it.
 - Deploy order: the billing service first (it accepts `computer_full` and sends `biggerComputer`, which an older
   server drops), then this server.
+
+## Amendment (2026-12-13): a bigger disk once the computer's disk is almost full
+
+- `PUT /orgs/{orgId}/limits` takes `biggerDisk` (`{ gb }`, null or left out: none): not a limit, the computer's disk another plan gives, in GB. The billing service sets it for a paying workspace whose plan has a smaller one. This server still names no plan or price.
+- Once the workspace's own computer's disk passes 95% (ADR 0115), its email says it, and the web app's Storage gives whoever pays the way there (`from` `disk_full`, back to Settings › Storage) and tells other owners and admins whom to ask. The phone says nothing of it (App Store 3.1.1), and a self-hosted server never has it.
+- Deploy order: this server first (an older one drops `biggerDisk`), then the billing service, which accepts `disk_full`
+  in the same release that starts sending `biggerDisk`, so no link to it is offered before it can open one.

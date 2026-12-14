@@ -79,8 +79,13 @@ const inWorld =
 
 const W = inWorld("work");
 const C = inWorld("calls");
+const AS = inWorld("agent-status");
+const DG = inWorld("day-greeting");
 const M = inWorld("member");
 const X = inWorld("worst");
+const XD = inWorld("worst-de");
+const LX = inWorld("live-worst");
+const LXD = inWorld("live-worst-de");
 const E = inWorld("first-day");
 const O = inWorld("signed-out");
 const role = (file: string, query: string) => `/settings/roles/${file}?roleId=${query}`;
@@ -110,7 +115,7 @@ const WORK: Shot[] = [
   { ...W("Agents", "Memory", "Ada's", main("memory/index.tsx"), `/memory?agent=${ADA_ID}`), cold: true },
   W("Agents", "Memory item", "Pinned decision", main("memory/[id].tsx"), "/memory/mem-1"),
   W("Agents", "Memory item", "Low trust", main("memory/[id].tsx"), "/memory/mem-6"),
-  W("Agents", "New agent", "Dev card", main("new-agent/index.tsx"), "/new-agent?what=dev"),
+  W("Agents", "New agent", "From an example", main("new-agent/index.tsx"), "/new-agent?what=dev"),
   W("Agents", "Import agents", "Where from", main("new-agent/import.tsx"), "/new-agent/import"),
   W("Agents", "Team", "Org chart", main("team.tsx"), "/team"),
   W("Agents", "Team templates", "Loaded", main("team-templates.tsx"), "/team-templates"),
@@ -328,6 +333,7 @@ const WORK: Shot[] = [
   W("Settings", "Add skill", "Blank", main("settings/skills/new.tsx"), "/settings/skills/new"),
   W("Settings", "Connectors", "Loaded", main("connectors/index.tsx"), "/connectors"),
   W("Settings", "Connectors", "Category", main("connectors/category.tsx"), "/connectors/category?c=dev"),
+  W("Settings", "App store", "Featured", main("connectors/store.tsx"), "/connectors/store"),
   W("Settings", "Connection", "GitHub", main("connectors/[id].tsx"), "/connectors/conn-gh"),
   W("Settings", "Connection tools", "GitHub", main("connectors/tools.tsx"), "/connectors/tools?id=conn-gh"),
   W("Settings", "Who uses it", "GitHub", main("connectors/who.tsx"), "/connectors/who?id=conn-gh"),
@@ -611,6 +617,25 @@ const WORST: Shot[] = [
   X("AI accounts", "Usage of a person", "Long names", main("person-usage/[id].tsx"), "/person-usage/u-joao"),
   X("Settings", "Members", "Long names", main("me/members.tsx"), "/me/members"),
   X("Work", "Inbox", "Long names", main("(tabs)/activity/index.tsx"), "/activity"),
+  X("Agents", "Task", "Long names", main("task-manager/[runId].tsx"), `/task-manager/${RUNNING_TASK_ID}`),
+  X("Agents", "Memory item", "Long names", main("memory/[id].tsx"), "/memory/mem-1"),
+  X("Work", "Routine", "Long names", main("routines/[id].tsx"), `/routines/${FIXED.routine}`),
+  X("Files", "Board", "Long names", main("board/[id].tsx"), `/board/${BOARD_ID}`),
+  X("Files", "Wiki page", "Long names", main("wiki/[slug].tsx"), `/wiki/${WIKI_SLUG}`),
+  LX("Files", "Drive", "Long names", main("(tabs)/drive/index.tsx"), "/drive"),
+  XD("Agents", "Task", "German, long names", main("task-manager/[runId].tsx"), `/task-manager/${RUNNING_TASK_ID}`),
+  XD("Agents", "Memory item", "German, long names", main("memory/[id].tsx"), "/memory/mem-1"),
+  XD("Work", "Routine", "German, long names", main("routines/[id].tsx"), `/routines/${FIXED.routine}`),
+  XD("Files", "Board", "German, long names", main("board/[id].tsx"), `/board/${BOARD_ID}`),
+  XD("Files", "Wiki page", "German, long names", main("wiki/[slug].tsx"), `/wiki/${WIKI_SLUG}`),
+  XD(
+    "Chat",
+    "Channel members",
+    "German, long names",
+    main("channel-members.tsx"),
+    `/channel-members?channelId=${ENG_ID}`,
+  ),
+  LXD("Files", "Drive", "German, long names", main("(tabs)/drive/index.tsx"), "/drive"),
 ];
 
 /** A new workspace: what each list says while it has nothing. */
@@ -693,6 +718,7 @@ const FORMS: Shot[] = [
   F("Settings", "Vault keys", "Review", main("settings/vault-env-review.tsx"), "/settings/vault-env-review"),
   F("Files", "Where code works", "Ada's repositories", main("coding/where.tsx"), "/coding/where"),
   F("Work", "Task field", "Who does it", main("issues/pick.tsx"), "/issues/pick"),
+  F("Agents", "New agent", "Developer AI and apps", main("new-agent/setup.tsx"), "/new-agent/setup"),
   F("Agents", "New agent", "Developer card", main("new-agent/card.tsx"), "/new-agent/card"),
   F("Settings", "Invite choice", "Role", main("invite-pick.tsx"), "/invite-pick?what=cargo"),
   F("Settings", "Invite choice", "Channels", main("invite-pick.tsx"), "/invite-pick?what=channels"),
@@ -813,8 +839,21 @@ const SIGNED_OUT_ACCOUNT: Shot[] = [
   ),
 ];
 
+/** Agents' lines lead with our icon, never an emoji (ADR 0084, addendum of 2026-12-13). */
+const STATUS: Shot[] = [
+  AS("Chat", "Conversation", "Ada's line in the header", main("chat/[channelId].tsx"), `/chat/${DM_ADA_ID}`),
+  AS("Chat", "Channel members", "Agents' lines", main("channel-members.tsx"), `/channel-members?channelId=${ENG_ID}`),
+  AS("Agents", "Agent profile", "Ada's line", main("agent/[id].tsx"), `/agent/${ADA_ID}`),
+];
+
+/** The first channel of a new day greets on the composer: what Ada and Atlas left overnight and what waits. */
+const DAY_GREETING: Shot[] = [
+  DG("Chat", "Conversation", "The day's greeting", main("chat/[channelId].tsx"), `/chat/${ENG_ID}`),
+];
+
 /** Calls (ADR 0297): a recap in #eng, a call on in Ada's DM, Atlas calling, joining one, an agent's voice. */
 const CALLS: Shot[] = [
+  inWorld("grouped")("Chat", "Conversation", "Grouped messages", main("chat/[channelId].tsx"), `/chat/${ENG_ID}`),
   C("Chat", "Conversation", "A call's recap card", main("chat/[channelId].tsx"), `/chat/${ENG_ID}`),
   C(
     "Chat",
@@ -1324,6 +1363,8 @@ export const SHOTS: Shot[] = [
   ...FIRST_RUN,
   ...STEPS,
   ...CALLS,
+  ...STATUS,
+  ...DAY_GREETING,
 ];
 
 const WELCOME_SHEET =

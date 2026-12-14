@@ -18,7 +18,14 @@ import { agentGrammar } from "@agenteschat/client/lib/grammar";
 import { useHeldWhile } from "@agenteschat/client/lib/hold";
 import { isConnected, sheetGroups } from "@agenteschat/client/lib/member-groups";
 import { can, leavesChannel, makesAgents, managesChannel, setsAutoReply } from "@agenteschat/client/lib/permissions";
-import { agentMemberLine, agentStatusShort, agentWhyKey, isAgentOff, liveLine } from "@agenteschat/client/lib/presence";
+import {
+  type AgentStatusIcon,
+  agentMemberLine,
+  agentStatusShort,
+  agentWhyKey,
+  isAgentOff,
+  liveLine,
+} from "@agenteschat/client/lib/presence";
 import { joinsChannels } from "@agenteschat/client/lib/right-hand";
 import { leadTakesRoom, picksForMe, replyAloneKey } from "@agenteschat/client/lib/routing";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
@@ -50,7 +57,6 @@ import { useColors, useDirectory, useMeId, useNow, useOrgId, useOwnsAgent, usePu
 import { PushedLargeTitle } from "../shared/PushedLargeTitle";
 import { goBack, Loaded, successHaptic, tapHaptic, useLatest } from "../shared/parts";
 import { usePresenceOf } from "../status/hooks";
-import { lineText } from "../status/logic";
 import { addTargets, channelMembersHrefs } from "./members";
 
 /** Above this many members the list gets a search field (as the web's channel details). */
@@ -207,17 +213,32 @@ export function ChannelMembersScreen({ channelId }: { channelId: string }) {
     people: t("channelMembers.people"),
     offline: t("presence.offline"),
   };
-  /** An off agent's line as the web's column (`agentMemberLine`), else its work and how it answers here. */
-  const subtitleOf = (w: Who) => {
-    if (w.kind === "person") return lineOf(t, w, routing);
-    const a = presence.agent(w.id);
+  // A person's email only where two people share a name: it tells them apart, else it is one more line.
+  const nameCount = new Map<string, number>();
+  for (const w of all) if (w.kind === "person") nameCount.set(w.name, (nameCount.get(w.name) ?? 0) + 1);
+  /** An off agent's line as the web's column (`agentMemberLine`); null for one that is on. */
+  const offLine = (agentId: string) => {
+    const a = presence.agent(agentId);
     const why = a ? agentWhyKey(a.presence, a.noAi) : null;
-    if (!a || !why)
-      return [workText(w.id), lineOf(t, w, routing, w.id === channel?.leadAgentId)].filter(Boolean).join("\n");
+    if (!a || !why) return null;
     const own = liveLine(a.noAi ? null : a.status?.status, now);
-    const under = agentMemberLine(workText(w.id), own && agentStatusShort(t, own, i18n.language), why);
-    return under?.work ?? (under?.line ? lineText(under.line) : t(`presence.agentWhy.${why}`));
+    return { why, under: agentMemberLine(workText(agentId), own && agentStatusShort(t, own, i18n.language), why) };
   };
+  /**
+   * An off agent's line as the web's column, else its work and how it answers here, only when that is the exception
+   * (it waits for its @, or it is the channel's responsible one).
+   */
+  const subtitleOf = (w: Who) => {
+    if (w.kind === "person") return (nameCount.get(w.name) ?? 0) > 1 ? lineOf(t, w, routing) : "";
+    const offNow = offLine(w.id);
+    const lead = w.id === channel?.leadAgentId;
+    const usual = w.autoReply && picksForMe(routing) && !lead;
+    if (!offNow) return [workText(w.id), usual ? null : lineOf(t, w, routing, lead)].filter(Boolean).join("\n");
+    const { under, why } = offNow;
+    return under?.work ?? (under?.line ? under.line.text : t(`presence.agentWhy.${why}`));
+  };
+  /** Our icon before an agent's own line (never an emoji), when its line is what shows under its name. */
+  const subIconOf = (w: Who) => (w.kind === "agent" ? (offLine(w.id)?.under?.line?.icon ?? null) : null);
 
   /**
    * What a row opens: an agent whose answers here can be set, or who can be taken out, its own screen; a person who can
@@ -264,7 +285,6 @@ export function ChannelMembersScreen({ channelId }: { channelId: string }) {
               />
             </View>
           ) : null}
-          <GroupedFooter>{t("channelMembers.caption")}</GroupedFooter>
           <Gap />
           {editable && !needle ? (
             <GroupedList>
@@ -304,6 +324,7 @@ export function ChannelMembersScreen({ channelId }: { channelId: string }) {
                             name={w.name}
                             label={mine ? `${w.name}${t("common.youSuffix")}` : w.name}
                             sub={subtitleOf(w)}
+                            subIcon={subIconOf(w)}
                             // Off for now (the web's Offline rows): in faint, under its own header.
                             faint={off(w)}
                             working={w.kind === "agent" && presence.agent(w.id)?.presence === "working"}
@@ -346,6 +367,7 @@ const RosterRow = memo(function RosterRow({
   name,
   label,
   sub,
+  subIcon,
   faint,
   working,
   opens,
@@ -357,6 +379,7 @@ const RosterRow = memo(function RosterRow({
   name: string;
   label: string;
   sub: string;
+  subIcon: AgentStatusIcon | null;
   faint: boolean;
   /** An agent at work: its face wears its aura in place of the "working" badge. */
   working: boolean;
@@ -383,6 +406,7 @@ const RosterRow = memo(function RosterRow({
       // A long name wraps once, an address keeps its line whole: who it is never ends in "…" early.
       labelLines={2}
       sub={sub}
+      subIcon={subIcon}
       subLines={2}
       faint={faint}
       {...tap}
@@ -523,7 +547,7 @@ export function ChannelAgentScreen({ channelId, agentId }: { channelId: string; 
   };
 
   return (
-    <SettingsPage title={name} {...(channel ? { subtitle: `#${channelName}` } : {})} locked={removal.pending}>
+    <SettingsPage title={name} locked={removal.pending}>
       {roster.isPending ? (
         <SkeletonList rows={3} />
       ) : roster.isError ? (
@@ -548,18 +572,18 @@ export function ChannelAgentScreen({ channelId, agentId }: { channelId: string; 
             <>
               <GroupedHeader>{t("channelMembers.replyHeading", g)}</GroupedHeader>
               <GroupedList>
+                {/* The usual case needs no sentence: only "for now it answers only when mentioned" is said. */}
                 <GroupedRow
                   label={t("channelMembers.replyAlone", g)}
-                  sub={t(replyAloneKey(routing), g)}
-                  subLines={0}
+                  {...(routing?.mine === "off" && !picksForMe(routing)
+                    ? { sub: t("channelMembers.replyAloneOff", g), subLines: 0 }
+                    : {})}
                   checked={replies}
                   disabled={reply.isPending}
                   onPress={() => !replies && reply.mutate(true)}
                 />
                 <GroupedRow
                   label={t("channelMembers.replyMention")}
-                  sub={t("channelMembers.replyMentionHelp", { handle: who.handle })}
-                  subLines={0}
                   checked={!replies}
                   disabled={reply.isPending}
                   onPress={() => replies && reply.mutate(false)}
@@ -574,8 +598,10 @@ export function ChannelAgentScreen({ channelId, agentId }: { channelId: string; 
                 <GroupedRow
                   label={t("channelMembers.lead")}
                   labelLines={2}
-                  sub={t("channelMembers.leadHelp")}
-                  subLines={0}
+                  hint={{
+                    name: t("common.about", { label: t("channelMembers.lead") }),
+                    text: t("channelMembers.leadHelp"),
+                  }}
                   toggle={isLead}
                   disabled={update.isPending}
                   onPress={() => setLead(!isLead)}

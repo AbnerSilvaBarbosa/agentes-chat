@@ -40,6 +40,8 @@ export const strings: Partial<PushStrings> = {
   noInternetLentOffline: (c) => `Usano solo la connessione di ${c}, che è offline.`,
   noInternetLentStalled: (c) => `Usano solo la connessione di ${c}, che ora non la sta condividendo.`,
   noInternetOwn: (c) => `${c} non ha internet. Controlla la sua connessione.`,
+  diskFullTitle: (c) => `Il disco di ${c} è quasi pieno`,
+  diskFullBody: "Chiedi a un agente di cancellare cache e file che nessuno usa più.",
   browserHandoffTitle: (a) => `${a} ha bisogno di te nel browser`,
   browserHandoffReminderTitle: (a) => `${a} ha ancora bisogno di te nel browser`,
   browserHandoffBody: "Tocca per aprire lo schermo.",

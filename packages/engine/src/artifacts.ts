@@ -2380,6 +2380,98 @@ export async function getArtifact(
   return detail(view(a, editableKind(a.kind)), v.version, await contentOf(deps, a, v));
 }
 
+/**
+ * Batch version of `getArtifact` for a person (used by `messageCards` on `GET …/messages?include=cards`):
+ * checks membership once, loads all artifact rows and versions in two batched queries, deduplicates channel
+ * visibility checks per unique channelId, and leaves out any artifact that is missing or unreadable.
+ */
+export async function getArtifactsBatch(
+  deps: ArtifactDeps,
+  userId: string,
+  orgId: string,
+  refs: readonly { id: string; version?: number }[],
+): Promise<ArtifactDetailView[]> {
+  if (refs.length === 0) return [];
+  const actor: ArtifactActor = { type: "person", userId };
+  await requireMember(deps.db, actor, orgId);
+  const uniqueIds = [...new Set(refs.map((r) => r.id).filter((id) => UUID.test(id)))];
+  if (uniqueIds.length === 0) return [];
+  const rows = await deps.db
+    .select()
+    .from(artifacts)
+    .where(and(eq(artifacts.orgId, orgId), inArray(artifacts.id, uniqueIds), isNull(artifacts.deletedAt)));
+  if (rows.length === 0) return [];
+
+  // Deduplicate readsWhereItLives per channelId and sharedByRole per sorted role-id set across the whole batch.
+  const channelReadCache = new Map<string, Promise<boolean>>();
+  const readsChannel = (channelId: string) => {
+    let p = channelReadCache.get(channelId);
+    if (!p) {
+      p = readsWhereItLives(deps.db, userId, orgId, channelId);
+      channelReadCache.set(channelId, p);
+    }
+    return p;
+  };
+  const roleReadCache = new Map<string, Promise<boolean>>();
+  const readsByRole = (roleIds: string[]) => {
+    const key = roleIds.length === 0 ? "" : [...roleIds].sort().join(",");
+    let p = roleReadCache.get(key);
+    if (!p) {
+      p = sharedByRole(deps.db, userId, orgId, roleIds);
+      roleReadCache.set(key, p);
+    }
+    return p;
+  };
+  const canReadOne = async (a: ArtifactRow): Promise<boolean> => {
+    if (a.share === "everyone" || (a.share === "people" && a.shareUserIds.includes(userId))) return true;
+    if (a.channelId ? await readsChannel(a.channelId) : madeByPerson(a, userId)) return true;
+    const roles = a.share === "people" ? a.shareRoleIds : [];
+    return (a.share === "people" || !a.channelId) && readsByRole(roles);
+  };
+
+  const readableMap = new Map<string, ArtifactRow>();
+  await Promise.all(
+    rows.map(async (a) => {
+      if (await canReadOne(a)) readableMap.set(a.id, a);
+    }),
+  );
+  if (readableMap.size === 0) return [];
+
+  const readableRefs = refs
+    .map((r) => ({ ref: r, artifact: readableMap.get(r.id) }))
+    .filter((x): x is { ref: { id: string; version?: number }; artifact: ArtifactRow } => x.artifact !== undefined);
+  const needVersionIds = [...new Set(readableRefs.map((x) => x.artifact.id))];
+  const versionRows = await deps.db
+    .select()
+    .from(artifactVersions)
+    .where(inArray(artifactVersions.artifactId, needVersionIds));
+  const versionByKey = new Map<string, VersionRow>();
+  for (const v of versionRows) versionByKey.set(`${v.artifactId}@${v.version}`, v);
+
+  const out: ArtifactDetailView[] = [];
+  await Promise.all(
+    readableRefs.map(async ({ ref, artifact: a }) => {
+      try {
+        if (ref.version === undefined && isLiveArtifactKind(a.kind)) {
+          const head = await liveHeadContent(deps, a, a.kind);
+          if (head) {
+            out.push(detail(view(a, editableKind(a.kind)), a.currentVersion, head));
+            return;
+          }
+        }
+        const wanted = ref.version ?? a.currentVersion;
+        if (!Number.isSafeInteger(wanted)) return;
+        const v = versionByKey.get(`${a.id}@${wanted}`);
+        if (!v) return;
+        out.push(detail(view(a, editableKind(a.kind)), v.version, await contentOf(deps, a, v)));
+      } catch (err) {
+        if (!(err instanceof NotFoundError || err instanceof ForbiddenError)) throw err;
+      }
+    }),
+  );
+  return out;
+}
+
 /** Longest sound a wave is kept for: past it, what an app sent is not a length. */
 const WAVE_MAX_MS = 24 * 3600_000;
 

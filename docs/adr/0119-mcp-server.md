@@ -217,3 +217,30 @@ like an attack, which no other app's consent screen does for a program on the pe
    the browser returns when the page hasn't already said it (a verified app's host is the address it returns to). The
    access options carry their titles only, since the "can" list under them says what the chosen one gives, and the
    line about disconnecting in Settings went: the "App connected" email links to the list.
+
+## Addendum (2026-12-13): the consent page, shorter and on the sky
+
+The consent page read as dense and unlike the app's other "connect" screens. This reverses the "titles
+only" line of the 2026-12-09 addendum (3).
+
+1. **No Can and Never lists.** Each access option carries its one line (`writeHelp`, `readHelp`, `manageHelp`, the
+   same lines the personal-token dialog shows). What the app never does is one line, "Never more than you can do
+   yourself", with the three "never" sentences behind its ⓘ. The "via {app}" fact on sent messages is no longer said
+   here: every message an app sends still carries it.
+2. **One note line before the buttons.** "Continue only if you just started this in {app}" (or "...this connection
+   just now") and "Returns to {host}" are one muted line, joined as sentences. Neither is dropped: the spec's MUST
+   (show the redirect's hostname) and SHOULD (warn for a program on this computer) still hold.
+3. **The account line holds the workspace when there is one.** "Acme · walter@example.com · Switch account": the email
+   only, no "Signed in as". With several workspaces the picker stays, labelled.
+4. **The band.** The card opens with the team sky (ADR 0160): the agents a new workspace starts with (Theo, Ada, Lia,
+   drawn from `PRESET_LOOK`, since the page is outside any workspace), asleep at night, and the app's mark on the white
+   plate with pixels walking between them. The mark keeps `appMark`'s rules: a program gets the computer, and only a
+   verified app its brand. On Allow day comes and the team wakes, and the browser goes back after `DAWN_MS` plus a
+   beat (`LEAVE_MS`). On Cancel it stays night. Decorative: `aria-hidden`, what it says is said in words.
+
+## Addendum (2026-12-13): a `manage` connection's messages are the person's words (changes §7)
+
+`send_to_agent` and `send_message` through a connection holding `manage` no longer carry `meta.readOutside`: they are
+the person's own words, as if typed in the app (ADR 0250, amendment of 2026-12-13), so an agent may set a routine, a
+rule or a memory from them as from the app. A `write`-only connection's messages stay outside content as §7 says.
+`meta.via` and the "sent through" line are unchanged. `add_memory` (addendum of 2026-11-02 §5) is unchanged.

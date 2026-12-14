@@ -73,6 +73,8 @@ export interface AvatarProps extends HTMLAttributes<HTMLSpanElement> {
   level?: { current: number };
   /** Agents in a call: where it looks, [x, y] in -1..1 toward a tile ([0, 0] at the viewer); null looks around. */
   gaze?: readonly [number, number] | null;
+  /** In a call, while its voice is heard: a ring in the face's own shape (the call bar, a voice channel's roster). */
+  speaking?: boolean;
 }
 
 /** Set by `AvatarStack` around its faces. */
@@ -182,6 +184,7 @@ export function Avatar({
   ground,
   level,
   gaze,
+  speaking,
   className,
   style,
   ...rest
@@ -211,6 +214,7 @@ export function Avatar({
       {...a11y}
       data-kind={kind}
       data-state={agent ? mood : undefined}
+      data-speaking={speaking ? "" : undefined}
       data-accessory={
         agent && appearance?.accessory && appearance.accessory !== "none" ? appearance.accessory : undefined
       }

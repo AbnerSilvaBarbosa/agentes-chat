@@ -112,6 +112,7 @@ export const MATERIAL_NAMES: Record<IconName, string | null> = {
   calendar: "calendar_today",
   message: "chat_bubble",
   plug: "power",
+  apps: "dashboard_customize",
   audienceEveryone: "groups",
   audienceOwner: "admin_panel_settings",
   spreadsheet: "table_chart",

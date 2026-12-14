@@ -7,11 +7,10 @@ import { KeyboardAwareScrollView, KeyboardStickyView } from "react-native-keyboa
 import Animated, { type SharedValue, useAnimatedReaction } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { scheduleOnRN } from "react-native-worklets";
-import { Text } from "@/ui";
+import { Text, useTheme } from "@/ui";
 import { CoverBarBackdrop, useCoverScroll } from "@/ui/cover";
 import { NavBarScrim } from "@/ui/navigation";
 import { ToastKeyboardLift } from "@/ui/Toast";
-import { useColors } from "../shared/hooks";
 import { BottomBar, PushedHeader } from "../shared/parts";
 
 const ANDROID = Platform.OS === "android";
@@ -34,7 +33,8 @@ const FIELD_CLEARANCE = 24;
  * a small line over it (`over`: where a flow stands) and one under it (`line`: for whom, where), then the page. The
  * bar takes the title once it has scrolled under it; over the night the clock reads in white, and on Android the back
  * arrow too until the bar's band comes over the night. `fields`: the page has a field, scrolled clear of the keyboard
- * on both systems. `foot`: the step's one action, pinned at the screen's foot over the keyboard.
+ * on both systems. `foot`: the step's one action, pinned at the screen's foot over the keyboard. `day`: the scene is
+ * the day (a key that now thinks, ADR 0160, addendum of 2026-12-13), whose light theme takes the page's own ink.
  */
 export function CoverStep({
   scene,
@@ -42,6 +42,7 @@ export function CoverStep({
   title,
   line,
   fields = false,
+  day = false,
   foot,
   children,
 }: {
@@ -50,10 +51,13 @@ export function CoverStep({
   title: string;
   line?: string | null;
   fields?: boolean;
+  day?: boolean;
   foot?: ReactNode;
   children: ReactNode;
 }) {
-  const c = useColors();
+  const { colors: c, scheme } = useTheme();
+  // A light sky under the bar: the clock and the back arrow keep the theme's own dark ink.
+  const night = !(day && scheme === "light");
   const insets = useSafeAreaInsets();
   // Where the bar ends: on Android the navigator's own (Material 3's 64-point bar under the status bar), on iOS its 44.
   const headerHeight = useHeaderHeight();
@@ -77,7 +81,7 @@ export function CoverStep({
     },
   );
   const focused = useIsFocused();
-  const tint = useMemo(() => ({ headerTintColor: overNight ? NIGHT_INK : c.ink }), [overNight, c.ink]);
+  const tint = useMemo(() => ({ headerTintColor: overNight && night ? NIGHT_INK : c.ink }), [overNight, night, c.ink]);
   // The action rides over the keyboard: what of it stays over the keyboard is kept clear of a focused field.
   const [footHeight, setFootHeight] = useState(0);
   const behind = insets.bottom;
@@ -143,7 +147,7 @@ export function CoverStep({
       ) : (
         <NavBarScrim color={c.grouped} />
       )}
-      {focused && (ANDROID ? overNight : !titled) ? <StatusBar style="light" /> : null}
+      {focused && night && (ANDROID ? overNight : !titled) ? <StatusBar style="light" /> : null}
       {/* The system's bar, clear over the cover: no title while the title shows under it. */}
       <PushedHeader title={titled ? title : ""} plate solid={false} />
       {ANDROID ? <Stack.Screen options={tint} /> : null}

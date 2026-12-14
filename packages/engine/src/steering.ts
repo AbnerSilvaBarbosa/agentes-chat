@@ -1,5 +1,5 @@
 import type { PubSub } from "@agenteschat/adapters";
-import { and, type Database, eq, inArray, schema, sql } from "@agenteschat/db";
+import { and, type Database, eq, inArray, isNull, ne, schema, sql } from "@agenteschat/db";
 import { getAgentCached } from "./agents";
 import { REACH_COLUMNS } from "./audience";
 import { missionPrincipal, principalColumns, principalOfRun } from "./authority";
@@ -8,7 +8,7 @@ import { cancelRun, interruptRun, mayStopRun, runRequester } from "./cancel";
 import { frontOfLine } from "./computer-queue";
 import { ForbiddenError } from "./errors";
 import { publishChannelEvent } from "./events";
-import { type Judge, type SteerHandling, steerJudgment } from "./judge";
+import { type Judge, STEER_OTHERS_MAX, type SteerHandling, type SteerOther, steerJudgment } from "./judge";
 import { deliverLive } from "./live-steer";
 import type { Message } from "./messages";
 import { missionOfThread } from "./missions";
@@ -21,7 +21,7 @@ import { sayNowApplies } from "./say-now";
 import type { Talker } from "./talker";
 import { onMessageWhileWaiting, type WaitMessageOutcome } from "./waits";
 
-const { agentRuns, agents, channels, messages } = schema;
+const { agentRuns, agents, channelMembers, channels, messages, organizationMembers, users } = schema;
 
 /**
  * "Parar e mandar" where an agent's run at work in the conversation serves someone else (ADR 0053 §9, addendum of
@@ -369,7 +369,7 @@ async function judgeSteer(
   input: SteeredInput,
   run: AgentRun,
   threadId: string | null,
-  shared: { fromAsker: boolean } | null,
+  shared: { fromAsker: boolean; others: SteerOther[] } | null,
 ): Promise<{ handling: SteerHandling; sure: boolean }> {
   const agentName = (await getAgentCached(deps.db, input.orgId, run.agentId))?.name ?? "the agent";
   const judged = await steerJudgment(judge, {
@@ -415,13 +415,15 @@ async function noteTriage(
 /**
  * Where a message may be for someone else (ADR 0112 addendum of 2026-11-19): a channel others share (not a DM, a task's
  * conversation or a mission's thread), a message that neither @mentions the agent nor quotes it, not sent with "Parar e
- * mandar" (that is for the task). Null elsewhere. `fromAsker`: written by the person who asked for the task.
+ * mandar" (that is for the task). Null elsewhere. `fromAsker`: written by the person who asked for the task. `others`:
+ * the channel's other agents, then its other people, the writer left out (ADR 0112 addendum of 2026-12-13): a name in
+ * the message is a colleague's only for a judge that knows who works here.
  */
 async function sharedConversation(
   db: Database,
   input: SteeredInput,
   run: AgentRun,
-): Promise<{ fromAsker: boolean } | null> {
+): Promise<{ fromAsker: boolean; others: SteerOther[] } | null> {
   const { message } = input;
   if (input.now || message.authorType !== "person" || message.mentionedAgentIds.includes(run.agentId)) return null;
   const quoted = (message.meta.replyTo as { author?: { type?: string; id?: string } } | undefined)?.author;
@@ -432,12 +434,37 @@ async function sharedConversation(
     .where(and(eq(channels.orgId, input.orgId), eq(channels.id, input.channelId)));
   if (channel?.kind !== "channel") return null;
   if (await missionOfThread(db, input.orgId, run.threadRootId)) return null;
-  const [trigger] = await db
-    .select({ authorUserId: messages.authorUserId })
-    .from(messages)
-    .where(and(eq(messages.orgId, run.orgId), eq(messages.id, run.triggerMessageId)))
-    .limit(1);
-  return { fromAsker: trigger?.authorUserId === input.userId };
+  const here = and(eq(channelMembers.orgId, input.orgId), eq(channelMembers.channelId, input.channelId));
+  const [[trigger], agentsHere, peopleHere] = await Promise.all([
+    db
+      .select({ authorUserId: messages.authorUserId })
+      .from(messages)
+      .where(and(eq(messages.orgId, run.orgId), eq(messages.id, run.triggerMessageId)))
+      .limit(1),
+    db
+      .select({ name: agents.name, handle: agents.handle })
+      .from(channelMembers)
+      .innerJoin(agents, eq(agents.id, channelMembers.agentId))
+      .where(and(here, ne(agents.id, run.agentId), isNull(agents.archivedAt)))
+      .orderBy(channelMembers.createdAt)
+      .limit(STEER_OTHERS_MAX),
+    db
+      .select({ name: users.name, handle: organizationMembers.handle })
+      .from(channelMembers)
+      .innerJoin(users, eq(users.id, channelMembers.userId))
+      .innerJoin(
+        organizationMembers,
+        and(eq(organizationMembers.orgId, input.orgId), eq(organizationMembers.userId, channelMembers.userId)),
+      )
+      .where(and(here, ne(channelMembers.userId, input.userId)))
+      .orderBy(channelMembers.createdAt)
+      .limit(STEER_OTHERS_MAX),
+  ]);
+  const others: SteerOther[] = [
+    ...agentsHere.map((a) => ({ name: a.name, handle: a.handle, agent: true })),
+    ...peopleHere.map((p) => ({ name: p.name, handle: p.handle, agent: false })),
+  ];
+  return { fromAsker: trigger?.authorUserId === input.userId, others };
 }
 
 /**

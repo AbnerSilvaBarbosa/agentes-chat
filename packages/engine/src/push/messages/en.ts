@@ -41,6 +41,9 @@ export interface PushStrings {
   noInternetLentOffline: (computer: string) => string;
   noInternetLentStalled: (computer: string) => string;
   noInternetOwn: (computer: string) => string;
+  /** `computer_disk_full`: the title (`c` the computer) and the way out. */
+  diskFullTitle: (computer: string) => string;
+  diskFullBody: string;
   browserHandoffTitle: (actor: string) => string;
   browserHandoffReminderTitle: (actor: string) => string;
   browserHandoffBody: string;
@@ -189,6 +192,8 @@ export const en: PushStrings = {
   noInternetLentOffline: (c) => `They use only ${c}'s internet, and it's offline.`,
   noInternetLentStalled: (c) => `They use only ${c}'s internet, and it isn't sharing it right now.`,
   noInternetOwn: (c) => `${c} has no internet. Check its connection.`,
+  diskFullTitle: (c) => `${c}'s disk is almost full`,
+  diskFullBody: "Ask an agent to clear caches and files nobody uses anymore.",
   browserHandoffTitle: (a) => `${a} needs you in the browser`,
   browserHandoffReminderTitle: (a) => `${a} still needs you in the browser`,
   browserHandoffBody: "Tap to open the screen.",

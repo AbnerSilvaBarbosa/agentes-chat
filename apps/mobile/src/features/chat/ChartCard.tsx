@@ -28,7 +28,16 @@ import { useTranslation } from "react-i18next";
 import { type LayoutChangeEvent, Pressable, ScrollView, type ScrollViewInstance, StyleSheet, View } from "react-native";
 import Animated, { FadeIn, useDerivedValue, useSharedValue, withTiming } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { EmptyState, motion, SheetBar, Text, useReducedMotion, useRouteSheetScrollable, useTheme } from "@/ui";
+import {
+  ChartAxis,
+  EmptyState,
+  motion,
+  SheetBar,
+  Text,
+  useReducedMotion,
+  useRouteSheetScrollable,
+  useTheme,
+} from "@/ui";
 import { router } from "@/ui/navigation";
 import { os } from "@/ui/Text";
 import { weightOn, weights } from "@/ui/type-scale";
@@ -737,14 +746,11 @@ export function Line({
       </Pressable>
       {!spark ? (
         <>
-          <View style={styles.xLabels}>
-            {spec.labels.map((l, i) => (
-              // biome-ignore lint/suspicious/noArrayIndexKey: the labels, in order
-              <Text key={i} variant="caption" tone="faint">
-                {l}
-              </Text>
-            ))}
-          </View>
+          <ChartAxis
+            width={width}
+            ticks={points.map(([x], i) => ({ x, label: spec.labels[i] ?? "" }))}
+            accessibilityLabel={spec.labels.join(", ")}
+          />
           {onPick ? null : <Picked text={picked === null ? null : barPointText(spec, picked, i18n.language)} />}
         </>
       ) : null}
@@ -907,7 +913,6 @@ const styles = StyleSheet.create({
   dim: { opacity: 0.5 },
   pressed: { opacity: 0.6 },
   railTrack: { borderRadius: BAR_RADIUS, overflow: "hidden" },
-  xLabels: { flexDirection: "row", justifyContent: "space-between", paddingTop: 6, paddingHorizontal: 2 },
   seriesTrack: { position: "relative", borderRadius: BAR_RADIUS },
   // A series' thin lane with its bar inside, the lanes of one row a hair apart.
   lanes: { gap: 4 },

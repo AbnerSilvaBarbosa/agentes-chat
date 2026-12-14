@@ -40,6 +40,8 @@ export const strings: Partial<PushStrings> = {
   noInternetLentOffline: (c) => `${c}의 인터넷만 사용하는데, 오프라인 상태예요.`,
   noInternetLentStalled: (c) => `${c}의 인터넷만 사용하는데, 지금은 공유되지 않고 있어요.`,
   noInternetOwn: (c) => `${c}에 인터넷이 없어요. 연결을 확인해 주세요.`,
+  diskFullTitle: (c) => `${c}의 디스크가 거의 다 찼어요`,
+  diskFullBody: "아무도 쓰지 않는 캐시와 파일을 지워 달라고 에이전트에게 부탁하세요.",
   browserHandoffTitle: (a) => `${a} 님이 브라우저에서 도움을 기다려요`,
   browserHandoffReminderTitle: (a) => `${a} 님이 아직 브라우저에서 기다려요`,
   browserHandoffBody: "탭해서 화면을 여세요.",

@@ -131,12 +131,10 @@ function PinsPopover({
                     <span />
                   )}
                 </span>
-                <span className="ac-mediarow__head thread-pop__name ac-captop">
+                <span className="ac-mediarow__head thread-pop__name ac-captop ac-tailrow">
                   <b>{name}</b>
+                  <small className="pins-pop__time ac-tail">{clockAt(i18n.language, p.message.createdAt)}</small>
                 </span>
-                <small className="ac-mediarow__end pins-pop__time ac-captop">
-                  {clockAt(i18n.language, p.message.createdAt)}
-                </small>
                 <small className="ac-mediarow__body thread-pop__sub">{pinPreview(t, p)}</small>
               </button>
               {mayUnpin && (

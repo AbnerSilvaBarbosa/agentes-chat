@@ -550,7 +550,8 @@ export function addLiveAgent(agent: LiveAgent): () => void {
         const box = entry.target as HTMLElement;
         const group = boxes.get(box);
         if (!group) continue;
-        group.size = box.clientWidth;
+        const w = entry.contentRect?.width;
+        group.size = typeof w === "number" && w > 0 ? Math.round(w) : box.clientWidth;
         resized.push(group);
       }
       for (const group of resized) for (const a of group.agents) drawLive(a, t);

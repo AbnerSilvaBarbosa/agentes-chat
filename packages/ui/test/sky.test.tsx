@@ -282,6 +282,22 @@ describe("the sky's loop", () => {
     }
   });
 
+  test("with still: true and motion allowed: draws one frame and runs no 30fps loop", async () => {
+    await new Promise((r) => setTimeout(r, 100));
+    const page = canvasPage({ width: 40, height: 40, reduced: false });
+    const stop = startSky(page.canvas, () => ({ ...opts, still: true }));
+    try {
+      expect(page.draws()).toBe(1);
+      page.frames(1000);
+      expect(page.draws()).toBe(1);
+      expect(page.pending()).toBe(0);
+    } finally {
+      stop();
+      page.frames(100);
+      page.close();
+    }
+  });
+
   test("a new size draws at once, still or moving: the canvas it cleared is never painted blank until a next frame", async () => {
     for (const reduced of [true, false]) {
       const page = await skyPage(reduced);

@@ -135,14 +135,14 @@ describe("an agent's proposal of a new agent, in the chat", () => {
     expect(card.querySelector(".waitcard__lines")?.textContent).toContain("Pensa pela API");
     // Review: the new agent's dialog over the conversation, its card filled in, the proposal beside it.
     await click(within(card).getByRole("button", { name: "Revisar" }), 10);
-    const dialog = screen().getByRole("dialog", { name: "Novo agente" });
+    const dialog = screen().getByRole("dialog", { name: "Criar agente" });
     expect(within(dialog).getByRole("region", { name: "A proposta" }).textContent).toContain(
       "Você pediu alguém para o design.",
     );
     expect((within(dialog).getByLabelText("Nome") as HTMLInputElement).value).toBe("Nina");
     expect(router.state.location.pathname).toBe(`/org/${ORG_ID}/c/${ENG_ID}`);
     await click(within(dialog).getByRole("button", { name: "Cancelar" }));
-    expect(screen().queryByRole("dialog", { name: "Novo agente" })).toBeNull();
+    expect(screen().queryByRole("dialog", { name: "Criar agente" })).toBeNull();
     expect(router.state.location.pathname).toBe(`/org/${ORG_ID}/c/${ENG_ID}`);
     await click(within(card).getByRole("button", { name: "Recusar" }));
     expect(state.calls.some((c) => c.method === "agents.denyProposal" && c.args[1] === "p-1")).toBe(true);
@@ -431,7 +431,7 @@ describe("one request, one card: what it gets, created in one click", () => {
     const [card] = cardOf("Nina");
     if (!card) throw new Error("no card");
     await click(within(card).getByRole("button", { name: "Revisar" }), 10);
-    const dialog = screen().getByRole("dialog", { name: "Novo agente" });
+    const dialog = screen().getByRole("dialog", { name: "Criar agente" });
     // The routine is on the card, to keep or take out; my own mailbox comes at its level, João's is his to give.
     const body = dialog.querySelector(".nac__body")?.textContent ?? "";
     expect(body).toContain("E-mails do dia");
@@ -444,14 +444,14 @@ describe("one request, one card: what it gets, created in one click", () => {
     expect(state.calls.filter((c) => c.method === "mail.setAgent").map((c) => c.args.slice(2, 4))).toEqual([
       ["mb-w", expect.objectContaining({ level: "read" })],
     ]);
-    expect(screen().queryByRole("dialog", { name: "Novo agente" })).toBeNull();
+    expect(screen().queryByRole("dialog", { name: "Criar agente" })).toBeNull();
     expect(router.state.location.pathname).toMatch(new RegExp(`^/org/${ORG_ID}/dm/agent/`));
   });
 });
 
 describe("Review: the new agent's card filled in with the proposal", () => {
   /** The proposal's card in #eng, its new agent's dialog open on it. */
-  const review = async (state: State, title = "Novo agente") => {
+  const review = async (state: State, title = "Criar agente") => {
     const rendered = await renderApp(`/org/${ORG_ID}/c/${ENG_ID}`, { api: createFakeApi(state) });
     await settle(6);
     const [card] = cardOf("Nina");
@@ -626,7 +626,7 @@ describe("Review: the new agent's card filled in with the proposal", () => {
     await click(within(dialog).getByRole("button", { name: "Descartar proposta" }), 8);
     expect(state.calls.some((c) => c.method === "agents.denyProposal" && c.args[1] === "p-1")).toBe(true);
     expect(state.calls.some((c) => c.method === "agents.create")).toBe(false);
-    expect(screen().queryByRole("dialog", { name: "Novo agente" })).toBeNull();
+    expect(screen().queryByRole("dialog", { name: "Criar agente" })).toBeNull();
     expect(router.state.location.pathname).toBe(`/org/${ORG_ID}/c/${ENG_ID}`);
   });
 });

@@ -55,7 +55,8 @@ name an OpenAI-compatible endpoint of the server's own that spoken answers and t
 workspace's models. Only the calls code holds it and hands it to `gateway.complete` per call (`OrgCall.server`), which
 calls it through the workspace-endpoint adapter (ADR 0146) after the standing check, and records usage with the
 workspace and the agent at its prices. Routing, summaries and agents' runs never see it, and no workspace is offered
-it. Unset, calls use the workspace's own models.
+it. Unset, calls use the workspace's own models. `VOICE_REPLY_STYLE` (`openai` by default, or `anthropic`) names the
+endpoint's API, as for workspaces' endpoints; spoken answers ask for effort `none` on any model, the recap keeps its own.
 
 **Voice time.** The service keeps each workspace's monthly voice time and its price; the server never sees either.
 At the limit an agent stops speaking but keeps listening, taking notes and answering in the chat; the first time in

@@ -11,6 +11,7 @@ import {
   connectedNames,
   connectionLine,
   openConnection,
+  openDialogs,
   openMenu,
   openService,
   openStore,
@@ -159,7 +160,7 @@ describe("Conectores › GitHub with the agentes.chat app", () => {
     await click(within(panel()).getByRole("button", { name: "Conectar uma conta do GitHub" }));
     await settle(4);
     // Asked for an account: no app choice, nothing to ask, GitHub's sign-in straight away.
-    expect(screen().queryAllByRole("dialog")).toEqual([]);
+    expect(openDialogs()).toEqual([]);
     expect(state.calls.find((c) => c.method === "githubApp.install")).toBeUndefined();
     expect(state.calls.find((c) => c.method === "connectors.startOAuth")?.args.slice(0, 2)).toEqual([ORG_ID, "github"]);
     expect(left[0]).toStartWith("https://github.com/login/oauth/authorize");
@@ -196,7 +197,7 @@ describe("Conectores › GitHub with the agentes.chat app", () => {
     const admin = seedState({ githubApp: { installable: false, installations: [], ownerCreates: true } });
     meAsAdmin(admin);
     await go(admin);
-    expect(panel().textContent).toContain("O dono deste servidor pode criar o app do GitHub aqui em Conectores.");
+    expect(panel().textContent).toContain("O dono deste servidor pode criar o app do GitHub aqui em Aplicativos.");
     expect(within(panel()).queryByRole("button", { name: /Instalar/ })).toBeNull();
     expect(connectedNames()).not.toContain("App do GitHub deste servidor");
     cleanup();
@@ -301,8 +302,9 @@ describe("linking when the app lacks this server's callback URL (the server's ad
 });
 
 describe("Conectar GitHub: the agentes.chat app first", () => {
-  const STORE = `/org/${ORG_ID}/connectors`;
-  /** Browse connectors, then GitHub's line in the store: its dialog. */
+  /** Where installing comes back to: the page the store was over, marked as the store's return. */
+  const STORE = `/org/${ORG_ID}/settings/connectors?apps=back`;
+  /** Open the app store, then GitHub's line in it: its dialog. */
   const service = async (state: FakeState) => {
     const r = await go(state);
     return { ...r, dialog: await openService(await openStore(), "GitHub") };
@@ -316,7 +318,8 @@ describe("Conectar GitHub: the agentes.chat app first", () => {
     );
     await click(within(dialog).getByRole("button", { name: "Conectar GitHub" }));
     await settle(4);
-    expect(screen().queryAllByRole("dialog")).toEqual([]);
+    // Nothing over the store while the person leaves for GitHub.
+    expect(openDialogs()).toEqual(["store"]);
     expect(state.calls.find((c) => c.method === "githubApp.install")?.args).toEqual([ORG_ID, STORE]);
     expect(state.calls.find((c) => c.method === "connectors.startOAuth")).toBeUndefined();
     expect(left[0]).toStartWith("https://github.com/apps/agentes-chat/installations/new");
@@ -373,7 +376,8 @@ describe("Conectar GitHub: the agentes.chat app first", () => {
     const { state } = await go(seedState({ connections: [] }));
     await pick(await openStore(), "GitHub");
     await settle(4);
-    expect(screen().queryAllByRole("dialog")).toEqual([]);
+    // Nothing over the store while the person leaves for GitHub.
+    expect(openDialogs()).toEqual(["store"]);
     expect(state.calls.find((c) => c.method === "connectors.startOAuth")?.args.slice(0, 2)).toEqual([ORG_ID, "github"]);
     expect(left[0]).toStartWith("https://github.com/login/oauth/authorize");
   });

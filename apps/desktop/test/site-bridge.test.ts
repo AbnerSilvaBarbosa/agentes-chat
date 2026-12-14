@@ -11,7 +11,7 @@ import { Glob } from "bun";
  */
 const EVER_ASKED = {
   /** The app's own commands (`allow-<command>` in capabilities/main.json, and servers.rs for other servers). */
-  commands: ["this_mac", "context_menu", "page_ready"],
+  commands: ["this_mac", "context_menu", "page_ready", "window_button"],
   /** The title bar's `data-tauri-drag-region` and the notification plugin's stand-in for `Notification`. */
   plugins: [
     "core:window:allow-start-dragging",
@@ -44,6 +44,11 @@ const EVER_ASKED = {
     // An MCP sign-in that returns to this computer (ADR 0299).
     "relayArm",
     "relayOpen",
+    // Native in-memory + atomic disk cache for conversation snapshots.
+    "cacheGet",
+    "cacheSet",
+    "cacheRemove",
+    "cacheClear",
   ],
   prefsTabs: ["folders", "tools", "updates", "servers"],
   privacyPanes: ["microphone", "camera", "network"],

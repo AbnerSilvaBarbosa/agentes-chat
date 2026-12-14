@@ -126,7 +126,7 @@ describe("lists read again on a pull, and searches make room for the keyboard", 
 
   test("a list with a search under a large title makes room for the keyboard, and a drag takes it away", () => {
     expect(src("features/settings/SkillsScreen.tsx")).toContain("keyboard={searchable}");
-    expect(src("features/connectors/ConnectorsScreen.tsx")).toMatch(/\/\/ The search's results[^\n]*\n\s+keyboard\n/);
+    expect(src("features/connectors/AppStoreScreen.tsx")).toMatch(/\/\/ The search's results[^\n]*\n\s+keyboard\n/);
     const zones = src("features/me/AccountPage.tsx");
     expect(zones).toContain('keyboardDismissMode="on-drag"');
     for (const file of [

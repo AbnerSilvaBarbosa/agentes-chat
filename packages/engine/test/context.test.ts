@@ -6,7 +6,6 @@ import {
   type AgentRun,
   agentSystemText,
   buildRunContext,
-  CODE_SESSION_LINE,
   CONTINUE_THE_CONVERSATION,
   changedForSession,
   conversationText,
@@ -513,7 +512,6 @@ test("a computer brain's system text is the agent's: what a run gets by its tool
     maxMessages: 10,
     toolsAvailable: true,
     sayNow: true,
-    codeSessions: true,
     work: true,
     capabilities: Promise.resolve("# What you can do\n- Calendar: `list_events`"),
   });
@@ -526,15 +524,12 @@ test("a computer brain's system text is the agent's: what a run gets by its tool
   expect(agentSystemText(asked.system)).toBe(agentSystemText(handed.system));
   expect(agentSystemText(asked.system)).toContain("# How you work");
   const conversation = conversationText(asked.system);
-  for (const line of [SAY_NOW_LINE, CODE_SESSION_LINE, WORK_IN_BACKGROUND_LINE])
-    expect(agentSystemText(asked.system)).not.toContain(line);
-  expect(conversation).toContain(
-    `## How you work here\n${SAY_NOW_LINE}\n${CODE_SESSION_LINE}\n${WORK_IN_BACKGROUND_LINE}`,
-  );
+  for (const line of [SAY_NOW_LINE, WORK_IN_BACKGROUND_LINE]) expect(agentSystemText(asked.system)).not.toContain(line);
+  expect(conversation).toContain(`## How you work here\n${SAY_NOW_LINE}\n${WORK_IN_BACKGROUND_LINE}`);
   expect(conversation).toContain("## What you can do\n- Calendar: `list_events`");
   expect(conversationText(handed.system)).not.toContain("## How you work here");
   // The model brain reads every block where it always was: the lines stay in "How you work".
-  expect(systemText(asked.system)).toContain(`\n${SAY_NOW_LINE}\n${CODE_SESSION_LINE}\n${WORK_IN_BACKGROUND_LINE}`);
+  expect(systemText(asked.system)).toContain(`\n${SAY_NOW_LINE}\n${WORK_IN_BACKGROUND_LINE}`);
   // Nor does the session's key follow them: the same session goes on, and reads them again (`changedForSession`).
   expect(asked.sessionPrompt).toEqual(handed.sessionPrompt);
 });

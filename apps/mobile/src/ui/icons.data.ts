@@ -224,6 +224,13 @@ export const ICONS = {
   ],
   message: [p("M7.8 4.8h9a3.6 3.6 0 0 1 3.6 3.6v4.8a3.6 3.6 0 0 1-3.6 3.6H3.6V9a4.2 4.2 0 0 1 4.2-4.2z")],
   plug: [p("M9 3.6v4.8M15 3.6v4.8M6 8.4h12v3a6 6 0 0 1-12 0zM12 17.4v3")],
+  // The web's app store on this grid: three apps and the place of one more (a plus).
+  apps: [
+    r(4.2, 4.2, 6.6, 6.6, 1.92),
+    r(4.2, 13.2, 6.6, 6.6, 1.92),
+    r(13.2, 13.2, 6.6, 6.6, 1.92),
+    p("M16.5 4.2v6.6M13.2 7.5h6.6"),
+  ],
   audienceEveryone: [
     c(12, 8.7, 3),
     p("M6.6 19.2c.72-3.12 2.76-4.8 5.4-4.8s4.68 1.68 5.4 4.8"),

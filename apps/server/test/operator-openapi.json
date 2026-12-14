@@ -594,6 +594,19 @@
             "default": null,
             "required": ["cpus", "memoryGb"],
             "description": "Not a limit: the computer another plan gives. While agents wait for room on its computer, the web app offers it to whoever pays (`payerUserId`) and tells other owners and admins to ask them; never on the phone. Null (or left out): nothing offered."
+          },
+          "biggerDisk": {
+            "type": ["object", "null"],
+            "properties": {
+              "gb": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 1048576
+              }
+            },
+            "default": null,
+            "required": ["gb"],
+            "description": "Not a limit: the computer's disk another plan gives, in GB. Once its disk is almost full, the web app offers it to whoever pays (`payerUserId`) and tells other owners and admins to ask them, and the email to them says it; never on the phone. Null (or left out): nothing offered."
           }
         },
         "required": ["members", "storageBytes", "uploadBytesPerDay", "platformUsdPerMonth"],

@@ -244,7 +244,9 @@ describe("fitContextWindow", () => {
     expect(results(fitted?.messages ?? []).at(-1)?.content).toBe(big("c", 30_000));
     // Only the latest turn's result is big: nothing to remove.
     const one = conversation([{ id: "a", name: "read_file", content: big("a", 60_000) }]);
-    expect(await fitContextWindow(judge, input(one, 10_000))).toBeNull();
+    const none = await fitContextWindow(judge, input(one, 10_000));
+    expect(none?.report).toMatchObject({ removed: 0, fits: false });
+    expect(none?.messages).toBe(one);
   });
 });
 

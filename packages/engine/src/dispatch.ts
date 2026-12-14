@@ -69,7 +69,9 @@ export interface DispatchResult {
 type Trigger = Pick<
   Message,
   "id" | "orgId" | "channelId" | "threadId" | "hop" | "stretchId" | "authorAgentId" | "authorUserId" | "agentRunId"
->;
+> &
+  /** Its files: a message of one picture, video, PDF or page is never answered in a thread under it (ADR 0214). */
+  Partial<Pick<Message, "meta">>;
 
 /**
  * Creates one `agent_run` per agent for a trigger message and enqueues its
@@ -267,7 +269,7 @@ export async function startOrJoinRun(
       channelId: message.channelId,
       threadRootId,
       triggerMessageId: message.id,
-      replyInThread: place?.replyInThread ?? repliesInThreadSql(message.channelId, message.threadId),
+      replyInThread: place?.replyInThread ?? repliesInThreadSql(message.channelId, message.threadId, message.meta),
       trigger,
       hop: options.granted ? 1 : message.hop + 1,
       stretchId: options.granted ?? stretchOf(message),

@@ -19,6 +19,7 @@ import {
   connectorDialog,
   levelShown,
   openConnection,
+  openDialogs,
   openMenu,
   openPick,
   openRow,
@@ -51,15 +52,15 @@ afterEach(() => {
 
 const click = (el: Element) => act(async () => fireEvent.click(el));
 const type = (el: Element, value: string) => act(async () => fireEvent.change(el, { target: { value } }));
-/** Settings › Connectors, then "Browse connectors": the store page. */
+/** Settings › Apps, then "Open the app store": the store, a dialog over it (ADR 0016, addendum of 2026-12-13). */
 const open = async (state = seedState({ connections: [] }), api = createFakeApi(state)) => {
   await renderApp(`/org/${ORG_ID}/settings/connectors`, { api });
   await settle(8);
   const store = await openStore();
   return { state, store };
 };
-/** The store page's root (the features, the tabs and the lines, or a service's page). */
-const storeRoot = () => document.querySelector(".store") as HTMLElement;
+/** The app store's dialog while it is open (the features, the sections and the lines), else Settings › Apps' list. */
+const storeRoot = () => (document.querySelector(".app-store") ?? document.querySelector(".store")) as HTMLElement;
 /** The services' lines on the store page, by name (the features on top aren't lines). */
 const names = (store: HTMLElement) =>
   [...store.querySelectorAll(".store-rows .store-item__text b")].map((el) => el.textContent);
@@ -68,7 +69,7 @@ const line = (store: HTMLElement, name: string) =>
   [...store.querySelectorAll<HTMLElement>(".store-rows .store-item")].find(
     (li) => li.querySelector(".store-item__text b")?.textContent === name,
   ) as HTMLElement;
-/** The store's category tabs. */
+/** The store's categories, the dialog's sections. */
 const tabs = (store: HTMLElement) => within(store).getByRole("navigation", { name: "Categorias" });
 const tabNames = (store: HTMLElement) => [...tabs(store).querySelectorAll("button")].map((b) => b.textContent);
 const tab = (store: HTMLElement, name: string) => within(tabs(store)).getByRole("button", { name });
@@ -77,11 +78,13 @@ const byAddress = async () => {
   await click(within(storeRoot()).getByRole("button", { name: "Conectar pelo endereço" }));
   await settle(2);
 };
-/** "Settings" over the store: back to Settings › Connectors. */
+/** "Manage apps" in the store: the store closes onto Settings › Apps. */
 const toSettings = async () => {
-  await click(within(storeRoot()).getByRole("link", { name: "Configurações" }));
+  await click(within(storeRoot()).getByRole("link", { name: "Gerenciar aplicativos" }));
   await settle(8);
 };
+/** Whether a category is the one shown. */
+const shown = (el: HTMLElement) => el.getAttribute("aria-current") === "page";
 const pressEsc = (el: Element) => act(async () => fireEvent.keyDown(el, { key: "Escape" }));
 /** Whether an icon is drawn as `name` (its shape's first path). */
 const drawnAs = (svg: Element | null | undefined, name: keyof typeof icons) =>
@@ -160,7 +163,7 @@ const withElevenLabs = (api: ReturnType<typeof createFakeApi>) => {
   api.connectors.catalog = async () => ({ ...CATALOG, connectors: [...CATALOG.connectors, elevenlabs] });
 };
 
-describe("the connectors store: one page", () => {
+describe("the app store: a dialog", () => {
   test("six suggestions as features; a line per service with no tags; tabs by category and search", async () => {
     const { store } = await open();
     // Suggested first (not connected yet, in a fixed order); they leave the lines below.
@@ -221,9 +224,9 @@ describe("the connectors store: one page", () => {
       "Produto",
       "Suporte",
     ]);
-    expect(tab(storeRoot(), "Destaques").getAttribute("aria-pressed")).toBe("true");
+    expect(shown(tab(storeRoot(), "Destaques"))).toBe(true);
     await click(tab(storeRoot(), "Docs"));
-    expect(tab(storeRoot(), "Docs").getAttribute("aria-pressed")).toBe("true");
+    expect(shown(tab(storeRoot(), "Docs"))).toBe(true);
     expect(names(storeRoot())).toEqual(["Google Drive", "Notion"]);
     await searchStore(storeRoot(), "notion");
     expect(names(storeRoot())).toEqual(["Notion"]);
@@ -297,7 +300,7 @@ describe("the connectors store: one page", () => {
     const row = within(store).getByRole("region", { name: "Dados" });
     expect(names(row)).toEqual(["Amplitude", "Mixpanel", "PostHog"]);
     await click(within(row).getByRole("button", { name: "Ver todos" }));
-    expect(tab(storeRoot(), "Dados").getAttribute("aria-pressed")).toBe("true");
+    expect(shown(tab(storeRoot(), "Dados"))).toBe(true);
     expect(names(storeRoot())).toEqual(["Himetrica", "PostHog", "Mixpanel", "Amplitude"]);
   });
 
@@ -349,7 +352,7 @@ describe("the connectors store: one page", () => {
     expect(names(store)).toEqual([]);
     const box = empty() as HTMLElement;
     expect(box.querySelector(".ac-empty__art[aria-hidden='true'] canvas.ac-searchpx")).not.toBeNull();
-    expect(box.querySelector(".ac-empty__title")?.textContent).toBe("Nenhum conector com “zzz”");
+    expect(box.querySelector(".ac-empty__title")?.textContent).toBe("Nenhum app com “zzz”");
     expect(box.querySelector(".ac-empty__text")?.textContent).toBe(
       "Você pode conectar qualquer serviço pelo endereço dele.",
     );
@@ -380,7 +383,12 @@ describe("the connectors store: one page", () => {
     expect(within(asana).queryByRole("button", { name: "Conectar Asana" })).toBeNull();
     await click(opens);
     expect(document.querySelector(".store-dialog")).toBeNull();
-    expect(screen().queryAllByRole("dialog")).toEqual([]);
+    // The store alone: no service's dialog over it.
+    expect(
+      screen()
+        .queryAllByRole("dialog")
+        .map((d) => d.className),
+    ).toEqual(["ac-dialog ac-dialog--xl app-store"]);
     const starts = ["customConnectors.connect", "connectors.startOAuth", "connectors.connectWithKey"];
     expect(state.calls.filter((c) => starts.includes(c.method))).toEqual([]);
   });
@@ -455,11 +463,11 @@ describe("the connectors store: one page", () => {
     await click(tab(store, "Docs"));
     await openService(store, "Notion");
     await backToList();
-    const box = within(storeRoot()).getByRole("searchbox", { name: "Buscar conector" }) as HTMLInputElement;
+    const box = within(storeRoot()).getByRole("searchbox", { name: "Buscar apps" }) as HTMLInputElement;
     expect(box.value).toBe("Notion");
     expect(names(storeRoot())).toEqual(["Notion"]);
     await searchStore(storeRoot(), "");
-    expect(tab(storeRoot(), "Docs").getAttribute("aria-pressed")).toBe("true");
+    expect(shown(tab(storeRoot(), "Docs"))).toBe(true);
     expect(names(storeRoot())).toEqual(["Google Drive", "Notion"]);
   });
 
@@ -468,13 +476,14 @@ describe("the connectors store: one page", () => {
     setNavigateAway((url) => left.push(url));
     const { state, store } = await open();
     await pick(store, "GitHub");
-    // No form in between: the store's dialog closes, a notice says where the person is going, and off they go.
-    expect(screen().queryAllByRole("dialog")).toEqual([]);
+    // No form in between: the service's dialog closes over the store, a notice says where the person is going, and
+    // off they go, to come back to the page the store was over (marked, so the store's return reads it).
+    expect(openDialogs()).toEqual(["store"]);
     expect(toasts()).toEqual(["Abrindo a página do GitHub…"]);
     expect(state.calls.find((c) => c.method === "connectors.startOAuth")?.args).toEqual([
       ORG_ID,
       "github",
-      { returnTo: `/org/${ORG_ID}/connectors`, serverUrl: undefined },
+      { returnTo: `/org/${ORG_ID}/settings/connectors?apps=back`, serverUrl: undefined },
     ]);
     expect(left).toHaveLength(1);
     expect(left[0]).toStartWith("https://github.com/login/oauth/authorize");
@@ -497,11 +506,16 @@ describe("the connectors store: one page", () => {
     const state = seedState();
     const api = createFakeApi(state);
     everyAgent(api, "conn-gh");
-    await renderApp(`/org/${ORG_ID}/connectors?connected=github`, { api });
+    // The page the store was over (the inbox here), marked as the store's return.
+    const { router } = await renderApp(`/org/${ORG_ID}/notifications?apps=back&connected=github`, { api });
     await settle(10);
-    // Still the store, no dialog: the notice says it, with the routine GitHub brings already started (ADR 0242).
-    expect(storeRoot().querySelector(".store-rows")).not.toBeNull();
-    expect(screen().queryAllByRole("dialog")).toEqual([]);
+    // The page as it was, no dialog: the notice says it, with the routine GitHub brings already started (ADR 0242),
+    // and the address keeps none of it.
+    expect(openDialogs()).toEqual([]);
+    expect([router.state.location.pathname, router.state.location.search]).toEqual([
+      `/org/${ORG_ID}/notifications`,
+      {},
+    ]);
     expect(toasts()).toEqual(["GitHub conectado.Ada já começou a rotina PRs esperando revisão.Ajustar"]);
     await toastAction("Ajustar");
     expect(conn().querySelector(".ac-dialog__title")?.textContent).toBe("GitHubMCP");
@@ -609,7 +623,7 @@ describe("the connect flow: straight to the service, one notice with Ajustar, th
     expect(state.calls.find((c) => c.method === "customConnectors.connect")?.args[1]).toMatchObject({
       serverUrl: "https://mcp.linear.app/mcp",
       label: "Linear",
-      returnTo: `/org/${ORG_ID}/connectors`,
+      returnTo: `/org/${ORG_ID}/settings/connectors?apps=back`,
     });
     expect(screen().getByRole("dialog", { name: "Linear" })).toBe(flow());
     expect(flow().querySelector(".ac-dialog__desc")?.textContent).toBe("mcp.linear.app pede uma chave de API.");
@@ -626,8 +640,8 @@ describe("the connect flow: straight to the service, one notice with Ajustar, th
       apiKey: "[redacted]",
     });
 
-    // Connected: no dialog, one notice with the routine Linear brings already started, and Ajustar.
-    expect(screen().queryAllByRole("dialog")).toEqual([]);
+    // Connected: back on the store, one notice with the routine Linear brings already started, and Ajustar.
+    expect(openDialogs()).toEqual(["store"]);
     expect(toasts()).toEqual(["Linear conectado.Ada já começou a rotina Tarefas atrasadas.Ajustar"]);
     await toastAction("Ajustar");
     expect(conn().textContent).toContain("Conectado como mcp.linear.app");
@@ -867,9 +881,7 @@ describe("the connect flow: straight to the service, one notice with Ajustar, th
     await open(state, api);
     await byAddress();
     const form = screen().getByRole("dialog", { name: /^Conectar pelo endereço/ });
-    expect(form.querySelector(".ac-dialog__desc")?.textContent).toBe(
-      "Se o servidor pedir login, você entra na página dele.",
-    );
+    expect(form.querySelector(".ac-dialog__desc")).toBeNull();
     const address = within(form).getByLabelText("Endereço do servidor MCP");
     // Folded until asked for: the name, for whom, how to sign in and the headers.
     expect(within(form).queryByRole("region", { name: "Configurações avançadas" })).toBeNull();
@@ -1133,7 +1145,7 @@ describe("the connect flow: straight to the service, one notice with Ajustar, th
     expect(state.calls.find((c) => c.method === "connectors.startOAuth")?.args).toEqual([
       ORG_ID,
       "github",
-      { returnTo: `/org/${ORG_ID}/connectors`, serverUrl: undefined },
+      { returnTo: `/org/${ORG_ID}/settings/connectors?apps=back`, serverUrl: undefined },
     ]);
     expect(left[0]).toStartWith("https://github.com/login/oauth/authorize");
   });
@@ -1157,9 +1169,7 @@ describe("the connect flow: straight to the service, one notice with Ajustar, th
     await toastAction("Ajustar");
     await openRow("O que podem fazer");
     // A catalog connector's tools: as its scopes class them, nothing to pick.
-    expect(conn().textContent).toContain(
-      "As ferramentas do GitHub que os agentes podem receber. O que é sensível sempre pede aprovação.",
-    );
+    expect(conn().textContent).not.toContain("As ferramentas do GitHub que os agentes podem receber.");
     expect(shownToolGroups().map((g) => g.level)).toEqual([
       "Pedem sua aprovação",
       "Mudam coisas sem perguntar",
@@ -1223,7 +1233,7 @@ describe("the connect flow: straight to the service, one notice with Ajustar, th
     everyAgent(api, "conn-gh");
     await renderApp(`/org/${ORG_ID}/settings/connectors?connected=github`, { api });
     await settle(10);
-    expect(screen().queryAllByRole("dialog")).toEqual([]);
+    expect(openDialogs()).toEqual([]);
     expect(toasts()).toEqual(["GitHub conectado.Ada já começou a rotina PRs esperando revisão.Ajustar"]);
     await toastAction("Ajustar");
     await openRow("Quem usa");
@@ -1239,7 +1249,7 @@ describe("the connect flow: straight to the service, one notice with Ajustar, th
     expect(input.scopes.some((s) => s.connectionId === "conn-gh")).toBe(false);
   });
 
-  test("back from OAuth in the desktop app's window, Conectores already loaded: the notice, then its dialog", async () => {
+  test("back from OAuth in the desktop app's window, Aplicativos already loaded: the notice, then its dialog", async () => {
     const state = seedState({ connections: [] });
     const api = createFakeApi(state);
     // As the server finishes it.
@@ -1364,7 +1374,7 @@ describe("the connect flow: straight to the service, one notice with Ajustar, th
     await settle(6);
     expect(state.calls.find((c) => c.method === "customConnectors.disconnect")?.args).toEqual([ORG_ID, res.server.id]);
     // Its dialog is gone with it: back on the list, which has nothing left.
-    expect(screen().queryAllByRole("dialog")).toEqual([]);
+    expect(openDialogs()).toEqual([]);
     expect(toasts()).toContain("Suporte desconectado.");
     expect(connectedNames()).toEqual([]);
     expect(document.querySelector(".settings__body")?.textContent).toContain("Conecte os apps do seu time");
@@ -1399,11 +1409,11 @@ describe("the connect flow: straight to the service, one notice with Ajustar, th
     const api = createFakeApi(state);
     await renderApp(`/org/${ORG_ID}/settings/connectors`, { api });
     await settle(8);
-    expect(document.querySelector(".settings__body .ac-pagehead h2")?.textContent).toBe("Conectores");
+    expect(document.querySelector(".settings__body .ac-pagehead h2")?.textContent).toBe("Aplicativos");
     // No section of its own: one list, and the way in by address under it.
     expect(screen().queryByRole("region", { name: "MCPs" })).toBeNull();
     expect(document.querySelector(".store-foot")?.textContent).toBe(
-      "Tem um serviço que não está na loja? Conectar pelo endereço",
+      "Tem um app que não está na loja? Conectar pelo endereço",
     );
     await byAddress();
     await type(within(flow()).getByLabelText("Endereço do servidor MCP"), "https://oauth.suporte.example.com");
@@ -1411,7 +1421,7 @@ describe("the connect flow: straight to the service, one notice with Ajustar, th
     await type(within(flow()).getByLabelText("Nome"), "Suporte");
     await click(within(flow()).getByRole("button", { name: "Conectar" }));
     await settle(8);
-    expect(screen().queryAllByRole("dialog")).toEqual([]);
+    expect(openDialogs()).toEqual([]);
     expect([...connectedNames()].sort()).toEqual(["GitHub", "Suporte"]);
   });
 
@@ -1500,7 +1510,7 @@ describe("the connect flow: straight to the service, one notice with Ajustar, th
 });
 
 describe("several accounts of one service", () => {
-  /** Conectores with Zapier connected twice (the second account "Zapier 2"), and who uses each. */
+  /** Aplicativos with Zapier connected twice (the second account "Zapier 2"), and who uses each. */
   const twoAccounts = async (oauthOnly = false) => {
     const state = seedState();
     const api = createFakeApi(state);
@@ -1626,7 +1636,7 @@ describe("several accounts of one service", () => {
     expect(save().disabled).toBe(false);
     await click(within(dialog).getByRole("button", { name: "Salvar" }));
     await settle(4);
-    expect(dialog.textContent).toContain("Já existe um conector com esse nome.");
+    expect(dialog.textContent).toContain("Já existe um app com esse nome.");
     await type(name, "Zapier Loja");
     await click(within(dialog).getByRole("button", { name: "Salvar" }));
     await settle(6);
@@ -1680,12 +1690,13 @@ describe("the notice that ends connecting", () => {
     await type(within(flow()).getByLabelText("Chave de API"), "ghp_abcdef123456");
     await click(within(flow()).getByRole("button", { name: "Conectar" }));
     await settle(8);
-    expect(screen().queryAllByRole("dialog")).toEqual([]);
+    // Back on the store, to connect another app; the notice says this one is in.
+    expect(openDialogs()).toEqual(["store"]);
     expect(toasts()).toEqual(["GitHub conectado.Ada já começou a rotina PRs esperando revisão.Ajustar"]);
     expect(state.calls.filter((c) => c.method === "access.set" || c.method === "customConnectors.saveTools")).toEqual(
       [],
     );
-    // Its dialog stays one click away: its line in Settings › Connectors opens it.
+    // Its dialog stays one click away: its line in Settings › Apps opens it.
     await toSettings();
     expect(within(await openConnection("GitHub")).getByRole("button", { name: /^Quem usa/ })).toBeTruthy();
   });
@@ -1830,13 +1841,9 @@ describe("a server whose tools can't be read", () => {
     // The notice says it, in place of who can use it.
     expect(toasts()).toEqual(["Suporte conectado.Sem ferramentas agoraAjustar"]);
     await toastAction("Ajustar");
-    expect(within(conn()).getByRole("alert").textContent).toBe(
-      `Não deu para ler as ferramentas do conector: ${reason}`,
-    );
+    expect(within(conn()).getByRole("alert").textContent).toBe(`Não deu para ler as ferramentas do app: ${reason}`);
     await openRow("O que podem fazer");
-    expect(within(conn()).getByRole("alert").textContent).toBe(
-      `Não deu para ler as ferramentas do conector: ${reason}`,
-    );
+    expect(within(conn()).getByRole("alert").textContent).toBe(`Não deu para ler as ferramentas do app: ${reason}`);
     expect(conn().textContent).not.toContain("O servidor não ofereceu nenhuma ferramenta.");
     await click(within(conn()).getByRole("button", { name: "Tentar de novo" }));
     await settle(6);

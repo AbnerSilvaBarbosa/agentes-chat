@@ -256,8 +256,11 @@ export interface MachineLoadRecord {
   diskParts?: { projects: number; apps: number; agents: number; caches: number; system: number };
   /** What the agents' temporary folders held in memory, GB (`MachineLoad.agentTmpRamGb`). */
   agentTmpRamGb?: number;
-  /** The server's own mark: its admins heard of this disk passing the line, and won't again until it drops under 80%. */
-  diskWarned?: boolean;
+  /**
+   * The server's own mark: the highest line (0.85, 0.95) its admins heard of this disk passing, so they hear each once
+   * until it drops under 80%. `true`, from before the second line: the first.
+   */
+  diskWarned?: boolean | number;
   at: string;
 }
 

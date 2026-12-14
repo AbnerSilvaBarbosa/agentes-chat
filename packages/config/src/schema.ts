@@ -1393,14 +1393,21 @@ export const envVars = {
   VOICE_REPLY_URL: {
     schema: z.url().optional(),
     description:
-      "The calls' reply model (ADR 0298): the base address of an OpenAI-compatible endpoint (requests go to `/chat/completions` under it) that agents' spoken answers in calls and the calls' recaps use, ahead of the workspace's own models, so a workspace with no API key of its own can still talk in a call. Only calls use it: never routing, agents' runs or anything else, and workspaces are never offered it. Each call goes through the Model Gateway and is recorded with the workspace and the agent at `VOICE_REPLY_PRICES`. On agentes.chat Cloud it must be a public https address, like workspaces' own endpoints. Needs `VOICE_REPLY_API_KEY`, `VOICE_REPLY_MODEL` and `VOICE_REPLY_PRICES`. Unset (default): calls use the workspace's own models.",
+      "The calls' reply model (ADR 0298): the base address of an endpoint speaking `VOICE_REPLY_STYLE`'s API that agents' spoken answers in calls and the calls' recaps use, ahead of the workspace's own models, so a workspace with no API key of its own can still talk in a call. Only calls use it: never routing, agents' runs or anything else, and workspaces are never offered it. Each call goes through the Model Gateway and is recorded with the workspace and the agent at `VOICE_REPLY_PRICES`. On agentes.chat Cloud it must be a public https address, like workspaces' own endpoints. Needs `VOICE_REPLY_API_KEY`, `VOICE_REPLY_MODEL` and `VOICE_REPLY_PRICES`. Unset (default): calls use the workspace's own models.",
     section: "Chat",
     example: "https://api.example.com/v1",
+  },
+  VOICE_REPLY_STYLE: {
+    schema: z.enum(["openai", "anthropic"]).optional(),
+    description:
+      "The API the calls' reply model endpoint speaks, as for workspaces' own endpoints: `openai` (default), Chat Completions, with `VOICE_REPLY_URL` the address requests go to `/chat/completions` under, version path included (`https://api.example.com/v1`); or `anthropic`, the Messages API, with `VOICE_REPLY_URL` the address without `/v1` (`https://api.example.com`; requests go to `/v1/messages`), which caches the prompt and turns thinking off for spoken answers where the model allows. Only with `VOICE_REPLY_URL`.",
+    section: "Chat",
+    example: "openai",
   },
   VOICE_REPLY_API_KEY: {
     schema: z.string().min(1).optional(),
     description:
-      "The key the calls' reply model endpoint asks for, sent as `Authorization: Bearer`. Only with `VOICE_REPLY_URL`.",
+      "The key the calls' reply model endpoint asks for, sent as `Authorization: Bearer` (`openai`) or `x-api-key` (`anthropic`). Only with `VOICE_REPLY_URL`.",
     section: "Chat",
     secret: true,
   },

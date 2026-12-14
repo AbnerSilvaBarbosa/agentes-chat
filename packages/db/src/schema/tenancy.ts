@@ -82,6 +82,8 @@ export const organizations = pgTable("organizations", {
   limitConnectorNanoUsd: bigint({ mode: "number" }),
   /** A bigger computer another plan gives, offered while agents wait for room on this one (ADR 0079); null: none. */
   limitBiggerComputer: jsonb().$type<{ cpus: number; memoryGb: number }>(),
+  /** A bigger disk another plan gives, offered once its computer's disk is almost full (ADR 0079); null: none. */
+  limitBiggerDisk: jsonb().$type<{ gb: number }>(),
   /** When a limit last changed; null: never set. */
   limitsUpdatedAt: timestamp({ withTimezone: true }),
   /** The month (`YYYY-MM`) and highest share (50, 100) of the platform's AI already told (`platform_ai.threshold`). */

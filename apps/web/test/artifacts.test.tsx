@@ -170,10 +170,10 @@ describe("artifact cards in the chat", () => {
     const img = within(diagram).getByRole("img", { name: "Diagrama: Organograma do time" });
     expect(img.getAttribute("src")?.startsWith("data:image/svg+xml")).toBe(true);
 
-    expect(meta(diagram)).toBe("Diagrama · v1");
+    expect(meta(diagram)).toBe("Diagrama");
 
     const html = card("Painel de erros da semana");
-    expect(meta(html)).toBe("Página HTML · v1");
+    expect(meta(html)).toBe("Página HTML");
     // A live thumbnail: the same sandbox, a picture with no scrollbar, out of the tab order and hidden from screen readers.
     await settle(3);
     expect(within(html).getByRole("img", { name: "Página interativa. Abra para ver." })).toBeTruthy();
@@ -494,7 +494,7 @@ describe("artifact viewer", () => {
 
 describe("versions and editing", () => {
   test("switch versions, see who changed what and the note", async () => {
-    // A second version of the table after the message named its first: the card opens that first one.
+    // A second version of the table after the message named its first: the card opens the newest all the same.
     await openChannel((api, a) =>
       api.artifacts
         .update(ORG_ID, a.table.id, {
@@ -509,8 +509,8 @@ describe("versions and editing", () => {
         .then(() => undefined),
     );
     const dialog = await openCard("Pedidos mais comuns nos reviews");
-    expect(dialog.textContent).toContain("Vendo a v1. A mais recente é a v2.");
-    expect(dialog.textContent).toContain("Exportar em PDF");
+    expect(within(dialog).queryByRole("button", { name: "Ver a mais recente" })).toBeNull();
+    expect(await menuItems(dialog, "Pedidos mais comuns nos reviews")).toContain("Editar");
     // The versions open from the name's menu, as the right column.
     expect(within(dialog).queryByRole("navigation", { name: "Versões" })).toBeNull();
     await pick(dialog, "Pedidos mais comuns nos reviews", "Ver versões");
@@ -525,14 +525,18 @@ describe("versions and editing", () => {
     expect(items[0]?.textContent).toContain("v2");
     expect(items[0]?.textContent).toContain("Atual");
     expect(items[0]?.textContent).toContain("Acrescentei as menções desta semana.");
+    expect(items[0]?.getAttribute("aria-current")).toBe("true");
     expect(items[1]?.textContent).toContain("Sem nota");
-    expect(items[1]?.getAttribute("aria-current")).toBe("true");
-    // Old versions are read-only.
-    expect(await menuItems(dialog, "Pedidos mais comuns nos reviews")).not.toContain("Editar");
-    await click(within(dialog).getByRole("button", { name: "Ver a mais recente" }));
+    await click(items[1] as HTMLElement);
+    await settle(4);
+    // An old version: its number in the line under the name, the way back beside it, and read-only.
+    const old = screen().getByRole("dialog", { name: "Pedidos mais comuns nos reviews" });
+    expect(old.querySelector(".artifact-sheet__byline")?.textContent).toContain("v1");
+    expect(await menuItems(old, "Pedidos mais comuns nos reviews")).not.toContain("Editar");
+    await click(within(old).getByRole("button", { name: "Ver a mais recente" }));
     await settle(4);
     const latest = screen().getByRole("dialog", { name: "Pedidos mais comuns nos reviews" });
-    expect(latest.textContent).not.toContain("Exportar em PDF");
+    expect(within(latest).queryByRole("button", { name: "Ver a mais recente" })).toBeNull();
     expect(await menuItems(latest, "Pedidos mais comuns nos reviews")).toContain("Editar");
   });
 
@@ -821,9 +825,8 @@ describe("Drive", () => {
     );
     // One way to upload, in the middle of the page.
     expect(screen().getAllByRole("button", { name: "Enviar arquivo" })).toHaveLength(1);
-    expect(document.querySelector(".ac-pagehead__meta")?.textContent).toBe(
-      "Tudo o que pessoas e agentes criaram ou enviaram.",
-    );
+    // No line under the title restates the page's name.
+    expect(document.querySelector(".ac-pagehead__meta")).toBeNull();
   });
 
   test("grid or list, remembered", async () => {
@@ -925,12 +928,10 @@ describe("Drive", () => {
     const privateSection = document.querySelectorAll(".drive-group")[heads.length - 1] as HTMLElement;
     expect(within(privateSection).getByRole("button", { name: "Rascunho da proposta" })).toBeTruthy();
     expect(within(privateSection).queryByRole("button", { name: "Manual do time" })).toBeNull();
-    // Who sees it, in its where's place: it opens Compartilhar.
-    await click(within(privateSection).getByRole("button", { name: "Só você e Atlas" }));
-    await settle(4);
-    expect(screen().getByRole("dialog", { name: "Compartilhar “Rascunho da proposta”" })).toBeTruthy();
-    await keyDown("Escape");
-    await settle(2);
+    // Who sees it: a lock beside who made it, the words in its hint, never a line of the card.
+    const lock = within(privateSection).getByRole("button", { name: "Quem vê" });
+    expect(document.getElementById(lock.getAttribute("aria-describedby") ?? "")?.textContent).toBe("Só você e Atlas");
+    expect(lock.closest(".drive-card__meta")).not.toBeNull();
 
     await click(card("Rascunho da proposta"));
     await settle(6);
@@ -940,22 +941,21 @@ describe("Drive", () => {
     expect(router.state.location.pathname).toBe(`/org/${ORG_ID}/dm/agent/${ATLAS_ID}`);
   });
 
-  test("a DM's file in the list: who sees it in Onde, and on its own line where Onde folds away", async () => {
+  test("a DM's file in the list: its lock in Onde, and on the line under its name where Onde folds away", async () => {
     await withDmFile();
     await click(within(await display()).getByRole("button", { name: "Lista" }));
     await pressEscape();
     const row = (title: string) => screen().getByRole("button", { name: title }).closest(".drive-row") as HTMLElement;
     const mine = row("Rascunho da proposta");
-    expect(within(mine).getByRole("button", { name: "Só você e Atlas" }).classList).toContain("drive-row__where");
-    // A narrower page hides Onde: the line under the name keeps who sees it, said once.
-    expect(mine.querySelector(".drive-row__seen")?.textContent).toBe(" · Só você e Atlas");
-    expect(mine.querySelector(".drive-row__mobile")?.textContent).not.toContain("Walter");
+    expect(mine.querySelector(".drive-row__where > .ac-hint")?.getAttribute("aria-label")).toBe("Quem vê");
+    // A narrower page hides Onde: the line under the name keeps the lock.
+    expect(mine.querySelector(".drive-row__seen > .ac-hint")).not.toBeNull();
     const team = row("Manual do time");
     expect(team.querySelector(".drive-row__seen")).toBeNull();
     expect(team.querySelector(".drive-row__mobile")?.textContent).toContain("Walter");
   });
 
-  test("a private channel's file in the viewer: where it came from is a link among the words, who sees it shares", async () => {
+  test("a private channel's file in the viewer: where it came from is a link among the words, who sees it a lock", async () => {
     const state = seedState();
     // Short: a name long enough to wrap the head at 320 wraps the Drive's 138px cards behind the viewer to 3+ lines
     // too. The story PrivateFileViewer shows a long one.
@@ -979,16 +979,13 @@ describe("Drive", () => {
     await settle(6);
     const panel = screen().getByRole("dialog", { name: "Orçamento do trimestre" });
     // A long name wraps within the head, never past the dialog's edge: the place is a link among the line's words (a
-    // button's box took whole lines of its own), who sees it the kit's `wrap` link.
+    // button's box took whole lines of its own); who sees it is a lock whose hint says it, the channel named once.
     const where = within(panel).getByRole("link", { name: `#${name}` });
     expect(where.classList).not.toContain("ac-link--action");
-    const who = within(panel).getByRole("button", { name: `Membros de #${name}` });
-    expect(who.classList).toContain("ac-link--wrap");
-    await click(who);
-    await settle(4);
-    expect(screen().getByRole("dialog", { name: "Compartilhar “Orçamento do trimestre”" })).toBeTruthy();
-    await keyDown("Escape");
-    await settle(2);
+    const lock = within(panel).getByRole("button", { name: "Quem vê" });
+    expect(document.getElementById(lock.getAttribute("aria-describedby") ?? "")?.textContent).toBe(
+      `Membros de #${name}`,
+    );
     // The place opens the channel, the viewer closing behind it.
     await click(within(panel).getByRole("link", { name: `#${name}` }));
     await settle(4);
@@ -1234,7 +1231,7 @@ describe("deleting a file", () => {
     const list = await api.artifacts.list(ORG_ID);
     const chart = list.find((a) => a.title === "Organograma do time") as Artifact;
     await act(async () => api.artifacts.remove(ORG_ID, chart.id));
-    await click(screen().getByRole("button", { name: "Lixeira" }));
+    await pick(document.querySelector(".ac-pagehead") as HTMLElement, "Mais opções", "Lixeira");
     await settle(4);
     expect(screen().getByRole("heading", { level: 1, name: "Lixeira do Drive" })).toBeTruthy();
     expect(screen().getByText("Organograma do time")).toBeTruthy();
@@ -1247,7 +1244,7 @@ describe("deleting a file", () => {
     const { api, state } = await goDrive();
     const chart = (await api.artifacts.list(ORG_ID)).find((a) => a.title === "Organograma do time") as Artifact;
     await act(async () => api.artifacts.remove(ORG_ID, chart.id));
-    await click(screen().getByRole("button", { name: "Lixeira" }));
+    await pick(document.querySelector(".ac-pagehead") as HTMLElement, "Mais opções", "Lixeira");
     await settle(4);
     // Who may restore and the storage are the header's ⓘ, not a card over the list.
     expect(hintOf("Lixeira do Drive").text).toContain("não contam no armazenamento");

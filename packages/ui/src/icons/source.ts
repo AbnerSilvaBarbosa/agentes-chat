@@ -77,5 +77,5 @@ export const sourceIcons = {
   /** docs/design/icons/sair-da-chamada.svg */
   leave: [["path", { d: "M2.8 11.6c4.2-4 10.2-4 14.4 0l-1.4 2.6-3-.8-.4-2.2a8 8 0 0 0-4.8 0l-.4 2.2-3 .8z" }]],
   /** docs/design/icons/volume.svg */
-  volume: [["path", { d: "M3.5 8v4h3l4 3.5v-11l-4 3.5zM13.5 7.5a3.5 3.5 0 0 1 0 5M15.5 5.5a6.3 6.3 0 0 1 0 9" }]],
+  volume: [["path", { d: "M3 7.5v5h3.2l4.8 4v-13l-4.8 4zM13.2 7.4a3.8 3.8 0 0 1 0 5.2M15.2 5a7 7 0 0 1 0 10" }]],
 } satisfies Record<string, IconShape[]>;

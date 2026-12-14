@@ -189,7 +189,7 @@ describe("a page on its way when the pages above go", () => {
   test("the round button back to the latest: an older and a newer page landing after it add nothing", async () => {
     const c = longChannel(400);
     await renderApp(`/org/${ORG_ID}/c/${GENERAL_ID}?m=far-150`, { api: c.api });
-    await waitFor(() => expect(row("far-150")?.classList.contains("ac-msg--focus")).toBe(true), { timeout: 4000 });
+    await waitFor(() => expect(row("far-150")?.hasAttribute("data-message-focus")).toBe(true), { timeout: 4000 });
     await settle(6);
     expect(shown()).toEqual([50, 249]);
     const list = layout();

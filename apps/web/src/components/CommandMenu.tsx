@@ -16,6 +16,7 @@ import { useNavigate } from "@tanstack/react-router";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ActorAvatar, AgentAvatar } from "@/components/AgentAvatar";
+import { useAppStore } from "@/components/app-store-context";
 import { useInviteDialog } from "@/components/invite/InviteDialog";
 import { NewChannelDialog } from "@/components/NewChannelDialog";
 import { goToTarget } from "@/components/NotificationOpen";
@@ -49,6 +50,7 @@ export function CommandMenu() {
   const navigate = useNavigate();
   const invite = useInviteDialog();
   const newAgent = useNewAgent();
+  const appStore = useAppStore();
   const theme = useTheme();
   const [creatingChannel, setCreatingChannel] = useState(false);
   const [open, setOpen] = useState(false);
@@ -307,6 +309,16 @@ export function CommandMenu() {
         onSelect: () =>
           newAgent ? newAgent.open() : void navigate({ to: "/org/$orgId/agents/new", params: { orgId } }),
       });
+    // The app store over the page (ADR 0016 addendum of 2026-12-13): an app to find and connect.
+    if (appStore)
+      list.push({
+        key: "do:apps",
+        group: t("palette.actions"),
+        label: t("appStore.title"),
+        keywords: t("palette.appsKeywords"),
+        mark: <Icon name="apps" size={16} />,
+        onSelect: () => appStore(),
+      });
     // Things to do, not places: the workspace's invite dialog (ADR 0090).
     if (invite && can(org, "invite_people"))
       list.push({
@@ -352,6 +364,7 @@ export function CommandMenu() {
     i18n.language,
     invite,
     newAgent,
+    appStore,
     theme,
   ]);
 

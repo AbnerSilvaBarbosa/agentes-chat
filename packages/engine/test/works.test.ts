@@ -13,6 +13,7 @@ import {
   type CardDelegate,
   cancelRun,
   checkInWork,
+  cleanProgressNote,
   comesBackHere,
   continueRun,
   createAgent,
@@ -43,6 +44,7 @@ import {
   pendingReturns,
   postPersonMessage,
   postWorkUpdate,
+  progressNoteOf,
   reconcileWorks,
   recoverStaleRuns,
   releaseHeldInbox,
@@ -593,6 +595,38 @@ test("updates: 5 minutes apart unless important (then a minute), the promise cla
     new Date(t0.getTime() + 2.5 * 60_000),
   );
   expect(tooFast.ok).toBe(false);
+});
+
+test("the progress note: kept even when the line is too soon, never posted, and what the run reads again", async () => {
+  f = await setup();
+  const run = await working("@dev roda a migração");
+  const { work } = await moved(run);
+  const t0 = new Date();
+  await postWorkUpdate(deps(), run.id, { text: "Começando.", progressNote: cleanProgressNote("feito: nada") }, t0);
+  const note = "feito: tabela users (id 42)\npróximo: orders\ntoken ghp_FAKEFAKEFAKEFAKEFAKEFAKEFAKEFAKEFAKE";
+  const soon = await postWorkUpdate(
+    deps(),
+    run.id,
+    { text: "Mais um.", progressNote: cleanProgressNote(note) },
+    new Date(t0.getTime() + 60_000),
+  );
+  expect(soon.ok).toBe(false);
+  expect(!soon.ok && soon.reason).toStartWith("Note saved. Not posted");
+  const kept = await progressNoteOf(f.db, { orgId: f.org.id, agentId: run.agentId, workId: work.id });
+  expect(kept).toStartWith("feito: tabela users (id 42)\npróximo: orders");
+  expect(kept).not.toContain("ghp_FAKE");
+  // A note alone is saved quietly, even once a line would be due: nothing is posted.
+  const before = (await messages()).length;
+  const alone = await postWorkUpdate(
+    deps(),
+    run.id,
+    { text: "", progressNote: cleanProgressNote("feito: orders") },
+    new Date(t0.getTime() + 10 * 60_000),
+  );
+  expect(alone).toMatchObject({ ok: false, quiet: true, reason: "Note saved; nothing posted. Keep working." });
+  expect(await progressNoteOf(f.db, { orgId: f.org.id, agentId: run.agentId, workId: work.id })).toBe("feito: orders");
+  expect(await messages()).toHaveLength(before);
+  expect((await messages()).some((m) => m.body.includes("tabela users"))).toBe(false);
 });
 
 test("waiting: no timer while it waits, the line says on what, and it starts over on resume", async () => {

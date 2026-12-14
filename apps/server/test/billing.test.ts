@@ -141,6 +141,7 @@ describe("the workspace's limits", () => {
       uploads: { usedBytes24h: 0, limitBytesPerDay: null },
       connectors: { usedUsd: 0, limitUsd: null },
       biggerComputer: null,
+      biggerDisk: null,
     });
     const limits = {
       members: 2,
@@ -157,6 +158,7 @@ describe("the workspace's limits", () => {
       uploads: { usedBytes24h: 0, limitBytesPerDay: 500 },
       connectors: { usedUsd: 0, limitUsd: null },
       biggerComputer: null,
+      biggerDisk: null,
     });
     const stranger = browser(t);
     await signUp(stranger, "eve@example.com");

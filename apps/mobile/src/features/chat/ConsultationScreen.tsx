@@ -11,7 +11,7 @@ import {
   openableConsultation,
   thoughtWithLine,
 } from "@agenteschat/client/lib/consult-group";
-import { clockAt, firstName, namesText } from "@agenteschat/client/lib/format";
+import { firstName, namesText } from "@agenteschat/client/lib/format";
 import { agentGrammar } from "@agenteschat/client/lib/grammar";
 import { groupsWith } from "@agenteschat/client/lib/timeline";
 import { Fragment, useMemo, useRef, useState } from "react";
@@ -166,26 +166,15 @@ function Consultation({
         to: agents.length > 1 ? namesText(t, agents.map(nameOf), 1) : to.name,
       })
     : "";
-  // Its own exchange's, also with the whole conversation around it.
-  const ownCount = query.data?.messages.length ?? 0;
-  const meta =
-    q && ownCount > 0
-      ? `${t("chat.consultPanel.messages", { count: ownCount })} · ${clockAt(i18n.language, q.createdAt)}`
-      : "";
   const head = useMemo(
     () => (
       <View style={[styles.head, { backgroundColor: c.bg }]}>
         <Text variant="title" accessibilityRole="header" numberOfLines={1} style={styles.title}>
           {title}
         </Text>
-        {meta ? (
-          <Text variant="footnote" tone="muted" numberOfLines={1} style={styles.title}>
-            {meta}
-          </Text>
-        ) : null}
       </View>
     ),
-    [title, meta, c.bg],
+    [title, c.bg],
   );
   useRouteSheetHeader(head);
   const [footHeight, setFootHeight] = useState(0);
@@ -328,17 +317,19 @@ function Consultation({
         ]}
         onLayout={(e) => setFootHeight(e.nativeEvent.layout.height)}
       >
-        {/* A plain line in both themes: on a plate it read as a second, disabled button over the one under it. */}
-        <View style={styles.line}>
-          <LineIcon variant="footnote" name="lock" size={16} color={c.muted} />
-          <Text variant="footnote" tone="muted" style={styles.grow}>
-            <Text variant="footnote" tone="ink2" style={styles.bold}>
-              {t("chat.consultPanel.readOnly")}
+        {/* With an agent to talk to, its button alone says the way to change course (there is no composer here);
+            with none, a plain line says it is read only. */}
+        {asker ? null : (
+          <View style={styles.line}>
+            <LineIcon variant="footnote" name="lock" size={16} color={c.muted} />
+            <Text variant="footnote" tone="muted" style={styles.grow}>
+              <Text variant="footnote" tone="ink2" style={styles.bold}>
+                {t("chat.consultPanel.readOnly")}
+              </Text>
+              {` ${t("chat.consultPanel.steer", { name: from.name, context: from.context })}`}
             </Text>
-            {/* The button under it talks to the agent that asked: the words say so only where there is none. */}
-            {asker ? null : ` ${t("chat.consultPanel.steer", { name: from.name, context: from.context })}`}
-          </Text>
-        </View>
+          </View>
+        )}
         {asker ? (
           <Button
             variant="secondary"

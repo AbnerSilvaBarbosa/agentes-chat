@@ -158,6 +158,20 @@ export const words: EmailWords = {
       why: () => "Du erhältst diese E-Mail, weil das einer deiner Agenten ist.",
     },
   },
+  diskFull: {
+    subject: {
+      warning: "Die Festplatte eines Computers ist zu 85 % voll",
+      last: "Die Festplatte eines Computers ist fast voll",
+    },
+    preheader: "Bitte einen Agenten, zu löschen, was niemand mehr nutzt.",
+    used: (used, size, computer, org) =>
+      `${used} von ${size} belegt auf ${computer} (${org}). Ist sie voll, können Agenten nichts mehr speichern.`,
+    fills:
+      "Was sie meist füllt: Dateien und Projekte der Agenten, Caches von Paketmanagern, Browsern und Build-Tools, node_modules-Ordner und Container-Images. Bitte einen Agenten, Caches und temporäre Dateien zu leeren und zu löschen, was niemand mehr nutzt.",
+    bigger: (gb) => `Ein anderer Plan hat eine Festplatte mit ${gb}.`,
+    button: "Ansehen, was Platz braucht",
+    why: (org) => `Du bekommst diese E-Mail, weil du Inhaber oder Admin von ${org} bist.`,
+  },
   digest: {
     subject: (n) =>
       plural("de", n, {
@@ -201,7 +215,6 @@ export const words: EmailWords = {
       { b: org },
       " ist an und eingerichtet, mit einem eigenen Benutzer für jeden Agenten.",
     ],
-    facts: { cpus: "CPUs", memory: "Arbeitsspeicher", disk: "Speicherplatz" },
     next: "Nächste Schritte",
     steps: {
       ai: [
@@ -698,8 +711,7 @@ export const words: EmailWords = {
         { b: display },
         ` auf ${surface} möchte mit dieser Adresse ein agentes.chat-Konto erstellen. Wenn du das bist, gib diesen Code dort im Chat ein.`,
       ],
-      onlyYou: "Das bist nicht du? Gib diesen Code niemandem. Wer ihn eingibt, bekommt ein Konto mit deiner Adresse.",
-      small: "Er gilt 10 Minuten lang. Wenn du das nicht warst, ignoriere diese E-Mail.",
+      small: "Er gilt 10 Minuten lang. Gib ihn niemandem. Wenn du das nicht warst, ignoriere diese E-Mail.",
       why: (surface) =>
         `Du erhältst diese E-Mail, weil jemand auf ${surface} diese Adresse eingegeben hat, um ein agentes.chat-Konto zu erstellen.`,
     },
@@ -707,11 +719,9 @@ export const words: EmailWords = {
       preheader: "Gib ihn im Chat ein, um dein Konto zu verknüpfen. Er gilt 10 Minuten lang.",
       body: (surface, display) => [
         { b: display },
-        ` auf ${surface} möchte in deinem Namen mit deinem Assistenten sprechen. Wenn du das bist, gib diesen Code im Chat dort ein. Dein Workspace wird angelegt und der Chat damit verknüpft.`,
+        ` auf ${surface} möchte in deinem Namen mit deinem Assistenten sprechen. Wenn du das bist, gib diesen Code im Chat dort ein.`,
       ],
-      onlyYou:
-        "Das bist nicht du? Gib diesen Code niemandem. Wer ihn eingibt, spricht in deinem Namen mit deinem Assistenten.",
-      small: "Er gilt 10 Minuten lang. Wenn du das nicht warst, ignoriere diese E-Mail.",
+      small: "Er gilt 10 Minuten lang. Gib ihn niemandem. Wenn du das nicht warst, ignoriere diese E-Mail.",
       why: (surface) =>
         `Du erhältst diese E-Mail, weil jemand auf ${surface} darum gebeten hat, dein agentes.chat-Konto zu verknüpfen.`,
     },

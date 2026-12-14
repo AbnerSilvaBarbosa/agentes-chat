@@ -40,6 +40,8 @@ export const strings: Partial<PushStrings> = {
   noInternetLentOffline: (c) => `Yalnızca ${c} bilgisayarının internetini kullanıyorlar ve o çevrimdışı.`,
   noInternetLentStalled: (c) => `Yalnızca ${c} bilgisayarının internetini kullanıyorlar ve şu anda paylaşmıyor.`,
   noInternetOwn: (c) => `${c} bilgisayarında internet yok. Bağlantısını kontrol edin.`,
+  diskFullTitle: (c) => `${c} bilgisayarının diski neredeyse dolu`,
+  diskFullBody: "Bir ajandan kimsenin kullanmadığı önbellekleri ve dosyaları silmesini isteyin.",
   browserHandoffTitle: (a) => `${a} tarayıcıda size ihtiyaç duyuyor`,
   browserHandoffReminderTitle: (a) => `${a} tarayıcıda hâlâ size ihtiyaç duyuyor`,
   browserHandoffBody: "Ekranı açmak için dokunun.",

@@ -18,6 +18,7 @@ import { AgentFace, Face } from "../../shared/Face";
 import { GroupFace } from "../../shared/GroupFace";
 import { useColors, useDirectory } from "../../shared/hooks";
 import { useDmStatusLine } from "../../status/hooks";
+import { type StatusWords, wordsOf } from "../../status/logic";
 import { HeaderPill, LEAD, LEAD_AURA, LEAD_RADIUS } from "../HeaderPill";
 import { workingEntries } from "../logic";
 import { DmBody, DmPersonFace, MembersRow, NamePill } from "./HeaderWho";
@@ -28,7 +29,10 @@ import { useLineConsults } from "./work-line";
 const ANDROID = Platform.OS === "android";
 
 /** "Revisor, Dev" for a screen reader, or just "Revisor" while there is no role or status (never "Revisor, ."). */
-export const who = (name: string, status: string) => (status ? `${name}, ${status}` : name);
+export const who = (name: string, status: StatusWords) => {
+  const said = wordsOf(status);
+  return said ? `${name}, ${said}` : name;
+};
 
 /** What every header pill of a conversation is handed: its presses keep their identity (`useLatest`). */
 interface PillHands {

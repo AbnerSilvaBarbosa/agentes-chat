@@ -110,6 +110,7 @@ import {
   routineHookKeys,
   WEBHOOK_EVENT,
 } from "./routine-hooks";
+import { inboundOfRun } from "./routine-inbound";
 import { afterRoutineRunEnded, endRoutineRun } from "./routine-ledger";
 import { startRoutineRun } from "./routine-room";
 import { pauseRoutine, personCanPost, type RoutinePausedReason } from "./routine-state";
@@ -2698,6 +2699,8 @@ async function fireClaimedRun(deps: RoutineDeps, run: RunRow) {
           .from(schema.routineHooks)
           .where(eq(schema.routineHooks.routineId, routine.id))
       : [];
+  // Text anyone outside could have written (an email, a Telegram message, a connector's event, a fork's pull request).
+  const inbound = inboundOfRun(run.event ?? null, hook ?? null);
   const brief: RoutineBrief = {
     routineId: routine.id,
     routineRunId: run.id,
@@ -2709,6 +2712,7 @@ async function fireClaimedRun(deps: RoutineDeps, run: RunRow) {
     report: routineReportOf(routine.report),
     trigger: run.trigger,
     ...(run.event?.type === WEBHOOK_EVENT && !hook?.source && !hook?.trusted ? { webhook: true as const } : {}),
+    ...(inbound ? { inbound: true as const } : {}),
     dueAt: run.at.toISOString(),
     ...(widget ? { widget } : {}),
     ...(aiUserId !== undefined ? { aiUserId } : {}),

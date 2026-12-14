@@ -304,6 +304,21 @@ describe("protocol", () => {
 });
 
 describe("tools", () => {
+  test("send_to_agent through a connection that may manage is the person's own words, still marked as sent through it", async () => {
+    const { b, orgId } = await setup();
+    const app = await connectApp(t, b, orgId, { access: "manage", scope: "read write manage" });
+    const sent = await callTool(t, app.access, "send_to_agent", {
+      agent: "@dev",
+      message: "Set a routine",
+      wait_seconds: 0,
+    });
+    const id = (sent.structuredContent as { task_id: string }).task_id;
+    const [message] = await t.db.select().from(schema.messages).where(eq(schema.messages.id, id));
+    expect(message?.origin).toBe("mcp");
+    expect(message?.meta).toMatchObject({ via: { kind: "app", name: "Claude Code" }, ownWords: true });
+    expect(message?.meta.readOutside).toBeUndefined();
+  });
+
   test("send_to_agent to a DM: via meta, a send row, an audit row, the reply fenced as untrusted text", async () => {
     const { b, orgId, agentId } = await setup();
     const app = await connectApp(t, b, orgId);
@@ -330,9 +345,9 @@ describe("tools", () => {
       brand: null,
       host: null,
     });
-    // Written by the person's AI, which may carry text it read elsewhere: outside content for learning.
+    // A connection that only sends tasks: relayed, outside content for learning (ADR 0250).
     expect(message?.meta.readOutside).toBe(true);
-    // Posted with a token, not typed in our apps (ADR 0250): never the person's own words.
+    expect(message?.meta.ownWords).toBeUndefined();
     expect(message?.origin).toBe("mcp");
     expect(s.message_url).toBe(`${ORIGIN}/org/${orgId}/c/${message?.channelId}?m=${message?.id}`);
     expect((await t.db.select().from(schema.appSends)).map((r) => r.agentId)).toEqual([agentId]);

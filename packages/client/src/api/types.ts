@@ -383,6 +383,8 @@ export interface WorkspaceLimits {
   connectors?: { usedUsd: number; limitUsd: number | null };
   /** The computer another plan gives, offered while agents wait for room (`queue.full`); null or absent: none. */
   biggerComputer?: { cpus: number; memoryGb: number } | null;
+  /** The disk another plan gives, in GB, offered once the computer's disk is almost full; null or absent: none. */
+  biggerDisk?: { gb: number } | null;
 }
 
 /** Where in the app a billing link is opened from: the billing service opens on what it came for (ADR 0079). */
@@ -395,7 +397,8 @@ export type BillingFrom =
   | "upload_full"
   | "storage"
   | "surface"
-  | "computer_full";
+  | "computer_full"
+  | "disk_full";
 
 export type SignInProvider = "google" | "github" | "apple";
 
@@ -3377,7 +3380,10 @@ export interface AgentStatusLine {
   kind: AgentStatusKind | null;
   /** The task's title, the routine's name, the public channel, the connector… */
   subject: string | null;
+  /** Older servers' emoji, kept null for the apps that still read it. */
   emoji: string | null;
+  /** The icon the agent picked with `set_status`, one of `AGENT_STATUS_ICONS` (ADR 0084, 2026-12-13). Absent from older servers. */
+  icon?: string | null;
   /** ISO; null = until the run ends. */
   until: string | null;
   /** Background work: since when. */
@@ -4989,6 +4995,10 @@ export interface ArtifactFilters {
   sort?: "recent" | "name" | "kind";
   /** In this Drive folder; null = the top level; absent = anywhere. */
   folderId?: string | null;
+  /** Page size override (defaults to 100 on the server). */
+  limit?: number;
+  /** Pass false to omit kind counts on the first page when only the rows are shown (e.g. recent files). */
+  counts?: boolean;
 }
 
 /** A page of the Drive: the next one starts at `nextCursor`; the first also counts the files per kind. */
@@ -8713,6 +8723,8 @@ export interface NotificationLatest {
   /** `computer_disk_full`: the share of the disk in use (0 to 1) and the GB left. */
   diskUse?: number;
   diskFreeGb?: number;
+  /** `computer_disk_full`: the workspace's own Cloud computer, whose disk Settings › Storage shows. */
+  storage?: boolean;
   /** `computer_down`, `computer_back`: when the outage began (ISO), the webhook calls that waited (`runs`: the runs). */
   since?: string;
   calls?: number;
@@ -9818,17 +9830,52 @@ export interface UsageOutlook {
   budgetUsd?: number;
 }
 
-/** `GET …/usage/overview?period=`: Configurações › IA e uso › Uso (ADR 0296). */
+/**
+ * Where the workspace's tokens go, as Uso lists it and narrows to (ADR 0296, addendum of 2026-12-14): a plan account
+ * (one seat's logins as one), the API, an account that was removed, or a plan's use from before accounts were
+ * recorded.
+ */
+export interface UsageOverviewSource {
+  /** What `account` takes for its own view: the account's key (a seat's first login's), `api` or `plan:<kind>`. */
+  key: string;
+  type: "plan" | "api";
+  /** What thinks with it; null on the API. */
+  kind: MachineAccountKind | null;
+  /** Null on the API, for a removed account and for a plan's use from before accounts were recorded. */
+  account: PlanAccountInfo | null;
+  /** A plan account that is no longer there. */
+  removed: boolean;
+  /** How many logins of one seat it stands for. */
+  logins: number;
+  /** The agents that think with it now. */
+  agents: UsageOverviewNamed[];
+  /** A plan's windows as last reported (a seat's newest), each with who used it so far; null: not known, the API. */
+  usage: PlanAccountUsage["usage"];
+  /** The API's month against the budgets of the agents on it; null elsewhere, or with no agent on it. */
+  budget: { percent: number; ends: number; full: string | null; spentUsd?: number; budgetUsd?: number } | null;
+  /** The period's tokens through it. */
+  tokens: number;
+  /** The period's runs that called a model through it. */
+  responses: number;
+  /** Money only: what it cost through an API key, its use on a plan at the API's price; null: no price. */
+  usd?: number | null;
+  /** Part of `usd` is that estimate. */
+  estimate?: boolean;
+}
+
+/** `GET …/usage/overview?period=&account=`: Configurações › IA e uso › Uso (ADR 0296). */
 export interface UsageOverview {
   period: UsageOverviewPeriod;
+  /** The account this view is narrowed to (a `sources` key); null: every account. Absent: an older server. */
+  account?: string | null;
   /** The chart's first and last days (`YYYY-MM-DD`, UTC); this month's last is its end, the days after `today` to come. */
   from: string;
   to: string;
   /** The last day used so far: today, or `to` for a period that ended. */
   today: string;
   money: boolean;
-  /** Every day from `from` to `today`: tokens by model key. */
-  days: { date: string; tokens: Record<string, number> }[];
+  /** Every day from `from` to `today`: tokens by model key, and by source key (`sources`, absent on an older server). */
+  days: { date: string; tokens: Record<string, number>; sources?: Record<string, number> }[];
   tokens: number;
   kinds: { input: number; output: number; cacheRead: number; cacheWrite: number };
   /** The runs that called a model. */
@@ -9853,13 +9900,13 @@ export interface UsageOverview {
   outlook: UsageOutlook | null;
   /**
    * The workspace's other plan accounts, the ones agents think with now first. Each window says who used it so far
-   * (`agents`, absent on an older server).
+   * (`agents`, absent on an older server). Every account's view only: one account's has none.
    */
   accounts: { account: PlanAccountInfo; usage: PlanAccountUsage["usage"]; agents: UsageOverviewNamed[] }[];
   /**
    * The API's month, when agents use it and the outlook is a plan's: where it ends at this pace (`ends`, percent of
    * the budgets) and when it passes them before the month ends (`full`), and who spent it so far (`parts`, only the
-   * agents whose spend the viewer sees). Older servers send none of the three.
+   * agents whose spend the viewer sees). Older servers send none of the three. Every account's view only.
    */
   api: {
     percent: number;
@@ -9870,6 +9917,11 @@ export interface UsageOverview {
     agents: UsageOverviewNamed[];
     parts?: (UsageOverviewNamed & { percent: number })[];
   } | null;
+  /**
+   * Every account the workspace has and the API, in any view: the period's biggest first, then those it didn't use
+   * (the ones agents think with now first). Absent: an older server, which has no view of one account.
+   */
+  sources?: UsageOverviewSource[];
 }
 
 // ── AI apps (ADR 0119): this server as a remote MCP server ──

@@ -285,6 +285,10 @@ export const artifacts = pgTable(
     index().on(t.channelId),
     index().on(t.folderId),
     uniqueIndex().on(t.conversationChannelId),
+    // Recent files per conversation (`useRecentFiles` in channel and DM sidebars).
+    index("artifacts_org_channel_recent_idx")
+      .on(t.orgId, t.channelId, t.updatedAt)
+      .where(sql`${t.deletedAt} is null and ${t.inDrive} = true`),
   ],
 );
 

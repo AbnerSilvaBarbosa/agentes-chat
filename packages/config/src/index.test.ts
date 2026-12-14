@@ -233,6 +233,10 @@ describe("loadConfig", () => {
     expect(redactConfig(on).VOICE_REPLY_API_KEY).toBe("********");
     expect(() => loadConfig({ ...valid, ...reply, VOICE_REPLY_PRICES: undefined })).toThrow(/go together/);
     expect(() => loadConfig({ ...valid, ...reply, VOICE_REPLY_PRICES: "cheap" })).toThrow(/two prices/);
+    expect(on.VOICE_REPLY_STYLE).toBeUndefined();
+    expect(loadConfig({ ...valid, ...reply, VOICE_REPLY_STYLE: "anthropic" }).VOICE_REPLY_STYLE).toBe("anthropic");
+    expect(() => loadConfig({ ...valid, ...reply, VOICE_REPLY_STYLE: "other" })).toThrow();
+    expect(() => loadConfig({ ...valid, VOICE_REPLY_STYLE: "anthropic" })).toThrow(/VOICE_REPLY_STYLE needs/);
   });
 
   test("the chat surface bridge: its token needs a name and an address, the rest need the token, never an operator token", () => {

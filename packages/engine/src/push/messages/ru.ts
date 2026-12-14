@@ -40,6 +40,8 @@ export const strings: Partial<PushStrings> = {
   noInternetLentOffline: (c) => `Они используют только интернет ${c}, а он не в сети.`,
   noInternetLentStalled: (c) => `Они используют только интернет ${c}, а он сейчас им не делится.`,
   noInternetOwn: (c) => `У ${c} нет интернета. Проверьте подключение.`,
+  diskFullTitle: (c) => `Диск ${c} почти заполнен`,
+  diskFullBody: "Попросите агента удалить кэши и файлы, которыми никто не пользуется.",
   browserHandoffTitle: (a) => `${a}: нужна ваша помощь в браузере`,
   browserHandoffReminderTitle: (a) => `${a}: всё ещё нужна ваша помощь в браузере`,
   browserHandoffBody: "Нажмите, чтобы открыть экран.",

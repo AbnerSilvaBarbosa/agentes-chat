@@ -9,8 +9,9 @@
  * gap, so the words start at 32 (the first screen's rows and buttons carry it 16 in, their words at 48).
  */
 
-/* The Mac's title bar floats over the first run: the sky reaches the window's top edge, as the site's own pages do, and
-   the bar still drags the window (the window's buttons sit on the sky). */
+/* The window's title bar (a Mac's, Windows' where the system's is gone) floats over the first run: the sky reaches the
+   window's top edge, as the site's own pages do, and the bar still drags the window (the window's buttons sit on the
+   sky). */
 .dk-layer[data-mode="full"]:has(> .dk-layer__page > .dk-first) {
   position: relative;
 }

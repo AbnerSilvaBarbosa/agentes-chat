@@ -26,6 +26,8 @@ import { monthStartUtc } from "./usage";
  *   calendar month, as estimated from their price lists (`connectorSpendThisMonth`).
  * - `biggerComputer`: not a limit, the computer another plan gives, offered while agents wait for room on this one;
  *   null: none to offer.
+ * - `biggerDisk`: not a limit either, the disk another plan gives, offered once the computer's disk is almost full;
+ *   null: none to offer.
  */
 export interface OrgLimits {
   members: number | null;
@@ -36,6 +38,7 @@ export interface OrgLimits {
   platformUsdPerMonth: number | null;
   connectorUsdPerMonth: number | null;
   biggerComputer: BiggerComputer | null;
+  biggerDisk: { gb: number } | null;
 }
 
 export interface BiggerComputer {
@@ -65,6 +68,7 @@ const LIMIT_COLUMNS = {
   platformNanoUsd: organizations.limitPlatformNanoUsd,
   connectorNanoUsd: organizations.limitConnectorNanoUsd,
   biggerComputer: organizations.limitBiggerComputer,
+  biggerDisk: organizations.limitBiggerDisk,
   updatedAt: organizations.limitsUpdatedAt,
 };
 
@@ -77,6 +81,7 @@ const limitsOf = (row: {
   platformNanoUsd: number | null;
   connectorNanoUsd: number | null;
   biggerComputer: BiggerComputer | null;
+  biggerDisk: { gb: number } | null;
   updatedAt: Date | null;
 }) => ({
   members: row.members,
@@ -87,6 +92,7 @@ const limitsOf = (row: {
   platformUsdPerMonth: row.platformNanoUsd === null ? null : row.platformNanoUsd / NANO_PER_USD,
   connectorUsdPerMonth: row.connectorNanoUsd === null ? null : row.connectorNanoUsd / NANO_PER_USD,
   biggerComputer: row.biggerComputer,
+  biggerDisk: row.biggerDisk,
   updatedAt: row.updatedAt,
 });
 
@@ -104,6 +110,7 @@ export async function getOrgLimits(db: Executor, orgId: string): Promise<OrgLimi
         platformUsdPerMonth: null,
         connectorUsdPerMonth: null,
         biggerComputer: null,
+        biggerDisk: null,
         updatedAt: null,
       };
 }
@@ -116,15 +123,17 @@ export async function getOrgLimits(db: Executor, orgId: string): Promise<OrgLimi
 export async function setOrgLimits(
   db: Database,
   orgId: string,
-  limits: Omit<OrgLimits, "connectorUsdPerMonth" | "biggerComputer"> & {
+  limits: Omit<OrgLimits, "connectorUsdPerMonth" | "biggerComputer" | "biggerDisk"> & {
     connectorUsdPerMonth?: number | null;
     biggerComputer?: BiggerComputer | null;
+    biggerDisk?: { gb: number } | null;
   },
 ): Promise<(OrgLimits & { updatedAt: Date | null }) | null> {
   const nanoOf = (usd: number | null | undefined) => (usd == null ? null : Math.round(usd * NANO_PER_USD));
   const nanoUsd = nanoOf(limits.platformUsdPerMonth);
   const connectorNano = nanoOf(limits.connectorUsdPerMonth);
   const bigger = limits.biggerComputer ?? null;
+  const biggerDisk = limits.biggerDisk ?? null;
   const row = await db.transaction(async (tx) => {
     // The lock a join takes: a member joining meanwhile is either among those synced here or reads the new payer.
     await lockOrgMembers(tx, orgId);
@@ -144,14 +153,16 @@ export async function setOrgLimits(
         limitPlatformNanoUsd: nanoUsd,
         limitConnectorNanoUsd: connectorNano,
         limitBiggerComputer: bigger,
+        limitBiggerDisk: biggerDisk,
         // The right side of SET reads the row as it was.
         limitsUpdatedAt: sql`case when (${organizations.limitMembers}, ${organizations.limitMembersMax},
         ${organizations.payerUserId}, ${organizations.limitStorageBytes}, ${organizations.limitUploadBytesPerDay},
         ${organizations.limitPlatformNanoUsd}, ${organizations.limitConnectorNanoUsd},
-        ${organizations.limitBiggerComputer})
+        ${organizations.limitBiggerComputer}, ${organizations.limitBiggerDisk})
         is not distinct from (${limits.members}::integer, ${limits.membersMax}::integer, ${limits.payerUserId}::text,
         ${limits.storageBytes}::bigint, ${limits.uploadBytesPerDay}::bigint, ${nanoUsd}::bigint,
-        ${connectorNano}::bigint, ${bigger === null ? null : JSON.stringify(bigger)}::jsonb)
+        ${connectorNano}::bigint, ${bigger === null ? null : JSON.stringify(bigger)}::jsonb,
+        ${biggerDisk === null ? null : JSON.stringify(biggerDisk)}::jsonb)
         then ${organizations.limitsUpdatedAt} else now() end`,
       })
       .where(eq(organizations.id, orgId))
@@ -465,5 +476,6 @@ export async function orgLimitsView(db: Database, actorId: string, orgId: string
     uploads: { usedBytes24h: usage.uploadBytes24h, limitBytesPerDay: limits.uploadBytesPerDay },
     connectors: { usedUsd: connectorUsd, limitUsd: limits.connectorUsdPerMonth },
     biggerComputer: limits.biggerComputer,
+    biggerDisk: limits.biggerDisk,
   };
 }

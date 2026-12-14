@@ -106,7 +106,8 @@ export const SETTINGS_SECTIONS: readonly SettingsEntry[] = [
   // "IA e uso", for everyone (ADR 0063): the workspace's AI accounts with their meters and the agents whose details
   // they see, in tokens and percentages; money only for who has `view_usage`. It leads to the AI accounts screen.
   { id: "usage", group: "ai", icon: "chart", href: "/usage", allowed: () => true },
-  { id: "connectors", group: "connectors", icon: "join", href: "/connectors", allowed: () => true },
+  // Apps, what is connected: the app store's icon, as the web's (ADR 0016 addendum of 2026-12-13).
+  { id: "connectors", group: "connectors", icon: "apps", href: "/connectors", allowed: () => true },
   // Every member keeps skills of their own there, as on the web; the team's library is changed by who manages agents.
   { id: "skills", group: "connectors", icon: "sparkle", href: "/settings/skills", allowed: (o) => can(o, "read") },
   {
@@ -473,8 +474,12 @@ export const DESKTOP_TURN_ON = "agentes-runner tools enable desktop && agentes-r
 export const storageKey = (kind: "agentes" | "s3", edition: "cloud" | "selfhost") =>
   kind === "s3" ? "storage.s3" : edition === "cloud" ? "storage.agentes" : "storage.server";
 
-/** Where this server keeps files, in words: the folder by its path when the server says it. */
-export function platformText(t: TFunction, platform: StoragePlatform): string {
+/**
+ * Where this server keeps files, in words: the folder by its path when the server says it. A disk with no path said
+ * gives nothing: "This server" already says where.
+ */
+export function platformText(t: TFunction, platform: StoragePlatform): string | null {
+  if (platform.kind === "disk" && !platform.folder) return null;
   if (platform.kind !== "disk" || !platform.folder) return t(`storage.serverText.${platform.kind}`);
   return t("storage.serverText.folder").replace("<folder/>", platform.folder);
 }

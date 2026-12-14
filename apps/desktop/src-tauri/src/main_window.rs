@@ -270,12 +270,47 @@ pub fn go_to(app: &AppHandle, url: Url) -> Result<(), String> {
     front(app)
 }
 
+/// Enlarges macOS `NSURLCache.sharedURLCache` (default is tiny ~4 MiB RAM / ~20 MiB disk) so WebKit keeps
+/// bundled JS chunks, fonts, avatars, and API responses hot across conversation switches.
+#[cfg(target_os = "macos")]
+fn tune_url_cache() {
+    use objc2::msg_send;
+    use objc2::runtime::{AnyClass, AnyObject};
+    // SAFETY: `NSURLCache.sharedURLCache` is standard Foundation API; null-checked before messaging.
+    unsafe {
+        let Some(cls) = AnyClass::get(c"NSURLCache") else {
+            return;
+        };
+        let cache: *mut AnyObject = msg_send![cls, sharedURLCache];
+        if cache.is_null() {
+            return;
+        }
+        let mem: usize = 64 * 1024 * 1024;
+        let disk: usize = 256 * 1024 * 1024;
+        let cur_mem: usize = msg_send![cache, memoryCapacity];
+        if cur_mem < mem {
+            let _: () = msg_send![cache, setMemoryCapacity: mem];
+        }
+        let cur_disk: usize = msg_send![cache, diskCapacity];
+        if cur_disk < disk {
+            let _: () = msg_send![cache, setDiskCapacity: disk];
+        }
+    }
+}
+
 /// Makes the window, its site web view on `page` (blank when None), the cover and its bookkeeping.
 fn build(app: &AppHandle, page: Option<Url>) -> Result<(), String> {
     let splash = page.is_some();
     let start = match page {
         Some(page) => page,
         None => BLANK.parse().map_err(|_| "not a URL")?,
+    };
+    #[cfg(target_os = "macos")]
+    tune_url_cache();
+    let cache_preload = if matches!(start.scheme(), "http" | "https") {
+        crate::cache::preload_script(app, &start.origin().ascii_serialization())
+    } else {
+        String::new()
     };
     let on_nav = app.clone();
     let on_new = app.clone();
@@ -329,15 +364,17 @@ fn build(app: &AppHandle, page: Option<Url>) -> Result<(), String> {
         // screens (`settings`, ADR 0265: the site lists them and asks for one with `this_mac` `settings`), and for its
         // error reports the system's version (macOS: a web view's user agent says 10.15.7 on every one) and the
         // chip the app runs on, and that the app says when its window can be seen (`seen`, Windows: seen.rs), and that
-        // it catches a connector's sign-in that comes back to this computer (`connectorRelay`, oauth_relay.rs);
-        // nothing else.
+        // it catches a connector's sign-in that comes back to this computer (`connectorRelay`, oauth_relay.rs), and
+        // that the window has no title bar of the system's and its page draws the window's buttons (`windowButtons`,
+        // Windows: title_bar.rs); nothing else.
         .initialization_script(format!(
-            "window.__agentesDesktop = Object.freeze({{ version: {version:?}, platform: {PLATFORM:?}, servers: true, files: true, connectorReturn: true, signedInLink: true, workspaces: true, appIcon: true, settings: 1, connectorRelay: true, renderer: {renderer:?}, system: {system}, osVersion: {os_version}, arch: {arch:?}, seen: {seen} }});",
+            "window.__agentesDesktop = Object.freeze({{ version: {version:?}, platform: {PLATFORM:?}, servers: true, files: true, connectorReturn: true, signedInLink: true, workspaces: true, appIcon: true, settings: 1, connectorRelay: true, cache: true, renderer: {renderer:?}, system: {system}, osVersion: {os_version}, arch: {arch:?}, seen: {seen}, windowButtons: {window_buttons} }});\n{cache_preload}",
             renderer = crate::graphics::renderer(),
             system = serde_json::to_string(&crate::graphics::system()).unwrap_or_else(|_| "null".into()),
             os_version = serde_json::to_string(&crate::prepare::system_version()).unwrap_or_else(|_| "null".into()),
             arch = std::env::consts::ARCH,
             seen = cfg!(target_os = "windows"),
+            window_buttons = crate::title_bar::OWN_BAR,
         ))
         .on_navigation(move |url| match route_now(&on_nav, url) {
             Route::Stay => true,
@@ -378,6 +415,7 @@ fn build(app: &AppHandle, page: Option<Url>) -> Result<(), String> {
             // The page's own sizes follow the zoom (desktop.css), and the bar knows about full screen.
             PageLoadEvent::Finished => {
                 page_loaded();
+                crate::title_bar::page_loaded(&on_load, LABEL);
                 fit_page(&on_load);
                 crate::cover::site_loaded(&on_load, &page);
             }
@@ -411,8 +449,10 @@ fn build(app: &AppHandle, page: Option<Url>) -> Result<(), String> {
         Some(p) => builder.position(p.x, p.y),
         None => builder.center(),
     };
+    // No title bar of the system's: the pages draw the bar and the window's buttons (title_bar.rs, ADR 0306). Its
+    // shadow stays, and with it Windows 11's rounded corners and the resizing borders.
     #[cfg(target_os = "windows")]
-    let builder = builder.zoom_hotkeys_enabled(true);
+    let builder = builder.zoom_hotkeys_enabled(true).decorations(false);
     #[cfg(target_os = "macos")]
     let builder = builder
         .title_bar_style(tauri::TitleBarStyle::Overlay)
@@ -451,6 +491,7 @@ fn build(app: &AppHandle, page: Option<Url>) -> Result<(), String> {
     #[cfg(target_os = "windows")]
     if let Ok(hwnd) = built.hwnd() {
         crate::seen::follow(app, hwnd.0 as isize);
+        crate::snap::attach(app, hwnd.0 as isize);
     }
     // A new window starts with the bundle's icon on Windows and Linux: the person's pick (ADR 0179).
     crate::app_icon::show(app);
@@ -509,6 +550,8 @@ fn reload_when_renderer_ends(app: AppHandle, view: &tauri::webview::PlatformWebv
                     &app,
                     &format!("the web process of {LABEL} ended again ({:#010x}): left as it is", code as u32),
                 );
+                // That page draws no window buttons: the system's come back with their bar.
+                crate::title_bar::page_unknown(&app, "WebView2's own page shows");
                 return Ok(());
             }
             last_reload.set(Some(Instant::now()));
@@ -572,7 +615,8 @@ fn off_window(view: tauri::LogicalSize<f64>, window: tauri::LogicalSize<f64>) ->
 /// Tells the page the zoom (`--app-zoom`: its title bar stays 48pt and level with the window's buttons) and
 /// whether the window is full screen (no room kept for the buttons then), and puts the buttons back in the
 /// bar's middle (a resize or full screen lays them out anew). AppKit is touched on the main thread. The page hears
-/// only a change: a live resize calls this for every frame, and each script run costs the page a style pass.
+/// only a change: a live resize calls this for every frame, and each script run costs the page a style pass. On
+/// Windows the window's pages hear whether it is maximized (title_bar.rs).
 pub fn fit_page(app: &AppHandle) {
     keep_lights(app);
     let handle = app.clone();
@@ -581,6 +625,7 @@ pub fn fit_page(app: &AppHandle) {
         let full = window.as_ref().is_some_and(in_full_screen);
         // The app layer draws its own title bar: it hears full screen too.
         crate::app_layer::full_screen(&handle, full);
+        crate::title_bar::tell(&handle);
         let Some(page) = handle.get_webview(LABEL) else { return };
         let zoom = crate::menus::current_zoom(&handle).to_string();
         let mut told = PAGE_TOLD.lock().unwrap_or_else(|e| e.into_inner());
@@ -632,7 +677,8 @@ pub fn in_full_screen(window: &tauri::Window) -> bool {
 /// a new title, focus, the cover going): now, on the next turn of the main loop, and once more a moment after the
 /// last call (a new title's layout pass can come after both). Nothing in full screen (no buttons). A live resize
 /// calls this for every frame: while a placement waits for the main thread, more calls add nothing, and one timer
-/// thread, pushed back by each call, does the later one.
+/// thread, pushed back by each call, does the later one. On Windows, where the pages draw the buttons, the window that
+/// answers for the maximize button goes back over it and over the web views (snap.rs).
 pub fn keep_lights(app: &AppHandle) {
     #[cfg(target_os = "macos")]
     {
@@ -650,7 +696,10 @@ pub fn keep_lights(app: &AppHandle) {
         }
         lights_later(app);
     }
-    #[cfg(not(target_os = "macos"))]
+    // Windows: the window over the page's maximize button follows it, above the web views (snap.rs).
+    #[cfg(target_os = "windows")]
+    crate::snap::place(app);
+    #[cfg(target_os = "linux")]
     let _ = app;
 }
 
@@ -1309,6 +1358,20 @@ fn checked(request: &Value) -> Result<Value, String> {
             }
             Ok(out)
         }
+        Some("cacheGet") => {
+            let key = text("key").filter(|k| crate::cache::file_for_key(k).is_some()).ok_or("bad cache key")?;
+            Ok(json!({ "kind": "cacheGet", "key": key }))
+        }
+        Some("cacheSet") => {
+            let key = text("key").filter(|k| crate::cache::file_for_key(k).is_some()).ok_or("bad cache key")?;
+            let value = text("value").filter(|v| v.len() <= crate::cache::MAX_VALUE_BYTES).ok_or("bad cache value")?;
+            Ok(json!({ "kind": "cacheSet", "key": key, "value": value }))
+        }
+        Some("cacheRemove") => {
+            let key = text("key").filter(|k| crate::cache::file_for_key(k).is_some()).ok_or("bad cache key")?;
+            Ok(json!({ "kind": "cacheRemove", "key": key }))
+        }
+        Some("cacheClear") => Ok(json!({ "kind": "cacheClear" })),
         _ => Err("unknown request".into()),
     }
 }
@@ -1519,6 +1582,26 @@ pub async fn this_mac(app: AppHandle, webview: tauri::Webview, request: Value) -
     }
     // What the app itself answers (the popover isn't needed).
     match request["kind"].as_str() {
+        Some("cacheGet") => {
+            let key = request["key"].as_str().unwrap_or_default();
+            let value = crate::cache::get(&app, &origin, key);
+            return Ok(json!({ "value": value }));
+        }
+        Some("cacheSet") => {
+            let key = request["key"].as_str().unwrap_or_default();
+            let value = request["value"].as_str().unwrap_or_default().to_string();
+            crate::cache::set(&app, &origin, key, value)?;
+            return Ok(json!({}));
+        }
+        Some("cacheRemove") => {
+            let key = request["key"].as_str().unwrap_or_default();
+            crate::cache::remove(&app, &origin, key)?;
+            return Ok(json!({}));
+        }
+        Some("cacheClear") => {
+            crate::cache::clear(&app, &origin);
+            return Ok(json!({}));
+        }
         // Its opening (once) and its web view's memory, for the site's speed report.
         Some("vitals") => {
             let measurer = app.clone();

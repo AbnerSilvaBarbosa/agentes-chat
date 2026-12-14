@@ -320,6 +320,8 @@ export async function voiceReply(
     kind: "voice",
     model,
     ...(server ? { server } : {}),
+    // A spoken answer starts speaking only once thinking ends: the least the model allows.
+    effort: "none",
     system: input.system,
     messages: input.messages,
     maxTokens: input.maxTokens,

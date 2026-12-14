@@ -439,6 +439,11 @@ export interface AskWell {
   title: string;
   detail?: string | null;
   /**
+   * With no tile, a mark before the detail at the text's size, as a heading's where line (`WhereLine`): a code session's
+   * code mark before its project.
+   */
+  mark?: ReactNode;
+  /**
    * "Ver o e-mail" / "Ver detalhes" / "Ver a mudança" / "Ver a tela" and what it opens; `open` and `onToggle` when its
    * owner keeps that state (a run of approvals, open still once its card reshapes).
    */
@@ -593,7 +598,11 @@ export function AskCard({
   const cardCorners = useMessageCardCorners();
   const bubbleHead = useBubbleHead();
   const look = useRowLook();
-  const inRow = useContext(RowPartContext) !== null;
+  // Waiting in a conversation, it is drawn over the composer (`AskDock`) and its message keeps a stub; in the dock it
+  // stands away from its row: it leads with the agent's face and name, the dock's controls at its first line's end,
+  // and folds to that line.
+  const inDock = useInDock();
+  const inRow = useContext(RowPartContext) !== null && !inDock;
   const fill = part?.fill ?? c.raised;
   const reduced = useReducedMotion();
   const store = useAskStore();
@@ -607,9 +616,6 @@ export function AskCard({
     else setOpen((o) => !o);
   };
   const ended = over || Boolean(answer);
-  // Waiting in a conversation, it is drawn over the composer (`AskDock`) and its message keeps a stub; in the dock it
-  // leads with the agent's face and name, the dock's controls at its first line's end, and folds to that line.
-  const inDock = useInDock();
   const dockedHere = useDockedHere(store, dockIds ?? [id], !inDock && !ended && store !== null);
   const dock = useDockState(inDock ? store : null);
   const folded = inDock && dock.folded;
@@ -635,7 +641,11 @@ export function AskCard({
           {well.title}
         </Text>
       </View>
-      {well.detail ? (
+      {well.detail && well.mark && !well.tile ? (
+        <View style={[styles.lineDetail, untiled]}>
+          <WhereLine where={well.detail} mark={well.mark} />
+        </View>
+      ) : well.detail ? (
         <Text variant="footnote" tone="muted" style={[styles.lineDetail, untiled]}>
           <Spans inline={parseInline(well.detail)} />
         </Text>
@@ -665,8 +675,12 @@ export function AskCard({
   const mine = forMe ?? waitsFor === "you";
   const words =
     asker && waitsFor === "you" && !ended ? t("chat.request.asksYou", { name: asker }) : askWords(t, kind, mine, ended);
-  // The face where the row doesn't draw it beside the card: a DM's bubbles, a card on a screen of its own, the dock.
-  const face = inDock || !inRow || !look.faces;
+  // In a conversation the card is one more of the agent's messages there (ADR 0273, addendum of 2026-12-13): the row or
+  // the conversation's header says who asks, so no face and no sky of its own; while it waits on the person, the
+  // breathing square the bar and the divider show leads its first line. Away from one (a mission's screen, the dock)
+  // the face; in the dock the agent's name too, the dock drawing the sky across its header.
+  const face = !inRow;
+  const waiting = inRow && !ended && waitsFor === "you";
   const who = inDock ? null : (bubbleHead?.who ?? null);
   const saidWords = inDock && agentName ? `${agentName} · ${words}` : words;
   const waits = waitsFor && waitsFor !== "you" && !ended ? waitsFor : null;
@@ -680,7 +694,7 @@ export function AskCard({
         {/* What the card holds when it mounts just shows (a row scrolled back into view, its answer already there);
             what comes later fades in. */}
         <LayoutAnimationConfig skipEntering>
-          {/* In the dock, the dock's surface is its frame. */}
+          {/* In the dock, the dock's surface is its frame and the dock draws the sky across its whole header. */}
           <View
             style={[
               styles.clip,
@@ -688,33 +702,47 @@ export function AskCard({
               inDock && !headControls ? styles.underBar : null,
             ]}
           >
-            {/* In the dock, the dock draws the sky across its whole header. */}
-            {inDock ? null : <CardSky agentId={agentId} fill={fill} ended={ended} />}
-            {headless && !who ? null : (
+            {(headless || (kind === "approval" && !asker && !inDock)) && !who ? null : (
               // Who asks and what, in one line: the agent's face (where the row has none beside the card), the
               // message's name in bubbles, then what it asks in words. No time: the card reads as a message. When they
               // don't fit one line, the words go under the name, never cut.
               // Alone in the dock, the fold ends the first line beside the words' wrap, never dropping under them.
               <View style={headControls ? styles.dockHead : null}>
-                <View
-                  style={[styles.head, headControls ? styles.grow : null, face && !headless ? null : styles.onBaseline]}
-                >
-                  {face && !headless ? <AgentFace agentId={agentId} size={ASK_FACE} live={false} /> : null}
-                  {who ? <View style={styles.who}>{who}</View> : null}
-                  {headless ? null : (
-                    // After the message's name (a bubble's), what it asks is a tag on the name's line, as "Automatic"
-                    // is; with the face alone, the card's own kind.
-                    <Text variant={who ? "footnote" : "cardKind"} tone={who ? "faint" : "ink2"} style={styles.shrink}>
-                      {kindNote ? `${saidWords} · ${kindNote}` : saidWords}
-                    </Text>
-                  )}
+                <View style={headControls ? styles.grow : null}>
+                  <View style={[styles.head, face && !headless ? null : styles.onBaseline]}>
+                    {face && !headless ? <AgentFace agentId={agentId} size={ASK_FACE} live={false} /> : null}
+                    {waiting && !headless ? (
+                      <View style={styles.headMark}>
+                        <WaitMark />
+                      </View>
+                    ) : null}
+                    {who ? <View style={styles.who}>{who}</View> : null}
+                    {headless ? null : (
+                      // After the message's name (a bubble's), what it asks is a tag on the name's line, as "Automatic"
+                      // is; with the face alone, the card's own kind.
+                      <Text variant={who ? "footnote" : "cardKind"} tone={who ? "faint" : "ink2"} style={styles.shrink}>
+                        {kindNote ? `${saidWords} · ${kindNote}` : saidWords}
+                      </Text>
+                    )}
+                  </View>
                 </View>
                 {headControls && store ? <AskDockControls store={store} /> : null}
               </View>
             )}
             {folded ? null : (
               <>
-                {lead ? (
+                {heading ? (
+                  <View style={styles.heading}>
+                    <Text variant="cardTitle">{heading.title}</Text>
+                    {heading.where ? <WhereLine where={heading.where} mark={heading.mark} /> : null}
+                  </View>
+                ) : null}
+                {lead && heading ? (
+                  // Under what it asks for, the agent's why in one quiet line: the whole of it on its screen.
+                  <Text variant="footnote" tone="muted" numberOfLines={1} style={styles.why}>
+                    <Spans inline={parseInline(lead)} />
+                  </Text>
+                ) : lead ? (
                   // The agent's words as a message: the conversation's size, regular, in ink. With "See the whole
                   // request" below, three lines at most: the rest is on its screen.
                   <Text
@@ -726,12 +754,6 @@ export function AskCard({
                   >
                     <Spans inline={parseInline(lead)} />
                   </Text>
-                ) : null}
-                {heading ? (
-                  <View style={styles.heading}>
-                    <Text variant="cardTitle">{heading.title}</Text>
-                    {heading.where ? <WhereLine where={heading.where} mark={heading.mark} /> : null}
-                  </View>
                 ) : null}
                 {notice && !ended ? notice : null}
                 {/* With a preview, "See …" opens the whole in its place; without one, under what it asks for. */}
@@ -901,11 +923,10 @@ export function AskResult({ answer, column = false }: { answer: AskAnswer; colum
 
 /**
  * A card that says one thing and offers its way out, with no request behind it (the web's `RequestNote`): the request
- * card's surface under the agent's sky, a title with its detail behind the ⓘ beside it or the agent's own words leading
+ * card's surface, a title with its detail behind the ⓘ beside it or the agent's own words leading
  * it (`lead`), one sentence, and its buttons (`AskFoot`).
  */
 export function AskNote({
-  agentId,
   title,
   lead,
   hint,
@@ -925,9 +946,7 @@ export function AskNote({
 }) {
   const ownTop = useCardTop(12);
   const { t } = useTranslation();
-  const c = useColors();
   const frame = useMessageCardFrame();
-  const part = useBubblePart();
   const cardCorners = useMessageCardCorners();
   const entering = useEntrance(CARD_IN);
   // In a conversation, the person's text size for the agent's words, as its bubbles; elsewhere the body's.
@@ -937,8 +956,6 @@ export function AskNote({
     <View style={ownTop}>
       <Animated.View entering={entering} style={[styles.card, frame.style]}>
         <View style={[styles.clip, cardCorners]}>
-          {/* The request cards' sky, in a bubble too. */}
-          <CardSky agentId={agentId} fill={part?.fill ?? c.raised} ended={false} />
           {heading && hint ? (
             <InfoHint name={t("common.about", { label: title })} text={hint} variant="body">
               {heading}
@@ -1401,6 +1418,8 @@ const styles = StyleSheet.create({
   said: { lineHeight: 24 },
   // What it asks for: the action, then where it acts right under it, one block.
   heading: { gap: 2 },
+  // The why right under what it asks for, one line: closer than the card's gap between parts.
+  why: { marginTop: -6 },
   // The service's mark beside where it acts, on the words' first line.
   where: { flexDirection: "row", alignItems: "flex-start", gap: 6 },
   // "See the whole request ›": its words and the chevron, as wide as they are.
@@ -1461,6 +1480,8 @@ const styles = StyleSheet.create({
   done: { alignSelf: "stretch" },
   // The breathing square centered in the pill's 14-point mark.
   waitMark: { width: 14, height: 14, alignItems: "center", justifyContent: "center" },
+  // On a card's first line, the square centered on the words' line, the line's gap from them.
+  headMark: { alignSelf: "center" },
   // The bar: the working line's shape and width (WorkingLine, the composer's edges), bare as it is, so one replaces
   // the other without moving.
   dock: { paddingBottom: 6 },

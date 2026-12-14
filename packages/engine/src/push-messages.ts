@@ -172,6 +172,8 @@ function renderOne(locale: PushLocale, input: PushTextInput): { title: string; b
             : s.noInternetOwn(c);
       return out(s.noInternetTitle, body);
     }
+    case "computer_disk_full":
+      return out(s.diskFullTitle(what || s.someone), s.diskFullBody);
     case "browser_handoff":
       // What the agent asked for, in its words ("Entrar no Stripe com a conta de teste"). A desktop doesn't
       // open on the phone: its body says where it does.

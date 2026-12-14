@@ -105,6 +105,13 @@ const apiCall = (agentId: string, input: number, usd: number, at?: Date, model =
     ...(at ? { createdAt: at } : {}),
   });
 
+/**
+ * Every use recorded so far moved to `at`, the instant the overview is then read at: rows stamped by the database's
+ * clock and a "now" read apart from them can fall on two sides of midnight (or of an hour, or a month).
+ */
+const pinUsage = (at: Date) =>
+  f.db.update(schema.usageRecords).set({ createdAt: at }).where(eq(schema.usageRecords.orgId, f.org.id));
+
 test("a period's span, its chart's last day, and the span before it to compare with", () => {
   const now = new Date("2026-12-11T15:00:00Z");
   const iso = (s: { from: number; until: number }) => [new Date(s.from).toISOString(), new Date(s.until).toISOString()];
@@ -145,9 +152,11 @@ test("the month by model, agent, day and kind; what the API charged and the plan
   await spend(f.agent.id, PESSOAL, "claude-opus-5-5", 20_000, 2_000);
   await spend(atlas.id, null, "claude-sonnet-5-5", 10_000);
   await apiCall(f.agent.id, 1_000, 2);
+  const now = new Date();
+  await pinUsage(now);
 
-  const view = await orgUsageOverview(f.db, f.owner.id, f.org.id);
-  const today = new Date().toISOString().slice(0, 10);
+  const view = await orgUsageOverview(f.db, f.owner.id, f.org.id, "month", now);
+  const today = now.toISOString().slice(0, 10);
   expect(view).toMatchObject({ period: "month", money: true, tokens: 33_000, today, responses: 2, billedUsd: 2 });
   expect(view.kinds).toEqual({ input: 31_000, output: 2_000, cacheRead: 0, cacheWrite: 0 });
   expect(view.from.endsWith("-01")).toBe(true);
@@ -168,7 +177,7 @@ test("the month by model, agent, day and kind; what the API charged and the plan
 
   // A member: the same tokens, no money anywhere.
   const bia = await addMember(f.db, f.org.id, "member", "Bia");
-  const seen = await orgUsageOverview(f.db, bia.id, f.org.id);
+  const seen = await orgUsageOverview(f.db, bia.id, f.org.id, "month", now);
   expect(seen).toMatchObject({ money: false, tokens: 33_000 });
   expect(JSON.stringify(seen)).not.toMatch(/usd|cost|ana@example/i);
 });
@@ -178,8 +187,10 @@ test("a model only a plan lists has that plan's name and maker; one a brain didn
   // MiniMax M3 on a plan through Claude Code: the row's provider is the account's kind, never the maker.
   await spend(f.agent.id, PESSOAL, "minimax-m3", 3_000);
   await spend(f.agent.id, PESSOAL, "opencode", 1_000);
+  const now = new Date();
+  await pinUsage(now);
 
-  const view = await orgUsageOverview(f.db, f.owner.id, f.org.id);
+  const view = await orgUsageOverview(f.db, f.owner.id, f.org.id, "month", now);
   expect(view.models.map((m) => [m.key, m.label, m.provider])).toEqual([
     ["minimax-m3", "MiniMax M3", "minimax"],
     ["opencode", null, "claude_code"],
@@ -228,17 +239,18 @@ test("on the API alone the answer is the month's spend against the agents' budge
     .update(schema.agents)
     .set({ brain: "model", monthlyBudgetNanoUsd: 10_000_000_000 })
     .where(eq(schema.agents.id, f.agent.id));
-  await apiCall(f.agent.id, 5_000, 4);
+  const now = new Date();
+  await apiCall(f.agent.id, 5_000, 4, now);
   // What the gateway counts against the budget as it records the call.
   await f.db
     .insert(schema.agentBudgetPeriods)
-    .values({ orgId: f.org.id, agentId: f.agent.id, periodStart: budgetPeriodOf(new Date()), spentNanoUsd: 4e9 })
+    .values({ orgId: f.org.id, agentId: f.agent.id, periodStart: budgetPeriodOf(now), spentNanoUsd: 4e9 })
     .onConflictDoUpdate({
       target: [schema.agentBudgetPeriods.agentId, schema.agentBudgetPeriods.periodStart],
       set: { spentNanoUsd: 4e9 },
     });
 
-  const view = await orgUsageOverview(f.db, f.owner.id, f.org.id);
+  const view = await orgUsageOverview(f.db, f.owner.id, f.org.id, "month", now);
   expect(view.outlook).toMatchObject({ kind: "api", account: null, window: null, spentUsd: 4 });
   const budget = view.outlook?.budgetUsd ?? 0;
   expect(budget).toBeGreaterThanOrEqual(10);
@@ -250,7 +262,7 @@ test("on the API alone the answer is the month's spend against the agents' budge
   expect(view.api).toBeNull();
 
   const bia = await addMember(f.db, f.org.id, "member", "Bia");
-  const seen = await orgUsageOverview(f.db, bia.id, f.org.id);
+  const seen = await orgUsageOverview(f.db, bia.id, f.org.id, "month", now);
   expect(seen.outlook).toMatchObject({ kind: "api" });
   expect(seen.outlook?.spentUsd).toBeUndefined();
   expect(seen.outlook?.budgetUsd).toBeUndefined();
@@ -263,15 +275,16 @@ test("with a plan as the answer, the API's line says where its month ends at thi
     .update(schema.agents)
     .set({ brain: "model", machineId: null, brainAccountId: null, monthlyBudgetNanoUsd: 10_000_000_000 })
     .where(eq(schema.agents.id, atlas.id));
+  const now = new Date();
   await f.db
     .insert(schema.agentBudgetPeriods)
-    .values({ orgId: f.org.id, agentId: atlas.id, periodStart: budgetPeriodOf(new Date()), spentNanoUsd: 1e9 })
+    .values({ orgId: f.org.id, agentId: atlas.id, periodStart: budgetPeriodOf(now), spentNanoUsd: 1e9 })
     .onConflictDoUpdate({
       target: [schema.agentBudgetPeriods.agentId, schema.agentBudgetPeriods.periodStart],
       set: { spentNanoUsd: 1e9 },
     });
 
-  const view = await orgUsageOverview(f.db, f.owner.id, f.org.id);
+  const view = await orgUsageOverview(f.db, f.owner.id, f.org.id, "month", now);
   expect(view.outlook).toMatchObject({ kind: "plan" });
   const api = view.api;
   expect(api?.agents.map((a) => a.name)).toEqual(["Atlas"]);
@@ -323,7 +336,7 @@ test("another period: its own days and the span before it; nothing used reads as
     before: 500,
   });
   expect(month.days).toHaveLength(11);
-  expect(month.days[2]).toEqual({ date: "2026-12-03", tokens: { "claude-opus-5-5": 1_000 } });
+  expect(month.days[2]).toEqual({ date: "2026-12-03", tokens: { "claude-opus-5-5": 1_000 }, sources: { api: 1_000 } });
 
   const last = await orgUsageOverview(f.db, f.owner.id, f.org.id, "lastMonth", now);
   expect(last).toMatchObject({
@@ -340,8 +353,10 @@ test("who used the window when: each agent's steps add up to its part, by hour o
   const { atlas, spend } = await scene(30);
   await spend(f.agent.id, PESSOAL, "claude-opus-5-5", 30_000);
   await spend(atlas.id, PESSOAL, "claude-opus-5-5", 10_000);
+  const now = new Date();
+  await pinUsage(now);
 
-  const outlook = (await orgUsageOverview(f.db, f.owner.id, f.org.id)).outlook;
+  const outlook = (await orgUsageOverview(f.db, f.owner.id, f.org.id, "month", now)).outlook;
   expect(outlook?.parts.map((p) => [p.name, p.percent])).toEqual([
     ["Dev", 22.5],
     ["Atlas", 7.5],
@@ -372,10 +387,10 @@ test("the API's month by UTC day: an agent out of the viewer's sight is only par
     .update(schema.agents)
     .set({ ownerUserId: f.owner.id, audienceMode: "people", audienceUserIds: [f.owner.id] })
     .where(eq(schema.agents.id, atlas.id));
-  const now = new Date();
-  const today = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate(), 0, 30));
-  await apiCall(f.agent.id, 5_000, 3, today);
-  await apiCall(atlas.id, 5_000, 1, today);
+  const now = new Date("2026-12-11T15:00:00Z");
+  const earlier = new Date("2026-12-11T10:00:00Z");
+  await apiCall(f.agent.id, 5_000, 3, earlier);
+  await apiCall(atlas.id, 5_000, 1, earlier);
   for (const [agentId, spent] of [
     [f.agent.id, 3e9],
     [atlas.id, 1e9],
@@ -388,15 +403,138 @@ test("the API's month by UTC day: an agent out of the viewer's sight is only par
         set: { spentNanoUsd: spent },
       });
 
-  const owner = (await orgUsageOverview(f.db, f.owner.id, f.org.id)).outlook;
+  const owner = (await orgUsageOverview(f.db, f.owner.id, f.org.id, "month", now)).outlook;
   expect(owner?.kind).toBe("api");
   expect(owner?.steps).toHaveLength(1);
-  expect(owner?.steps[0]?.at).toBe(`${today.toISOString().slice(0, 10)}T00:00:00.000Z`);
+  expect(owner?.steps[0]?.at).toBe("2026-12-11T00:00:00.000Z");
   for (const p of owner?.parts ?? []) expect(owner?.steps[0]?.agents[p.agentId]).toBeCloseTo(p.percent, 1);
 
   const bia = await addMember(f.db, f.org.id, "member", "Bia");
-  const member = (await orgUsageOverview(f.db, bia.id, f.org.id)).outlook;
+  const member = (await orgUsageOverview(f.db, bia.id, f.org.id, "month", now)).outlook;
   expect(member?.parts.map((p) => p.agentId)).toEqual([f.agent.id]);
   expect(Object.keys(member?.steps[0]?.agents ?? {})).toEqual([f.agent.id]);
   expect(member?.steps[0]?.others).toBeCloseTo(owner?.parts.find((p) => p.agentId === atlas.id)?.percent ?? -1, 1);
+});
+
+test("every view lists where the period's tokens went: each account and the API, its day and its answers", async () => {
+  const { machineId, atlas, spend } = await scene(30);
+  await spend(f.agent.id, PESSOAL, "claude-opus-5-5", 20_000, 2_000);
+  await spend(atlas.id, null, "claude-sonnet-5-5", 10_000);
+  await apiCall(f.agent.id, 1_000, 2);
+  const now = new Date();
+  await pinUsage(now);
+  const pessoal = `${machineId}:claude_code:${PESSOAL}`;
+  const computer = `${machineId}:claude_code:computer`;
+
+  const view = await orgUsageOverview(f.db, f.owner.id, f.org.id, "month", now);
+  expect(view.account).toBeNull();
+  expect(
+    view.sources.map((s) => [s.key, s.type, s.account?.label ?? null, s.tokens, s.agents.map((a) => a.name)]),
+  ).toEqual([
+    [pessoal, "plan", "Pessoal", 22_000, ["Dev"]],
+    [computer, "plan", null, 10_000, ["Atlas"]],
+    ["api", "api", null, 1_000, []],
+  ]);
+  // A run that called a model through it, each; the API's call had none.
+  expect(view.sources.map((s) => s.responses)).toEqual([1, 1, 0]);
+  // Its windows, as Contas de IA has them, with who used each so far.
+  expect(view.sources[0]?.usage?.windows.map((w) => w.usedPercent)).toEqual([60, 30]);
+  expect(view.sources[0]).toMatchObject({ logins: 1, removed: false, kind: "claude_code", budget: null });
+  // The day by source, as the chart of every account stacks it.
+  expect(view.days.at(-1)?.sources).toEqual({ [pessoal]: 22_000, [computer]: 10_000, api: 1_000 });
+  // At the API's price: a plan's is an estimate, the key's what it charged.
+  expect(view.sources[0]).toMatchObject({ estimate: true });
+  expect(view.sources[2]).toMatchObject({ usd: 2, estimate: false });
+
+  const bia = await addMember(f.db, f.org.id, "member", "Bia");
+  const seen = await orgUsageOverview(f.db, bia.id, f.org.id, "month", now);
+  expect(seen.sources.map((s) => s.tokens)).toEqual([22_000, 10_000, 1_000]);
+  expect(JSON.stringify(seen.sources)).not.toMatch(/usd|ana@example/i);
+});
+
+test("one account's view: its tokens, models, agents and window, whether agents think with it now or not", async () => {
+  const { machineId, atlas, spend } = await scene(30);
+  await spend(f.agent.id, PESSOAL, "claude-opus-5-5", 20_000);
+  await spend(atlas.id, null, "claude-sonnet-5-5", 10_000);
+  await apiCall(f.agent.id, 1_000, 2);
+  const now = new Date();
+  await pinUsage(now);
+  const pessoal = `${machineId}:claude_code:${PESSOAL}`;
+
+  const all = await orgUsageOverview(f.db, f.owner.id, f.org.id, "month", now);
+  const one = await orgUsageOverview(f.db, f.owner.id, f.org.id, "month", now, pessoal);
+  expect(one).toMatchObject({ account: pessoal, tokens: 20_000, responses: 1, billedUsd: 0, accounts: [], api: null });
+  expect(one.models.map((m) => m.key)).toEqual(["claude-opus-5-5"]);
+  expect(one.agents.map((a) => a.name)).toEqual(["Dev"]);
+  expect(one.days.at(-1)?.tokens).toEqual({ "claude-opus-5-5": 20_000 });
+  expect(one.outlook).toMatchObject({ kind: "plan", window: "seven_day", used: 30 });
+  expect(one.outlook?.account?.key).toBe(pessoal);
+  // The list stays whole: it is what the view is picked from.
+  expect(one.sources).toEqual(all.sources);
+
+  // The API's own: what the key charged.
+  const api = await orgUsageOverview(f.db, f.owner.id, f.org.id, "month", now, "api");
+  expect(api).toMatchObject({ account: "api", tokens: 1_000, billedUsd: 2, responses: 0 });
+  expect(api.agents.map((a) => a.name)).toEqual(["Dev"]);
+
+  // No agent on Pessoal now: its window is still its view's answer, with nobody thinking with it.
+  await f.db
+    .update(schema.agents)
+    .set({ brain: "model", machineId: null, brainAccountId: null })
+    .where(eq(schema.agents.id, f.agent.id));
+  const idle = await orgUsageOverview(f.db, f.owner.id, f.org.id, "month", now, pessoal);
+  expect(idle.outlook).toMatchObject({ kind: "plan", used: 30, agents: [] });
+  expect(idle.sources.find((s) => s.key === pessoal)?.agents).toEqual([]);
+  expect(idle.sources.find((s) => s.key === "api")?.agents.map((a) => a.name)).toEqual(["Dev"]);
+
+  // An account that isn't there: nothing to show, the list to go back to.
+  const gone = await orgUsageOverview(f.db, f.owner.id, f.org.id, "month", now, `${machineId}:codex:computer`);
+  expect(gone).toMatchObject({ tokens: 0, responses: 0, before: null, outlook: null, models: [], agents: [] });
+  expect(gone.sources.length).toBeGreaterThan(0);
+});
+
+test("one seat's logins are one source and one view: both logins' use, its newest reading", async () => {
+  const { machineId, atlas, spend } = await scene(30);
+  const bia = await addMember(f.db, f.org.id, "member", "Bia");
+  const SECOND = "0193eeee-0000-4000-8000-000000000003";
+  // Bia signed the same seat in on the MacBook, read later than Ana's: its week is the seat's.
+  await f.db.insert(schema.machineAccounts).values({
+    id: SECOND,
+    orgId: f.org.id,
+    machineId,
+    kind: "claude_code",
+    label: "Pessoal",
+    email: "ANA@example.com",
+    plan: "max",
+    status: "active",
+    createdBy: bia.id,
+    usage: {
+      ...usage([{ kind: "seven_day", usedPercent: 40, resetsAt: hours(72) }]),
+      at: new Date(Date.now() + 1_000).toISOString(),
+    },
+  });
+  await f.db.update(schema.agents).set({ brainAccountId: SECOND }).where(eq(schema.agents.id, atlas.id));
+  await spend(f.agent.id, PESSOAL, "claude-opus-5-5", 30_000);
+  await spend(atlas.id, SECOND, "claude-opus-5-5", 10_000);
+  const now = new Date();
+  await pinUsage(now);
+  const first = `${machineId}:claude_code:${PESSOAL}`;
+  const second = `${machineId}:claude_code:${SECOND}`;
+
+  const all = await orgUsageOverview(f.db, f.owner.id, f.org.id, "month", now);
+  const seats = all.sources.filter((s) => s.type === "plan");
+  expect(seats.map((s) => [s.key, s.logins, s.tokens, s.agents.map((a) => a.name)])).toEqual([
+    [first, 2, 40_000, ["Dev", "Atlas"]],
+  ]);
+  expect(seats[0]?.usage?.windows.map((w) => w.usedPercent)).toEqual([40]);
+  expect(all.days.at(-1)?.sources).toEqual({ [first]: 40_000 });
+
+  // Either login narrows to the seat.
+  const one = await orgUsageOverview(f.db, f.owner.id, f.org.id, "month", now, second);
+  expect(one).toMatchObject({ account: first, tokens: 40_000, responses: 2 });
+  expect(one.outlook).toMatchObject({ kind: "plan", used: 40 });
+  expect(one.outlook?.parts.map((p) => [p.name, p.percent])).toEqual([
+    ["Dev", 30],
+    ["Atlas", 10],
+  ]);
 });

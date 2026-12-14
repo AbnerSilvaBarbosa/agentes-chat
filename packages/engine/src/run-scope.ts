@@ -1,4 +1,5 @@
 import { type SQL, sql } from "@agenteschat/db";
+import { isMediaFileSql, oneFileOf } from "./live/media";
 import type { AgentRun } from "./runs";
 
 /**
@@ -16,9 +17,17 @@ export const inChannelRun = (r: SQL) =>
  * thread under that message (`agent_runs.reply_in_thread`, ADR 0214): asked in a regular channel's main timeline
  * while the channel replies in threads. Read once, when the run is created.
  */
-export const repliesInThreadSql = (channelId: string, threadId: string | null) =>
-  sql<boolean>`(${threadId}::uuid is null and exists (select 1 from channels rc where rc.id = ${channelId}::uuid
-    and rc.kind = 'channel' and rc.reply_in_threads))`;
+export const repliesInThreadSql = (
+  channelId: string,
+  threadId: string | null,
+  meta?: Record<string, unknown> | null,
+) => {
+  // A message of one picture, video, PDF or page has no thread under it, its comments being its talk: it is answered
+  // in the channel (ADR 0199, addendum of 2026-12-14).
+  const file = threadId ? null : oneFileOf(meta);
+  return sql<boolean>`(${threadId}::uuid is null and exists (select 1 from channels rc where rc.id = ${channelId}::uuid
+    and rc.kind = 'channel' and rc.reply_in_threads)${file ? sql` and not ${isMediaFileSql(file)}` : sql``})`;
+};
 
 /**
  * Where a run that goes on from `from` answers, `message` being its trigger (the place rule, ADR 0214: Continuar, a

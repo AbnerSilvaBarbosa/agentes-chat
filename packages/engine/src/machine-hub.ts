@@ -54,6 +54,7 @@ import { TtlCache } from "./cache";
 import { CLI_OF_KIND, storeCliFetch } from "./cli-fetch";
 import { noticeComputerBack, queueDownChecks } from "./computer-down";
 import { internetSharedGroup, type MachinePhoneRow, publishDevicesChanged, syncMachinePhones } from "./devices";
+import { queueDiskFullEmail } from "./email";
 import { cutText } from "./format";
 import { codeCommitAuthor } from "./git/person-account";
 import { agentCoAuthorLine, oldCoAuthorCase } from "./git/signature";
@@ -120,12 +121,7 @@ import {
   usesOnlyLent,
   withTaskLimit,
 } from "./machines";
-import {
-  DISK_REARM_USE,
-  DISK_WARN_USE,
-  notifyComputerDiskFull,
-  notifyComputerNoChrome,
-} from "./notification-producers";
+import { DISK_LAST_USE, diskWarnLevel, notifyComputerDiskFull, notifyComputerNoChrome } from "./notification-producers";
 import { resolveNotifications } from "./notifications";
 import { recordDesktopStarted } from "./operator-events";
 import { enqueue } from "./outbox";
@@ -1341,7 +1337,13 @@ export function createMachineHub(deps: MachineHubDeps) {
     const machineId = conn.machineId;
     const stored = load
       ? await db
-          .select({ load: machines.load, orgId: machines.orgId, name: machines.name })
+          .select({
+            load: machines.load,
+            orgId: machines.orgId,
+            name: machines.name,
+            kind: machines.kind,
+            pairedByUserId: machines.pairedByUserId,
+          })
           .from(machines)
           .where(eq(machines.id, machineId))
           .then(([m]) => m ?? null)
@@ -1360,9 +1362,9 @@ export function createMachineHub(deps: MachineHubDeps) {
             ...(prev.diskParts === undefined ? {} : { diskParts: prev.diskParts }),
           }
         : load;
-    const wasWarned = prev?.diskWarned === true;
+    const wasWarned = diskWarnLevel(prev?.diskWarned, undefined);
     const use = next?.diskUse;
-    const diskWarned = use === undefined ? wasWarned : use >= DISK_WARN_USE || (wasWarned && use >= DISK_REARM_USE);
+    const diskWarned = diskWarnLevel(prev?.diskWarned, use);
     const changed = await db
       .update(machines)
       .set({
@@ -1382,13 +1384,32 @@ export function createMachineHub(deps: MachineHubDeps) {
     if (egress && changed.length && conn.orgId) {
       await publishMachineUpdated(pubsub, conn.orgId, machineId, { egress: egress.ip ? { ...egress, at } : null });
     }
-    if (stored && diskWarned && !wasWarned && use !== undefined) {
-      await notifyComputerDiskFull(
-        { db, pubsub },
-        { id: machineId, orgId: stored.orgId, name: stored.name },
-        { diskUse: use, ...(next?.diskFreeGb === undefined ? {} : { diskFreeGb: next.diskFreeGb }) },
-        now,
-      ).catch((error) => deps.log?.warn("disk warning failed", { machineId, error: String(error) }));
+    if (stored && diskWarned > wasWarned && use !== undefined) {
+      const machine = {
+        id: machineId,
+        orgId: stored.orgId,
+        name: stored.name,
+        kind: stored.kind,
+        pairedByUserId: stored.pairedByUserId,
+      };
+      const disk = {
+        diskUse: use,
+        ...(next?.diskFreeGb === undefined ? {} : { diskFreeGb: next.diskFreeGb }),
+        ...(next?.diskGb === undefined ? {} : { diskGb: next.diskGb }),
+      };
+      const publicUrl = deps.readyEmail?.publicUrl;
+      await notifyComputerDiskFull({ db, pubsub }, machine, disk, now)
+        .then((userIds) =>
+          publicUrl
+            ? queueDiskFullEmail(db, publicUrl, {
+                machine,
+                userIds,
+                level: diskWarned >= DISK_LAST_USE ? "last" : "warning",
+                ...disk,
+              })
+            : undefined,
+        )
+        .catch((error) => deps.log?.warn("disk warning failed", { machineId, error: String(error) }));
     }
   }
 

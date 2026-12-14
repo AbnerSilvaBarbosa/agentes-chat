@@ -599,6 +599,7 @@ export function createFakeHost(
       return () => layerListeners.delete(cb);
     },
     layerPainted: async () => {},
+    windowButton: async (button) => console.info("[fake] the window's button", button),
     siteGo: async (path) => {
       sitePaths.push(path);
       console.info("[fake] the site moves to", path);

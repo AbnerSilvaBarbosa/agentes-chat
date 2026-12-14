@@ -705,8 +705,8 @@ describe("Issue detail", () => {
   test("Pedir à Ada: assigns the agent, moves to Em andamento and logs it", async () => {
     await go("issues/131");
     const ask = screen().getByRole("region", { name: "Pedir a um agente" });
-    expect(ask.textContent).toContain("Pedir à Ada para fazer esta tarefa");
-    expect(ask.textContent).toContain("A Ada lê o que precisa, comenta o plano aqui e faz.");
+    // Its buttons alone: no title over them, no sentence about how the agent works.
+    expect(ask.textContent).not.toContain("comenta o plano aqui");
     await click(within(ask).getByRole("button", { name: "Pedir à Ada" }));
     await settle(6);
     expect(screen().queryByRole("region", { name: "Pedir a um agente" })).toBeNull();
@@ -862,7 +862,8 @@ describe("Rotinas", () => {
     // Two lines: its name, then when it runs and the next run. Where it delivers and its runs are in its details.
     expect(weekly.textContent).not.toContain("entrega em #eng");
     expect(weekly.textContent).toContain("Toda semana, seg, às 09:00");
-    expect(weekly.textContent).toMatch(/Próxima/);
+    // When it runs next: "Roda agora" in the minute it is due (Mondays at 12:00 UTC), else its time.
+    expect(weekly.textContent).toMatch(/Próxima|Roda agora/);
     // No money on the rows.
     expect(weekly.textContent).not.toContain("US$");
     expect(within(weekly).queryByRole("img", { name: /^(Últimas execuções|Nenhuma execução)/ })).toBeNull();
@@ -1034,10 +1035,16 @@ describe("Rotinas", () => {
     await pick(within(dialog).getByRole("combobox", { name: "Começar de um modelo" }), /Vigiar erros novos/);
     expect(dialog.textContent).toContain("Precisa deste app: Sentry");
     expect(dialog.textContent).toContain("A cada hora");
-    // The fake workspace has Sentry on neither list, so its page is one click away.
-    expect(within(dialog).getByRole("link", { name: "Abrir Conectores" }).getAttribute("href")).toBe(
-      `/org/${ORG_ID}/settings/connectors`,
+    // The fake workspace has Sentry on neither list, so its page in the app store is one click away, over this page.
+    const toStore = new URL(
+      within(dialog).getByRole("link", { name: "Abrir a loja de apps" }).getAttribute("href") ?? "",
+      "https://chat.example.com",
     );
+    expect([toStore.pathname, toStore.searchParams.get("apps"), toStore.searchParams.get("app")]).toEqual([
+      `/org/${ORG_ID}/routines`,
+      "store",
+      "sentry",
+    ]);
     await pick(within(dialog).getByRole("combobox", { name: "Começar de um modelo" }), /Resumo diário de um canal/);
     expect(dialog.textContent).not.toContain("Precisa deste app");
     expect(dialog.textContent).toContain("De segunda a sexta, às 09:00");
@@ -1047,7 +1054,7 @@ describe("Rotinas", () => {
     // A mailbox is the email trigger's own: the workspace has none, so its note and its link say what to do.
     await pick(within(dialog).getByRole("combobox", { name: "Começar de um modelo" }), /Preparar respostas de email/);
     expect(within(dialog).getByRole("radio", { name: "Email" }).getAttribute("aria-checked")).toBe("true");
-    expect(dialog.textContent).toContain("Conecte uma caixa de email em Conectores primeiro.");
+    expect(dialog.textContent).toContain("Conecte uma caixa de email primeiro.");
     expect(within(dialog).getByRole("button", { name: "Criar rotina" }).hasAttribute("disabled")).toBe(true);
   });
 
@@ -1153,7 +1160,7 @@ describe("Rotinas", () => {
     // Where events come from: the Event field's ⓘ, which also describes the select.
     const about = within(dialog).getByRole("button", { name: "Sobre Evento" });
     expect(document.getElementById(about.getAttribute("aria-describedby") ?? "")?.textContent).toBe(
-      "Vem pelos conectores da Acme. O agente recebe o evento como contexto.",
+      "Vem pelos apps da Acme. O agente recebe o evento como contexto.",
     );
     await pick(within(dialog).getByRole("combobox", { name: "Evento" }), "Deploy concluído");
     await type(within(dialog).getByLabelText("O que fazer"), "Confira os erros depois do deploy.");

@@ -136,6 +136,17 @@ export const ptBR: Words = {
       why: () => "Você recebeu este e-mail porque este agente é seu.",
     },
   },
+  diskFull: {
+    subject: { warning: "O disco de um computador está 85% cheio", last: "O disco de um computador está quase cheio" },
+    preheader: "Peça a um agente para apagar o que ninguém usa mais.",
+    used: (used, size, computer, org) =>
+      `${used} de ${size} em uso em ${computer} (${org}). Quando enche, os agentes não conseguem salvar mais nada.`,
+    fills:
+      "O que costuma encher: arquivos e projetos dos agentes, caches de gerenciadores de pacotes, navegadores e ferramentas de build, pastas node_modules e imagens de contêiner. Peça a um agente para limpar caches e arquivos temporários e apagar o que ninguém usa mais.",
+    bigger: (gb) => `Outro plano vem com um disco de ${gb}.`,
+    button: "Ver o que ocupa o espaço",
+    why: (org) => `Você recebeu este e-mail porque é dono ou admin da ${org}.`,
+  },
   digest: {
     subject: (n) =>
       plural("pt-BR", n, { one: "Um pedido espera sua aprovação", other: `${n} pedidos esperam sua aprovação` }),
@@ -172,7 +183,6 @@ export const ptBR: Words = {
     headline: "O computador dos seus agentes está pronto",
     computer: "O computador dos seus agentes",
     body: (org) => ["O computador da ", { b: org }, " está ligado e configurado, com um usuário só para cada agente."],
-    facts: { cpus: "CPUs", memory: "Memória", disk: "Disco" },
     next: "Próximos passos",
     steps: {
       ai: [
@@ -652,8 +662,7 @@ export const ptBR: Words = {
         { b: display },
         ` no ${surface} pediu para criar uma conta do agentes.chat com este endereço. Se é você, digite este código na conversa de lá.`,
       ],
-      onlyYou: "Não foi você? Não passe este código para ninguém. Quem digitar fica com uma conta com o seu endereço.",
-      small: "Vale por 10 minutos. Se não foi você, ignore este e-mail.",
+      small: "Vale por 10 minutos. Não passe para ninguém. Se não foi você, ignore este e-mail.",
       why: (surface) =>
         `Você recebeu este e-mail porque alguém no ${surface} digitou este endereço para criar uma conta do agentes.chat.`,
     },
@@ -661,10 +670,9 @@ export const ptBR: Words = {
       preheader: "Digite na conversa para vincular sua conta. Vale por 10 minutos.",
       body: (surface, display) => [
         { b: display },
-        ` no ${surface} pediu para falar com seu assistente como você. Se é você, digite este código na conversa de lá. Seu workspace é criado e a conversa fica vinculada a ele.`,
+        ` no ${surface} pediu para falar com seu assistente como você. Se é você, digite este código na conversa de lá.`,
       ],
-      onlyYou: "Não foi você? Não passe este código para ninguém. Quem digitar fala com seu assistente como você.",
-      small: "Vale por 10 minutos. Se não foi você, ignore este e-mail.",
+      small: "Vale por 10 minutos. Não passe para ninguém. Se não foi você, ignore este e-mail.",
       why: (surface) =>
         `Você recebeu este e-mail porque alguém no ${surface} pediu para vincular sua conta do agentes.chat.`,
     },

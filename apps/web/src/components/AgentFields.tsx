@@ -229,19 +229,64 @@ const tryOn = (onPreview: LookPickProps["onPreview"], patch: LookPatch) =>
     ? { onPointerEnter: () => onPreview(patch), onPointerLeave: () => onPreview(null) }
     : ({} as Record<string, never>);
 
-/** The choices of a look row: wrapping ("Criar agente") or one sliding row (the agent's settings). */
+const WIDE_LETTER = /[ᄀ-ᅟ⺀-꓏가-힣豈-﫿︰-﹏＀-｠￠-￦]/u;
+const CYRILLIC = /[Ѐ-ӿ]/u;
+
+/**
+ * About how wide a name is, in ems of its own type, before the page can measure it: a CJK letter 1, a Cyrillic one
+ * 0.72, a space 0.25, any other 0.6, never under the real width of a ready language's longest name.
+ */
+export function nameEm(name: string): number {
+  let em = 0;
+  for (const letter of name)
+    em += WIDE_LETTER.test(letter) ? 1 : CYRILLIC.test(letter) ? 0.72 : letter === " " ? 0.25 : 0.6;
+  return em;
+}
+
+/**
+ * The choices of a look row: wrapping ("Criar agente") or one sliding row (the agent's settings). Wrapping, every tile
+ * is as wide as the row's longest name (`--newag-name`), each name on one line: guessed from its letters, then measured.
+ */
 function ChoiceRow({
   label,
+  names,
   carousel,
   acc,
   children,
 }: {
   label: string;
+  names: string[];
   carousel?: boolean;
   acc?: boolean;
   children: ReactNode;
 }) {
   const { t } = useTranslation();
+  const row = useRef<HTMLDivElement>(null);
+  const [measured, setMeasured] = useState<number | null>(null);
+  const guess = Math.ceil(Math.max(0, ...names.map(nameEm)) * 10) / 10;
+  const key = names.join("\n");
+  // biome-ignore lint/correctness/useExhaustiveDependencies: measured again when the names change (another language)
+  useLayoutEffect(() => {
+    const el = row.current;
+    if (!el) return;
+    let live = true;
+    const measure = () => {
+      if (!live) return;
+      let em = 0;
+      for (const name of el.querySelectorAll<HTMLElement>(".newag__opt-name")) {
+        const size = Number.parseFloat(getComputedStyle(name).fontSize);
+        if (name.offsetWidth > 0 && size > 0) em = Math.max(em, name.offsetWidth / size);
+      }
+      // A page that lays nothing out (a test) keeps the guess.
+      setMeasured(em > 0 ? Math.ceil(em * 100) / 100 : null);
+    };
+    measure();
+    // The type may still be loading: measured again once it is in.
+    document.fonts?.ready.then(measure);
+    return () => {
+      live = false;
+    };
+  }, [key]);
   if (carousel)
     return (
       <Carousel label={label} previousLabel={t("look.previous")} nextLabel={t("look.next")} className="newag__car">
@@ -250,7 +295,13 @@ function ChoiceRow({
     );
   return (
     // biome-ignore lint/a11y/useSemanticElements: pressable options, not a native fieldset
-    <div className={acc ? "newag__opts newag__opts--acc" : "newag__opts"} role="group" aria-label={label}>
+    <div
+      ref={row}
+      className={acc ? "newag__opts newag__opts--acc" : "newag__opts"}
+      role="group"
+      aria-label={label}
+      style={{ "--newag-name": `${measured ?? guess}em` } as CSSProperties}
+    >
       {children}
     </div>
   );
@@ -343,7 +394,7 @@ function CustomColor({ look, onPick }: LookPickProps) {
 function EyesChoices({ look, onPick, onPreview, carousel }: LookPickProps & { carousel?: boolean }) {
   const { t } = useTranslation();
   return (
-    <ChoiceRow label={t("look.eyes")} carousel={carousel}>
+    <ChoiceRow label={t("look.eyes")} names={AGENT_EYES.map((e) => t(`look.eyesNames.${e}`))} carousel={carousel}>
       {AGENT_EYES.map((e) => (
         <button
           key={e}
@@ -360,7 +411,7 @@ function EyesChoices({ look, onPick, onPreview, carousel }: LookPickProps & { ca
               appearance={{ ...look, eyes: e, accessory: "none" }}
             />
           </span>
-          {t(`look.eyesNames.${e}`)}
+          <span className="newag__opt-name">{t(`look.eyesNames.${e}`)}</span>
         </button>
       ))}
     </ChoiceRow>
@@ -370,7 +421,12 @@ function EyesChoices({ look, onPick, onPreview, carousel }: LookPickProps & { ca
 function AccessoryChoices({ look, onPick, onPreview, carousel }: LookPickProps & { carousel?: boolean }) {
   const { t } = useTranslation();
   return (
-    <ChoiceRow label={t("look.accessory")} carousel={carousel} acc>
+    <ChoiceRow
+      label={t("look.accessory")}
+      names={AGENT_ACCESSORIES.map((a) => t(`look.accessories.${a}`))}
+      carousel={carousel}
+      acc
+    >
       {AGENT_ACCESSORIES.map((a) => (
         <button
           key={a}
@@ -392,7 +448,7 @@ function AccessoryChoices({ look, onPick, onPreview, carousel }: LookPickProps &
               />
             )}
           </span>
-          {t(`look.accessories.${a}`)}
+          <span className="newag__opt-name">{t(`look.accessories.${a}`)}</span>
         </button>
       ))}
     </ChoiceRow>

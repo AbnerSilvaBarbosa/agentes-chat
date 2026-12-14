@@ -404,7 +404,7 @@ async function readableChannels(ctx: ToolContext, channelIds: string[]) {
 }
 
 /** Where a person connects a mailbox (agents can't). */
-const CONNECT_HOW = `a person who manages connectors does it, on the web or the desktop app: ${place("connectors_browse")}, under Email, then the mailbox (Gmail, Outlook, iCloud or another), where they also pick you as one who reads it. Tell the person exactly this.`;
+const CONNECT_HOW = `a person who manages connectors does it, on the web or the desktop app: ${place("app_store")}, under Email, then the mailbox (Gmail, Outlook, iCloud or another), where they also pick you as one who reads it. Tell the person exactly this.`;
 /** Where a person lets an agent read a mailbox that is connected. */
 const GIVE_HOW = `a person who manages agents must let you, on the mailbox's row in ${place("connectors_who")}. Tell the person exactly this.`;
 

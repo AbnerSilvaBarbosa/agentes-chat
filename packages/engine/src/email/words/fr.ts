@@ -160,6 +160,20 @@ export const words: EmailWords = {
       why: () => "Vous recevez cet e-mail car cet agent est l’un des vôtres.",
     },
   },
+  diskFull: {
+    subject: {
+      warning: "Le disque d’un ordinateur est plein à 85 %",
+      last: "Le disque d’un ordinateur est presque plein",
+    },
+    preheader: "Demandez à un agent d’effacer ce que plus personne n’utilise.",
+    used: (used, size, computer, org) =>
+      `${used} utilisés sur ${size} sur ${computer} (${org}). Une fois plein, les agents ne peuvent plus rien enregistrer.`,
+    fills:
+      "Ce qui le remplit d’habitude : les fichiers et projets des agents, les caches des gestionnaires de paquets, des navigateurs et des outils de build, les dossiers node_modules et les images de conteneurs. Demandez à un agent de vider les caches et les fichiers temporaires et d’effacer ce que plus personne n’utilise.",
+    bigger: (gb) => `Une autre offre inclut un disque de ${gb}.`,
+    button: "Voir ce qui prend la place",
+    why: (org) => `Vous recevez cet e-mail parce que vous êtes propriétaire ou admin de ${org}.`,
+  },
   digest: {
     subject: (n) =>
       plural("fr", n, {
@@ -203,7 +217,6 @@ export const words: EmailWords = {
       { b: org },
       " est allumé et configuré, avec un utilisateur dédié pour chaque agent.",
     ],
-    facts: { cpus: "Processeurs", memory: "Mémoire", disk: "Disque" },
     next: "Prochaines étapes",
     steps: {
       ai: [
@@ -704,8 +717,7 @@ export const words: EmailWords = {
         { b: display },
         ` sur ${surface} a demandé à créer un compte agentes.chat avec cette adresse. Si c’est vous, saisissez ce code dans la conversation là-bas.`,
       ],
-      onlyYou: "Ce n’est pas vous ? Ne donnez ce code à personne. Qui le saisit obtient un compte avec votre adresse.",
-      small: "Il est valable 10 minutes. Si ce n’était pas vous, ignorez cet e-mail.",
+      small: "Il est valable 10 minutes. Ne le donnez à personne. Si ce n’était pas vous, ignorez cet e-mail.",
       why: (surface) =>
         `Vous recevez cet e-mail car quelqu’un sur ${surface} a saisi cette adresse pour créer un compte agentes.chat.`,
     },
@@ -713,10 +725,9 @@ export const words: EmailWords = {
       preheader: "Saisissez-le dans la conversation pour lier votre compte. Il est valable 10 minutes.",
       body: (surface, display) => [
         { b: display },
-        ` sur ${surface} a demandé à parler à votre assistant en votre nom. Si c’est vous, saisissez ce code dans la conversation là-bas. Votre espace de travail est créé et la conversation y est liée.`,
+        ` sur ${surface} a demandé à parler à votre assistant en votre nom. Si c’est vous, saisissez ce code dans la conversation là-bas.`,
       ],
-      onlyYou: "Ce n’est pas vous ? Ne donnez ce code à personne. Qui le saisit parle à votre assistant en votre nom.",
-      small: "Il est valable 10 minutes. Si ce n’était pas vous, ignorez cet e-mail.",
+      small: "Il est valable 10 minutes. Ne le donnez à personne. Si ce n’était pas vous, ignorez cet e-mail.",
       why: (surface) =>
         `Vous recevez cet e-mail car quelqu’un sur ${surface} a demandé à lier votre compte agentes.chat.`,
     },

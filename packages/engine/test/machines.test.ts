@@ -312,6 +312,8 @@ describe("a runner that dies mid-request (brain turns never stay working)", () =
     expect(shownMoving(dropped, after(30_000))).toBe(false);
     expect(shownReconnecting(dropped, after(TASK_OFFLINE_GRACE_MS))).toBeNull();
     expect(shownReconnecting(row(RUNNER_STOPPED_CLOSE), after(30_000))).toBeNull();
+    // A workspace's own computer's runner stops only for our restarts (an update): it reconnects, never quit.
+    expect(shownReconnecting(row(RUNNER_STOPPED_CLOSE, { kind: "managed" }), after(30_000))?.kind).toBe("reconnecting");
     expect(shownReconnecting(row(1006, { movedToMachineId: "m2" }), after(30_000))).toBeNull();
     expect(shownReconnecting(row(1006, { deletedAt: seen }), after(30_000))).toBeNull();
     expect(shownReconnecting(row(1006, { kind: "managed", standbyAt: seen }), after(30_000))).toBeNull();
@@ -630,9 +632,14 @@ describe("a runner that dies mid-request (brain turns never stay working)", () =
     expect((await row())?.browserTraffic).toMatchObject(more);
   });
 
-  test("a disk past 85% tells the admins once each time it crosses; the page shows the disk and the shared folder", async () => {
-    f = await setup({ machines: true });
-    const hub = f.machineHub as MachineHub;
+  test("a disk past 85%, then 95%, tells who connected it once a line each time it crosses, by email for the Cloud's own; the page shows the disk", async () => {
+    f = await setup();
+    const hub = createMachineHub({
+      db: f.db,
+      pubsub: f.pubsub,
+      readyEmail: { publicUrl: "https://chat.example.com", gateway: f.gateway },
+    });
+    hubs.push(hub);
     const paired = await pair();
     const runner = fakeRunner(hub);
     await runner.hello(paired.token);
@@ -678,10 +685,32 @@ describe("a runner that dies mid-request (brain turns never stay working)", () =
     await runner.frame({ type: "pong", at: 7, load: { ...base, diskFreeGb: 9, diskUse: 0.86 } });
     expect(await warnings()).toHaveLength(1);
 
-    // Back under 80%, then over the line again: a new notice.
-    await runner.frame({ type: "pong", at: 8, load: { ...base, diskFreeGb: 30, diskUse: 0.7 } });
-    await runner.frame({ type: "pong", at: 9, load: { ...base, diskFreeGb: 5, diskUse: 0.95 } });
+    // A paired computer is its owner's: no email. The workspace's own Cloud computer emails its admins.
+    const emails = async () =>
+      (await f.db.select().from(schema.outbox))
+        .filter((j) => j.kind === "email.send")
+        .map((j) => (j.payload as { template: { level: string; url: string } }).template);
+    expect(await emails()).toEqual([]);
+    await f.db.update(schema.machines).set({ kind: "managed" }).where(eq(schema.machines.id, paired.machineId));
+
+    // The second line is heard once, however long it stays past it.
+    await runner.frame({ type: "pong", at: 8, load: { ...base, diskFreeGb: 4, diskUse: 0.96 } });
+    await runner.frame({ type: "pong", at: 9, load: { ...base, diskFreeGb: 3, diskUse: 0.97 } });
+    await runner.frame({ type: "pong", at: 10, load: { ...base, diskFreeGb: 12, diskUse: 0.88 } });
     expect(await warnings()).toHaveLength(2);
+    expect(await emails()).toEqual([
+      expect.objectContaining({
+        level: "last",
+        usedGb: 96,
+        sizeGb: 100,
+        url: `https://chat.example.com/org/${f.org.id}/settings/storage`,
+      }),
+    ]);
+
+    // Back under 80%, then past both lines at once: one notice.
+    await runner.frame({ type: "pong", at: 11, load: { ...base, diskFreeGb: 30, diskUse: 0.7 } });
+    await runner.frame({ type: "pong", at: 12, load: { ...base, diskFreeGb: 5, diskUse: 0.95 } });
+    expect(await warnings()).toHaveLength(3);
   });
 
   test("a computer without Google Chrome tells who connected it once each time it goes missing; the Cloud's is reported", async () => {

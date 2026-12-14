@@ -40,6 +40,8 @@ export const strings: Partial<PushStrings> = {
   noInternetLentOffline: (c) => `Mereka hanya memakai internet ${c}, dan ia sedang offline.`,
   noInternetLentStalled: (c) => `Mereka hanya memakai internet ${c}, dan saat ini ia tidak membagikannya.`,
   noInternetOwn: (c) => `${c} tidak punya internet. Periksa koneksinya.`,
+  diskFullTitle: (c) => `Disk ${c} hampir penuh`,
+  diskFullBody: "Minta agen menghapus cache dan file yang sudah tidak dipakai.",
   browserHandoffTitle: (a) => `${a} butuh bantuanmu di browser`,
   browserHandoffReminderTitle: (a) => `${a} masih butuh bantuanmu di browser`,
   browserHandoffBody: "Ketuk untuk membuka layarnya.",

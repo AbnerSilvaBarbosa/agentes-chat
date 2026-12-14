@@ -789,9 +789,10 @@
     square(out) {
       // A select's trigger and a segmented control's part are sized by the control they belong to, and so is a canvas
       // bar's picker, which shows its value and ▾ like a select, and the ▾ half of a slides toolbar's pair ("New
-      // slide" | ▾ for its layout), one control split in two (ADR 0196).
+      // slide" | ▾ for its layout), one control split in two (ADR 0196). The window's own buttons where the app draws
+      // them (`.ac-winbtn`, Windows) are Windows' size, 46 wide and as tall as the bar (ADR 0306).
       const parts =
-        "[role=combobox],[aria-haspopup=listbox],.ac-select__trigger,.ac-seg__item,[role=tab],[role=radio],.cnv-bar__pick,.sl-tools__pair > .sl-tools__open";
+        "[role=combobox],[aria-haspopup=listbox],.ac-select__trigger,.ac-seg__item,[role=tab],[role=radio],.cnv-bar__pick,.sl-tools__pair > .sl-tools__open,.ac-winbtn";
       for (const el of document.querySelectorAll("button,a.ac-btn,[role=button]")) {
         if (!seen(el) || el.matches(parts) || hasWords(el)) continue;
         // One glyph: two side by side (a face and a +) are a pill of their own.
@@ -1207,38 +1208,36 @@
         }
       }
     },
-    /**
-     * A bubble's time (`.ac-msg__stamp`, with what the row is doing and its stop button) inside its bubble: one wider
-     * than the words widens the bubble, it never hangs past the bubble's edge.
-     */
+    /** A bubble's status fits its body. Its hover clock fits the row even before it fades in. */
     stampout(out) {
-      for (const stamp of document.querySelectorAll(".ac-msg__text > .ac-msg__stamp")) {
-        const bubble = stamp.parentElement;
-        if (!seen(stamp) || !painted(style(bubble).backgroundColor)) continue;
+      for (const stamp of document.querySelectorAll(".ac-msg__stamp, .ac-msg__bubble-time")) {
         const s = stamp.getBoundingClientRect();
-        const b = bubble.getBoundingClientRect();
+        if (!s.width || !s.height) continue;
+        const b = stamp.parentElement.getBoundingClientRect();
         const px = Math.max(b.left - s.left, s.right - b.right);
         if (px > 0.5)
           out.push({
             rule: "stampout",
             node: stamp,
             el: sig(stamp),
-            box: sig(bubble),
+            box: sig(stamp.parentElement),
             px: +px.toFixed(1),
             text: words(stamp),
           });
       }
     },
-    /**
-     * A bubble's time in its corner never covers the bubble's words: the last line keeps the room of the time as it
-     * is written (a 12-hour "11:43 PM" is half again as wide as "23:43") and of the mark after it.
-     */
+    /** Even when revealed on hover, the clock in the opposite margin must clear the words. */
     stampover(out) {
-      for (const stamp of document.querySelectorAll(".ac-msg__text > .ac-msg__stamp")) {
-        if (!seen(stamp) || style(stamp).position !== "absolute") continue;
+      for (const stamp of document.querySelectorAll(".ac-msg__stamp, .ac-msg__bubble-time")) {
+        if (style(stamp).position !== "absolute") continue;
         const s = stamp.getBoundingClientRect();
+        if (!s.width || !s.height) continue;
+        const bubble = stamp.classList.contains("ac-msg__bubble-time")
+          ? stamp.parentElement.querySelector(":scope > .ac-msg__body > .ac-msg__text")
+          : stamp.parentElement;
+        if (!bubble) continue;
         let px = 0;
-        const walker = document.createTreeWalker(stamp.parentElement, NodeFilter.SHOW_TEXT);
+        const walker = document.createTreeWalker(bubble, NodeFilter.SHOW_TEXT);
         for (let n = walker.nextNode(); n; n = walker.nextNode()) {
           if (!n.textContent.trim() || stamp.contains(n) || !seen(n.parentElement)) continue;
           for (const t of textRects(n))
@@ -3109,13 +3108,21 @@
     },
     /**
      * One close: an icon button named Close is the kit's `.ac-close`, and in a dialog's head its × ink ends on the
-     * dialog's padding line (the glyph's 5.2 of 20 units of air reach past it).
+     * dialog's padding line (the glyph's 5.2 of 20 units of air reach past it). Not the window's own close where the app
+     * draws it (`.ac-winbtn`, Windows): it closes the window, drawn as Windows draws its own (ADR 0306).
      */
     closebtn(out) {
       const NAMED = /^(close|fechar|cerrar|fermer|schließen|chiudi)\b/i;
       for (const btn of document.querySelectorAll("button,[role=button]")) {
         // A toggle ("Fechar barra lateral" on the sidebar's button) opens as well as closes: not a close.
-        if (!seen(btn) || ownText(btn) || words(btn) || !btn.querySelector("svg") || btn.hasAttribute("aria-expanded"))
+        if (
+          !seen(btn) ||
+          ownText(btn) ||
+          words(btn) ||
+          !btn.querySelector("svg") ||
+          btn.hasAttribute("aria-expanded") ||
+          btn.matches(".ac-winbtn")
+        )
           continue;
         const name = btn.getAttribute("aria-label") ?? btn.getAttribute("title") ?? "";
         if (!NAMED.test(name.trim())) continue;
@@ -3356,6 +3363,42 @@
               text: words(kid),
             });
         }
+      }
+    },
+    /**
+     * Every card in a message has the message cards' corners (`--msg-card-r`, tokens.css): one in the kit's frame
+     * (`.ac-msgcard`), and anything else under the words with a face of its own and rounded corners. The words' bubble,
+     * media (a GIF too), event lines and buttons are no cards.
+     */
+    msgcard(out) {
+      const NOT_CARD =
+        ".ac-msg__text,.ac-msg__head,.ac-msg-media,.ac-gif,.ac-eventpill,.ac-msg__actions,.ac-btn,.is-full,.is-surface,img,video,canvas,svg";
+      const CORNERS = ["TopLeft", "TopRight", "BottomRight", "BottomLeft"];
+      for (const el of new Set(document.querySelectorAll(".ac-msg__body > *, .ac-msg__body .ac-msgcard"))) {
+        if (!seen(el) || el.matches(NOT_CARD)) continue;
+        const s = style(el);
+        const want = parseFloat(s.getPropertyValue("--msg-card-r"));
+        if (!(want > 0)) continue;
+        const px = Math.max(...CORNERS.map((c) => parseFloat(s[`border${c}Radius`]) || 0));
+        if (!el.matches(".ac-msgcard") && (!hasSurface(s) || !(px > 0))) continue;
+        if (Math.abs(px - want) > 0.5) out.push({ rule: "msgcard", node: el, el: sig(el), px, want });
+      }
+    },
+    /**
+     * A size container (`container-type: inline-size`) takes no width from what it holds: in a box that sizes to its
+     * content (a flex item that doesn't grow, an inline-block) it shrinks to nothing, and its content spills out of it,
+     * a row of buttons one per line. What it holds stays within twice its width. Its own width can be 0, so `seen`
+     * (wider than a pixel) can't pick it.
+     */
+    collapse(out) {
+      for (const el of document.body.querySelectorAll("*")) {
+        const s = style(el);
+        if (!s.containerType.includes("size") || s.overflowX !== "visible" || s.display === "none") continue;
+        if (s.visibility === "hidden" || el.closest("[hidden],[inert]") || el.getBoundingClientRect().height <= 1)
+          continue;
+        const spill = el.scrollWidth - el.clientWidth;
+        if (spill > 1 && spill > el.clientWidth)
+          out.push({ rule: "collapse", node: el, el: sig(el), px: +el.clientWidth.toFixed(1), text: words(el) });
       }
     },
     /**

@@ -784,7 +784,7 @@ describe("deleting your account (Configurações › Sua conta)", () => {
       "Os agentes, as conversas, as DMs, os arquivos, as tarefas, as rotinas e a memória",
     );
     expect(row.textContent).toContain(
-      "As pessoas, os cargos, os convites, as contas de IA, os computadores e os conectores",
+      "As pessoas, os cargos, os convites, as contas de IA, os computadores e os aplicativos",
     );
     await click(within(row).getByRole("button", { name: "Recomeçar workspace" }));
     await settle(4);

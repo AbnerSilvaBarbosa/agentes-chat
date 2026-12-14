@@ -71,13 +71,13 @@ function mailApi(accounts: Partial<MailAccount>[] = []) {
   return { state, api, mail };
 }
 
-/** Settings › Connectors, then Browse connectors: the store, its root. */
+/** Settings › Apps, then Open the app store: the store's dialog, its root. */
 const openCatalog = async (api: ReturnType<typeof createFakeApi>, url = `/org/${ORG_ID}/settings/connectors`) => {
   await renderApp(url, { api });
   await settle(8);
   return openStore();
 };
-/** The store's category tabs. */
+/** The store's categories, the dialog's sections. */
 const tabs = (store: HTMLElement) => within(store).getByRole("navigation", { name: "Categorias" });
 /** The names of the services listed in the store now. */
 const listed = (store: HTMLElement) => [...store.querySelectorAll(".store-item__text b")].map((el) => el.textContent);
@@ -90,10 +90,10 @@ const openLine = async (store: HTMLElement, name: string) => {
   await settle(4);
   return service(name);
 };
-/** From the store, Settings at its top: back to Settings › Connectors and what is connected. */
+/** From the store, Manage apps at its top: back to Settings › Apps and what is connected. */
 const backToSettings = async () => {
-  const store = document.querySelector(".store") as HTMLElement;
-  await click(within(store).getByRole("link", { name: "Configurações" }));
+  const store = document.querySelector(".app-store") as HTMLElement;
+  await click(within(store).getByRole("link", { name: "Gerenciar aplicativos" }));
   await settle(8);
 };
 /** Others' personal connections are folded rows: each opened, so its actions are in reach. */
@@ -102,7 +102,7 @@ const unfold = async () => {
     await click(row.querySelector(".ac-foldrow__head") as Element);
 };
 
-describe("Connectors → Email", () => {
+describe("Apps → Email", () => {
   test("the Email tab: Gmail, Outlook, iCloud and Other email, each page saying how it connects", async () => {
     const { api } = mailApi();
     const store = await openCatalog(api);
@@ -115,7 +115,7 @@ describe("Connectors → Email", () => {
     const google = (await openLine(store, "Gmail")).textContent;
     expect(google).toContain("Um clique");
     await backToList();
-    const back = document.querySelector(".store") as HTMLElement;
+    const back = document.querySelector(".app-store") as HTMLElement;
     await click(within(tabs(back)).getByRole("button", { name: "Email" }));
     const apple = (await openLine(back, "iCloud")).textContent;
     expect(apple).toContain("Como conectaSenha de app");
@@ -665,7 +665,7 @@ describe("the agent's email rules", () => {
     });
   });
 
-  test("a Gmail still connecting: its name, 'Conectando' and the way to Conectores, no level to pick", async () => {
+  test("a Gmail still connecting: its name, 'Conectando' and the way to Aplicativos, no level to pick", async () => {
     const { api } = mailApi([
       { provider: "gmail", via: "composio", preset: null, address: "", label: "", status: "pending" },
       { address: "ana@example.com", status: "needs_reconnect" },
@@ -679,7 +679,7 @@ describe("the agent's email rules", () => {
     expect(connecting.textContent).toContain("GmailConectando");
     expect(connecting.textContent).toContain("Ainda não terminou de conectar.");
     expect(within(connecting).queryByRole("radiogroup")).toBeNull();
-    const link = within(connecting).getByRole("link", { name: "Abrir Conectores" });
+    const link = within(connecting).getByRole("link", { name: "Abrir Aplicativos" });
     expect(link.getAttribute("href")).toBe(`/org/${ORG_ID}/settings/connectors`);
     // Needing reconnection: still a level to pick, and what it means.
     expect(reconnect.textContent).toContain("Precisa reconectar");
@@ -710,7 +710,7 @@ describe("the agent's email rules", () => {
       said.push(within(row).getByRole("alert").textContent);
     }
     expect(said).toEqual([
-      "Esta caixa de email não está mais conectada. Conecte de novo em Conectores.",
+      "Esta caixa de email não está mais conectada. Conecte de novo em Aplicativos.",
       "“Enviar como” precisa ser um endereço desta caixa. Escolha outro.",
       "Você não tem permissão para isso.",
       "Não deu para salvar. Tente de novo.",

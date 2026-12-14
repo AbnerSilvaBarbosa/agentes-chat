@@ -104,6 +104,11 @@ export function loadConfig(env: Record<string, string | undefined> = process.env
       "VOICE_REPLY_URL, VOICE_REPLY_API_KEY, VOICE_REPLY_MODEL and VOICE_REPLY_PRICES go together: set all four or none",
     ]);
   }
+  if (config.VOICE_REPLY_STYLE && replySet.length === 0) {
+    throw new ConfigError([
+      "VOICE_REPLY_STYLE needs VOICE_REPLY_URL, VOICE_REPLY_API_KEY, VOICE_REPLY_MODEL and VOICE_REPLY_PRICES",
+    ]);
+  }
   // Each token opens one door: equal to another, the voice service could walk through that one too.
   for (const other of [
     "OPERATOR_API_TOKEN",

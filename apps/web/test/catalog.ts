@@ -1,23 +1,26 @@
 import { act, fireEvent, within } from "@testing-library/react";
 import { screen, settle } from "./render";
 
-/** The connectors store's page (`/connectors`), or a connection's page in Settings: the region on screen. */
-const storeRoot = () => document.querySelector(".store") as HTMLElement;
+/** Settings › Apps (what is connected), or a connection's page there: the region on screen. */
+const appsRoot = () => document.querySelector(".store") as HTMLElement;
 
 /**
- * "Browse connectors" in Settings › Connectors (the band over the list, or the empty state's button): the store, a
- * page of its own. Returns its root, so `within(store)` reaches its search, tabs and lines.
+ * "Open the app store" in Settings › Apps (the band over the list, or the empty state's button): the app store, a
+ * dialog (ADR 0016, addendum of 2026-12-13). Returns its root, so `within(store)` reaches its search, sections and
+ * lines.
  */
 export async function openStore() {
-  const browse = screen().getAllByRole("button", { name: "Ver conectores" })[0] as HTMLElement;
+  const browse = screen().getAllByRole("button", { name: "Abrir a loja de apps" })[0] as HTMLElement;
   await act(async () => fireEvent.click(browse));
   await settle(6);
-  return storeRoot();
+  const store = document.querySelector(".app-store") as HTMLElement | null;
+  if (!store) throw new Error("the app store did not open");
+  return store;
 }
 
 /** Types into the store's search: only the services that match stay, each with its own Connect. */
 export async function searchStore(store: HTMLElement, query: string) {
-  const box = within(store).getByRole("searchbox", { name: "Buscar conector" });
+  const box = within(store).getByRole("searchbox", { name: "Buscar apps" });
   await act(async () => fireEvent.change(box, { target: { value: query } }));
   await settle(2);
 }
@@ -54,11 +57,11 @@ export async function pick(store: HTMLElement, name: string) {
   await settle(4);
 }
 
-/** The connections listed in Settings › Connectors, by their names (what needs a person comes first). */
+/** The connections listed in Settings › Apps, by their names (what needs a person comes first). */
 export const connectedNames = () =>
   [...document.querySelectorAll(".store-list .store-item--link .store-item__text b")].map((b) => b.textContent);
 
-/** A connection's line in Settings › Connectors (the first whose name is `name`). */
+/** A connection's line in Settings › Apps (the first whose name is `name`). */
 export const connectionLine = (name: string) => {
   const line = [...document.querySelectorAll(".store-item--link")].find(
     (li) => li.querySelector(".store-item__text b")?.textContent === name,
@@ -74,7 +77,7 @@ export const connectionLine = (name: string) => {
 export const connectorDialog = () => [...document.querySelectorAll<HTMLElement>(".conn-dialog")].at(-1) ?? null;
 
 /**
- * Opens a connection from its line in Settings › Connectors. A service's opens its dialog over the list (who uses it,
+ * Opens a connection from its line in Settings › Apps. A service's opens its dialog over the list (who uses it,
  * what they can do, its routine, its ⋯), which is returned; a mailbox's, a database's or this server's GitHub app's
  * opens its page, returned instead.
  */
@@ -82,21 +85,32 @@ export async function openConnection(name: string) {
   const open = connectionLine(name).querySelector(".store-item__open") as HTMLElement;
   await act(async () => fireEvent.click(open));
   await settle(4);
-  return connectorDialog() ?? (storeRoot().querySelector(".store-page") as HTMLElement);
+  return connectorDialog() ?? (appsRoot().querySelector(".store-page") as HTMLElement);
 }
 
 /**
- * Back to the list: a service's dialog (in the store, or a connection's) closes with its ×; "Connectors" over a
+ * Back to the list: a service's dialog (in the store, or a connection's) closes with its ×; "Apps" over a
  * connection's page goes back.
  */
 export async function backToList() {
   const box = connectorDialog() ?? (document.querySelector(".store-dialog") as HTMLElement | null);
   const back = box
     ? within(box).getAllByRole("button", { name: "Fechar" }).at(-1)
-    : within(storeRoot()).getByRole("button", { name: "Conectores" });
+    : within(appsRoot()).getByRole("button", { name: "Aplicativos" });
   await act(async () => fireEvent.click(back as HTMLElement));
   await settle(4);
 }
+
+/**
+ * The dialogs open now, by title ("store" for the app store itself): words, so a failed comparison prints names, never
+ * the page's nodes.
+ */
+export const openDialogs = () =>
+  screen()
+    .queryAllByRole("dialog")
+    .map((d) =>
+      d.classList.contains("app-store") ? "store" : (d.querySelector(".ac-dialog__title")?.textContent ?? "dialog"),
+    );
 
 /** Opens the menu of a ⋯ named `label` from the keyboard, as Radix menus open in a test. */
 export async function openMenu(label: string) {

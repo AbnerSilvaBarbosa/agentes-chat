@@ -35,7 +35,6 @@ import {
   brandOf,
   capabilityLines,
   catalogShelves,
-  categoryIcon,
   connectHow,
   connectionOf,
   doneFinishing,
@@ -49,7 +48,6 @@ import {
   needsKeyText,
   ownMarkUri,
   packageHandoffLink,
-  relatedServices,
   searchConnectors,
   serviceFacts,
   shelfColumns,
@@ -148,15 +146,19 @@ describe("connectors gallery", () => {
     expect(shelfColumns([])).toEqual([]);
   });
 
-  test("the gallery: what is connected a grouped list, the catalog in shelves of rows that open the service", () => {
-    const gallery = readFileSync(join(import.meta.dir, "../../src/features/connectors/ConnectorsScreen.tsx"), "utf8");
-    expect(gallery).toMatch(/<GroupedHeader>\{`\$\{t\("mobile\.connectors\.connected"\)\} · \$\{connectedCount\}`\}/);
-    expect(gallery).toContain("const shelves = useMemo(() => catalogShelves(offered), [offered]);");
-    // The suggested services are featured cards above what is connected: those that open here, six at most, each
-    // opening its page (no button of their own).
-    expect(gallery).toContain("return suggestionsOf(list, items, FEATURED * 2, plugins)");
-    expect(gallery).toContain(".filter((d) => opens.has(d.id))");
-    expect(gallery).toMatch(/<FeaturedCards\s+defs=\{featured\}[\s\S]*?onOpen=\{open\}/);
+  test("Apps: what is connected a grouped list; the app store: the catalog in shelves of rows that open the service", () => {
+    // Apps and the app store (ADR 0016, addendum of 2026-12-13): the catalog left Apps for the store, read together.
+    const [gallery = "", store = ""] = ["ConnectorsScreen.tsx", "AppStoreScreen.tsx"].map((file) =>
+      readFileSync(join(import.meta.dir, "../../src/features/connectors", file), "utf8"),
+    );
+    expect(gallery).toMatch(/\{`\$\{t\("mobile\.connectors\.connected"\)\} · \$\{connectedCount\}`\}/);
+    expect(gallery).not.toContain("catalogShelves(");
+    expect(store).toContain("const shelves = useMemo(() => catalogShelves(offered), [offered]);");
+    // The suggested services are featured cards at the store's top: those that open here, six at most, each opening
+    // its page (no button of their own).
+    expect(store).toContain("return suggestionsOf(list, items, FEATURED * 2, plugins)");
+    expect(store).toContain(".filter((d) => opens.has(d.id))");
+    expect(store).toMatch(/<FeaturedCards\s+defs=\{featured\}[\s\S]*?onOpen=\{open\}/);
     const cards = readFileSync(join(import.meta.dir, "../../src/features/connectors/FeaturedCards.tsx"), "utf8");
     expect(cards).toContain("snapToInterval={card + GAP}");
     // Each card on its brand's art, as the web's features: the brand's light, its mark huge behind.
@@ -171,8 +173,10 @@ describe("connectors gallery", () => {
     expect(row).toContain("<Disclosure />");
     expect(row).not.toContain("<Button");
     // No filter chips and no flat list of every service under them: the shelves are the catalog.
-    expect(gallery).not.toContain("<Filters");
-    expect(gallery).not.toContain("mobile.connectors.allServices");
+    for (const screen of [gallery, store]) {
+      expect(screen).not.toContain("<Filters");
+      expect(screen).not.toContain("mobile.connectors.allServices");
+    }
   });
 
   test("'Em breve': a vendor that hasn't approved agentes.chat yet is last, greyed with a lock, and opens nothing", () => {
@@ -841,23 +845,6 @@ describe("a service's own page", () => {
     const vendor = def("notion", { kind: "remote_mcp", serverUrl: "https://mcp.notion.example/mcp" });
     expect(serviceFacts(vendor)).toEqual({ tools: null, asks: 0, how: "signIn", host: "mcp.notion.example" });
     expect(serviceFacts(def("keyonly", { auth: ["api_key"], oauthConfigured: false })).how).toBe("key");
-    expect(categoryIcon("payments")).toBe("wallet");
-    expect(categoryIcon("dev")).toBe("code");
-  });
-
-  test("more in its category: the others it could connect, never itself, up to six", () => {
-    const offered = [
-      def("a"),
-      def("b", { category: "docs" }),
-      def("c"),
-      def("d"),
-      def("e"),
-      def("f"),
-      def("g"),
-      def("h"),
-    ];
-    expect(relatedServices(def("a"), offered).map((d) => d.id)).toEqual(["c", "d", "e", "f", "g", "h"]);
-    expect(relatedServices(def("b", { category: "docs" }), offered)).toEqual([]);
   });
 
   test("its page: the brand's art on top, its mark in tilted rows, as the web's service dialog", () => {
@@ -913,17 +900,14 @@ describe("strips that scroll sideways say so", () => {
 });
 
 describe("a service's page reads as one hierarchy", () => {
-  test("every section under the grouped header; capabilities as grouped rows; nothing the strip already says", () => {
+  test("every section under the grouped header; capabilities as plain rows; no facts strip, no shelf", () => {
     const page = readFileSync(join(import.meta.dir, "../../src/features/connectors/ServicePage.tsx"), "utf8");
     expect(page).not.toContain('<Text variant="title2">{t("mobile.connectors.page.canTitle")}</Text>');
     expect(page).toContain('<GroupedHeader>{t("mobile.connectors.page.canTitle")}</GroupedHeader>');
-    expect(page).toContain('leading={l.asks ? <IconTile icon="shield" tint="orange" /> : <IconTile icon="sparkle" />}');
-    // Informações repeated the strip: only the address stays, with its note.
+    expect(page).not.toContain("<IconTile");
     expect(page).not.toContain("mobile.connectors.page.info");
     expect(page).toContain('<GroupedHeader>{t("mobile.connectors.page.address")}</GroupedHeader>');
-    expect(page).toContain('<GroupedFooter>{t("mobile.connectors.page.addressNote")}</GroupedFooter>');
-    // The related shelf under the same header, with its whole category one tap away.
-    expect(page).toMatch(/<ShelfRow\s+grouped/);
+    expect(page).not.toContain("<ShelfRow");
   });
 });
 
@@ -938,13 +922,6 @@ describe("connectors' words at a large text size, and their fields' hints", () =
     expect(cards).toContain(
       '<Text variant="small" tone="muted" numberOfLines={2} maxFontSizeMultiplier={CHROME_MAX_SCALE}>',
     );
-  });
-
-  test("a fact's number grows in a box that grows with it, never over the captions", () => {
-    const page = read("ServicePage.tsx");
-    expect(page).toContain("const valueHeight = FACT_VALUE * useFontScale();");
-    expect(page).toContain("<View style={[styles.factValue, { height: valueHeight }]}>");
-    expect(page).not.toMatch(/factValue: \{ height: \d/);
   });
 
   test("every field of ours with a hint colors it with a token, never the platform's theme (Android's hint color)", () => {

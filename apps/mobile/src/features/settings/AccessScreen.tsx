@@ -131,7 +131,7 @@ export function AccessScreen() {
           size="panel"
           acts={addsConnectors(org)}
           label={t("mobile.empty.access.action")}
-          onPress={() => router.push("/connectors")}
+          onPress={() => router.push("/connectors/store")}
         />
       ) : null}
       {table

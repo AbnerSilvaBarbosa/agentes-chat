@@ -10,7 +10,7 @@ import {
 } from "@agenteschat/client";
 import { mayAsk } from "@agenteschat/client/lib/audience";
 import { formatBytes } from "@agenteschat/client/lib/files";
-import { computerStorage } from "@agenteschat/client/lib/machines";
+import { COMPUTER_DISK_LAST, computerStorage } from "@agenteschat/client/lib/machines";
 import { can } from "@agenteschat/client/lib/permissions";
 import { rightHandOf } from "@agenteschat/client/lib/right-hand";
 import {
@@ -54,7 +54,8 @@ import {
 import { type CSSProperties, type ReactNode, useEffect, useState } from "react";
 import { Trans, useTranslation } from "react-i18next";
 import { AskAgentButton } from "@/components/AskAgentButton";
-import { StorageMeter } from "@/components/Limits";
+import { BillingLinkButton } from "@/components/BillingLinkButton";
+import { StorageMeter, useBillingAccess } from "@/components/Limits";
 import { LoadingCards } from "@/components/Loading";
 import { useOrg } from "@/components/org-context";
 import { useRevealsFiles } from "@/components/ThisMac";
@@ -309,7 +310,39 @@ function ComputerStorageCard() {
           {t("storage.computer.full", { free: size(storage.freeGb) })}
         </SettingNote>
       )}
+      {storage.usedGb / storage.sizeGb >= COMPUTER_DISK_LAST && <BiggerDisk />}
     </Card>
+  );
+}
+
+/**
+ * Almost no room left: the disk another plan gives (`biggerDisk`, set by the billing service alone, so never on a
+ * self-hosted server), the way to it for whoever pays, whom to ask for other owners and admins. Web only: the phone
+ * offers nothing to buy (App Store 3.1.1).
+ */
+function BiggerDisk() {
+  const { t, i18n } = useTranslation();
+  const { org } = useOrg();
+  const limits = useWorkspaceLimits(org.id).data;
+  const billing = useBillingAccess();
+  const bigger = limits?.biggerDisk;
+  if (!bigger) return null;
+  const payer = limits.members.payer;
+  const offer = t("storage.computer.bigger", { gb: new Intl.NumberFormat(i18n.language).format(bigger.gb) });
+  const ask = payer?.name ? t("queue.bigger.askPayer", { payer: payer.name }) : t("queue.bigger.ask");
+  return (
+    <SettingNote
+      icon="drive"
+      action={
+        billing && payer?.you ? (
+          <BillingLinkButton orgId={org.id} from="disk_full" size="sm">
+            {t("queue.bigger.open")}
+          </BillingLinkButton>
+        ) : undefined
+      }
+    >
+      {billing && !payer?.you ? t("common.joinSentences", { a: offer, b: ask }) : offer}
+    </SettingNote>
   );
 }
 
@@ -437,7 +470,6 @@ function ConnectDialog({
         open={open}
         onOpenChange={onOpenChange}
         title={t("storage.connect.pickTitle")}
-        description={t("storage.connect.pickText")}
         closeLabel={t("common.close")}
       >
         <DialogBody>

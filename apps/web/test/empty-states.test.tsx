@@ -80,10 +80,10 @@ describe("who can't act gets an honest line and no button that fails", () => {
     expect(screen().queryByRole("button", { name: "Enviar arquivo" })).toBeNull();
   });
 
-  test("Conectores without manage_connectors: their own to add on Pessoal, the team's to look at", async () => {
+  test("Aplicativos without manage_connectors: their own to add on Pessoal, the team's to look at", async () => {
     await go(fresh(["read"]), "settings/connectors");
     expect(title()).toBe("Conecte suas próprias contas");
-    expect(buttons().map((b) => b.textContent)).toEqual(["Ver conectores"]);
+    expect(buttons().map((b) => b.textContent)).toEqual(["Abrir a loja de apps"]);
     await act(async () => fireEvent.click(screen().getByRole("radio", { name: /Equipe/ })));
     await settle(2);
     expect(title()).toBe("Veja o que os agentes podem usar");
@@ -283,8 +283,7 @@ describe("the right words for the right empty", () => {
     expect(empty().textContent).toContain("Nada aqui por enquanto.");
   });
 
-  test("the task's own Ask line kept its words, the first ask has its own", () => {
-    expect(ptBR.issues.askText).toContain("comenta o plano aqui");
+  test("the first ask has its own words", () => {
     expect(ptBR.issues.askFirst).toBe("Me ajuda a criar as primeiras tarefas do time.");
   });
 

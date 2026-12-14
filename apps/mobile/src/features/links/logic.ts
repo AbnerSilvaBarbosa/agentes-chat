@@ -46,6 +46,7 @@ export type AppHref =
   | "/me/approvals"
   | "/me/account"
   | "/settings/right-hand"
+  | "/settings/storage"
   | "/settings/computers"
   | "/settings/devices"
   | "/settings/skills"
@@ -350,6 +351,8 @@ export function notificationHref(
   // A widget's alert or failure opens the widget; an agent asking to publish a dashboard, the dashboard (ADR 0135).
   if (n.kind === "widget_alert" || n.kind === "widget_failed") return widgetHref(s.widgetId, s.dashboardId);
   if (n.kind === "dashboard_proposal") return boardHref(s.dashboardId);
+  // The workspace's own Cloud computer's disk is almost full: Armazenamento, where its disk and the way to clear it show.
+  if (n.kind === "computer_disk_full" && n.latest?.storage) return "/settings/storage";
   // A computer's disk is almost full (ADR 0115): that computer, where its shared folder's size shows.
   // A computer that isn't answering, or is back (ADR 0241): that computer, where its agents can move elsewhere.
   if (

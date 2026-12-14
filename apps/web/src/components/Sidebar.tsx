@@ -27,7 +27,6 @@ import {
   useMissionList,
   useNotificationCount,
   useOverview,
-  usePrefetchMessages,
   usePrefetchRecent,
   useSetSidebarView,
   useSidebarItems,
@@ -108,13 +107,14 @@ import {
   SkeletonGroup,
   useScrollEdges,
 } from "@agenteschat/ui";
-import { useMutation } from "@tanstack/react-query";
-import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { Link, useNavigate, useRouter, useRouterState } from "@tanstack/react-router";
 import type { TFunction } from "i18next";
 import {
   type DragEvent,
   Fragment,
   type HTMLAttributes,
+  memo,
   type KeyboardEvent as ReactKeyboardEvent,
   type ReactNode,
   Suspense,
@@ -156,6 +156,7 @@ import { lazyDialog } from "@/lib/lazy-dialog";
 import { navigateAway } from "@/lib/navigate";
 import { useOpenParam } from "@/lib/open-param";
 import { markOpen } from "@/lib/perf";
+import { prefetchChannel, prefetchDm } from "@/lib/prefetch";
 import { STORAGE_KEYS, sessionStore, storage, storedStrings } from "@/lib/storage";
 import { useToast } from "@/lib/toast";
 import { offersNewWorkspace, type WorkspaceGroup } from "@/lib/workspaces";
@@ -165,6 +166,7 @@ import { AgentAvatar } from "./AgentAvatar";
 import { AgentWorkLine } from "./AgentWorkLine";
 import { AgoraButton } from "./Agora";
 import { ArchivedChannelsDialog } from "./ArchivedChannelsDialog";
+import { AppStoreLink } from "./app-store-context";
 import { FeedbackMark } from "./arrival/FeedbackDialog";
 import { MenuEntries } from "./DesktopMenus";
 import { useAgentMenu, useChannelMenu, usePersonMenu } from "./entity-menus";
@@ -240,12 +242,50 @@ export function channelInitials(name: string) {
 
 /**
  * The workspace sidebar. A team's (ADR 0260) is a tool column at its left edge (Ir para, Início, the tools in sight,
- * Mais; Agora and the collapse at its foot) and the list beside it: Inbox, Favoritos, Canais with the
+ * the app store, Mais; Agora and the collapse at its foot) and the list beside it: Inbox, Favoritos, Canais with the
  * person's own sections, Mensagens diretas with people and agents together. A personal workspace (ADR 0159) has the
  * person on top (their menu, the bell and the collapse beside it), Go to as the list's first row and no foot; what
  * sits in sight changes, never what can be reached.
  */
-export function Sidebar() {
+/**
+ * Leaf route watcher for the sidebar: closes a floating tablet drawer on navigation and scrolls an off-screen active
+ * row into view on the next animation frame without re-rendering the whole sidebar or forcing synchronous layout on click.
+ */
+function SidebarNavWatcher({
+  navRef,
+  tablet,
+  listVersion,
+}: {
+  navRef: { current: HTMLDivElement | null };
+  tablet: boolean;
+  listVersion: string;
+}) {
+  const pathname = useRouterState({ select: (s) => s.location.pathname });
+  // biome-ignore lint/correctness/useExhaustiveDependencies: a new page or width closes it
+  useEffect(() => closeTabletSidebar(), [pathname, tablet]);
+  const shownFor = useRef<string | null>(null);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: retry when the lists load
+  useEffect(() => {
+    const run = () => {
+      const nav = navRef.current;
+      const active = nav?.querySelector<HTMLElement>('.sidebar__item[data-status="active"]');
+      if (!nav || !active || shownFor.current === pathname) return;
+      shownFor.current = pathname;
+      const n = nav.getBoundingClientRect();
+      const a = active.getBoundingClientRect();
+      if (a.top < n.top || a.bottom > n.bottom) nav.scrollTop += a.top - n.top - (nav.clientHeight - a.height) / 2;
+    };
+    if (typeof requestAnimationFrame !== "function") {
+      run();
+      return;
+    }
+    const frame = requestAnimationFrame(run);
+    return () => cancelAnimationFrame(frame);
+  }, [pathname, listVersion, navRef]);
+  return null;
+}
+
+export const Sidebar = memo(function Sidebar() {
   const { t, i18n } = useTranslation();
   const { org, me } = useOrg();
   const orgId = org.id;
@@ -386,10 +426,14 @@ export function Sidebar() {
   useUnreadTitle(orgId, hiddenAgents);
   const dms = useDms(orgId);
   const dmChannels = new Set((dms.data ?? []).map((d) => d.channelId));
-  // Hover or focus loads the conversation before the click.
-  const prefetch = usePrefetchMessages(orgId);
+  // Hover, focus, or pointerdown loads the full conversation (and AgentSidebar for agent DMs) with 0ms delay.
+  const qc = useQueryClient();
+  const api = useApi();
+  const prefetch = (channelId: string) => prefetchChannel(qc, api, orgId, channelId);
+  const prefetchAgentDm = (agentId: string) => prefetchDm(qc, api, orgId, "agent", agentId);
+  const prefetchPersonDm = (userId: string) => prefetchDm(qc, api, orgId, "person", userId);
   // …and the unread and latest ones as soon as the workspace opens.
-  usePrefetchRecent(orgId);
+  usePrefetchRecent(orgId, 8);
   // The right hand (ADR 0137): the first of the agents; outside its audience, none.
   const rightHand = dir.agents.find((a) => isRightHand(a) && a.canTalk !== false);
   const dmOf = new Map((dms.data ?? []).map((d) => [d.with.id, d]));
@@ -442,9 +486,16 @@ export function Sidebar() {
     (a) => !isRightHand(a) && (canTalk(a) || dmHoldsMessages(dmOf.get(a.id) ?? {})),
   );
   const shownIds = new Set(shownAgents.map((a) => a.id));
-  const pathname = useRouterState({ select: (s) => s.location.pathname });
-  const quietGeneral = (c: Channel) =>
-    c.name === "general" && !looksUnread(c) && !c.mentionCount && !pathname.endsWith(`/c/${c.id}`);
+  // Only subscribe to whether `#general` is open in a solo personal workspace so clicking any other conversation never
+  // re-renders the entire sidebar.
+  const soloGeneralId =
+    personal && alone
+      ? (channels.data ?? []).find((c) => !dmChannels.has(c.id) && c.name === "general")?.id
+      : undefined;
+  const generalOpen = useRouterState({
+    select: (s) => Boolean(soloGeneralId && s.location.pathname.endsWith(`/c/${soloGeneralId}`)),
+  });
+  const quietGeneral = (c: Channel) => c.name === "general" && !looksUnread(c) && !c.mentionCount && !generalOpen;
   // The channels the sidebar lists. A personal workspace (ADR 0159) leaves out #general while no one else is in it
   // (unless it is open or something new waits there).
   const listedChannels = (channels.data ?? []).filter(
@@ -479,7 +530,7 @@ export function Sidebar() {
           noInternet={noInternet.get(a.id)}
           live={busy.has(a.id) || waits.has(a.id) || waitingFor.has(a.id) || noInternet.has(a.id) || unread > 0}
           dm={dm}
-          onPrefetch={() => dm && prefetch(dm.channelId)}
+          onPrefetch={() => prefetchAgentDm(a.id)}
           onOpen={() => markOpen(dm?.channelId ?? a.id)}
           drag={opts.move}
           rail={rail}
@@ -495,7 +546,7 @@ export function Sidebar() {
           member={m}
           last={dm?.lastMessage}
           unread={dm?.unread ?? 0}
-          onPrefetch={() => dm && prefetch(dm.channelId)}
+          onPrefetch={() => prefetchPersonDm(m.userId)}
           onOpen={() => markOpen(dm?.channelId ?? m.userId)}
           rowProps={move}
         />
@@ -513,8 +564,6 @@ export function Sidebar() {
   // would stop an agent; an open menu closes first), a press outside it and focus leaving it (Tab past its end would
   // land on the page under it).
   const sideRef = useRef<HTMLElement>(null);
-  // biome-ignore lint/correctness/useExhaustiveDependencies: a new page or width closes it
-  useEffect(() => closeTabletSidebar(), [pathname, tablet]);
   useEffect(() => {
     if (!float) return;
     const onKey = (e: KeyboardEvent) => {
@@ -541,20 +590,7 @@ export function Sidebar() {
       document.removeEventListener("focusin", onOutside, true);
     };
   }, [float]);
-
-  // The open conversation stays in sight: once per navigation (as soon as its row exists), a row
-  // hidden past the list's edge is brought to the middle. Later scrolling is the person's.
-  const shownFor = useRef<string | null>(null);
-  // biome-ignore lint/correctness/useExhaustiveDependencies: retry when the lists load
-  useLayoutEffect(() => {
-    const nav = navRef.current;
-    const active = nav?.querySelector<HTMLElement>('.sidebar__item[data-status="active"]');
-    if (!nav || !active || shownFor.current === pathname) return;
-    shownFor.current = pathname;
-    const n = nav.getBoundingClientRect();
-    const a = active.getBoundingClientRect();
-    if (a.top < n.top || a.bottom > n.bottom) nav.scrollTop += a.top - n.top - (nav.clientHeight - a.height) / 2;
-  }, [pathname, channels.data, dms.data, shownAgents.length, rail]);
+  const listVersion = `${channels.data?.length ?? -1}:${dms.data?.length ?? -1}:${shownAgents.length}:${rail ? 1 : 0}`;
 
   // A personal workspace's order of its parts (SidebarOrder.tsx); a part with nothing to show leaves no line.
   const sectionOrder = useSectionOrder(orgId, personal);
@@ -612,9 +648,11 @@ export function Sidebar() {
     return { top, rest: sortAgents(rest, view.agentSort, me.user.id, busy) };
   })();
   const personalBlocks: Record<SectionKey, ReactNode> = {
-    tools: listed.length > 0 && (
+    // The tools in sight, the app store's row after them (with the inbox alone, right under it).
+    tools: (
       <div className="sidebar__group sidebar__tools">
-        <ToolList items={listed} row={toolRow} />
+        {listed.length > 0 && <ToolList items={listed} row={toolRow} />}
+        <AppStoreRow />
       </div>
     ),
     channels: channelsPart,
@@ -625,7 +663,7 @@ export function Sidebar() {
             agent={rightHand}
             last={rightHandDm?.lastMessage}
             unread={rightHandDm?.unread ?? 0}
-            onPrefetch={() => rightHandDm && prefetch(rightHandDm.channelId)}
+            onPrefetch={() => prefetchAgentDm(rightHand.id)}
             onOpen={() => rightHandDm && markOpen(rightHandDm.channelId)}
           />
         )}
@@ -718,7 +756,7 @@ export function Sidebar() {
           agent={l.agent}
           last={rightHandDm?.lastMessage}
           unread={rightHandDm?.unread ?? 0}
-          onPrefetch={() => rightHandDm && prefetch(rightHandDm.channelId)}
+          onPrefetch={() => prefetchAgentDm(rightHand.id)}
           onOpen={() => rightHandDm && markOpen(rightHandDm.channelId)}
         />
       ) : (
@@ -807,7 +845,7 @@ export function Sidebar() {
   );
   const teamList = (
     <>
-      {/* The inbox heads the list: what waits on me, counted, then the conversations. */}
+      {/* The inbox heads the list: what waits on me, counted, then the conversations (the app store is in the column). */}
       <div className="sidebar__block" data-section="tools">
         <div className="sidebar__group sidebar__tools">{toolRow("waiting")}</div>
       </div>
@@ -1017,6 +1055,7 @@ export function Sidebar() {
               <Icon name="home" />
             </Link>
             <ToolList items={listed} row={toolTile} />
+            <AppStoreTile />
             <MoreTools items={inMore} row={toolTile} countOf={countOf} onCustomize={() => setCustomizing(true)} tile />
             {railList}
             <span className="sidebar__col-gap" />
@@ -1028,7 +1067,35 @@ export function Sidebar() {
         </>
       )}
       {!rail && !compact && !float && <SidebarGrip personal={personal} />}
+      <SidebarNavWatcher navRef={navRef} tablet={tablet} listVersion={listVersion} />
     </nav>
+  );
+});
+
+/**
+ * The app store under the inbox of a personal workspace's list (ADR 0016 addendum of 2026-12-13): a row like a tool's, a
+ * link to the page it is on with the store open over it (`AppStoreLink`).
+ */
+function AppStoreRow() {
+  const { t } = useTranslation();
+  return (
+    <AppStoreLink className="sidebar__item">
+      <Icon name="apps" />
+      <RowLabel>{t("shell.appStore")}</RowLabel>
+    </AppStoreLink>
+  );
+}
+
+/**
+ * The app store in a team's tool column (ADR 0016 addendum of 2026-12-13): a tile of its own right above More, after the
+ * tools in sight, where no choice of tools moves it; its name in the tip, as every tile's.
+ */
+function AppStoreTile() {
+  const { t } = useTranslation();
+  return (
+    <AppStoreLink className="sidebar__tile sidebar__store" aria-label={t("shell.appStore")}>
+      <Icon name="apps" />
+    </AppStoreLink>
   );
 }
 
@@ -1298,8 +1365,10 @@ function useChannelSections({
   const setView = useSetSidebarView(orgId);
   const personal = isPersonal(org);
   // An administrator reads every channel (ADR 0151): the ones they aren't in wait under one row, not in the list.
-  const path = useRouterState({ select: (s) => s.location.pathname });
-  const channels = all.filter((c) => !c.seenAsAdmin || path.endsWith(`/c/${c.id}`));
+  const openAdminChannelId = useRouterState({
+    select: (s) => all.find((c) => c.seenAsAdmin && s.location.pathname.endsWith(`/c/${c.id}`))?.id ?? null,
+  });
+  const channels = all.filter((c) => !c.seenAsAdmin || c.id === openAdminChannelId);
   // New since the list loaded (a team's, someone else's): their rows open their room as they land.
   const arrived = useArrived(
     channels.map((c) => c.id),
@@ -1463,6 +1532,7 @@ function useChannelSections({
         data-muted={c.muted || undefined}
         {...moves}
         onMouseEnter={() => onPrefetch(c.id)}
+        onPointerDown={() => onPrefetch(c.id)}
         onFocus={() => onPrefetch(c.id)}
         onClick={() => markOpen(c.id)}
         onContextMenu={menu.onContextMenu}
@@ -1975,6 +2045,7 @@ function AgentRow({
         className={cx("sidebar__item", list === "detailed" ? "sidebar__item--lines" : "sidebar__item--line")}
         title={rowTitle && upperFirst(rowTitle, i18n.language)}
         onMouseEnter={onPrefetch}
+        onPointerDown={onPrefetch}
         onFocus={onPrefetch}
         onClick={onOpen}
         data-unread={unread > 0}
@@ -2074,6 +2145,7 @@ function RightHandRow({
       className={cx("sidebar__item", list === "detailed" ? "sidebar__item--lines" : "sidebar__item--line")}
       title={count.badge && shown?.presence !== "working" ? word : undefined}
       onMouseEnter={onPrefetch}
+      onPointerDown={onPrefetch}
       onFocus={onPrefetch}
       onClick={onOpen}
       data-unread={unread > 0}
@@ -2146,6 +2218,7 @@ function PersonRow({
       data-unread={unread > 0}
       data-presence={shown?.presence}
       onMouseEnter={onPrefetch}
+      onPointerDown={onPrefetch}
       onFocus={onPrefetch}
       onClick={onOpen}
       {...rowProps}
@@ -2280,9 +2353,9 @@ function useOpenReferrals() {
   const { t } = useTranslation();
   const api = useApi();
   const toast = useToast();
-  const here = useRouterState({ select: (s) => s.location.pathname });
+  const router = useRouter();
   return useMutation({
-    mutationFn: () => api.account.referralsLink(here),
+    mutationFn: () => api.account.referralsLink(router.state.location.pathname),
     onSuccess: ({ url }) => navigateAway(url),
     onError: () => toast.show(t("referrals.failed"), "error"),
     meta: { silent: true },
@@ -2823,7 +2896,7 @@ function WorkspaceMenuOptions({ onDone }: { onDone: () => void }) {
           {t("shell.members")}
         </MenuOverlayItem>
         <MenuOverlayItem
-          icon="plug"
+          icon="apps"
           shortcut={next()}
           count={connections.data?.length || undefined}
           onSelect={go("connectors")}

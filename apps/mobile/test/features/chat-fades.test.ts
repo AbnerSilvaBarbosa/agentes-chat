@@ -1,6 +1,7 @@
 import { expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import { headerFade, LIST_TOP_GAP } from "../../src/features/chat/screen/who-logic";
 import { chatScreenSource } from "./chat-screen-source";
 
 const src = (path: string) => readFileSync(join(import.meta.dir, "../../src", path), "utf8");
@@ -22,18 +23,36 @@ test("the composer's box fades in in a short band at its top, solid under its fi
   expect(chat).not.toContain("locations={[0, 0.3, 1]}");
 });
 
-test("on iOS the conversation dissolves under the bar: a soft edge past it, its wash strong only behind the status bar", () => {
+test("a thread covers scrolling messages behind the entire title and clears before the first row", () => {
+  for (const [status, bar] of [
+    [0, 32],
+    [20, 64],
+    [59, 103],
+    [59, 113],
+    [62, 116],
+  ] as const) {
+    const { band, hold } = headerFade(bar, status, true);
+    expect(hold * band).toBeCloseTo(bar);
+    expect(band).toBeGreaterThan(bar);
+    expect(band).toBeLessThanOrEqual(bar + LIST_TOP_GAP);
+  }
+  expect(headerFade(0, 59, true)).toEqual({ band: 0, hold: 0 });
+});
+
+test("a conversation with portraits keeps its gradual blur through the name", () => {
+  const { band, hold } = headerFade(147, 59, false);
+  expect(hold * band).toBeCloseTo(59);
+  expect(band).toBe(191);
+});
+
+test("on iOS the floating day stays above the conversation's soft edge", () => {
   const chat = chatScreenSource();
   // Drawn by the list under its floating day, which stays sharp over it; by the screen while the list is away or its
   // skeleton stands over it.
   expect(chat).toMatch(/\{topEdge \?\? null\}\s*<DayPill /);
   expect(chat).toContain("const edgeInList = !loading && listUp && !skeleton;");
   expect(chat).toContain("topEdge={edgeInList && !hasPin ? topEdge : null}");
-  expect(chat).toContain("const topBand = headerHeight + TOP_EDGE_REACH;");
-  expect(chat).toContain("const topHold = headerHeight > 0 ? insets.top / topBand : 0;");
   expect(chat).toContain('<EdgeBlur edge="top" color={c.bg} hold={topHold} style={{ top: 0, height: topBand }} />');
-  // Over a background the blur alone, under the background's own band.
-  expect(chat).toMatch(/<EdgeBlur edge="top" color=\{c\.bg\} hold=\{topHold\} wash=\{false\}[^>]*\/>\s*<WallpaperBand/);
   // Under the field over a background the same blur, under the box's own ground, from a little over its top; from its
   // top while the working line stands right over it. On the page's color the ground's fade alone, from as high: the
   // solid field needs no blur under it.

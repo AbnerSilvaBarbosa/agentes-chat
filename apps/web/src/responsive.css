@@ -50,8 +50,9 @@
     box-shadow: none;
     border-bottom: 1px solid var(--line);
   }
-  /* Chat pages hide the bar: the notice keeps clear of the notch itself. */
-  .shell:has(.channel__header) .outages {
+  /* Chat pages hide the bar: the notice keeps clear of the notch itself.
+     Ignore `.channel__header` inside hidden `<Activity mode="hidden">` panes (`display: none` on the pane root). */
+  .shell:has(.shell__pages > :not([style*="display: none"]):not([style*="display:none"]) .channel__header) .outages {
     padding-top: env(safe-area-inset-top, 0px);
   }
 
@@ -66,7 +67,7 @@
     border-bottom: 1px solid var(--line);
     background: var(--surface);
   }
-  .shell:has(.channel__header) .shell__bar {
+  .shell:has(.shell__pages > :not([style*="display: none"]):not([style*="display:none"]) .channel__header) .shell__bar {
     display: none;
   }
   .shell__bar-org {
@@ -210,6 +211,13 @@
     -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 10px), transparent), var(--scroll-strip);
     mask-image: linear-gradient(to bottom, #000 calc(100% - 10px), transparent), var(--scroll-strip);
   }
+  /* As a dialog's (components.css): it ends past a small button's 44 target, the 10 and the 6 that target runs past
+     its 32 plate, or the last message's × (a failed run's) makes it scroll by a sliver. */
+  @media (pointer: coarse) {
+    .channel__messages {
+      padding-bottom: var(--space-4);
+    }
+  }
   .channel__messages .ac-msg:not([data-look="bubbles"], [data-look="compact"]) {
     --msg-lead: calc(var(--name-face) + 10px);
   }
@@ -237,7 +245,8 @@
     margin-right: calc(var(--space-1) - 10px);
   }
   .channel__composer {
-    padding: 0 10px calc(env(safe-area-inset-bottom, 0px) + 10px);
+    --composer-side: var(--space-2h);
+    padding: 0 var(--composer-side) calc(env(safe-area-inset-bottom, 0px) + 10px);
   }
   /* The keyboard covers the home bar: no gap above it. */
   :root[data-keyboard] .channel__composer {
@@ -306,11 +315,9 @@
   .wiki-editor__text {
     font-size: 16px;
   }
-  /* No keyboard hints on a touch screen or at phone width (the kit's own: components.css). A hint whose words only
-     follow its keys goes with them. */
+  /* No keyboard hints on a touch screen or at phone width (the kit's own: components.css). */
   .sidebar__goto-keys,
-  .wiki-suggest .ac-kbd,
-  .newag__hint:has(> .ac-kbd) {
+  .wiki-suggest .ac-kbd {
     display: none;
   }
 }

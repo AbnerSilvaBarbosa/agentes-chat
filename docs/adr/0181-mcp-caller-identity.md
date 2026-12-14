@@ -124,3 +124,30 @@ Anyone outside the team wrote what such a run reads, so a server whose key allow
 tools, a billing account) can serve a call that carries `fed` at most what it would serve a stranger. Core holds the
 same line on its side: such a run's writes to connected apps need a person's approval or its routine's own actions,
 and an agent that never asks has them refused (`outsideWrite`, `packages/engine/src/tools/run-policy.ts`).
+
+## Addendum (2026-12-11): every routine's run names its routine; email and connector events are outside text
+
+- `fed` gains `event`: a routine event anyone outside could have written fed the run (`RoutineBrief.inbound`,
+  `fedByInbound` in `authority.ts`): an email its mailbox received, a message to the workspace's Telegram bot, a
+  connector's event, a Sentry error (its text carries end users' input), and a pull request event unless people with
+  write access wrote it from no fork (GitHub's `author_association`). Every routine event takes a side in
+  `ROUTINE_EVENT_TEXT` (`routine-inbound.ts`; the type and a test force the choice for a new one); a connector event
+  the team's own systems write opts out where it is defined (`internal` in `connector-triggers.ts`). A server serves
+  such a call what it serves any other fed call. Core's own write rules for these runs are unchanged (`outsideFed`);
+  their reads of other people's records and this claim go by `outsideText`.
+- Core names no person outside behind such a run, verified or not: no requester, no sender, nothing the server could
+  read as "the caller is this customer". Core frees no read by what its arguments name (ADR 0294, "Considered and
+  rejected").
+- `routine` and `group` are signed on every routine-rooted run (a routine's own run, or a run its report or work
+  woke), fed or not: a hook the workspace marked as its own systems' drops `fed`, and a server that knows a routine as
+  one fed by customers still holds it by its id.
+- An app's run (`fed: "app"`) carries `group`: the one outside conversation it relays, `<channel>:<thread>`, as its
+  principal names it (ADR 0251).
+- A person writing into a run an email or a connector's event started never puts them behind it, as for a plain
+  webhook's run.
+
+A server tells core it scopes fed calls itself by declaring, in `initialize`,
+`capabilities.experimental["chat.agentes/caller"] = { "fed": "scoped" }`. Core honours it only for a server on
+`MCP_CALLER_IDENTITY` (a "vouched" server, the only kind that gets the statement): its reads then run without a card
+in outside runs (ADR 0294). The rule such a server keeps: serve a fed call only what the signed claims (`routine`,
+`group`, `fed`) and its own records tie to that call, and with nothing tied, what you would serve a stranger.

@@ -8,6 +8,7 @@ import {
   useModels,
 } from "@agenteschat/client";
 import { ownsAgentMe } from "@agenteschat/client/lib/agent-owner";
+import { CUSTOM_PROVIDER } from "@agenteschat/client/lib/endpoints";
 import { errorText, keyRefusal } from "@agenteschat/client/lib/errors";
 import { agentGrammar } from "@agenteschat/client/lib/grammar";
 import {
@@ -21,37 +22,25 @@ import {
   planTitle,
 } from "@agenteschat/client/lib/no-ai";
 import { can, makesAgents } from "@agenteschat/client/lib/permissions";
-import {
-  keyLooksValid,
-  type ProviderId,
-  providerGuess,
-  providerLabel,
-  providerOf,
-} from "@agenteschat/client/lib/providers";
-import {
-  isRightHand,
-  rightHandOnKey,
-  type SavedKey,
-  settleSavedKey,
-  thinksWithLine,
-} from "@agenteschat/client/lib/right-hand";
+import { keyLooksValid, type ProviderId, providerGuess, providerOf } from "@agenteschat/client/lib/providers";
+import { isRightHand, rightHandOnKey, type SavedKey, settleSavedKey } from "@agenteschat/client/lib/right-hand";
 import { useQueryClient } from "@tanstack/react-query";
 import { Stack, useLocalSearchParams } from "expo-router";
 import type { TFunction } from "i18next";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Platform, StyleSheet, View } from "react-native";
+import { AccessibilityInfo, Platform, StyleSheet, View } from "react-native";
 import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useOrg } from "@/providers/org";
-import { Button, SkeletonList, Text, useToast } from "@/ui";
+import { Button, ProviderLogo, SkeletonList, Text, useToast } from "@/ui";
 import { NavBarScrim, router, useScrolledBar } from "@/ui/navigation";
 import { usePane } from "@/ui/pane";
 import { useColors, useDirectory, useMeId, useOwnerRoles } from "../shared/hooks";
 import { ownerNameIn } from "../shared/owner";
 import { BottomBar, PushedHeader } from "../shared/parts";
 import { ConnectAiPage, viewOf } from "./ConnectAiSteps";
-import { ConnectScene } from "./ConnectScene";
+import { AgentScene, ConnectScene } from "./ConnectScene";
 import { CoverStep } from "./CoverStep";
 import {
   answerOnce,
@@ -65,9 +54,9 @@ import {
   startConnectAi,
   useConnectAi,
 } from "./connect-flow";
-import { FLOW_STEPS, type FlowView, flowStep } from "./logic";
+import { FLOW_STEPS, type FlowView, flowStep, keyEnding } from "./logic";
 import { openConnectAi } from "./NoAiCard";
-import { PlanHoldNote, usePlanHold } from "./parts";
+import { OpenPage, PlanHoldNote, usePlanHold } from "./parts";
 
 /**
  * The workspace's API key typed on the key's page (the web's key panel, saved by the page's button): a pay-as-you-go
@@ -87,11 +76,11 @@ export function useConnectKey(orgId: string, draft: KeyDraft, setDraft: (patch: 
   const [saving, setSaving] = useState(false);
   const [failed, setFailed] = useState(false);
   const [refused, setRefused] = useState<ReturnType<typeof keyRefusal>>(null);
-  const [savedNote, setSavedNote] = useState<string>();
   // The workspace already had this key: the save updated it instead of adding a copy.
   const [resaved, setResaved] = useState(false);
-  // What the save came to (`settleSavedKey`), and "Usar esta chave para todos" while it runs.
-  const [settled, setSettled] = useState<{ key: Credential; outcome: SavedKey }>();
+  // What the save came to (`settleSavedKey`; null when moving anything onto it failed, which said why), and "Usar esta
+  // chave para todos" while it runs.
+  const [settled, setSettled] = useState<{ key: Credential; outcome: SavedKey | null }>();
   const [makingDefault, setMakingDefault] = useState(false);
   const forAll = async () => {
     if (!settled || makingDefault) return;
@@ -124,8 +113,6 @@ export function useConnectKey(orgId: string, draft: KeyDraft, setDraft: (patch: 
       const entry = providerOf(provider);
       const saved = await api.agents.addCredential(orgId, { provider, label: entry?.label ?? provider, apiKey: clean });
       setResaved(saved.reused === true);
-      if (saved.check === "unchecked")
-        setSavedNote(t("connectAi.key.savedUnchecked", { provider: providerLabel(provider) }));
       // `aiStatus` lives under `credentials`: both refresh.
       await qc.invalidateQueries({ queryKey: keys.credentials(orgId) });
       return saved;
@@ -150,8 +137,6 @@ export function useConnectKey(orgId: string, draft: KeyDraft, setDraft: (patch: 
     saving,
     failed,
     refused,
-    savedNote,
-    setSavedNote,
     resaved,
     settled,
     setSettled,
@@ -289,6 +274,8 @@ function FlowScreen({
       void qc.invalidateQueries({ queryKey: keys.settings(orgId) });
       if (keyAgent) void qc.invalidateQueries({ queryKey: keys.agentBrain(orgId, keyAgent.id) });
     } catch (error) {
+      // Saved all the same: the result says so and no more.
+      form.setSettled({ key, outcome: null });
       toast({ title: errorText(t, error), icon: "x" });
     }
   };
@@ -332,6 +319,14 @@ function FlowScreen({
   const stepLine = [t("mobile.ai.stepOf", { step, total: FLOW_STEPS }), home ? null : (one?.name ?? null)]
     .filter(Boolean)
     .join(" · ");
+  // What saving the key came to is a screen of its own (`keyEnding`): the team (or the one agent) awake and happy
+  // under the day, or the night with the trail broken in red and a way back to the key.
+  const ending = keyEnding(t, view, form.settled, form.refused);
+  // The page under the button that saved it is gone: the screen reader hears what took its place.
+  const said = ending ? [ending.title, ending.line].filter(Boolean).join(". ") : null;
+  useEffect(() => {
+    if (said) AccessibilityInfo.announceForAccessibility(said);
+  }, [said]);
   const title = done
     ? t("connectAi.done")
     : view.page === "home"
@@ -384,8 +379,7 @@ function FlowScreen({
                 return false;
               },
             );
-            if (moved && key.check !== "unchecked")
-              form.setSavedNote(thinksWithLine(t, "workspace", one.name, key.label));
+            form.setSettled({ key, outcome: moved ? { kind: "agent", agent: one.name } : null });
             void qc.invalidateQueries({ queryKey: keys.agents(orgId) });
             void qc.invalidateQueries({ queryKey: keys.agentBrain(orgId, one.id) });
           } else await settleKey(key);
@@ -400,7 +394,6 @@ function FlowScreen({
         setKeySaved(true);
         answer();
       }}
-      {...(keyAgent ? { keyForLine: t("connectAi.key.forAgent", { agent: keyAgent.name }) } : {})}
       // Computers live in the app: no site opens for one.
       onComputer={() => router.push("/computer-setup" as never)}
       onPlanDone={(id) => {
@@ -410,6 +403,48 @@ function FlowScreen({
       }}
     />
   );
+  if (ending) {
+    const mark = form.custom ? CUSTOM_PROVIDER : (form.settled?.key.provider ?? form.provider);
+    const end = { day: ending.day, failed: !ending.day };
+    return (
+      <CoverStep
+        scene={(y, height) =>
+          one ? (
+            <AgentScene y={y} height={height} agentId={one.id} mark={<ProviderLogo id={mark} size="sm" />} {...end} />
+          ) : (
+            <ConnectScene y={y} height={height} {...end} />
+          )
+        }
+        title={ending.title}
+        line={ending.line}
+        day={end.day}
+        foot={
+          ending.day ? (
+            <Button variant="primary" wide label={t("connectAi.done")} onPress={leave} />
+          ) : (
+            // Back to the key's page, its field empty and its provider kept.
+            <Button variant="primary" wide label={t("common.retry")} onPress={() => form.setKey("")} />
+          )
+        }
+      >
+        {ending.forAll ? (
+          <View style={styles.endActs}>
+            <Button
+              variant="secondary"
+              label={t("connectAi.key.useForAll")}
+              loading={form.makingDefault}
+              disabled={form.makingDefault}
+              onPress={() => void form.forAll()}
+            />
+          </View>
+        ) : ending.fix ? (
+          <View style={styles.endActs}>
+            <OpenPage href={ending.fix.href} label={ending.fix.label} />
+          </View>
+        ) : null}
+      </CoverStep>
+    );
+  }
   if (home)
     return (
       // The question under the cover, then the ways: no line that only reassures.
@@ -485,4 +520,6 @@ const styles = StyleSheet.create({
   step: { paddingHorizontal: 16, paddingBottom: 12 },
   center: { textAlign: "center" },
   foot: { gap: 8 },
+  // What a result offers, under its words in their column (the cover's `intro`).
+  endActs: { paddingHorizontal: 16, alignItems: "flex-start" },
 });

@@ -1,5 +1,5 @@
 import { and, type Executor, eq, schema } from "@agenteschat/db";
-import { fedByRoutine, fedByWebhook, fromApp, type RunAuthority } from "../authority";
+import { fedByInbound, fedByRoutine, fedByWebhook, fromApp, type RunAuthority } from "../authority";
 import { gitVerbOf } from "../git/hosts/refs";
 import { directoryRole } from "./directory";
 import type { JsonSchema } from "./json-schema";
@@ -445,6 +445,14 @@ const ROUTINE_HERE_REFUSAL: Readonly<Record<string, string>> = {
 
 /** Whether text from outside the team feeds the run: a plain webhook's calls (`fedByWebhook`) or an app's message (`fromApp`). */
 export const outsideFed = (authority: RunAuthority | null): boolean => fedByWebhook(authority) || fromApp(authority);
+
+/**
+ * Whether text from outside the team feeds the run, for what it reads and what a server is told (`fed`): `outsideFed`,
+ * an email its routine's mailbox received or a connector's event (`fedByInbound`). What governs writes and code stays
+ * `outsideFed`.
+ */
+export const outsideText = (authority: RunAuthority | null): boolean =>
+  outsideFed(authority) || fedByInbound(authority);
 
 /**
  * Our tools that run whatever their input says on the agent's computer, by name and scope: code, a command, a CLI task,

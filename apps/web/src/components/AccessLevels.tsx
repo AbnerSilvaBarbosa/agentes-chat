@@ -49,6 +49,7 @@ import { type ReactNode, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useApi } from "@/api/context";
 import { AgentAvatar } from "@/components/AgentAvatar";
+import { AppStoreLink } from "@/components/app-store-context";
 import { ConnectorIcon } from "@/components/ConnectorIcon";
 import { LoadingList } from "@/components/Loading";
 import { CreateAgentButton } from "@/components/new-agent/new-agent-context";
@@ -518,9 +519,7 @@ export function NoConnectors({ look }: { look: AgentAppearance | true }) {
       actions={
         admin && (
           <Button asChild variant="primary" icon="plus">
-            <Link to="/org/$orgId/settings/$section" params={{ orgId: org.id, section: "connectors" }}>
-              {t("connectors.add")}
-            </Link>
+            <AppStoreLink>{t("connectors.add")}</AppStoreLink>
           </Button>
         )
       }

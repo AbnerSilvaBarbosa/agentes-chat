@@ -48,7 +48,7 @@ import { type DownloadFormat, useArtifactDownload, useArtifactEntries, useDelete
 import { fileSaver } from "./fileSaver";
 import { markColor } from "./kind-mark";
 import { useDriveUpload, useFilePicker } from "./Upload";
-import { useAuthorName, useWhoSees, type ViewerCommentsAt, type ViewerItem } from "./viewer-context";
+import { FileLock, useAuthorName, type ViewerCommentsAt, type ViewerItem } from "./viewer-context";
 import { ArtifactContentView, TableEditor } from "./views";
 
 export {
@@ -94,14 +94,12 @@ export function ArtifactViewer({
   const { org } = useOrg();
   const toast = useToast();
   const authorName = useAuthorName();
-  const whoSees = useWhoSees();
   const channels = useChannels(org.id);
   const query = useArtifact(org.id, id, version);
   const [editing, setEditing] = useState(false);
   const remover = useDeleteArtifact(onClose);
   const fileEntries = useArtifactEntries();
   const a = query.data;
-  const who = a ? whoSees(a) : null;
   const navigate = useNavigate();
   const search = useRouterState({ select: (s) => s.location.search }) as Record<string, unknown>;
   const searchArtifact = search.artifact;
@@ -326,16 +324,6 @@ export function ArtifactViewer({
       data-moved={moved ?? undefined}
     >
       <div className="artifact-viewer__main">
-        {old && (
-          <div className="row artifact-viewer__old" role="status">
-            <span className="small">
-              {t("artifacts.viewing", { version: shown.shownVersion, latest: shown.version })}
-            </span>
-            <Button size="sm" onClick={() => onVersion(undefined)}>
-              {t("artifacts.backToLatest")}
-            </Button>
-          </div>
-        )}
         {prev && (
           <Button
             ref={prevRef}
@@ -434,27 +422,23 @@ export function ArtifactViewer({
               {/* Each "·" ends its line, never starts one. */}
               {[
                 relativeTime(t, i18n.language, a.updatedAt),
-                versioned && a.version > 1 ? t("artifacts.versionShort", { version: a.shownVersion }) : null,
+                // Its number only on an old version, with the way back to the newest beside it.
+                versioned && old ? t("artifacts.versionShort", { version: a.shownVersion }) : null,
                 a.content.kind === "file" ? formatBytes(i18n.language, a.content.size) : null,
               ]
                 .filter(Boolean)
                 .map((fact) => `\u00a0· ${keepWhole(fact as string)}`)
                 .join("")}
-              {/* A private file: who sees it, which opens Compartilhar, where that changes. */}
-              {who && (
+              {versioned && old && (
                 <>
                   {"\u00a0· "}
-                  <Button
-                    variant="link"
-                    wrap
-                    className="ac-link--muted"
-                    aria-haspopup="dialog"
-                    onClick={() => fileEntries.share(a)}
-                  >
-                    {who}
+                  <Button variant="link" wrap className="ac-link--muted" onClick={() => onVersion(undefined)}>
+                    {t("artifacts.backToLatest")}
                   </Button>
                 </>
               )}
+              {/* A private file: a lock, its hint who sees it. */}
+              <FileLock artifact={a} className="artifact-sheet__lock" />
             </span>
           </span>
         ) : undefined

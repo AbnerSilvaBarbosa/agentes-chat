@@ -479,7 +479,7 @@ export const helpPtBR: Record<HelpSlug, HelpDocument> = {
         id: "tool-levels",
         heading: "Cada ferramenta de um app conectado",
         blocks: [
-          "Cada ferramenta de um app conectado pelo endereço tem um nível próprio, escolhido em **Configurações\u00a0›\u00a0Conectores e MCPs**, nas ferramentas daquela conexão. Na página do agente, **Ferramentas e acesso** mostra quais apps e ferramentas ele pode usar.",
+          "Cada ferramenta de um app conectado pelo endereço tem um nível próprio, escolhido em **Configurações\u00a0›\u00a0Aplicativos**, nas ferramentas daquela conexão. Na página do agente, **Ferramentas e acesso** mostra quais apps e ferramentas ele pode usar.",
           {
             list: [
               "**Só consulta**: lê e não muda nada. Nunca pergunta.",
@@ -949,7 +949,7 @@ export const helpPtBR: Record<HelpSlug, HelpDocument> = {
         blocks: [
           {
             list: [
-              "Em **Configurações › Conectores e MCPs › Integrações**, clique em **Conectar um app**, dê um nome e escolha os canais.",
+              "Em **Configurações › Aplicativos › Integrações**, clique em **Conectar um app**, dê um nome e escolha os canais.",
               "Se quiser, adicione um endereço de webhook: cada resposta de agente nos canais dele vai para lá, assinada com [Standard Webhooks](https://www.standardwebhooks.com).",
               "Copie o token e o segredo do webhook. Eles aparecem uma vez só.",
               "Poste a primeira mensagem de cada conversa de fora sem `thread_id`, e o resto com o `id` dela como `thread_id`. Mande as respostas dessa conversa de volta para a pessoa.",
@@ -1088,7 +1088,7 @@ export const helpPtBR: Record<HelpSlug, HelpDocument> = {
               "**Configurações\u00a0›\u00a0Cargos**: Cada cargo soma permissões, canais e agentes.",
               "**Configurações\u00a0›\u00a0Cofre**: Senhas, chaves e contatos dos agentes. Senhas eles nunca veem.",
               "**Configurações\u00a0›\u00a0Agentes e acesso**: O que cada agente pode usar: um nível por conector.",
-              "**Configurações\u00a0›\u00a0Conectores e MCPs**: Serviços e servidores MCP, conectados para a equipe ou só para você.",
+              "**Configurações\u00a0›\u00a0Aplicativos**: Serviços e servidores MCP, conectados para a equipe ou só para você.",
               "**Configurações\u00a0›\u00a0Skills**: Instruções em Markdown que os agentes abrem quando precisam.",
               "**Configurações\u00a0›\u00a0Armazenamento**: Onde ficam os arquivos do workspace.",
               "**Configurações\u00a0›\u00a0Dispositivos**: Computadores, servidores e celulares em que os agentes trabalham.",
@@ -1113,7 +1113,7 @@ export const helpPtBR: Record<HelpSlug, HelpDocument> = {
             list: [
               "Convidar alguém: **Convidar pessoas** no menu do workspace, ou **Configurações\u00a0›\u00a0Convites**.",
               "Dar uma IA aos agentes: **Configurações\u00a0›\u00a0IA e uso**, com um plano que você já paga ou uma chave de API ([planos e contas de IA](/help/ai-plans)).",
-              "Conectar um app como e-mail, agenda ou GitHub: **Configurações\u00a0›\u00a0Conectores e MCPs**, e depois escolha quais agentes o usam em **Configurações\u00a0›\u00a0Agentes e acesso**.",
+              "Conectar um app como e-mail, agenda ou GitHub: **Configurações\u00a0›\u00a0Aplicativos**, e depois escolha quais agentes o usam em **Configurações\u00a0›\u00a0Agentes e acesso**.",
               'Fazer algo com hora marcada: peça a um agente ("toda segunda às 9, …") e ele cria uma rotina. **Rotinas** lista todas.',
               "Dar a um agente um computador para trabalhar: **Configurações\u00a0›\u00a0Dispositivos** ([seus computadores e celulares](/help/computers)).",
               "Usar o workspace no computador ou no celular: **Configurações\u00a0›\u00a0Apps do agentes.chat**.",

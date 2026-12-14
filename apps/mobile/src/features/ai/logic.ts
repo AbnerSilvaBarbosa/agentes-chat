@@ -53,7 +53,8 @@ import {
 } from "@agenteschat/client/lib/no-ai";
 import { planWord, roomWord } from "@agenteschat/client/lib/plan-usage";
 import { brainPlan } from "@agenteschat/client/lib/plans";
-import { AUTO, isAuto, keyLine } from "@agenteschat/client/lib/providers";
+import { AUTO, isAuto, keyLine, keyThinks } from "@agenteschat/client/lib/providers";
+import { keyResult, type SavedKey } from "@agenteschat/client/lib/right-hand";
 import { planState, sortHave } from "@agenteschat/ui/plan-state";
 import type { TFunction } from "i18next";
 
@@ -89,6 +90,30 @@ export const FLOW_STEPS = 3;
 /** The step a page stands for: the two ways and what the person has first, any page after them second, done last. */
 export const flowStep = (view: FlowView, done: boolean) =>
   done ? FLOW_STEPS : view.page === "home" || view.page === "have" ? 1 : 2;
+
+/**
+ * What saving a key on the key's page came to, a screen of its own as on the web (ADR 0160, addendum of 2026-12-13): a
+ * key that thinks says who thinks with it now (`keyResult`) under the day, and offers it to everyone when another key
+ * stays the workspace's (`forAll`); one its provider refused says why under the night, with the page that fixes it
+ * (`fix`). Null while the page stays the key's own: nothing saved yet, or a key that doesn't think yet (an endpoint
+ * none of whose models passed a test), which that page says. `saved`: what the save came to, its outcome null when
+ * moving anything onto it failed.
+ */
+export function keyEnding(
+  t: TFunction,
+  view: FlowView,
+  saved: { key: Credential; outcome: SavedKey | null } | undefined,
+  refused: { text: string; href: string; site: string } | null,
+): { title: string; line: string; day: boolean; forAll: boolean; fix: { href: string; label: string } | null } | null {
+  if (view.page !== "key") return null;
+  if (saved && keyThinks(saved.key)) {
+    const { title, lines } = keyResult(t, saved.outcome, saved.key);
+    return { title, line: lines.join(" "), day: true, forAll: saved.outcome?.kind === "other", fix: null };
+  }
+  if (saved || !refused) return null;
+  const fix = refused.href ? { href: refused.href, label: t("aiAccounts.add.openKeys", { site: refused.site }) } : null;
+  return { title: t("connectAi.result.refused"), line: refused.text, day: false, forAll: false, fix };
+}
 
 /** How often a plan's page asks again while it waits (the web's first run asks as often). */
 export const PLAN_POLL_MS = 5000;

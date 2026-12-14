@@ -168,7 +168,7 @@ describe("Conectores, worst case", () => {
     // The whole name in the title, and why its tools aren't there.
     expect(page.querySelector(".ac-dialog__title")?.textContent).toContain(LONG_SERVER);
     expect(within(page).getByRole("alert").textContent).toBe(
-      "Não deu para ler as ferramentas do conector: Streamable HTTP error: upstream timed out",
+      "Não deu para ler as ferramentas do app: Streamable HTTP error: upstream timed out",
     );
   });
 });

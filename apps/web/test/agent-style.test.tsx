@@ -25,10 +25,10 @@ const click = async (el: Element) => {
   await settle(4);
 };
 
-describe("Sua conta", () => {
+describe("Aparência", () => {
   test("Simples until the person picks; Técnico saves it for this workspace", async () => {
     const { state, org } = unpicked(seedState());
-    await renderApp(`/org/${ORG_ID}/settings/account`, { api: createFakeApi(state) });
+    await renderApp(`/org/${ORG_ID}/settings/appearance`, { api: createFakeApi(state) });
     await settle(8);
     const group = screen().getByRole("radiogroup", { name: "Como os agentes falam com você" });
     expect(within(group).getByRole("radio", { name: "Simples" }).getAttribute("aria-checked")).toBe("true");

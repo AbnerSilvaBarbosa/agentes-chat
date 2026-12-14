@@ -428,6 +428,42 @@ describe("a picture's comments in the viewer", () => {
   });
 });
 
+describe("the right-click menu over the viewer", () => {
+  test("Copiar link da mensagem on a comment copies it and leaves the viewer open", async () => {
+    const copied: string[] = [];
+    const clipboard = navigator.clipboard;
+    Object.defineProperty(navigator, "clipboard", {
+      configurable: true,
+      value: { writeText: async (s: string) => void copied.push(s) },
+    });
+    try {
+      const { api, file } = await pictureWithTalk({ comments: THREE });
+      const { dialog } = await openViewer(api, file.id);
+      const talk = await openComments(dialog);
+      const comment = await waitFor(() => {
+        const found = within(talk)
+          .getAllByRole("article")
+          .find((a) => a.textContent?.includes("O título está cortado aqui."));
+        if (!found) throw new Error("no comment yet");
+        return found;
+      });
+      await act(async () => fireEvent.contextMenu(comment, { clientX: 40, clientY: 60 }));
+      await settle(2);
+      const item = within(screen().getByRole("menu", { name: "Ações" })).getByRole("menuitem", {
+        name: "Copiar link da mensagem",
+      });
+      // Radix closes a modal on the press, before the click: the menu is drawn outside the dialog's tree.
+      await act(async () => fireEvent.pointerDown(item, { button: 0, pointerType: "mouse" }));
+      await click(item);
+      await settle(4);
+      expect(copied).toHaveLength(1);
+      expect(screen().getByRole("dialog", { name: "banner.png" })).toBeTruthy();
+    } finally {
+      Object.defineProperty(navigator, "clipboard", { configurable: true, value: clipboard });
+    }
+  });
+});
+
 describe("Resolver in a picture's comments", () => {
   test("a pinned comment has Resolver; resolved, it says who and when, and Reabrir puts it back", async () => {
     const list: Comment[] = [
@@ -527,19 +563,46 @@ describe("a live file a comment points to", () => {
 });
 
 describe("a picture posted in a chat", () => {
-  async function postedIn(list: Comment[], count = list.length) {
+  async function postedIn(
+    list: Comment[],
+    count = list.length,
+    options: { by?: Actor; also?: boolean; thread?: boolean } = {},
+  ) {
     const made = await pictureWithTalk({ comments: list, count });
+    const other = options.also
+      ? await made.api.artifacts.upload(ORG_ID, new File(["x"], "notas.zip", { type: "application/zip" }), {
+          channelId: ENG_ID,
+        })
+      : null;
+    const by = options.by ?? { type: "agent", id: ATLAS_ID };
     made.state.messages.push({
       id: "m-picture",
       channelId: ENG_ID,
       threadId: null,
-      author: { type: "agent", id: ATLAS_ID },
+      author: by,
       body: "A arte nova do banner.",
       mentionedAgentIds: [],
-      agentRunId: "r-picture",
-      meta: { artifacts: [{ id: made.file.id, version: 1 }] },
-      createdAt: new Date().toISOString(),
+      agentRunId: by.type === "agent" ? "r-picture" : null,
+      meta: {
+        artifacts: [{ id: made.file.id, version: 1 }, ...(other ? [{ id: other.id, version: 1 }] : [])],
+      },
+      createdAt: new Date(Date.now() - 120_000).toISOString(),
     });
+    if (options.thread) {
+      // An older thread under it, opened with "Responder" before its talk moved to the comments.
+      made.state.messages.push({
+        id: "m-picture-reply",
+        channelId: ENG_ID,
+        threadId: "m-picture",
+        author: joao,
+        body: "Ficou ótimo.",
+        mentionedAgentIds: [],
+        agentRunId: null,
+        meta: {},
+        createdAt: new Date(Date.now() - 60_000).toISOString(),
+      } as Message);
+      await made.state.openThread?.(ORG_ID, "m-picture", new Date(Date.now() - 60_000).toISOString());
+    }
     const app = await renderApp(`/org/${ORG_ID}/c/${ENG_ID}`, { api: made.api });
     await settle(10);
     return { ...made, app };
@@ -557,6 +620,28 @@ describe("a picture posted in a chat", () => {
     expect(app.router.state.location.pathname).toBe(`/org/${ORG_ID}/c/${ENG_ID}`);
     expect(screen().getByRole("dialog", { name: "banner.png" })).toBeTruthy();
     await waitFor(() => expect(panel()).toBeTruthy());
+  });
+
+  test("its comments are its one talk: the line of a thread under it doesn't show", async () => {
+    await postedIn(THREE, 3, { thread: true });
+    await waitFor(() => expect(row().querySelector(".mf-chatline")).toBeTruthy());
+    expect(row().querySelectorAll(".thread-line")).toHaveLength(1);
+    cleanup();
+    // With another file beside it the message has its own thread, and its line.
+    await postedIn(THREE, 3, { thread: true, also: true });
+    await waitFor(() => expect(row().querySelector(".thread-line:not(.mf-chatline)")).toBeTruthy());
+  });
+
+  test("Responder opens the picture with its comments, not a thread", async () => {
+    const { app, state } = await postedIn([], 0, { by: joao });
+    await act(async () => fireEvent.mouseEnter(row()));
+    await click(within(within(row()).getByRole("toolbar")).getByRole("button", { name: "Responder" }));
+    await settle(8);
+    expect(app.router.state.location.pathname).toBe(`/org/${ORG_ID}/c/${ENG_ID}`);
+    expect(screen().getByRole("dialog", { name: "banner.png" })).toBeTruthy();
+    await waitFor(() => expect(panel()).toBeTruthy());
+    expect(screen().queryByRole("complementary", { name: "Thread" })).toBeNull();
+    expect(state.messages.some((m) => m.threadId === "m-picture")).toBe(false);
   });
 
   test("the viewer closes when the page changes under it", async () => {
@@ -715,11 +800,28 @@ describe("a page's comments in the viewer", () => {
     expect(dialog.querySelector(".mf-pagebox .mf-pin")).toBeNull();
   });
 
+  test("a reply in its comments that carries the page draws no card of it: the page is open beside them", async () => {
+    const { api, state, file } = await pageWithTalk([{ id: "c-version", by: ada, body: "Mudei o preço do Ouro." }]);
+    const reply0 = state.messages.find((m) => m.id === "c-version");
+    if (reply0) reply0.meta = { artifacts: [{ id: file.id, version: 1 }] };
+    const { dialog } = await openPage(api, file.id);
+    const talk = await openComments(dialog);
+    const reply = await waitFor(() => {
+      const found = within(talk)
+        .getAllByRole("article")
+        .find((a) => a.textContent?.includes("Mudei o preço do Ouro."));
+      if (!found) throw new Error("no reply yet");
+      return found;
+    });
+    expect(reply.querySelector(".artifact-cards, .mf-chatline")).toBeNull();
+  });
+
   test("with the comments open a click on the page marks its element, and the message carries it", async () => {
     const { api, state, file } = await pageWithTalk([]);
     const { dialog, frame } = await openPage(api, file.id);
     const talk = await openComments(dialog);
-    expect(dialog.querySelector(".izoom__hint")?.textContent).toBe("Clique num elemento da página para comentar nele");
+    // No standing hint over the page: Marcar's tip says what a click does.
+    expect(dialog.querySelector(".izoom__hint")).toBeNull();
     await fromPage(frame, { agentesHtml: "ready" });
     await fromPage(frame, {
       agentesHtml: "marked",

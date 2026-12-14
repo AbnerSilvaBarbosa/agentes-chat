@@ -10,6 +10,7 @@
   margin: 0;
 }
 .agent-package__team {
+  container: agent-package / inline-size;
   display: grid;
   gap: var(--space-1);
   min-width: 0;
@@ -103,6 +104,18 @@
   color: var(--ink);
   font-size: var(--text-md);
 }
+/* In a narrow message the two arrows would leave less than one line for the role and handle. */
+@container agent-package (max-width: 260px) {
+  .agent-package__caption {
+    flex-wrap: wrap;
+    justify-content: center;
+    row-gap: var(--space-1);
+  }
+  .agent-package__bio {
+    order: -1;
+    flex-basis: 100%;
+  }
+}
 @media (prefers-reduced-motion: no-preference) {
   .agent-package__card {
     transition: transform 220ms ease;
@@ -133,35 +146,21 @@
   color: var(--muted);
   font-size: var(--text-sm);
 }
+/* The counts as one quiet line ("Skills 1 · Wiki 1"), no box. */
 .agent-package__counts {
   display: flex;
   flex-wrap: wrap;
-  justify-content: center;
-  gap: var(--space-2) var(--space-1);
+  gap: 0 var(--space-3);
   margin: 0;
-  padding: var(--space-2);
-  border-radius: var(--radius-lg);
-  background: var(--card-well, var(--raised));
-  box-shadow: var(--card-well-shadow, none);
+  font-size: var(--text-sm);
+  color: var(--muted);
 }
 .agent-package__counts > div {
   display: flex;
-  flex-direction: column-reverse;
-  justify-content: flex-end;
-  flex: 1 1 0;
-  max-width: 100%;
-  text-align: center;
-  overflow-wrap: break-word;
-}
-.agent-package__counts dt {
-  font-size: var(--text-xs);
-  color: var(--muted);
+  gap: var(--space-1);
 }
 .agent-package__counts dd {
   margin: 0;
-  font-size: var(--text-h3);
-  line-height: 1.3;
-  font-weight: 650;
   color: var(--ink);
   font-variant-numeric: tabular-nums;
 }

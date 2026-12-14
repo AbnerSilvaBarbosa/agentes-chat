@@ -155,15 +155,19 @@ test("Android 13 and later confirm a copy themselves: a command's toast is copyT
 });
 
 describe("over art, on Android", () => {
-  test("Conectar uma IA's first page and an agent's sign-in and key: white back arrow and clock over the night, the theme's once the band is in", () => {
+  test("Conectar uma IA's first page and an agent's sign-in and key: white back arrow and clock over the night, the theme's once the band is in or over a light day", () => {
     // One cover for all three (`CoverStep`), which sets its own tint.
     const cover = src("features/ai/CoverStep.tsx");
     expect(cover).toContain("() => y.value < COVER_SCENE,");
+    // A key's result under the day (ADR 0160, addendum of 2026-12-13): in the light theme the sky is light.
+    expect(cover).toContain('const night = !(day && scheme === "light");');
     expect(cover).toContain(
-      "const tint = useMemo(() => ({ headerTintColor: overNight ? NIGHT_INK : c.ink }), [overNight, c.ink]);",
+      "const tint = useMemo(() => ({ headerTintColor: overNight && night ? NIGHT_INK : c.ink }), [overNight, night, c.ink]);",
     );
     expect(cover).toContain('const NIGHT_INK = "#ffffff";');
-    expect(cover).toContain('{focused && (ANDROID ? overNight : !titled) ? <StatusBar style="light" /> : null}');
+    expect(cover).toContain(
+      '{focused && night && (ANDROID ? overNight : !titled) ? <StatusBar style="light" /> : null}',
+    );
     expect(cover).toContain("{ANDROID ? <Stack.Screen options={tint} /> : null}");
     // The flow's other pages set the theme's: the bar keeps the last one set.
     const flow = src("features/ai/ConnectAi.tsx");

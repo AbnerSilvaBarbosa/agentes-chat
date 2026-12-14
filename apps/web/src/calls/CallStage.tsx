@@ -122,7 +122,15 @@ function InviteAgentDialog({
 }
 
 /** The kit's call bar on this tab's call: mic, camera, screen, captions (with an agent in it), invite, leave. */
-export function CallControls({ compact = false, start }: { compact?: boolean; start?: ReactNode }) {
+export function CallControls({
+  compact = false,
+  start,
+  end,
+}: {
+  compact?: boolean;
+  start?: ReactNode;
+  end?: ReactNode;
+}) {
   const { t } = useTranslation();
   const calls = useCalls();
   const s = useCallState((x) => x);
@@ -135,6 +143,7 @@ export function CallControls({ compact = false, start }: { compact?: boolean; st
       <KitCallControls
         size={compact ? "sm" : "md"}
         start={start}
+        end={end}
         words={{
           mute: t("call.mute"),
           cameraOff: t("call.cameraOff"),

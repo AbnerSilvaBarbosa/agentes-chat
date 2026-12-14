@@ -413,7 +413,7 @@ test("a call hears a confidential message only as its stub", async () => {
 
 test("the calls' own model: spoken answers and the recap go to the server's endpoint at its prices, nothing else can", async () => {
   const serverModel = {
-    endpoint: { style: "openai" as const, baseURL: "https://api.example.com/v1" },
+    endpoint: { style: "anthropic" as const, baseURL: "https://api.example.com" },
     apiKey: "test-reply-key-not-real",
     model: "small-model",
     prices: endpointPricesFromUsd({ input: 0.1, output: 0.4 }),
@@ -453,6 +453,8 @@ test("the calls' own model: spoken answers and the recap go to the server's endp
     serverModel.apiKey,
     serverModel.endpoint,
   ]);
+  // A spoken answer asks for the least thinking the model allows.
+  expect(sent?.request.effort).toBe("none");
   const voiceRow = await usageRow(reply.usageRecordId);
   expect(voiceRow).toMatchObject({ agentId: f.agent.id, provider: "custom", credentialId: null, model: sentId });
   expect(voiceRow?.costNanoUsd).toBe((voiceRow?.inputTokens ?? 0) * 100 + (voiceRow?.outputTokens ?? 0) * 400);
@@ -461,7 +463,7 @@ test("the calls' own model: spoken answers and the recap go to the server's endp
 
   // Unset: the workspace's own small model, as before, and none at all is refused.
   const ownReply = await voiceReply(calls, ask, () => {});
-  expect(f.provider.calls.at(-1)?.request.model).toBe(f.agent.model);
+  expect(f.provider.calls.at(-1)?.request).toMatchObject({ model: f.agent.model, effort: "none" });
   expect((await usageRow(ownReply.usageRecordId))?.credentialId).not.toBeNull();
   await expect(voiceReply({ ...calls, replyModel: async () => null }, ask, () => {})).rejects.toMatchObject({
     code: "call.no_model",
@@ -485,6 +487,7 @@ test("the calls' own model: spoken answers and the recap go to the server's endp
   const before = await summaryIds();
   expect(await postCallRecap({ ...withServer, resolveModel: withServer.recapModel }, call.id)).not.toBeNull();
   expect(f.provider.calls.at(-1)?.request.model).toBe(sentId);
+  expect(f.provider.calls.at(-1)?.request.effort).toBeUndefined();
   const recapIds = (await summaryIds()).filter((id) => !before.includes(id));
   expect(recapIds).toHaveLength(1);
   expect(await usageRow(recapIds[0] as string)).toMatchObject({

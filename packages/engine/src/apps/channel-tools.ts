@@ -25,6 +25,7 @@ import { sha256 } from "../crypto";
 import { dmReads, markChannelRead, markChannelUnread, openDm, setChannelMuted } from "../dms";
 import { ConflictError, ValidationError } from "../errors";
 import { channelMembersDetail, updateChannel } from "../management";
+import { appWordsMeta } from "../message-origin";
 import { postPersonMessage } from "../messages";
 import { listMembers, requirePermission } from "../organizations";
 import { CHANNEL_KEYS } from "../permissions";
@@ -699,10 +700,10 @@ export function registerChannelTools(deps: AppsToolDeps, p: AppPrincipal, tool: 
               threadId: args.thread_id ?? null,
               clientId: clientIdOf(args.idempotency_key),
               origin: "mcp",
-              // As `send_to_agent`'s: the person's request, written by their AI (ADR 0117, ADR 0120).
+              // As `send_to_agent`'s: the person's request, written by their AI (ADR 0250 addendum of 2026-12-13).
               meta: {
                 via: { kind: "app", grantId: p.grantId, name: p.app.name, brand: p.app.brand, host: p.app.host },
-                readOutside: true,
+                ...appWordsMeta(p.scopes),
               },
             },
           );

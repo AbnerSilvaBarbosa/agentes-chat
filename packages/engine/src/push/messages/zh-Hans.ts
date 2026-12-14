@@ -40,6 +40,8 @@ export const strings: Partial<PushStrings> = {
   noInternetLentOffline: (c) => `它们只使用 ${c} 的网络，而它已离线。`,
   noInternetLentStalled: (c) => `它们只使用 ${c} 的网络，而它现在没有共享。`,
   noInternetOwn: (c) => `${c} 没有网络。请检查它的连接。`,
+  diskFullTitle: (c) => `${c} 的磁盘快满了`,
+  diskFullBody: "请智能体删掉没人再用的缓存和文件。",
   browserHandoffTitle: (a) => `${a} 需要你在浏览器中帮忙`,
   browserHandoffReminderTitle: (a) => `${a} 仍在等你到浏览器中帮忙`,
   browserHandoffBody: "点按打开画面。",

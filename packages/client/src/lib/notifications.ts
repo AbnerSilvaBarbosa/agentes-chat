@@ -443,6 +443,7 @@ export type OpenTarget =
           | "billing"
           | "approvals"
           | "right_hand"
+          | "storage"
           | "voice";
       };
     }
@@ -570,6 +571,9 @@ export function openTarget(n: AppNotification): OpenTarget | null {
       params: { section: "skills" },
       ...(s.skillId ? { search: { skill: s.skillId } } : {}),
     };
+  // The workspace's own Cloud computer's disk is almost full: Storage, where its disk and the way to clear it show.
+  if (n.kind === "computer_disk_full" && n.latest.storage)
+    return { to: "/org/$orgId/settings/$section", params: { section: "storage" } };
   if (
     n.kind === "machine_connected" ||
     n.kind === "computer_ready" ||

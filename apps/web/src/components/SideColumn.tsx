@@ -13,6 +13,7 @@ import { useOrg } from "@/components/org-context";
 import { PanelGrip, SIDE_COLUMN_DOCK } from "@/components/PanelGrip";
 import { useNow } from "@/hooks/useNow";
 import { leaveAnimated } from "@/lib/leave";
+import { recentFilesFilters } from "@/lib/prefetch";
 import { STORAGE_KEYS, storage, storedStrings } from "@/lib/storage";
 import "./side-column.css";
 
@@ -120,9 +121,11 @@ export interface RecentFilesRead {
  * messages (`inDrive: false`). The column reads them once, waits on that read and hands it to `RecentFiles`: two reads
  * of one list hear its answer in turn, so the column's other sections showed a frame before the files pushed them down.
  */
+export { recentFilesFilters };
+
 export function useRecentFiles(channelId: string): RecentFilesRead {
   const { org } = useOrg();
-  const files = useArtifacts(org.id, { channelId });
+  const files = useArtifacts(org.id, recentFilesFilters(channelId));
   return {
     shown: (files.artifacts ?? []).filter((a) => a.inDrive !== false).slice(0, FILES),
     pending: files.isPending,
@@ -258,13 +261,19 @@ export function SideSheet({
     };
   }, [pages, moved]);
   // Its header as tall as the page's (`SideHead`), followed as that one grows or another takes its place.
+  const lastHeadH = useRef<string>("");
   useLayoutEffect(() => {
     const of = pages.querySelector(":scope > .shell__main > .channel__header");
     if (head.current?.of === of) return;
     head.current?.stop();
     head.current = null;
     if (!(of instanceof HTMLElement)) return;
-    const fit = () => pages.style.setProperty("--side-head-h", `${of.offsetHeight}px`);
+    const fit = () => {
+      const next = `${of.offsetHeight}px`;
+      if (next === lastHeadH.current) return;
+      lastHeadH.current = next;
+      pages.style.setProperty("--side-head-h", next);
+    };
     fit();
     const watch = typeof ResizeObserver === "function" ? new ResizeObserver(fit) : null;
     watch?.observe(of);
@@ -274,6 +283,7 @@ export function SideSheet({
     () => () => {
       head.current?.stop();
       head.current = null;
+      lastHeadH.current = "";
       pages.style.removeProperty("--side-head-h");
     },
     [pages],

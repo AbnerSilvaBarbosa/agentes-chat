@@ -40,6 +40,8 @@ export const strings: Partial<PushStrings> = {
   noInternetLentOffline: (c) => `${c} のインターネットだけを使っていますが、オフラインです。`,
   noInternetLentStalled: (c) => `${c} のインターネットだけを使っていますが、今は共有されていません。`,
   noInternetOwn: (c) => `${c} がインターネットに接続できません。接続を確認してください。`,
+  diskFullTitle: (c) => `${c} のディスクがほぼいっぱいです`,
+  diskFullBody: "誰も使っていないキャッシュやファイルを消すよう、エージェントに頼んでください。",
   browserHandoffTitle: (a) => `${a} がブラウザであなたの助けを求めています`,
   browserHandoffReminderTitle: (a) => `${a} がまだブラウザであなたを待っています`,
   browserHandoffBody: "タップして画面を開く",

@@ -674,7 +674,7 @@ function AgentCardBody({ agent, onDone }: { agent: Agent; onDone: () => void }) 
       {line && shown?.line && (
         <div className={line.icon ? "profile-card__status ac-iconline" : "profile-card__status"}>
           <span className="profile-card__status-emoji" aria-hidden="true">
-            {line.icon ? <Icon name={line.icon} size={16} /> : line.emoji}
+            {line.icon && <Icon name={line.icon} size={16} />}
           </span>
           <span>
             {line.text}

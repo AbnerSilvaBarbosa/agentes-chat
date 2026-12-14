@@ -1,9 +1,10 @@
 import { describe, expect, test } from "bun:test";
 import type { Agent, ConnectorDef, PluginInstall, PluginRecipe } from "@agenteschat/client";
 import { connectedItems } from "@agenteschat/client/lib/connected";
-import { catalogShelves, categoryIcon, suggestionsOf } from "../../src/features/connectors/logic";
+import { catalogShelves, suggestionsOf } from "../../src/features/connectors/logic";
 import {
   defaultPluginAgent,
+  deviceStage,
   installLine,
   installOpens,
   isPluginTile,
@@ -115,8 +116,14 @@ describe("plugins in the store", () => {
       ["messaging", ["plugin:whatsapp"]],
       ["appStores", ["plugin:app-store-connect"]],
     ]);
-    expect(categoryIcon("messaging")).toBe("message");
-    expect(categoryIcon("appStores")).toBe("phone");
+  });
+
+  test("HeyGen on the marketing shelf, beside the marketing services", () => {
+    const tiles = pluginTiles([recipe("heygen", { category: "marketing" })], []);
+    const shelves = catalogShelves([def("mailchimp", { category: "marketing" }), ...tiles]);
+    expect(shelves.map((s) => [s.key, s.defs.map((d) => d.id)])).toEqual([
+      ["marketing", ["mailchimp", "plugin:heygen"]],
+    ]);
   });
 
   test("search over a plugin's id and its words", () => {
@@ -164,6 +171,13 @@ describe("installing on an agent", () => {
     expect(installLine({ status: "installing", account: null }, words)).toEqual({ text: "Instalando", amber: false });
     expect(installLine({ status: "waiting", account: null }, words)).toEqual({ text: "Esperando você", amber: true });
     expect(installLine({ status: "broken", account: "@acme" }, words)).toEqual({ text: "Parou", amber: true });
+  });
+
+  test("a code to type on HeyGen's page: the agent at work until it comes, then the code, a new one once it ran out", () => {
+    expect(deviceStage({})).toBe("waiting");
+    expect(deviceStage({ code: "-" })).toBe("waiting");
+    expect(deviceStage({ code: "WXYZ-2345" })).toBe("code");
+    expect(deviceStage({ code: "WXYZ-2345", expired: true })).toBe("expired");
   });
 
   test("X's sign-in comes back to the app's own link, its query handed to the server", () => {

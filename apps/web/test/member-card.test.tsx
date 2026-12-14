@@ -276,6 +276,8 @@ describe("an agent's card", () => {
       "Copiar @ada",
       "Editar agente",
       "Copiar link",
+      "Arquivar agente",
+      "Apagar agente",
       "Copiar ID",
     ]);
   });

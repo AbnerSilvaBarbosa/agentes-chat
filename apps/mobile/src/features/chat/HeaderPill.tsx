@@ -19,6 +19,8 @@ import { usePane } from "@/ui/pane";
 import { rippleOf } from "@/ui/ripple";
 import { useFontScale } from "@/ui/text-scale";
 import { WordCutText } from "@/ui/WordCutText";
+import { type StatusWords, wordsOf } from "../status/logic";
+import { StatusWordsText } from "../status/StatusWords";
 import { centredRoom, materialBarTitleRoom, materialPanePill, panePillRoom, pillRoom } from "./pill-room";
 
 /** iOS 26's bar, whose buttons are the system's glass ones; before it our own 44-point buttons side by side. */
@@ -99,7 +101,8 @@ export interface HeaderPillProps {
   /** Android: drawn before the name, in its line (a channel's "#"). */
   mark?: ReactNode;
   title: string;
-  subtitle?: string | undefined;
+  /** Its quiet line: an agent's status in it leads with our icon (`IconWords`). */
+  subtitle?: StatusWords | undefined;
   working?: boolean;
   /** Only the lead, in a circle (reading far up the conversation); the words fade and come back with the width. */
   collapsed?: boolean;
@@ -235,7 +238,7 @@ function GlassPill({
         </Text>
         {subtitle ? (
           <Text variant="caption" numberOfLines={1} maxFontSizeMultiplier={PILL_MAX} onLayout={measured(setLineWidth)}>
-            {subtitle}
+            <StatusWordsText words={subtitle} variant="caption" color={colors.muted} cap={PILL_MAX} />
           </Text>
         ) : null}
       </View>
@@ -272,7 +275,7 @@ function GlassPill({
             </WordCutText>
             {subtitle ? (
               <StatusLine
-                text={subtitle}
+                words={subtitle}
                 natural={lineWidth}
                 // Closed, the line is faded out: no sliding to read it.
                 box={(closed ? room : (target ?? room)) - chrome}
@@ -367,7 +370,7 @@ function BarTitle({
               maxFontSizeMultiplier={PILL_MAX}
               style={styles.barLine}
             >
-              {subtitle}
+              <StatusWordsText words={subtitle} variant="caption" color={colors.muted} cap={PILL_MAX} />
             </Text>
           ) : null}
         </View>
@@ -378,13 +381,13 @@ function BarTitle({
 
 /** The quiet line: each new one rolls in over the last. `still`: it never slides to show its end. */
 function StatusLine({
-  text,
+  words,
   natural,
   box,
   reduced,
   still,
 }: {
-  text: string;
+  words: StatusWords;
   natural: number;
   box: number;
   reduced: boolean;
@@ -395,8 +398,12 @@ function StatusLine({
   return (
     <View style={[styles.lineBox, { height }]}>
       <LayoutAnimationConfig skipEntering>
-        <Animated.View key={text} {...(reduced ? {} : { entering: rollIn, exiting: rollOut })} style={styles.line}>
-          <SlidingText text={text} natural={natural} box={box} still={reduced || still} />
+        <Animated.View
+          key={wordsOf(words)}
+          {...(reduced ? {} : { entering: rollIn, exiting: rollOut })}
+          style={styles.line}
+        >
+          <SlidingText words={words} natural={natural} box={box} still={reduced || still} />
         </Animated.View>
       </LayoutAnimationConfig>
     </View>
@@ -407,7 +414,18 @@ function StatusLine({
  * A line longer than the pill slides once to its end and back, so all of it gets read; it rests with "…". `still`
  * (reduced motion, an agent's passing step): it only rests.
  */
-function SlidingText({ text, natural, box, still }: { text: string; natural: number; box: number; still: boolean }) {
+function SlidingText({
+  words,
+  natural,
+  box,
+  still,
+}: {
+  words: StatusWords;
+  natural: number;
+  box: number;
+  still: boolean;
+}) {
+  const { colors } = useTheme();
   const x = useSharedValue(0);
   const [free, setFree] = useState(false);
   const over = natural - box;
@@ -440,7 +458,7 @@ function SlidingText({ text, natural, box, still }: { text: string; natural: num
   return (
     <Animated.View style={[free && { width: natural + 2 }, moved]}>
       <Text variant="caption" tone="muted" numberOfLines={1} maxFontSizeMultiplier={PILL_MAX}>
-        {text}
+        <StatusWordsText words={words} variant="caption" color={colors.muted} cap={PILL_MAX} />
       </Text>
     </Animated.View>
   );

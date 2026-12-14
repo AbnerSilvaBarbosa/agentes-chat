@@ -358,3 +358,10 @@ screen, and a message carried boxes of its own.
   words with the chevron right after them. A link to a message or a file the reader can't open is a quiet, regular
   line after a lock, with no plate (`UnreachableRef`; the web's `.message-ref--none`), so it never reads as a pill to
   tap; a link that opens keeps its pill. Web and phone alike.
+
+## Addendum (2026-12-13) on iPhone thread headers
+
+A thread puts both its title and its context in the navigation bar. Starting the fade at the status bar let scrolling
+messages show through both lines. Keep the page color or wallpaper solid to the measured bottom of the thread bar,
+then fade across the eight points before the first row. This works with Reduce Transparency enabled. Conversations
+with portraits keep their longer blur through the name below the bar.

@@ -23,20 +23,20 @@ function databaseApi() {
   return { state, api, databases };
 }
 
-/** Settings › Connectors, then Browse connectors: the store, its root. */
+/** Settings › Apps, then Open the app store: the store's dialog, its root. */
 const openCatalog = async (api: ReturnType<typeof createFakeApi>) => {
   await renderApp(`/org/${ORG_ID}/settings/connectors`, { api });
   await settle(8);
   return openStore();
 };
-/** From the store, Settings at its top: back to Settings › Connectors and what is connected. */
+/** From the store, Manage apps at its top: back to Settings › Apps and what is connected. */
 const backToSettings = async () => {
-  const store = document.querySelector(".store") as HTMLElement;
-  await click(within(store).getByRole("link", { name: "Configurações" }));
+  const store = document.querySelector(".app-store") as HTMLElement;
+  await click(within(store).getByRole("link", { name: "Gerenciar aplicativos" }));
   await settle(8);
 };
 
-describe("Connectors → Database", () => {
+describe("Apps → Database", () => {
   test("the card is in Desenvolvimento, says how it connects, and no jargon", async () => {
     const { api } = databaseApi();
     const store = await openCatalog(api);

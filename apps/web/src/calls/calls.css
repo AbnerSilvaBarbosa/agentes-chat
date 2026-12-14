@@ -1,6 +1,8 @@
 /* Calls (ADR 0297): the stage, the bar over a conversation, the small window, the recap card, the voice list. */
 
 .call-stage {
+  /* Over a conversation's messages, which take the room left: the call never shrinks to make them room. */
+  flex: none;
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
@@ -19,6 +21,9 @@
 
 .call-stage__tiles {
   display: grid;
+  /* Many tiles scroll in their own box: the messages under the call keep room on a short window. */
+  max-height: 55dvh;
+  overflow-y: auto;
   /* Room for a long name to wrap at its spaces and hyphens, not inside its words. */
   grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
   gap: var(--space-3);
@@ -27,6 +32,8 @@
 .call-tile-slot {
   display: grid;
   min-width: 0;
+  /* A tile's own shape: the face inside is a share of the tile's height, which nothing else gives it. */
+  aspect-ratio: 16 / 9;
 }
 
 .call-tile-slot__sky {
@@ -52,6 +59,7 @@
 
 .call-strip,
 .call-notice {
+  flex: none;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -80,7 +88,7 @@
 
 .call-strip__faces {
   display: inline-flex;
-  gap: var(--space-1);
+  gap: var(--space-2);
 }
 
 .call-strip__acts,
@@ -114,12 +122,6 @@
   box-shadow: var(--e2);
 }
 
-.call-mini__bar {
-  display: flex;
-  align-items: center;
-  gap: var(--space-1);
-}
-
 .call-mini__who {
   display: flex;
   flex: 1;
@@ -141,11 +143,6 @@
   list-style: none;
 }
 
-/* In the members column: on its heading's words, the heading's own 8 under it (no group gap on top). */
-.call-members .voice-roster {
-  padding-inline-start: var(--space-2);
-}
-
 .voice-roster__row {
   gap: var(--space-2);
   min-height: var(--control-h-sm);
@@ -153,14 +150,10 @@
   font-size: var(--text-sm);
 }
 
-.voice-roster__face {
+.voice-roster__face,
+.call-face {
   display: inline-flex;
   flex-shrink: 0;
-  border-radius: var(--radius-full);
-}
-
-.voice-roster__row[data-speaking] .voice-roster__face {
-  box-shadow: 0 0 0 2px var(--ok);
 }
 
 .voice-roster__row[data-joining] {
@@ -182,12 +175,6 @@
   gap: var(--space-3);
   max-width: var(--msg-card-w);
   margin-top: var(--space-2);
-}
-
-.call-recap__who {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-1);
 }
 
 .call-recap__sec {

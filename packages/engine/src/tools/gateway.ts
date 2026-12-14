@@ -179,13 +179,17 @@ const DRIVE_TRASH = new Set(["delete_files", "restore_files"]);
  * Merge, deploy, rollback, sends, deletes and whatever else `alwaysAsks` names: a person covering someone decides
  * these only when that person turned it on (`approval_covers.risky`). Not the app's own message to a person of the
  * workspace, which leaves nothing, nor a move to the Drive's trash or out of it: a connected app's tool carries a
- * prefix and a scope, so it is never taken for them.
+ * prefix and a scope, so it is never taken for them. The risky words are read in the tool's `own` name (`ownToolName`):
+ * a connection named for sending (MillionSend, Resend) does not make its `create_broadcast` a send.
  */
-export const highRisk = (tool: string, scope: string) =>
+export const highRisk = (tool: string, scope: string, own = tool) =>
   !MAIL_QUIET.has(scope) &&
   !(tool === SEND_DM_TOOL && scope === "") &&
   !(DRIVE_TRASH.has(tool) && scope === "drive:write") &&
-  (alwaysAsks(tool) || ALWAYS_SENSITIVE.test(scope) || RISKY_WORDS.test(`${tool} ${scope}`));
+  (alwaysAsks(tool) || ALWAYS_SENSITIVE.test(scope) || RISKY_WORDS.test(`${own} ${scope}`));
+
+/** The server's own name of a connected app's tool (`create_broadcast`), without its connection's prefix. */
+export const ownToolName = (tool: Pick<ToolDefinition, "name" | "connector">) => tool.connector?.tool ?? tool.name;
 
 /**
  * The kinds "Aprovar sempre" keeps for this call (`approval_rules`), the narrowest first: a saved rule of any of them
@@ -997,7 +1001,7 @@ export function createToolGateway(deps: {
         ownerUserId: owner.ownerUserId,
         ownerRoleId: owner.ownerRoleId,
         requestedByUserId: authority.personId,
-        highRisk: highRisk(tool.name, tool.scope),
+        highRisk: highRisk(tool.name, tool.scope, ownToolName(tool)),
         // Decided by its time at the latest (else its run asks then), and within a day like any request.
         expiresAt: new Date(Math.min(slot.runAt.getTime(), now().getTime() + APPROVAL_TTL_MS)),
         routineId: slot.routineId,
@@ -1161,16 +1165,26 @@ export function createToolGateway(deps: {
   }
 
   /**
-   * Whether a run nobody is behind still does routine `routineId`'s own job (ADR 0053, addenda 2026-11-13 and
-   * 2026-12-10): that routine's report woke it (`routine_handoff`), or the job's own work came back to it from a run
+   * Whether a run nobody is behind still does the routine of `brief`'s own job (ADR 0053, addenda 2026-11-13,
+   * 2026-12-10 and 2026-12-14): that routine's report woke it (`routine_handoff`), or the job's own work came back to it from a run
    * doing that job (`cameBackTo`: a teammate's answer or what came of a note, its own follow-up, its task's end, a
-   * person's "Continuar"), and what joined it since is only more of what came back to that run or to itself, or a
-   * teammate's own words (`teammateTyped`). Walked through the server's links, never text. `webhook`: a plain webhook
+   * person's "Continuar"), and what joined it since is only more of what came back to that run or to itself, to
+   * another of the routine's runs for the same group (`sameGroup`), or a teammate's own words (`teammateTyped`). Walked through the server's links, never text. `webhook`: a plain webhook
    * feeds the chain (`fedByWebhook`), so a person who wrote into one of its runs never took it over.
    */
-  async function onOwnJob(ctx: ToolContext, routineId: string, webhook: boolean) {
+  async function onOwnJob(ctx: ToolContext, brief: RoutineBrief, webhook: boolean) {
+    const { routineId } = brief;
     let runId = ctx.runId;
     let mustBeRoutine = false;
+    // A burst of calls in one group starts a run per call; a teammate who answers their questions in one reply sends
+    // one notice per asking run, and those join the run the first one woke. Each brings back the same conversation's
+    // job, so it keeps it; another group's never does.
+    let group: Promise<string | null> | undefined;
+    const sameGroup = async (otherRunId: string) => {
+      group ??= firingLine(ctx, brief.routineRunId);
+      const line = await group;
+      return !!line && (await siblingLine(ctx, otherRunId, routineId)) === line;
+    };
     for (let depth = 0; depth <= MAX_AUTHORITY_CHAIN; depth++) {
       const [run] = await ctx.db
         .select({
@@ -1202,11 +1216,40 @@ export function createToolGateway(deps: {
       // A teammate's own words that joined it may choose the job's arguments; anyone else's may not.
       for (const id of await joinedReads(ctx, runId)) {
         const to = await cameBackTo(ctx, id, runId);
-        if (to !== from && to !== runId && !(await teammateTyped(ctx, id))) return false;
+        if (to === from || to === runId || (await teammateTyped(ctx, id))) continue;
+        if (!to || !(await sameGroup(to))) return false;
       }
       runId = from;
     }
     return false;
+  }
+
+  /** The group a routine's firing serves (`routine_runs.event.line`, the signed `group`), or null when it has none. */
+  async function firingLine(ctx: ToolContext, routineRunId: string) {
+    if (!UUID.test(routineRunId)) return null;
+    const [fired] = await ctx.db
+      .select({ line: sql<string | null>`${schema.routineRuns.event}->>'line'` })
+      .from(schema.routineRuns)
+      .where(and(eq(schema.routineRuns.orgId, ctx.orgId), eq(schema.routineRuns.id, routineRunId)));
+    return fired?.line || null;
+  }
+
+  /** The group of the firing of routine `routineId` that started this agent's background run `runId`, or null. */
+  async function siblingLine(ctx: ToolContext, runId: string, routineId: string) {
+    const [run] = await ctx.db
+      .select({ meta: messages.meta })
+      .from(agentRuns)
+      .innerJoin(messages, and(eq(messages.orgId, agentRuns.orgId), eq(messages.id, agentRuns.triggerMessageId)))
+      .where(
+        and(
+          eq(agentRuns.orgId, ctx.orgId),
+          eq(agentRuns.id, runId),
+          eq(agentRuns.agentId, ctx.agentId),
+          eq(agentRuns.background, true),
+        ),
+      );
+    const sibling = routineBriefOf(run?.meta);
+    return sibling?.routineId === routineId ? firingLine(ctx, sibling.routineRunId) : null;
   }
 
   /**
@@ -1811,7 +1854,7 @@ export function createToolGateway(deps: {
             : authority?.kind === "unattended" &&
                 fedByRoutine(authority) &&
                 authority.brief &&
-                (await onOwnJob(ctx, authority.brief.routineId, fedByWebhook(authority)))
+                (await onOwnJob(ctx, authority.brief, fedByWebhook(authority)))
               ? authority.brief
               : null;
       const ownJob = ownJobBrief ? await ownJobCovers(ctx, ownJobBrief, tool, call.input) : false;
@@ -1943,6 +1986,17 @@ export function createToolGateway(deps: {
           ...input,
         });
 
+      if (ctx.askOnly && (!approves || ahead)) {
+        return finish(
+          {
+            content:
+              "This run is waiting for a person: only another action that needs approval may be asked now. End your turn.",
+            isError: true,
+            data: { code: "bridge.run_waiting" },
+          },
+          "refused",
+        );
+      }
       // Its tool_result step, audit and team action are the approved action's own (`runApproved`).
       if (ahead) {
         const output = await withPlaces(ctx, withRepo(await runApproved(ctx, ahead, call.toolUseId)));
@@ -2006,7 +2060,7 @@ export function createToolGateway(deps: {
             approveAlways: remember,
             approvers: asked?.approvers ?? null,
             requestedByUserId: authority ? (authority.personId ?? routineCreatorOf(authority)) : null,
-            highRisk: highRisk(tool.name, tool.scope),
+            highRisk: highRisk(tool.name, tool.scope, ownToolName(tool)),
           })
           .onConflictDoNothing()
           .returning();

@@ -33,6 +33,7 @@ import { type IntegrationPrincipal, isIntegrationPrincipal } from "../integratio
 import { buildIntegrationMcpServer } from "../integrations/mcp";
 import type { Judge } from "../judge";
 import type { MachineCaller } from "../machine-hub";
+import { appWordsMeta } from "../message-origin";
 import { getMessage, listMessages, type MessageView, postPersonMessage } from "../messages";
 import { getMembership } from "../organizations";
 import type { RoutineHookDeps } from "../routine-hooks";
@@ -725,11 +726,11 @@ export function buildAppsMcpServer(deps: AppsToolDeps, p: AppPrincipal, version:
           threadId: args.thread_id ?? null,
           clientId: `app:${sha256(`${p.grantId}:${key}`).slice(0, 40)}`,
           origin: "mcp",
-          // The person's own request, with their permissions, but written by their AI, which may carry text it read
-          // elsewhere: outside content for learning and for what the run relays (ADR 0117, ADR 0120).
+          // The person's request, written by their AI: their own words when the connection holds `manage`, else
+          // relayed (`appWordsMeta`, ADR 0250 addendum of 2026-12-13). `via` keeps the "sent through" mark.
           meta: {
             via: { kind: "app", grantId: p.grantId, name: p.app.name, brand: p.app.brand, host: p.app.host },
-            readOutside: true,
+            ...appWordsMeta(p.scopes),
           },
         },
       );

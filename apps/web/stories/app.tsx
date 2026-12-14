@@ -5,9 +5,12 @@ import { isAppLocale } from "@agenteschat/i18n/locale";
 import { redrawSkies, SKY_FRAME_MS, seededRandom, trackInput } from "@agenteschat/ui";
 import type { StoryContext, StoryObj } from "@storybook/react-vite";
 import { createMemoryHistory, createRouter, RouterProvider } from "@tanstack/react-router";
+import { createPortal } from "react-dom";
 import { AppProviders, type AppServices } from "@/app/providers";
 import { createQueryClient } from "@/app/query-client";
+import { DesktopWindowButtons } from "@/components/DesktopWindowButtons";
 import { type LocaleCode, loadI18n, rememberLocale } from "@/i18n";
+import { desktopWindowButtons } from "@/lib/desktop";
 import { STORAGE_KEYS, storage } from "@/lib/storage";
 import { createToastStore } from "@/lib/toast";
 import { routeTree } from "@/routeTree.gen";
@@ -257,6 +260,9 @@ export function screen(path: string, options: ScreenOptions = {}): StoryObj {
         <div data-whole-window="" style={{ position: "fixed", inset: 0, overflow: "hidden" }}>
           <AppProviders services={services}>
             <RouterProvider router={router} />
+            {/* On Windows the window's buttons, beside the app's root as `mountWindowButtons` puts them: over its
+                dialogs, which open in the page's body too. */}
+            {desktopWindowButtons() && createPortal(<DesktopWindowButtons />, document.body)}
           </AppProviders>
         </div>
       );

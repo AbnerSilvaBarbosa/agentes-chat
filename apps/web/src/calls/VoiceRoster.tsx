@@ -25,11 +25,15 @@ export function VoiceRoster({ channelId }: { channelId: string }) {
           <li
             key={`${p.kind}:${p.id}`}
             className="voice-roster__row ac-iconline"
-            data-speaking={live?.speaking || live?.activity === "speaking" || undefined}
             data-joining={p.state === "joining" || undefined}
           >
             <span className="voice-roster__face">
-              <ActorAvatar actor={{ type: p.kind, id: p.id }} name={name(p.kind, p.id)} size="xs" />
+              <ActorAvatar
+                actor={{ type: p.kind, id: p.id }}
+                name={name(p.kind, p.id)}
+                size="xs"
+                speaking={live?.speaking || live?.activity === "speaking"}
+              />
             </span>
             <span className="voice-roster__name">{name(p.kind, p.id)}</span>
           </li>

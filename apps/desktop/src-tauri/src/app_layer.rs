@@ -381,6 +381,8 @@ fn ensure_layer(app: &AppHandle) -> Result<tauri::Webview, String> {
         .on_page_load(move |_, payload| {
             if matches!(payload.event(), PageLoadEvent::Finished) {
                 lock(&on_load).loaded = true;
+                // It draws the window's buttons on Windows: it hears how the window is (title_bar.rs).
+                crate::title_bar::page_loaded(&on_load, LABEL);
             }
         });
     window
@@ -532,9 +534,13 @@ pub fn site_changed(app: &AppHandle) {
     emit_state(app);
 }
 
-/// The site's title changed: kept for when the layer steps aside. False while the layer names the window itself.
+/// The site's title changed: kept for when the layer steps aside. False while the layer names the window itself,
+/// or when the title did not change (avoids redundant AppKit title-bar relayouts and traffic-light repositions).
 pub fn site_title(app: &AppHandle, title: &str) -> bool {
     let mut inner = lock(app);
+    if inner.site_title.as_deref() == Some(title) {
+        return false;
+    }
     inner.site_title = Some(title.to_string());
     !(inner.shown && inner.mode == Mode::Full && inner.route.as_ref().and_then(Route::title_key).is_some())
 }

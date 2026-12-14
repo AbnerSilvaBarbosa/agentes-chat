@@ -97,6 +97,9 @@ export function putBack() {
   delete (navigator as { onLine?: unknown }).onLine;
   delete (screen as { availHeight?: unknown }).availHeight;
   delete document.documentElement.dataset.desktopStory;
+  // How a story said the window is (title_bar.rs tells the app's pages on Windows).
+  for (const name of ["data-maximized", "data-window-inactive", "data-system-bar", "data-snap"])
+    document.documentElement.removeAttribute(name);
 }
 
 /**

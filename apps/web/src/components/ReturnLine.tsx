@@ -151,12 +151,12 @@ function ReturnsPopover({
               <span className="ac-mediarow__face">
                 <ActorAvatar actor={{ type: "agent", id: r.agentId }} name={name} />
               </span>
-              <span className="ac-mediarow__head thread-pop__name ac-captop">
+              <span className="ac-mediarow__head thread-pop__name ac-captop ac-tailrow">
                 <b>{name}</b>
+                <small className="pins-pop__time ac-tail">
+                  {r.held ? <WaitMark still={!canAnswer} /> : returnClock(t, i18n.language, r.at, now)}
+                </small>
               </span>
-              <small className="ac-mediarow__end pins-pop__time ac-captop">
-                {r.held ? <WaitMark still={!canAnswer} /> : returnClock(t, i18n.language, r.at, now)}
-              </small>
               <small className="ac-mediarow__body thread-pop__sub returns-pop__about">{r.about}</small>
             </>
           );

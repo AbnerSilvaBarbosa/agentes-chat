@@ -32,9 +32,8 @@ test("pages use the width they have: no column capped short of the work area, si
     ".issue-description",
     ".routines",
     ".page.team",
-    // Settings and the connector store it opens.
+    // Settings (the app store over it is a dialog).
     ".settings",
-    ".store-wrap",
     // A task's page, proposals, an agent's memory, search results.
     ".page--full",
     ".mi-q p",

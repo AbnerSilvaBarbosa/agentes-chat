@@ -26,6 +26,24 @@ export const Loading: StoryObj = cover("server=here", {
   covers: ["cover/loading"],
 });
 
+/**
+ * On Windows the window has no title bar of the system's and the cover draws its own (ADR 0306): a strip along the top
+ * that drags the window, and its minimize, maximize and close.
+ */
+export const LoadingOnWindows: StoryObj = cover("server=here&platform=windows", {
+  ...hereAnswers,
+  waits: false,
+  play: () => new Promise((ok) => setTimeout(ok, 3000)),
+});
+
+/** Maximized: the middle button puts the window back. */
+export const LoadingOnWindowsMaximized: StoryObj = cover("server=here&platform=windows", {
+  ...hereAnswers,
+  waits: false,
+  start: () => document.documentElement.setAttribute("data-maximized", ""),
+  play: () => new Promise((ok) => setTimeout(ok, 3000)),
+});
+
 /** The server answers and its page never painted: loaded again twice, then said. */
 export const PageNeverPainted: StoryObj = {
   ...cover("server=here", {

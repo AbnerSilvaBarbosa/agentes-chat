@@ -104,6 +104,11 @@ html:not([data-pointer]) :is(a, button).home-row:focus-visible {
   color: var(--ink2);
   overflow-wrap: anywhere;
 }
+/* An agent's line leads with our icon (ADR 0084), its words 4 after it. */
+.home-row__sub-icon {
+  margin-inline-end: var(--space-1);
+  color: var(--muted);
+}
 .home-row__meta {
   font-size: 12.5px;
   line-height: 18px;

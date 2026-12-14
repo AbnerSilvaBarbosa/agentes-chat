@@ -12,7 +12,7 @@
 .dk-sx__acts {
   display: contents;
 }
-/* A Mac: the window's top bar still drags the window over the scrim. */
+/* The window's top bar still drags the window over the scrim (a Mac, Windows without the system's title bar). */
 .dk-sx__drag {
   position: fixed;
   inset: 0 0 auto;

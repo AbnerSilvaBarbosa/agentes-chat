@@ -176,6 +176,41 @@ describe("Configurações → Armazenamento", () => {
     );
   });
 
+  test("almost out of room on the Cloud: the bigger disk another plan gives, the way there for the payer, whom to ask for others", async () => {
+    const offer = async (payer: { you: boolean; name: string | null }, use: number) => {
+      cleanup();
+      const api = createFakeApi(
+        seedState({
+          authConfig: { ...seedState().authConfig, billingUrl: "https://billing.example.com" },
+          limits: {
+            members: { used: 2, limit: 5, payer },
+            storage: { usedBytes: 0, limitBytes: null, ownStorage: false },
+            uploads: { usedBytes24h: 0, limitBytesPerDay: null },
+            biggerDisk: { gb: 1000 },
+          },
+        }),
+      );
+      fakeMachinesOf.get(api)?.setSetup({ state: "ready", machineId: "machine_1" });
+      fakeMachinesOf.get(api)?.pair({
+        name: "Computador da Acme",
+        kind: "managed",
+        os: "other",
+        disk: { freeGb: 500 * (1 - use), use, sharedGb: 2, sizeGb: 500 },
+      });
+      await renderApp(`/org/${ORG_ID}/settings/storage`, { api });
+      await settle(5);
+      return screen().getByRole("region", { name: "Computador do workspace" });
+    };
+    // Filling up, not yet at the last line: no offer.
+    expect(text(await offer({ you: true, name: null }, 0.9))).not.toContain("1.000 GB");
+    const payer = await offer({ you: true, name: null }, 0.96);
+    expect(text(payer)).toContain("Outro plano vem com um disco de 1.000 GB.");
+    expect(within(payer).getByRole("button", { name: "Ver o plano" })).toBeTruthy();
+    const other = await offer({ you: false, name: "Bia" }, 0.96);
+    expect(text(other)).toContain("Outro plano vem com um disco de 1.000 GB. Peça a Bia, que paga o plano.");
+    expect(within(other).queryByRole("button", { name: "Ver o plano" })).toBeNull();
+  });
+
   test("the workspace computer before it measured its disk: its use, and that what takes it is being measured", async () => {
     const api = createFakeApi(seedState());
     fakeMachinesOf.get(api)?.pair({

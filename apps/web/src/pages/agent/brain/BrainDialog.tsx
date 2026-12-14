@@ -1124,7 +1124,6 @@ function BrainFlow({ view, onClose, at: link }: { view: AgentBrain; onClose: () 
           <KeyPanel
             draft={keyDraft}
             onDraft={setKeyDraft}
-            forLine={t("connectAi.key.forAgent", { agent: agent.name })}
             refused={keyRefused}
             saving={addKey.isPending || busy}
             onSave={saveKey}
@@ -1348,7 +1347,6 @@ function BrainFlow({ view, onClose, at: link }: { view: AgentBrain; onClose: () 
       // At its limit, its owner's account with the most room, one click away.
       const best = atLimit && can("brain") ? s.offers[0] : undefined;
       return footer({
-        note: t("agentPage.work.brain.v2.only", g),
         main: signIn ? (
           <Button
             variant="primary"
@@ -1385,15 +1383,7 @@ function BrainFlow({ view, onClose, at: link }: { view: AgentBrain; onClose: () 
             </Button>
           ),
       });
-    if (screen === "signin")
-      return footer({
-        icon: "lock",
-        note:
-          addCoding || addKind === "opencode"
-            ? t("agentPage.work.brain.add.footKey", { computer: s.computerName })
-            : t("agentPage.work.brain.add.footSignIn", { brand }),
-        main: cancel,
-      });
+    if (screen === "signin") return footer({ main: cancel });
     if (screen === "more") {
       const now: Advanced = {
         effort: m.effort,

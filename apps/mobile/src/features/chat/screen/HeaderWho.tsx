@@ -9,6 +9,8 @@ import { agentLayout } from "@/agent/poses";
 import { Glass, haptics, motion, PressScale, SCREEN_X, Text, TOUCH, useReducedMotion, useTheme } from "@/ui";
 import { AgentFace, AgentPortrait, Face } from "../../shared/Face";
 import { agentLook } from "../../shared/logic";
+import type { StatusWords } from "../../status/logic";
+import { StatusWordsText } from "../../status/StatusWords";
 import { useRowDirectory } from "../row-data";
 import {
   BAR_ROW,
@@ -316,7 +318,8 @@ export function NamePill({
   mark?: ReactNode;
   portraits?: ReactNode;
   name: string;
-  line: string | undefined;
+  /** Its quiet line: an agent's status in it leads with our icon (`IconWords`). */
+  line: StatusWords | undefined;
   /** Where it stands: at the body's feet, under the bar's row (`nameTopOf`). */
   top: number;
   label: string;
@@ -349,7 +352,8 @@ export function NamePill({
             {name}
             {line ? (
               <Text variant="subhead" tone="muted" maxFontSizeMultiplier={NAME_MAX} style={styles.nameLine}>
-                {` · ${line}`}
+                {" · "}
+                <StatusWordsText words={line} variant="subhead" color={colors.muted} cap={NAME_MAX} />
               </Text>
             ) : null}
           </Text>

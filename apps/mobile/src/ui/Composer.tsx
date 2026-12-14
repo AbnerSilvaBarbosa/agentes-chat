@@ -1225,7 +1225,9 @@ const styles = StyleSheet.create({
   asFile: { paddingVertical: AS_FILE_PAD },
   tooLongAct: { textDecorationLine: "underline" },
   measure: { position: "absolute", top: 0, opacity: 0 },
-  inputBox: { flex: 1, minWidth: 0 },
+  // With flex: 1, Yoga can reuse wideInput's full width after sending or deleting a multiline draft.
+  // Reset the width before growing into the space between the buttons.
+  inputBox: { width: 0, flexGrow: 1, minWidth: 0 },
   wideInput: { width: "100%", paddingHorizontal: FIELD_GAP },
   spacer: { flex: 1 },
   // The field's whole width; its thumbnails sit as far from the field's rounded corner as their own corner is round

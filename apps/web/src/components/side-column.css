@@ -286,21 +286,29 @@ html:not([data-pointer]) .side-row--press:focus-visible {
  * chat.
  */
 @media (min-width: 761px) {
-  .shell__work > .shell__pages:has(> .members-side) {
+  /* Ignore `.members-side` hidden inside pooled `<Activity mode="hidden">` conversations. */
+  .shell__work > .shell__pages:has(> .members-side:not([style*="display: none"]):not([style*="display:none"])) {
     position: relative;
     overflow: visible;
     background: none;
     box-shadow: none;
   }
-  .shell__work > .shell__pages:has(> .members-side) > .shell__main,
+  .shell__work
+    > .shell__pages:has(> .members-side:not([style*="display: none"]):not([style*="display:none"]))
+    > .shell__main,
   .shell__work > .shell__pages > .members-side {
     border-radius: var(--radius-section) var(--radius-section) var(--radius-section) 4px;
     box-shadow: 0 0 0 1px var(--line);
   }
-  .shell__work > .shell__pages:has(> .members-side) > .shell__main {
+  .shell__work
+    > .shell__pages:has(> .members-side:not([style*="display: none"]):not([style*="display:none"]))
+    > .shell__main {
     border-radius: var(--radius-section) var(--radius-section) 4px var(--radius-section);
   }
-  [data-theme="light"] .shell__work > .shell__pages:has(> .members-side) > .shell__main,
+  [data-theme="light"]
+    .shell__work
+    > .shell__pages:has(> .members-side:not([style*="display: none"]):not([style*="display:none"]))
+    > .shell__main,
   [data-theme="light"] .shell__work > .shell__pages > .members-side {
     box-shadow:
       0 0 0 1px var(--line),
@@ -357,7 +365,8 @@ html:not([data-pointer]) .side-row--press:focus-visible {
   right: var(--side-col-w, 300px);
   width: var(--space-2);
 }
-.shell__pages:has(> .members-side[data-entering]) > .side-col-grip {
+.shell__pages:has(> .members-side[data-entering]:not([style*="display: none"]):not([style*="display:none"]))
+  > .side-col-grip {
   visibility: hidden;
 }
 @media (hover: none) {

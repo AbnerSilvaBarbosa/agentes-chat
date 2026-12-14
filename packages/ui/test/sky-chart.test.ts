@@ -1,7 +1,9 @@
 import { describe, expect, test } from "bun:test";
 import {
+  type AxisTick,
   areaCells,
   areaClip,
+  axisOffsets,
   barCells,
   cellPaths,
   chartRamp,
@@ -140,6 +142,50 @@ describe("chart cells (C · Traço + trama)", () => {
     expect(paths.get(1)).toBe("M0 0h4v2h-4Z");
     expect(paths.get(2)).toBe("M0 2h2v2h-2Z");
     expect(paths.has(0)).toBe(false);
+  });
+});
+
+describe("the dates under a chat line chart", () => {
+  test("two weeks keep both ends and fit the dates between them at the reader's text size", () => {
+    const values = [12, 8, 11, 9, 5, 8, 7, 10, 12, 13, 7, 14, 19, 16];
+    const shown = (width: number, labelWidth: number) => {
+      const ticks: AxisTick[] = linePoints(values, width, 150).map(([x], i) => ({ x, label: `${10 + i}/12` }));
+      const sizes = Object.fromEntries(ticks.map(({ label }) => [label, labelWidth]));
+      const offsets = axisOffsets(ticks, sizes, width);
+      let right = 0;
+      for (const [i, tick] of ticks.entries()) {
+        const left = offsets.get(tick);
+        if (i === 0) expect(left).toBe(0);
+        else if (i === ticks.length - 1) expect(left).toBe(width - labelWidth);
+        else if (left !== undefined) expect(left + labelWidth / 2).toBeCloseTo(tick.x);
+        if (left === undefined) continue;
+        if (i > 0) expect(left - right).toBeGreaterThanOrEqual(8);
+        right = left + labelWidth;
+      }
+      return offsets.size;
+    };
+    const narrow = shown(276, 36);
+    expect(narrow).toBeGreaterThan(2);
+    expect(narrow).toBeLessThan(values.length);
+    expect(shown(276, 68)).toBeLessThan(narrow);
+    expect(shown(768, 36)).toBe(values.length);
+  });
+
+  test("repeated labels share a measurement but keep their own positions", () => {
+    const first = { x: 20, label: "Mon" };
+    const next = { x: 56, label: "Mon" };
+    const offsets = axisOffsets([first, next], { Mon: 28 }, 100);
+    expect(offsets.get(first)).toBe(6);
+    expect(offsets.get(next)).toBe(42);
+    expect(axisOffsets([first, { ...next, x: 55 }], { Mon: 28 }, 100).size).toBe(1);
+  });
+
+  test("a label waits for a measurement and enough room for the whole word", () => {
+    const ticks = [{ x: 50, label: "September" }];
+    expect(axisOffsets(ticks, {}, 100).size).toBe(0);
+    expect(axisOffsets(ticks, { September: 0 }, 100).size).toBe(0);
+    expect(axisOffsets(ticks, { September: 101 }, 100).size).toBe(0);
+    expect(axisOffsets(ticks, { September: 100 }, 100).size).toBe(1);
   });
 });
 

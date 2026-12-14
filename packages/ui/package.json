@@ -26,6 +26,7 @@
     "./brand/marks": "./src/brand/marks.ts",
     "./icons/data": "./src/icons/data.ts",
     "./presence/badge": "./src/presence/badge.ts",
+    "./presence/status-icons": "./src/presence/status-icons.ts",
     "./sfx": "./src/sfx/synth.ts",
     "./voice/bars": "./src/components/voice-bars.ts",
     "./sky/engine": "./src/sky/engine.ts",

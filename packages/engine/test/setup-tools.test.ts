@@ -247,7 +247,7 @@ describe("offer_connect_app", () => {
     const typo = await call(f, ctx, "offer_connect_app", { app: "Supabse", why: "x" });
     expect(typo.content).toContain("Closest: Supabase, Supabase (read-only).");
     expect((await call(f, ctx, "offer_connect_app", { app: "Gmail MCP", why: "x" })).content).toContain(
-      "Ver conectores](/org/",
+      "[Loja de apps](/org/",
     );
     const none = await call(f, ctx, "offer_connect_app", { app: "Acme Interno", why: "x" });
     expect(none.content).not.toContain("Closest");
@@ -289,7 +289,7 @@ test("offer_connect_app: a mailbox or a database says where it's connected; a se
   };
   const gmail = await run({ app: "Gmail", why: "x" });
   expect(gmail).toMatchObject({ isError: true });
-  expect(gmail.content).toContain("Configurações › Conectores › Ver conectores](/org/");
+  expect(gmail.content).toContain("[Loja de apps](/org/");
   expect(gmail.content).toContain("under Email.");
   expect(gmail.content).not.toContain("https address");
   expect((await run({ app: "Postgres", why: "x" })).content).toContain("under Database.");

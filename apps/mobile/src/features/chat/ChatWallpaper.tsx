@@ -380,8 +380,9 @@ function WallpaperBandView({
             </Rect>
           }
         >
-          {/* A photo still on its way: the page's own fade until it is here. */}
-          {picture ? <Picture picture={picture} /> : <Fill color={colors.bg} />}
+          {/* The page stays behind a loading photo and any transparent parts of the wallpaper. */}
+          <Fill color={colors.bg} />
+          {picture ? <Picture picture={picture} /> : null}
         </Mask>
       </Canvas>
     </View>

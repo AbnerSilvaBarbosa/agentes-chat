@@ -7,7 +7,7 @@ import { useTranslation } from "react-i18next";
 import { ActorAvatar } from "@/components/AgentAvatar";
 import { useOrg } from "@/components/org-context";
 import { useCallState, useCalls } from "./CallProvider";
-import { CallControls, CallStage } from "./CallStage";
+import { CallControls, CallStage, useStageMembers } from "./CallStage";
 import { useCallName } from "./CallTile";
 import { useConversationName, useIsDm } from "./conversation";
 
@@ -62,12 +62,14 @@ function CallProblemNotice({ problem, channelId }: { problem: CallProblem; chann
   );
 }
 
-/** The call in a compact bar over the conversation: who, how long, my controls, open it, leave. */
+/** The call in a compact bar over the conversation: who, how long, who is in it, my controls, open it, leave. */
 function CallStrip({ title, channelId }: { title: string; channelId: string }) {
   const { t } = useTranslation();
   const calls = useCalls();
   const startedAt = useCallState((s) => s.startedAt);
   const status = useCallState((s) => s.status);
+  const { members, joining } = useStageMembers(channelId);
+  const name = useCallName();
   if (!calls) return null;
   return (
     <section className="call-strip" aria-label={title} data-channel={channelId}>
@@ -80,17 +82,39 @@ function CallStrip({ title, channelId }: { title: string; channelId: string }) {
             {status === "reconnecting" ? t("call.reconnecting") : t("call.connecting")}
           </span>
         )}
+        <span className="call-strip__faces">
+          {[...members, ...joining].slice(0, 5).map((m) => (
+            <span
+              key={m.identity}
+              className="call-face"
+              role="img"
+              aria-label={name(m.kind, m.id)}
+              title={name(m.kind, m.id)}
+            >
+              <ActorAvatar
+                actor={{ type: m.kind, id: m.id }}
+                name={name(m.kind, m.id)}
+                size="xs"
+                speaking={m.speaking || m.activity === "speaking"}
+              />
+            </span>
+          ))}
+        </span>
       </span>
       <span className="call-strip__acts">
-        <CallControls compact />
-        <Button
-          size="sm"
-          variant="ghost"
-          iconOnly
-          icon={"expand"}
-          aria-label={t("call.expand")}
-          title={t("call.expand")}
-          onClick={() => calls.setExpanded(true)}
+        <CallControls
+          compact
+          end={
+            <Button
+              size="sm"
+              variant="ghost"
+              iconOnly
+              icon={"expand"}
+              aria-label={t("call.expand")}
+              title={t("call.expand")}
+              onClick={() => calls.setExpanded(true)}
+            />
+          }
         />
       </span>
     </section>

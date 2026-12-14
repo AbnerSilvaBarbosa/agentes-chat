@@ -88,6 +88,7 @@ import type {
   Person,
   PersonLimits,
   PersonUsage,
+  PlanAccountInfo,
   PlanAccountUsage,
   ProblemReportPreview,
   Proposal,
@@ -116,11 +117,14 @@ import type {
   TalkAsk,
   TaskManagerView,
   TaskSteps,
+  TeamConsultation,
   TeamProposalCard,
   TeamTemplate,
   UnreadTask,
   UsageOutlook,
   UsageOverview,
+  UsageOverviewNamed,
+  UsageOverviewSource,
   UsageQueue,
   WorkspaceLimits,
 } from "@agenteschat/client";
@@ -148,6 +152,7 @@ import type {
   ViewSecret,
   ViewTask,
 } from "@agenteschat/client/lib/surface-view";
+import { outlookSource } from "@agenteschat/client/lib/usage-overview";
 import { driveFolder, isSecretFile } from "@agenteschat/ui/names";
 import { createFakeAccess } from "./fakes/access";
 import { createFakeApps, type FakeApps } from "./fakes/apps";
@@ -306,8 +311,9 @@ export function fakeUsageOverview(money: boolean, period: UsageOverview["period"
     { agentId: ADA_ID, name: "Ada", percent: 30 },
     { agentId: ATLAS_ID, name: "Atlas", percent: 11 },
   ];
-  return {
+  const view: UsageOverview = {
     period,
+    account: null,
     from: date(from),
     to: date(period === "month" ? month(1) - dayMs : through),
     today: date(through),
@@ -371,6 +377,183 @@ export function fakeUsageOverview(money: boolean, period: UsageOverview["period"
       parts: outlookParts,
       steps: fakeSteps(outlookPoints, outlookParts),
     },
+    accounts: [],
+    api: null,
+  };
+  return withSources(view, [
+    {
+      account,
+      share: 0.96,
+      agents: [
+        { agentId: ADA_ID, name: "Ada" },
+        { agentId: ATLAS_ID, name: "Atlas" },
+      ],
+      usage,
+      ...(money ? { usd: 76 } : {}),
+    },
+    { api: true, share: 0.04, ...(money ? { usd: 1 } : {}) },
+    {
+      account: {
+        key: `${FAKE_SERVER_ID}:codex:${FAKE_CHATGPT_ID}`,
+        machineId: FAKE_SERVER_ID,
+        machineName: "Servidor",
+        kind: "codex",
+        accountId: FAKE_CHATGPT_ID,
+        label: "ChatGPT",
+        named: true,
+        plan: "plus",
+        provider: null,
+        ownerName: "Walter Lima",
+        mine: false,
+        email: null,
+        signedOut: false,
+        seat: null,
+      },
+      share: 0,
+      usage: {
+        source: "probe",
+        at: new Date(now - 20 * 60_000).toISOString(),
+        windows: [{ kind: "five_hour", usedPercent: 12, resetsAt: hoursFromNow(3), agents: [] }],
+      },
+    },
+  ]);
+}
+
+const FAKE_SERVER_ID = "00000000-0000-4000-8000-0000000000d2";
+const FAKE_CHATGPT_ID = "00000000-0000-4000-8000-0000000000e1";
+
+/** A source of the period's tokens as a fixture says it: its share of the period's (0: the period didn't use it). */
+export interface FakeSource {
+  /** A plan account; none for the API, a removed account and a plan's old use. */
+  account?: PlanAccountInfo;
+  api?: boolean;
+  /** A removed account's key, or a plan's old use's (`plan:<kind>`). */
+  key?: string;
+  kind?: UsageOverviewSource["kind"];
+  removed?: boolean;
+  share: number;
+  agents?: UsageOverviewNamed[];
+  usage?: UsageOverviewSource["usage"];
+  budget?: UsageOverviewSource["budget"];
+  logins?: number;
+  /** What it cost, when the share of the period's isn't it (the API's own charge). */
+  usd?: number;
+}
+
+/**
+ * Every account's view with its sources as the server lists them (the period's biggest first, then the rest in the
+ * order given): each source's tokens and answers its share of the period's, and every day split the same way.
+ */
+export function withSources(view: UsageOverview, list: readonly FakeSource[]): UsageOverview {
+  const sources = list.map((f): UsageOverviewSource & { share: number } => {
+    const type = f.api ? "api" : "plan";
+    const usd = f.usd ?? (view.usd === undefined || view.usd === null ? null : view.usd * f.share);
+    return {
+      key: f.api ? "api" : (f.account?.key ?? f.key ?? "plan:claude_code"),
+      type,
+      kind: f.api ? null : (f.account?.kind ?? f.kind ?? "claude_code"),
+      account: f.account ?? null,
+      removed: f.removed ?? false,
+      logins: f.logins ?? 1,
+      agents: f.agents ?? [],
+      usage: f.usage ?? null,
+      budget: f.budget ?? null,
+      tokens: Math.round(view.tokens * f.share),
+      responses: Math.round(view.responses * f.share),
+      ...(view.money ? { usd: f.share > 0 ? usd : null, estimate: type === "plan" && f.share > 0 } : {}),
+      share: f.share,
+    };
+  });
+  const used = sources.filter((s) => s.tokens > 0);
+  return {
+    ...view,
+    account: null,
+    days: view.days.map((d) => {
+      const total = Object.values(d.tokens).reduce((sum, n) => sum + n, 0);
+      return { ...d, sources: Object.fromEntries(used.map((s) => [s.key, total * s.share])) };
+    }),
+    sources: [...used.sort((a, b) => b.tokens - a.tokens), ...sources.filter((s) => s.tokens === 0)].map(
+      ({ share: _share, ...s }) => s,
+    ),
+  };
+}
+
+const WEEK_MS = 7 * 86_400_000;
+
+/**
+ * A plan's window drawn as the server draws one account's: the fullest of its weeks and month, climbing evenly from
+ * its start to where it is now, and where it ends at that pace. Null for an account with neither.
+ */
+function fakeOutlook(s: UsageOverviewSource): UsageOutlook | null {
+  if (!s.account || !s.usage) return null;
+  const window = s.usage.windows
+    .filter((w) => w.kind !== "five_hour" && w.kind !== "other" && w.resetsAt)
+    .sort((a, b) => b.usedPercent - a.usedPercent)[0];
+  if (!window?.resetsAt) return null;
+  const end = Date.parse(window.resetsAt);
+  const start = end - (window.kind === "monthly" ? 4 * WEEK_MS + 2 * 86_400_000 : WEEK_MS);
+  const now = Date.now();
+  const elapsed = Math.max(3_600_000, now - start);
+  const used = window.usedPercent;
+  const ends = (used * (end - start)) / elapsed;
+  const points = Array.from({ length: 9 }, (_, i) => ({
+    at: new Date(start + (elapsed * i) / 8).toISOString(),
+    percent: (used * i) / 8,
+  }));
+  const parts = window.agents ?? [];
+  return {
+    kind: "plan",
+    short: ends > 100,
+    account: s.account,
+    window: window.kind,
+    start: new Date(start).toISOString(),
+    end: window.resetsAt,
+    used,
+    points,
+    full: ends > 100 ? new Date(start + (100 / Math.max(used, 1)) * elapsed).toISOString() : null,
+    ends: Math.round(ends),
+    agents: s.agents,
+    parts,
+    steps: fakeSteps(points, parts),
+  };
+}
+
+/**
+ * One account's view of an every-account one, as the server narrows it: its share of every number, its days, its own
+ * window (the answer's when it speaks of it), none of the every-account lists. An account it doesn't know: nothing.
+ */
+export function narrowView(view: UsageOverview, key: string): UsageOverview {
+  const source = view.sources?.find((s) => s.key === key);
+  const share = source && view.tokens > 0 ? source.tokens / view.tokens : 0;
+  const scale = (n: number) => Math.round(n * share);
+  const priced = (usd: number | null | undefined) =>
+    usd === undefined ? {} : { usd: usd === null ? null : usd * share };
+  return {
+    ...view,
+    account: key,
+    days: view.days.map((d) => {
+      const total = Object.values(d.tokens).reduce((sum, n) => sum + n, 0);
+      const mine = d.sources?.[key] ?? 0;
+      const part = total > 0 ? mine / total : 0;
+      return {
+        date: d.date,
+        tokens: Object.fromEntries(Object.entries(d.tokens).map(([model, n]) => [model, n * part])),
+        sources: mine > 0 ? { [key]: mine } : {},
+      };
+    }),
+    tokens: source?.tokens ?? 0,
+    kinds: {
+      input: scale(view.kinds.input),
+      output: scale(view.kinds.output),
+      cacheRead: scale(view.kinds.cacheRead),
+      cacheWrite: scale(view.kinds.cacheWrite),
+    },
+    responses: source?.responses ?? 0,
+    before: view.before === null ? null : scale(view.before) || null,
+    ...(view.money ? { usd: source?.usd ?? null, billedUsd: key === "api" ? (source?.usd ?? 0) : 0 } : {}),
+    models: view.models.map((m) => ({ ...m, tokens: scale(m.tokens), ...priced(m.usd) })).filter((m) => m.tokens > 0),
+    agents: view.agents.map((a) => ({ ...a, tokens: scale(a.tokens), ...priced(a.usd) })).filter((a) => a.tokens > 0),
+    outlook: !source ? null : outlookSource(view) === key ? view.outlook : fakeOutlook(source),
     accounts: [],
     api: null,
   };
@@ -444,6 +627,8 @@ export interface FakeState {
   };
   /** Another workspace's agents, by its id (default: `agents`, whatever the workspace). */
   agentsOf?: Record<string, Agent[]>;
+  /** The team screen's last day of consultations (default: none). */
+  teamConsultations?: TeamConsultation[];
   /** Overrides `account.signInOptions` (default: no account, sign-up allowed). */
   signInOptions?: SignInOptions;
   /** The server `account.phoneSignIn` names (default: https://app.agentes.chat). */
@@ -474,6 +659,8 @@ export interface FakeState {
   agentGroups?: AgentGroup[];
   /** Agents no longer in the team (`agents.former`); a purge moves one here. */
   former?: FormerAgent[];
+  /** Agents archived here, as they were: `agents.unarchive` puts them back in the team. */
+  archivedAgents?: Agent[];
   /** The archived channels the viewer may bring back (`chat.archived`). */
   archivedChannels?: ArchivedChannel[];
   channels: Channel[];
@@ -517,6 +704,8 @@ export interface FakeState {
   composioUsage?: ComposioUsage;
   /** IA e uso › Uso (`GET …/usage/overview`, ADR 0296); default: `fakeUsageOverview`. */
   usageOverview?: (money: boolean, period: UsageOverview["period"]) => UsageOverview;
+  /** One account's view (`account` asked): by default the every-account view narrowed to it (`narrowView`). */
+  usageOverviewOf?: (money: boolean, period: UsageOverview["period"], account: string) => UsageOverview;
   /** IA e uso › Uso's plans and API per agent (`GET …/plan-usage`); default: one plan account and Atlas at 23%. */
   planUsage?: (money: boolean) => OrgPlanUsage;
   /** What the organization's GitHub reaches (`githubApp.repositories`); unset = not connected. */
@@ -2975,7 +3164,12 @@ export function createFakeHttpApi(state: FakeState): Omit<HttpApi, FakedParts> {
       actOnTeamWeek: async (orgId, messageId, act) => {
         log("orgs.actOnTeamWeek", orgId, messageId, act);
       },
-      usageOverview: async (_orgId, period = "month") => (state.usageOverview ?? fakeUsageOverview)(seesCost(), period),
+      usageOverview: async (_orgId, period = "month", account = null) => {
+        const money = seesCost();
+        if (account && state.usageOverviewOf) return state.usageOverviewOf(money, period, account);
+        const view = (state.usageOverview ?? fakeUsageOverview)(money, period);
+        return account ? narrowView(view, account) : view;
+      },
       planUsage: async () =>
         state.planUsage?.(seesCost()) ?? {
           month: new Date().toISOString().slice(0, 7),
@@ -3196,7 +3390,7 @@ export function createFakeHttpApi(state: FakeState): Omit<HttpApi, FakedParts> {
         people: state.members
           .filter((m) => state.agents.some((a) => a.ownerUserId === m.userId))
           .map((m) => ({ id: m.userId, name: m.name, image: m.image ?? null })),
-        consultations: [],
+        consultations: state.teamConsultations ?? [],
       }),
       list: async (orgId) =>
         (state.agentsOf?.[orgId] ?? state.agents).map((a) => {
@@ -3488,10 +3682,24 @@ export function createFakeHttpApi(state: FakeState): Omit<HttpApi, FakedParts> {
         log("agents.mailLoss", orgId, agentId, audience);
         return state.mailLoss?.[agentId] ?? [];
       },
-      archive: async (orgId, agentId) => log("agents.archive", orgId, agentId),
+      // Out of the team, kept to come back: Desfazer puts it back where it was.
+      archive: async (orgId, agentId) => {
+        log("agents.archive", orgId, agentId);
+        const was = state.agents.find((a) => a.id === agentId);
+        if (!was) return;
+        state.archivedAgents = [...(state.archivedAgents ?? []).filter((a) => a.id !== agentId), was];
+        state.agents = state.agents.filter((a) => a.id !== agentId);
+        state.former = [
+          ...(state.former ?? []).filter((a) => a.id !== agentId),
+          { id: was.id, name: was.name, role: was.role, appearance: was.appearance ?? null, deleted: false },
+        ];
+      },
       unarchive: async (orgId, agentId) => {
         log("agents.unarchive", orgId, agentId);
         state.former = (state.former ?? []).filter((a) => a.id !== agentId || a.deleted);
+        const back = state.archivedAgents?.find((a) => a.id === agentId);
+        if (back && !state.agents.some((a) => a.id === agentId)) state.agents = [...state.agents, back];
+        state.archivedAgents = state.archivedAgents?.filter((a) => a.id !== agentId);
       },
       purge: async (orgId, agentId) => {
         log("agents.purge", orgId, agentId);

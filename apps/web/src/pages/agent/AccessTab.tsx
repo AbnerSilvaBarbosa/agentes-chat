@@ -6,7 +6,6 @@ import { errorText } from "@agenteschat/client/lib/errors";
 import { can as orgCan } from "@agenteschat/client/lib/permissions";
 import { isPersonal } from "@agenteschat/client/lib/workspace-mode";
 import { Button, Card, EmptyState, Icon, Menu, MenuItem, SearchField, Segmented, Toolbar } from "@agenteschat/ui";
-import { Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
@@ -18,6 +17,7 @@ import {
   toolLabel,
   useConnectedById,
 } from "@/components/AccessLevels";
+import { AppStoreLink } from "@/components/app-store-context";
 import { ConnectorIcon } from "@/components/ConnectorIcon";
 import { LoadingLine } from "@/components/Loading";
 import { PersonalOf } from "@/components/OwnerScope";
@@ -256,14 +256,10 @@ export function AccessTab({ part = "all" }: { part?: "all" | "basic" | "advanced
                     empty
                   )}
                   {viewer === "admin" && !needle && !noConnectors && (
-                    <Link
-                      className="newag__addrow ac-iconline"
-                      to="/org/$orgId/settings/$section"
-                      params={{ orgId: org.id, section: "connectors" }}
-                    >
+                    <AppStoreLink className="newag__addrow ac-iconline">
                       <Icon name="plug" />
                       {t("newAgent.connectOther")}
-                    </Link>
+                    </AppStoreLink>
                   )}
                 </Card>
               )}

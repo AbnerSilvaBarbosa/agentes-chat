@@ -115,6 +115,33 @@
 .team-scene__trail[data-state="done"] i {
   background: #fff;
 }
+/* A key its provider refused: the trail broken in the middle, red on the night, and the mark ringed in it, shaken once. */
+.team-scene__trail[data-state="failed"] i {
+  background: var(--on-dark-danger);
+}
+.team-scene__trail[data-state="failed"] i:nth-child(3) {
+  visibility: hidden;
+}
+.team-scene__mark[data-state="failed"] {
+  box-shadow:
+    0 0 0 2px var(--on-dark-danger),
+    0 6px 18px -6px #00000059;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .team-scene__mark[data-state="failed"] {
+    animation: team-refused 0.42s var(--out) both;
+  }
+}
+@keyframes team-refused {
+  20%,
+  60% {
+    transform: translateX(-3px);
+  }
+  40%,
+  80% {
+    transform: translateX(3px);
+  }
+}
 @keyframes team-walk {
   0% {
     background: #fff;
@@ -868,11 +895,6 @@ html:not([data-pointer]) .arrival-have__link:focus-visible {
 .arrival-chat .ai-panel > .ac-card__foot {
   padding-block: 12px 0;
 }
-/* With no card's padding round it, a note keeps its own line: trimmed to its capitals (layout.css) it would stand past
-   the panel, and the dialog's body would scroll by that much. */
-.arrival-chat .ai-panel--plan > .ac-setnote {
-  margin-block: 0;
-}
 .arrival-chat .ai-panel .setup-line.ac-iconline > .ac-icon:first-child {
   display: none;
 }
@@ -1227,14 +1249,15 @@ html:not([data-pointer]) .arrival-have__link:focus-visible {
   position: relative;
   height: 112px;
 }
-.paid-card__band .team-scene__row {
+/* The team on a card's 112 band, here and on the consent page (`.consent__band`). */
+:is(.paid-card__band, .consent__band) .team-scene__row {
   bottom: var(--space-3);
 }
-.paid-card__band .team-scene__agent .ac-avatar {
+:is(.paid-card__band, .consent__band) .team-scene__agent .ac-avatar {
   width: 36px;
   height: 36px;
 }
-.paid-card__band .team-scene__agent[data-lead] .ac-avatar {
+:is(.paid-card__band, .consent__band) .team-scene__agent[data-lead] .ac-avatar {
   width: 44px;
   height: 44px;
 }

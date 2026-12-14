@@ -522,8 +522,9 @@ describe("the task manager page", () => {
   test("a row picked: Parar tarefa stops it at once, and it ends today", async () => {
     const state = seedState({ taskManager: busy() });
     await open(state, "task-manager");
-    expect((screen().getByRole("button", { name: "Ver passos" }) as HTMLButtonElement).disabled).toBe(true);
-    expect((screen().getByRole("button", { name: "Parar tarefa" }) as HTMLButtonElement).disabled).toBe(true);
+    // Nothing picked: no greyed-out actions over the list (each row's ⋯ has them).
+    expect(screen().queryByRole("button", { name: "Ver passos" })).toBeNull();
+    expect(screen().queryByRole("button", { name: "Parar tarefa" })).toBeNull();
 
     await openAgent("Atlas");
     const slow = () => screen().getByRole("button", { name: "Investigar a lentidão da API" });
@@ -937,7 +938,7 @@ describe("the task manager page", () => {
     expect(tipOf(refund)).toBe(`${NOVA_NAME} · #atendimento-internacional-e-cobrancas. ${LONG_NAME} parou · 6 min`);
     // What holds the work, each cause on one line, its words whole in its tip; a computer with a line among them.
     const held = [...document.querySelectorAll(".tm-causes .tm-computer__text")].map((r) => r.textContent);
-    expect(held[0]).toBe("2 esperam vocêSegue quando alguém aprovar");
+    expect(held[0]).toBe("2 esperam você");
     expect(held).toContain("MacBook Pro da equipe de atendimento internacional3 na fila · 2 trabalhando");
     // The keys' focus on the long row: its words whole in the tip, the command it runs too.
     await act(async () => {
@@ -1108,13 +1109,8 @@ describe("an agent's tasks beside its DM", () => {
     const panel = screen().getByRole("complementary", { name: "Tarefas de Ada" });
     expect(panel.classList.contains("thread-panel")).toBe(true);
     expect(metaParts(panel)).toEqual(["3 agora", "1 espera você"]);
-    const wells = [...panel.querySelectorAll(".tm-agentpanel__wells > div")].map((w) => w.textContent);
-    expect(wells).toEqual(["Agora3", "Esperam você1", "Feitas hoje1"]);
-    // A label that wraps on a narrow phone keeps its number on the others' line: each at its well's foot.
-    const css = readFileSync(join(import.meta.dir, "../src/components/tasks/tasks.css"), "utf8");
-    expect(css).toMatch(
-      /\.tm-agentpanel__wells > div \{[^}]*flex-direction: column;[^}]*justify-content: space-between;/,
-    );
+    // The header's line says the counts: no tiles repeating them.
+    expect(panel.querySelector(".tm-agentpanel__wells")).toBeNull();
     // People's tasks first, oldest first, then her routine's; this conversation's is marked.
     const cards = [...panel.querySelectorAll(".tm-taskcard")];
     expect(cards.map((c) => c.querySelector(".tm-taskcard__title b")?.textContent)).toEqual([
@@ -1507,11 +1503,13 @@ describe("what holds the waiting work", () => {
   };
   const strip = () => screen().queryByRole("region", { name: "O que segura as tarefas" });
   const causes = () =>
-    [...(strip()?.querySelectorAll(".tm-cause") ?? [])].map((row) => [
-      row.querySelector("b")?.textContent,
-      row.querySelector("small")?.textContent,
-      row.querySelector("button")?.textContent,
-    ]);
+    [...(strip()?.querySelectorAll(".tm-cause") ?? [])].map((row) =>
+      [
+        row.querySelector("b")?.textContent,
+        row.querySelector("small")?.textContent,
+        row.querySelector("button")?.textContent,
+      ].filter((cell) => cell !== undefined),
+    );
   const full = () => {
     const { view } = withLine();
     view.tasks.push(onClaude("r-c1", "Roteiro do vídeo 1"), onClaude("r-c2", "Roteiro do vídeo 2"));
@@ -1531,7 +1529,7 @@ describe("what holds the waiting work", () => {
     expect(rows[0]?.[1]).toMatch(/^Volta .+ · 2 tarefas$/);
     expect(rows[0]?.[2]).toBe("Ver uso");
     // Turns in line are no cause, whatever holds them: their computer with a line closes the block, with Ver fila.
-    expect(rows[1]).toEqual(["1 espera você", "Segue quando alguém aprovar", "Abrir na conversa"]);
+    expect(rows[1]).toEqual(["1 espera você", "Abrir na conversa"]);
     expect(rows[2]).toEqual(["MacBook", "3 na fila · 1 trabalhando", "Ver fila"]);
     expect(screen().queryByRole("region", { name: "Computadores" })).toBeNull();
     // The plan's official mark, never a generic icon.
@@ -1593,7 +1591,7 @@ describe("what holds the waiting work", () => {
     expect(rows[0]?.[1]).toMatch(/^Volta .+ · 2 tarefas$/);
     cleanup();
     const { router } = await openStrip(busy());
-    expect(causes()).toEqual([["1 espera você", "Segue quando alguém aprovar", "Abrir na conversa"]]);
+    expect(causes()).toEqual([["1 espera você", "Abrir na conversa"]]);
     await click(within(strip() as HTMLElement).getByRole("button", { name: "Abrir na conversa: 1 espera você" }));
     expect(router.state.location.pathname).toBe(`/org/${ORG_ID}/c/${ENG_ID}`);
   });
@@ -1698,8 +1696,8 @@ describe("why a task waits", () => {
     ]);
     expect(stateOf(rowOf("Computador longe"))).toEqual(["Computador desligado", "Volta quando ele ligar"]);
     expect(stateOf(rowOf("Sem login"))).toEqual(["Esperando o computador", "Volta quando ele estiver pronto"]);
-    expect(stateOf(rowOf("Falta o ok"))).toEqual(["Esperando você", "Segue quando alguém aprovar"]);
-    expect(stateOf(rowOf("Falta a resposta"))).toEqual(["Espera resposta", "Segue quando alguém responder"]);
+    expect(stateOf(rowOf("Falta o ok"))).toEqual(["Esperando você"]);
+    expect(stateOf(rowOf("Falta a resposta"))).toEqual(["Espera resposta"]);
   });
 
   test("a row is one line that ends in …; its words whole in the kit's tip on the keys' focus and a resting pointer", async () => {

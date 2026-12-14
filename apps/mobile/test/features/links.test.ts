@@ -260,6 +260,8 @@ describe("inbox items", () => {
     });
     expect(notificationHref(n)).toBe("/settings/devices/m1");
     expect(notificationHref({ ...n, source: { label: "Build box" } })).toBeNull();
+    // The workspace's own Cloud computer: Armazenamento, where its disk shows.
+    expect(notificationHref({ ...n, latest: { ...n.latest, storage: true } })).toBe("/settings/storage");
     // A computer without Google Chrome (ADR 0133) opens it too.
     expect(notificationHref({ ...n, kind: "computer_no_chrome" })).toBe("/settings/devices/m1");
     // A computer that isn't answering, or is back (ADR 0241): that computer, where its agents can move elsewhere.

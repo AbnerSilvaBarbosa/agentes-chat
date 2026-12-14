@@ -142,6 +142,17 @@ export const words: EmailWords = {
       why: () => "你收到这封邮件，是因为这个智能体是你的。",
     },
   },
+  diskFull: {
+    subject: { warning: "一台电脑的磁盘已用掉 85%", last: "一台电脑的磁盘快满了" },
+    preheader: "请智能体删掉没人再用的东西。",
+    used: (used, size, computer, org) =>
+      `${computer}（${org}）已用 ${used}，共 ${size}。磁盘满了以后，智能体就什么也存不了。`,
+    fills:
+      "通常占空间的是：智能体的文件和项目，包管理器、浏览器和构建工具的缓存，node_modules 文件夹和容器镜像。请智能体清理缓存和临时文件，并删掉没人再用的东西。",
+    bigger: (gb) => `另一个套餐带 ${gb} 的磁盘。`,
+    button: "查看占用空间的内容",
+    why: (org) => `你收到这封邮件，是因为你是 ${org} 的所有者或管理员。`,
+  },
   digest: {
     subject: (n) => (n === 1 ? "有一个请求等你审批" : `有 ${n} 个请求等你审批`),
     preheader: "请求 24 小时后过期，没有决定就不会执行任何操作。",
@@ -170,7 +181,6 @@ export const words: EmailWords = {
     headline: "你的智能体的电脑已就绪",
     computer: "你的智能体的电脑",
     body: (org) => [{ b: org }, " 的电脑已经开机并设置完毕，每个智能体都有自己的用户。"],
-    facts: { cpus: "CPU", memory: "内存", disk: "磁盘" },
     next: "下一步",
     steps: {
       ai: ["连接你的 AI。", "用你的 Claude 或 ChatGPT 套餐、其他 AI 的编程套餐或 API 密钥登录。你的智能体用它来思考。"],
@@ -581,18 +591,16 @@ export const words: EmailWords = {
         { b: display },
         `（${surface}）请求用这个地址创建 agentes.chat 账号。如果是你本人，请在那边的聊天里输入这个验证码。`,
       ],
-      onlyYou: "不是你？不要把这个验证码告诉任何人。谁输入它，谁就会得到一个使用你地址的账号。",
-      small: "10 分钟内有效。如果不是你本人操作，请忽略这封邮件。",
+      small: "10 分钟内有效。不要告诉任何人。如果不是你本人操作，请忽略这封邮件。",
       why: (surface) => `你收到这封邮件，是因为有人在 ${surface} 上输入了这个地址来创建 agentes.chat 账号。`,
     },
     codeAccount: {
       preheader: "在聊天里输入它即可关联你的账号。10 分钟内有效。",
       body: (surface, display) => [
         { b: display },
-        `（${surface}）请求以你的身份和你的助手对话。如果是你本人，请在那边的聊天里输入这个验证码。系统会为你创建工作区，并把聊天关联到它。`,
+        `（${surface}）请求以你的身份和你的助手对话。如果是你本人，请在那边的聊天里输入这个验证码。`,
       ],
-      onlyYou: "不是你？不要把这个验证码告诉任何人。谁输入它，谁就能以你的身份和你的助手对话。",
-      small: "10 分钟内有效。如果不是你本人操作，请忽略这封邮件。",
+      small: "10 分钟内有效。不要告诉任何人。如果不是你本人操作，请忽略这封邮件。",
       why: (surface) => `你收到这封邮件，是因为有人在 ${surface} 上请求关联你的 agentes.chat 账号。`,
     },
     unavailable: {

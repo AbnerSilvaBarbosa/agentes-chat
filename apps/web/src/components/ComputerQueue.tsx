@@ -474,6 +474,7 @@ function QueueWaitTurn({ wait: { agentId, runId }, channelId }: { wait: Conversa
     <MessageRow
       agent
       stacked
+      bare
       className="cq-turn"
       avatar={<AgentAvatar agentId={agentId} name={name} state="idle" />}
       author={name}
@@ -508,7 +509,7 @@ export function FanOutStrip({ message, otherwise = null }: { message: Message; o
   const fan = fanOutOf(receipt, q.data);
   if (!fanShows(message, fan, receipt)) return otherwise;
   return (
-    <section className="cq-fan" aria-label={fanOutText(t, fan)}>
+    <section className="cq-fan ac-msgcard" aria-label={fanOutText(t, fan)}>
       <p className="cq-fan__head">
         <span>{fanOutText(t, fan)}</span>
         {machineId && <SeeQueue machineId={machineId} />}

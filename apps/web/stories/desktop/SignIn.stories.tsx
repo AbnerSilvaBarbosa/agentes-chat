@@ -4,8 +4,8 @@ import { STORAGE_KEYS, storage } from "@/lib/storage";
 import { screen } from "../app";
 import { HAS_PASSWORD, out } from "../onboarding/setup";
 
-// Sign-in in the desktop app's window: no title bar there, the logo and the language clear a Mac's window buttons, and
-// a provider's sign-in goes through the browser.
+// Sign-in in the desktop app's window: no title bar there, the logo and the language clear the window's buttons (a
+// Mac's, or the ones the page draws on Windows), and a provider's sign-in goes through the browser.
 const meta = {
   title: "Desktop/Web app/Sign in",
   tags: ["fixed-size"],
@@ -24,7 +24,10 @@ const BOTH = { socialProviders: { google: true, github: true } };
 export const SignIn: StoryObj = screen("/login", { state: out(HAS_PASSWORD, BOTH), desktop: {} });
 SignIn.name = "Sign in on a Mac";
 
-/** Windows draws its own title bar above the page: the logo and the language sit where they do in a browser. */
+/**
+ * On Windows the page draws the window's minimize, maximize and close in its top right corner (ADR 0306): the logo and
+ * the language start under them, as on a Mac.
+ */
 export const SignInWindows: StoryObj = screen("/login", {
   state: out(HAS_PASSWORD, BOTH),
   desktop: { platform: "windows" },

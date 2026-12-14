@@ -17,6 +17,7 @@ import { type UpdateCheck, useLocalServer, useUpdateCheck } from "../../hooks";
 import type { LayerSection, LayerState } from "../../host/types";
 import { type Essentials, useEssentials } from "../../ui/essentials";
 import { HeadActions, hintFor } from "../../ui/settings";
+import { useWindowBar } from "../window-bar";
 import { Access } from "./Access";
 import { Activity } from "./Activity";
 import { AppSettings } from "./AppSettings";
@@ -91,6 +92,7 @@ export function Settings({ section, focus, shownAt }: { section?: LayerSection; 
   const local = useLocalServer();
   const update = useUpdateCheck(false);
   const site = useLayerSite();
+  const bar = useWindowBar();
   const [current, readCurrent] = useCurrentServer();
   const homes = pairedHomes(snap);
   const essentials = useEssentials(update.state, homes);
@@ -212,7 +214,7 @@ export function Settings({ section, focus, shownAt }: { section?: LayerSection; 
 
   return (
     <>
-      {host.platform === "mac" && <WindowDrag />}
+      {bar && <WindowDrag />}
       <Dialog
         open
         // With the site behind it a press outside, Esc and × step it aside; without it there is nothing under it, so it
@@ -280,8 +282,8 @@ function TopOnChange({ value }: { value: string }) {
 }
 
 /**
- * A Mac: the window's top 48pt still drags it while the dialog is up, as the site's own title bar does. Over the scrim,
- * and its press never reaches the dialog as a press outside.
+ * The window's top 48pt still drag it while the dialog is up, as the site's own title bar does (a Mac, Windows without
+ * the system's title bar). Over the scrim, and its press never reaches the dialog as a press outside.
  */
 function WindowDrag() {
   const strip = useRef<HTMLDivElement>(null);

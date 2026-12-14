@@ -57,7 +57,7 @@ describe("Definir status", () => {
     expect(account().querySelector(".sidebar__user-line")?.textContent).toBe("Disponível");
     expect(badgeOf(account())).toBe("online");
     const dialog = await openDialog();
-    expect(dialog.textContent).toContain("Como as pessoas te veem");
+    expect(dialog.textContent).not.toContain("Como as pessoas te veem");
     expect(
       within(dialog)
         .getByRole("radio", { name: /^Online/ })
@@ -75,11 +75,8 @@ describe("Definir status", () => {
         .getAttribute("aria-checked"),
     ).toBe("true");
     expect(within(dialog).getByRole("combobox", { name: "Limpar depois de" }).textContent).toContain("1 hora");
-    // The preview: how the others will see you.
-    const preview = dialog.querySelector(".status-preview");
-    expect(preview?.textContent).toContain("📅");
-    expect(preview?.textContent).toContain("Em reunião");
-    expect(badgeOf(preview)).toBe("busy");
+    // No preview of yourself: the field and the choice say it.
+    expect(dialog.querySelector(".status-preview")).toBeNull();
 
     const before = Date.now();
     await click(within(dialog).getByRole("button", { name: "Salvar" }));
@@ -132,11 +129,16 @@ describe("Definir status", () => {
     expect(account().querySelector(".sidebar__user-line")?.textContent).toBe("Disponível");
   });
 
-  test("Aparecer como alone: hidden, the preview says others see you offline; the toast, how you appear", async () => {
+  test("Aparecer como alone: hidden, its tip says others see you offline; the toast, how you appear", async () => {
     const { state } = await go(`c/${ENG_ID}`);
     const dialog = await openDialog();
     await click(within(dialog).getByRole("radio", { name: /^Oculto/ }));
-    expect(dialog.querySelector(".status-preview")?.textContent).toContain("Para os outros você está offline");
+    expect(
+      within(dialog)
+        .getByRole("radio", { name: /^Oculto/ })
+        .closest("label")
+        ?.getAttribute("title"),
+    ).toBeTruthy();
     await click(within(dialog).getByRole("button", { name: "Salvar" }));
     await settle(4);
     expect(setStatusCalls(state)).toEqual([[ORG_ID, { availability: "hidden", status: null }]]);
@@ -308,19 +310,22 @@ describe("where a status shows", () => {
     await click(screen().getAllByRole("button", { name: "Perfil de Ada" })[0] as HTMLElement);
     await settle(6);
     const card = screen().getByRole("dialog", { name: "Perfil" });
-    expect(card.querySelector(".profile-card__status")?.textContent).toBe(
-      "💬Respondendo no #engO que está fazendo agora",
-    );
+    // Our icon leads the line, never an emoji (ADR 0084, addendum of 2026-12-13).
+    const status = card.querySelector(".profile-card__status");
+    expect(status?.textContent).toBe("Respondendo no #engO que está fazendo agora");
+    expect(status?.querySelector("svg")).not.toBeNull();
     // The face's badge and the line say it: no "Presença" fact repeating them.
     expect(card.textContent).not.toContain("Presença");
     expect(card.textContent).not.toContain("Ocupado");
     expect(badgeOf(card)).toBe("working");
     cleanup();
 
-    // In the members column: its own words, as written.
+    // In the members column: its own words, as written, an older server's emoji dropped for our icon.
     await go(`c/${ENG_ID}`, seedState({ agentStatuses: statuses }));
     const side = screen().getByRole("complementary", { name: "Membros de #eng" });
-    expect(within(side).getByRole("region", { name: "Agentes" }).textContent).toContain("🛠️Deploy da v2 em staging");
+    const agents = within(side).getByRole("region", { name: "Agentes" }).textContent;
+    expect(agents).toContain("Deploy da v2 em staging");
+    expect(agents).not.toContain("🛠️");
   });
 
   test("background work on the card: Abrir a conversa where the reader reads it, private where they don't", async () => {

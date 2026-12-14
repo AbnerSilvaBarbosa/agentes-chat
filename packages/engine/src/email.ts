@@ -306,6 +306,21 @@ export type EmailTemplate =
       url: string;
       personal?: true;
     }
+  /**
+   * A computer's workspace disk passed a line (ADR 0115): `level` 85% or almost full, what is in use of its size in GB,
+   * and at the last line on the Cloud the disk another plan comes with (`biggerGb`). `url`: where the disk shows.
+   */
+  | {
+      kind: "disk_full";
+      locale?: EmailLocale;
+      level: "warning" | "last";
+      computerName: string;
+      orgName: string;
+      usedGb: number;
+      sizeGb: number;
+      biggerGb?: number;
+      url: string;
+    }
   | {
       kind: "approval_digest";
       locale?: EmailLocale;
@@ -419,8 +434,6 @@ export type EmailTemplate =
       kind: "computer_ready";
       locale?: EmailLocale;
       orgName: string;
-      /** Its size, when the provisioner said it. */
-      specs: { cpus: number; memoryGb: number; diskGb: number } | null;
       /** No agent has an AI to think with yet: connecting one is a step. */
       needsAi: boolean;
       hasAgents: boolean;
@@ -833,6 +846,27 @@ function docOf(t: EmailTemplate, sender: string | null): EmailDoc {
         c.why(org),
       );
     }
+    case "disk_full": {
+      const c = w.diskFull;
+      const gb = (v: number) =>
+        new Intl.NumberFormat(localeInfo(lang).intl, {
+          style: "unit",
+          unit: "gigabyte",
+          maximumFractionDigits: v < 10 ? 1 : 0,
+        }).format(v);
+      return doc(
+        c.subject[t.level],
+        c.preheader,
+        c.subject[t.level],
+        [
+          { p: c.used(gb(t.usedGb), gb(t.sizeGb), inertText(t.computerName), inertText(t.orgName)) },
+          { p: c.fills },
+          ...(t.level === "last" && t.biggerGb ? [{ p: c.bigger(gb(t.biggerGb)) }] : []),
+          { button: c.button, url: t.url },
+        ],
+        c.why(inertText(t.orgName)),
+      );
+    }
     case "approval_digest": {
       const c = inMode(w.digest, t.personal);
       const org = inertText(t.orgName);
@@ -871,24 +905,12 @@ function docOf(t: EmailTemplate, sender: string | null): EmailDoc {
       const url = { ai: `${t.keptUrl ?? home}?connect=ai`, task: t.keptUrl ?? home, create: `${home}/agents/new` }[
         first
       ];
-      const num = (v: number) => v.toLocaleString(lang, { maximumFractionDigits: 1 });
       return doc(
         c.subject,
         c.preheader[first],
         c.headline,
         [
           { p: c.body(org) },
-          ...(t.specs
-            ? [
-                {
-                  facts: [
-                    [c.facts.cpus, num(t.specs.cpus)],
-                    [c.facts.memory, `${num(t.specs.memoryGb)} GB`],
-                    [c.facts.disk, `${num(t.specs.diskGb)} GB`],
-                  ] as [string, string][],
-                },
-              ]
-            : []),
           // One step is the button's own: it needs no list.
           ...(order.length > 1 ? [{ h2: c.next }, { steps: order.map((s) => c.steps[s]) }] : []),
           { button: c.button[first], url },
@@ -1114,7 +1136,7 @@ function docOf(t: EmailTemplate, sender: string | null): EmailDoc {
         w.joinCode.subject(t.code),
         c.preheader,
         w.joinCode.headline,
-        [{ p: c.body(t.surface, inertSender(t.display)) }, { code: t.code }, { note: c.onlyYou }, { small: c.small }],
+        [{ p: c.body(t.surface, inertSender(t.display)) }, { code: t.code }, { small: c.small }],
         c.why(t.surface),
       );
     }
@@ -1754,6 +1776,61 @@ export async function queueBudgetEmail(
         percent: budgetPercent(e.spentNanoUsd, e.budgetNanoUsd),
         url: `${publicUrl.replace(/\/$/, "")}/org/${e.agent.orgId}/agents/${e.agent.id}?tab=settings&sec=budget`,
         ...mode,
+      },
+    });
+  }
+}
+
+/**
+ * The workspace's own Cloud computer's disk passed a line (`notifyComputerDiskFull`): the same people hear it by email,
+ * in their languages, once a line a day. Its size and what is in use come from its last report; the Cloud's bigger
+ * disk at the last line. A paired computer is its owner's to clear and no plan grows it: the inbox and push only.
+ */
+export async function queueDiskFullEmail(
+  db: Database,
+  publicUrl: string,
+  e: {
+    machine: { id: string; orgId: string; name: string; kind: string };
+    userIds: string[];
+    level: "warning" | "last";
+    diskUse: number;
+    diskFreeGb?: number;
+    diskGb?: number;
+  },
+) {
+  const size = e.diskGb ?? (e.diskFreeGb !== undefined && e.diskUse < 1 ? e.diskFreeGb / (1 - e.diskUse) : null);
+  if (e.machine.kind !== "managed" || e.userIds.length === 0 || !size) return;
+  const tenth = (gb: number) => Math.round(gb * 10) / 10;
+  const sizeGb = tenth(size);
+  const [org] = await db
+    .select({ name: organizations.name, bigger: organizations.limitBiggerDisk })
+    .from(organizations)
+    .where(eq(organizations.id, e.machine.orgId));
+  const recipients = await db
+    .select({ email: users.email, locale: users.locale })
+    .from(users)
+    .where(inArray(users.id, e.userIds));
+  if (!org || recipients.length === 0) return;
+  const day = new Date().toISOString().slice(0, 10);
+  const groups = emailsByLocale(
+    recipients.map((r) => ({ email: r.email, locale: emailLocale(r.locale) })),
+    `disk:${e.machine.id}:${e.level}:${day}`,
+  );
+  for (const group of groups) {
+    await queueEmail(db, {
+      orgId: e.machine.orgId,
+      key: group.key,
+      to: group.to,
+      template: {
+        kind: "disk_full",
+        locale: group.locale,
+        level: e.level,
+        computerName: e.machine.name,
+        orgName: org.name,
+        usedGb: tenth(e.diskFreeGb === undefined ? size * e.diskUse : Math.max(0, size - e.diskFreeGb)),
+        sizeGb,
+        ...(org.bigger ? { biggerGb: org.bigger.gb } : {}),
+        url: `${publicUrl.replace(/\/$/, "")}/org/${e.machine.orgId}/settings/storage`,
       },
     });
   }

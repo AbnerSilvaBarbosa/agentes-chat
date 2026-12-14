@@ -516,6 +516,10 @@ export function artifactRoutes(deps: AppDeps) {
             .optional()
             .openapi({ description: "`nextCursor` of the page before." }),
           limit: z.coerce.number().int().min(1).max(ARTIFACT_PAGE_MAX).optional(),
+          counts: z
+            .enum(["0", "1"])
+            .optional()
+            .openapi({ description: "Pass `0` to omit per-kind counts on the first page." }),
         }),
       },
       responses: {
@@ -557,11 +561,16 @@ export function artifactRoutes(deps: AppDeps) {
         offset,
       });
       const page = rows.slice(0, limit);
+      const wantCounts = !query.cursor && query.counts !== "0";
+      const [artifacts, counts] = await Promise.all([
+        withPersonFacts(db, userId, orgId, page),
+        wantCounts ? countArtifacts(db, person(userId), orgId, filters) : Promise.resolve(undefined),
+      ]);
       return c.json(
         {
-          artifacts: await withPersonFacts(db, userId, orgId, page),
+          artifacts,
           nextCursor: rows.length > limit ? String(offset + limit) : null,
-          ...(query.cursor ? {} : { counts: await countArtifacts(db, person(userId), orgId, filters) }),
+          ...(counts !== undefined ? { counts } : {}),
         },
         200,
       );

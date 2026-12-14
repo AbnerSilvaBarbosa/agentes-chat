@@ -13,7 +13,7 @@
   "apps/mobile/test/features/activity-agents-search.test.ts": 5,
   "apps/mobile/test/features/activity-clear-all.test.ts": 1,
   "apps/mobile/test/features/agent-ai.test.ts": 47,
-  "apps/mobile/test/features/agent-edit.test.ts": 6,
+  "apps/mobile/test/features/agent-edit.test.ts": 5,
   "apps/mobile/test/features/agent-editors.test.ts": 2,
   "apps/mobile/test/features/agent-facts.test.ts": 1,
   "apps/mobile/test/features/agent-profile.test.ts": 11,

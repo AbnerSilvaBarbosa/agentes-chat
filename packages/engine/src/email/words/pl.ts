@@ -169,6 +169,17 @@ export const words: EmailWords = {
       why: () => "Otrzymujesz tę wiadomość, ponieważ to twój agent.",
     },
   },
+  diskFull: {
+    subject: { warning: "Dysk komputera jest zapełniony w 85%", last: "Dysk komputera jest prawie pełny" },
+    preheader: "Poproś agenta, by usunął to, czego nikt już nie używa.",
+    used: (used, size, computer, org) =>
+      `${used} z ${size} zajęte na ${computer} (${org}). Gdy się zapełni, agenci nie zapiszą już niczego.`,
+    fills:
+      "Zwykle zapełniają go: pliki i projekty agentów, pamięć podręczna menedżerów pakietów, przeglądarek i narzędzi do budowania, foldery node_modules i obrazy kontenerów. Poproś agenta, by wyczyścił pamięć podręczną i pliki tymczasowe oraz usunął to, czego nikt już nie używa.",
+    bigger: (gb) => `Inny plan ma dysk ${gb}.`,
+    button: "Zobacz, co zajmuje miejsce",
+    why: (org) => `Dostajesz ten e-mail, bo jesteś właścicielem lub administratorem ${org}.`,
+  },
   digest: {
     subject: (n) =>
       plural("pl", n, {
@@ -220,7 +231,6 @@ export const words: EmailWords = {
       { b: org },
       " jest włączony i skonfigurowany, z osobnym użytkownikiem dla każdego agenta.",
     ],
-    facts: { cpus: "CPU", memory: "Pamięć", disk: "Dysk" },
     next: "Następne kroki",
     steps: {
       ai: [
@@ -746,8 +756,7 @@ export const words: EmailWords = {
         { b: display },
         ` w ${surface} prosi o utworzenie konta agentes.chat z tym adresem. Jeśli to Ty, wpisz ten kod w tamtym czacie.`,
       ],
-      onlyYou: "To nie Ty? Nie podawaj nikomu tego kodu. Kto go wpisze, dostanie konto z Twoim adresem.",
-      small: "Działa przez 10 minut. Jeśli to nie Ty, zignoruj tego e-maila.",
+      small: "Działa przez 10 minut. Nie podawaj go nikomu. Jeśli to nie Ty, zignoruj tego e-maila.",
       why: (surface) =>
         `Ten e-mail trafił do Ciebie, bo ktoś w ${surface} wpisał ten adres, aby utworzyć konto agentes.chat.`,
     },
@@ -755,10 +764,9 @@ export const words: EmailWords = {
       preheader: "Wpisz go na czacie, aby połączyć konto. Działa przez 10 minut.",
       body: (surface, display) => [
         { b: display },
-        ` w ${surface} prosi o rozmowę z Twoim asystentem w Twoim imieniu. Jeśli to Ty, wpisz ten kod w tamtym czacie. Powstanie Twoja przestrzeń robocza, a czat zostanie z nią połączony.`,
+        ` w ${surface} prosi o rozmowę z Twoim asystentem w Twoim imieniu. Jeśli to Ty, wpisz ten kod w tamtym czacie.`,
       ],
-      onlyYou: "To nie Ty? Nie podawaj nikomu tego kodu. Kto go wpisze, rozmawia z Twoim asystentem w Twoim imieniu.",
-      small: "Działa przez 10 minut. Jeśli to nie Ty, zignoruj tego e-maila.",
+      small: "Działa przez 10 minut. Nie podawaj go nikomu. Jeśli to nie Ty, zignoruj tego e-maila.",
       why: (surface) =>
         `Ten e-mail trafił do Ciebie, bo ktoś w ${surface} poprosił o połączenie Twojego konta agentes.chat.`,
     },

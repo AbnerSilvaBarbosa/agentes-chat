@@ -401,7 +401,7 @@ export function OpensConversation({
               </Link.MenuAction>
             ) : null}
             {actions.map((a) => (
-              <Link.MenuAction key={a.key} icon={a.symbol} onPress={a.run}>
+              <Link.MenuAction key={a.key} icon={a.symbol} destructive={a.danger} onPress={a.run}>
                 {a.label}
               </Link.MenuAction>
             ))}

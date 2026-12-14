@@ -3039,6 +3039,41 @@
       "when": 1797167768408,
       "tag": "0438_browser_devices",
       "breakpoints": true
+    },
+    {
+      "idx": 439,
+      "version": "7",
+      "when": 1797198422716,
+      "tag": "0439_bigger_disk",
+      "breakpoints": true
+    },
+    {
+      "idx": 440,
+      "version": "7",
+      "when": 1797203491284,
+      "tag": "0440_add_conversation_hot_indexes",
+      "breakpoints": true
+    },
+    {
+      "idx": 441,
+      "version": "7",
+      "when": 1797214930959,
+      "tag": "0441_memory_links",
+      "breakpoints": true
+    },
+    {
+      "idx": 442,
+      "version": "7",
+      "when": 1797218762818,
+      "tag": "0442_progress_notes",
+      "breakpoints": true
+    },
+    {
+      "idx": 443,
+      "version": "7",
+      "when": 1797252655400,
+      "tag": "0443_search_fold_tsv",
+      "breakpoints": true
     }
   ]
 }

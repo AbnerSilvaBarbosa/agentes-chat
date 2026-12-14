@@ -66,7 +66,7 @@ describe("You in a personal workspace", () => {
       "issues",
       "code",
       "threads",
-      "connectors",
+      "store",
       "skills",
       "wiki",
       "dashboards",
@@ -80,7 +80,7 @@ describe("You in a personal workspace", () => {
       "routines",
       "calendar",
       "members",
-      "connectors",
+      "store",
       "skills",
       "code",
       "wiki",
@@ -91,10 +91,10 @@ describe("You in a personal workspace", () => {
     // The Drive is a tab: no row of its own in You.
     expect(me).not.toContain('open("/drive")');
     expect(me).toContain('onPress={() => open("/team")}');
-    // Members (a team's: Android has no places menu to list them), Connectors and Skills in the work too, the screens
-    // Settings opens (Skills for who may read the workspace).
+    // Members (a team's: Android has no places menu to list them), the app store and Skills in the work too, the
+    // screens Settings opens (Skills for who may read the workspace). The store leads to Apps, what is connected.
     expect(me).toContain('onPress={() => open("/me/members")}');
-    expect(me).toContain('onPress={() => open("/connectors")}');
+    expect(me).toContain('onPress={() => open("/connectors/store")}');
     expect(me).toContain('skills: can(org.org, "read") ? (');
     expect(me).toContain('onPress={() => open("/settings/skills")}');
     // Código (ADR 0215): the sessions, pushed as their own screen.

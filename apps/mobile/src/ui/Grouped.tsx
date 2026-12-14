@@ -26,6 +26,7 @@ import { haptics } from "./haptics";
 import { Icon, type IconName } from "./Icon";
 import { IconTile, ROW_TILE } from "./IconTile";
 import { InfoHint, useInfoHint } from "./InfoHint";
+import { InlineIcon } from "./InlineIcon";
 import { alignToLabel } from "./list-row";
 import { MarkIcon } from "./MarkIcon";
 import { MEDIA_ROW } from "./media-row";
@@ -471,6 +472,8 @@ interface RowProps {
   labelLines?: number;
   /** A small line under the label: one sentence about the row, when it has no ⓘ. */
   sub?: string;
+  /** Our icon before the small line's words (an agent's status, ADR 0084): in their line, in their colour. */
+  subIcon?: IconName | null | undefined;
   /** Lines the small line may take (default 1). 0: as many as it needs. */
   subLines?: number;
   /** `amber`: the small line says what waits or ends soon (a link that is full, or with less than a day left). */
@@ -618,6 +621,7 @@ function Row({
   labelParts,
   labelLines: requestedLabelLines,
   sub,
+  subIcon,
   subLines: requestedSubLines,
   subTone = "faint",
   below,
@@ -940,6 +944,13 @@ function Row({
           {...(subLines !== 1 ? { onTextLayout: linesOf("sub") } : {})}
           style={!disabled && subTone === "amber" ? { color: c.amberInk } : null}
         >
+          {subIcon ? (
+            <InlineIcon
+              name={subIcon}
+              variant={small.variant}
+              color={!disabled && subTone === "amber" ? c.amberInk : c[underTone]}
+            />
+          ) : null}
           {sub}
         </Text>
       ) : null}

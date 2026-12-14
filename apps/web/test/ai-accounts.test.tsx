@@ -194,7 +194,7 @@ describe("IA e uso: the viewer's own accounts", () => {
     await page([{ ...WORK, status: "signed_out" as const, statusKnown: false }]);
     const row = await opened(rows()[0]);
     expect(row.textContent).toContain("O computador não conseguiu confirmar o login desta vez.");
-    expect(row.textContent).not.toContain("Saiu da conta.");
+    expect(row.textContent).not.toContain("Desconectado.");
     expect(await action(row, "Entrar de novo")).toBeTruthy();
   });
 
@@ -205,7 +205,7 @@ describe("IA e uso: the viewer's own accounts", () => {
     const body = detail.querySelector(".ac-dialog__body") as HTMLElement;
     const note = body.querySelector(".aa-notes")?.firstElementChild as HTMLElement;
     expect(note.classList.contains("ac-setnote-line")).toBe(true);
-    expect(note.textContent).toContain("Saiu da conta.");
+    expect(note.textContent).toContain("Desconectado.");
     expect(within(note).getByRole("button", { name: "Entrar de novo" }).classList.contains("ac-btn--primary")).toBe(
       true,
     );

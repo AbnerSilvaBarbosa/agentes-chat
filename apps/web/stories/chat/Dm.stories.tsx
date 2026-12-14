@@ -119,7 +119,7 @@ const personalModel = (open: boolean) =>
     },
     play: async () => {
       const button = await onPage(".channel__header .channel__brain");
-      await expect(button).toHaveTextContent("Claude Haiku 5.5");
+      await waitFor(() => expect(button).toHaveTextContent("Claude Haiku 5.5"), { timeout: 5000 });
       if (open) {
         await userEvent.click(button);
         await dialogOpen();

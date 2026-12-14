@@ -64,13 +64,13 @@ export function ArtifactCard({ artifact: ref, alone = false }: { artifact: Artif
   const share = useFileShare();
   const remove = useDeleteArtifact();
   const toast = useToast();
-  const query = useArtifact(org.id, ref.deleted ? null : ref.id, ref.version);
+  // A file in a message is the file as it is now, whichever version the message named (ADR 0196 §7 for live files):
+  // older versions open from its menu's Versões.
+  const query = useArtifact(org.id, ref.deleted ? null : ref.id);
   const full = query.data;
   const a = full ?? quickFile(ref);
   const openLive = useOpenLive();
-  // A live file is the file as it is now (ADR 0196 §7), whichever version the message named: its head's preview.
   const live = Boolean(a && isLiveFileKind(a.kind));
-  const head = useArtifact(org.id, live && ref.version ? ref.id : null).data;
   // Deleted (to the trash): a quiet placeholder, never a broken card.
   if (ref.deleted) {
     return (
@@ -92,14 +92,9 @@ export function ArtifactCard({ artifact: ref, alone = false }: { artifact: Artif
   if (a.kind === "block") return <LiveBlockCard id={a.id} version={a.shownVersion} />;
   if (a.kind === "poll") return <PollCard id={a.id} version={a.shownVersion} />;
   if (a.kind === "choices") return <ChoicesCard id={a.id} version={a.shownVersion} />;
-  // A live file opens as it is now (ADR 0196 §9), beside the conversation or on its own page; the rest in the viewer,
-  // at the version they name.
-  const open = () => {
-    if (live) openLive(a.id);
-    else viewer.open(a.id, full ? (a.shownVersion < a.version ? a.shownVersion : undefined) : a.shownVersion);
-  };
-  // A live file downloads as it is now (its versions are checkpoints behind it, ADR 0196 §7).
-  const save = () => void download.save(a, undefined, live ? undefined : a.shownVersion, a.content);
+  // A live file opens beside the conversation or on its own page (ADR 0196 §9); the rest in the viewer.
+  const open = () => (live ? openLive(a.id) : viewer.open(a.id));
+  const save = () => void download.save(a, undefined, undefined, a.content);
   const picture = a.content.kind === "file" && previewKind(a.content.contentType) === "image";
   const copyPicture = () =>
     copyImage(
@@ -130,7 +125,7 @@ export function ArtifactCard({ artifact: ref, alone = false }: { artifact: Artif
             id: "copy-link",
             label: t("publicLink.workspace"),
             icon: "link",
-            run: () => share.copyLink(full, full.shownVersion < full.version ? full.shownVersion : undefined),
+            run: () => share.copyLink(full),
           },
         ] as const)
       : []),
@@ -155,7 +150,7 @@ export function ArtifactCard({ artifact: ref, alone = false }: { artifact: Artif
       {share.dialog}
     </>
   );
-  const content = live ? (head?.content ?? a.content) : a.content;
+  const content = a.content;
   if (
     content.kind === "document" ||
     content.kind === "spreadsheet" ||
@@ -164,13 +159,13 @@ export function ArtifactCard({ artifact: ref, alone = false }: { artifact: Artif
   )
     return tile({
       icon: KIND_ICON[a.kind],
-      meta: metaOf(t, content, a.shownVersion),
+      meta: metaOf(t, content),
       cover: <LiveCover content={content} fileId={a.id} size="tile" />,
     });
   if (content.kind !== "file")
     return tile({
       icon: KIND_ICON[a.kind],
-      meta: metaOf(t, content, a.shownVersion),
+      meta: metaOf(t, content),
       cover: <Cover content={content} title={a.title} />,
     });
   const meta = fileMeta(content, formatBytes(i18n.language, content.size));
@@ -308,8 +303,8 @@ function fileMeta(content: ArtifactFileContent, size: string) {
   return ext ? `${ext} · ${size}` : size;
 }
 
-/** Under a tile's name: its kind and how big it is ("Tabela · 15 linhas", "5 arquivos · +58 −31", "Documento · v2"). */
-function metaOf(t: TFunction, content: ArtifactContent, version: number) {
+/** Under a tile's name: its kind and how big it is ("Tabela · 15 linhas", "5 arquivos · +58 −31"). Versions stay in Versões. */
+function metaOf(t: TFunction, content: ArtifactContent) {
   const kind = t(`artifacts.kind.${content.kind}`);
   switch (content.kind) {
     case "table":
@@ -330,12 +325,8 @@ function metaOf(t: TFunction, content: ArtifactContent, version: number) {
         : kind;
     case "slides":
       return `${kind} · ${t("live.kinds.slideCount", { count: content.preview.count })}`;
-    case "canvas":
-    // A document is a live file (ADR 0200): no versions to count on its card.
-    case "document":
-      return kind;
     default:
-      return `${kind} · ${t("artifacts.version", { version })}`;
+      return kind;
   }
 }
 

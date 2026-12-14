@@ -39,6 +39,8 @@ export const ptBR: PushStrings = {
   noInternetLentOffline: (c) => `Eles usam só a internet de ${c}, e ele está offline.`,
   noInternetLentStalled: (c) => `Eles usam só a internet de ${c}, e ele não está compartilhando agora.`,
   noInternetOwn: (c) => `${c} está sem internet. Confira a conexão dele.`,
+  diskFullTitle: (c) => `O disco de ${c} está quase cheio`,
+  diskFullBody: "Peça a um agente para limpar caches e arquivos que ninguém usa mais.",
   browserHandoffTitle: (a) => `${a} precisa de você no navegador`,
   browserHandoffReminderTitle: (a) => `${a} ainda precisa de você no navegador`,
   browserHandoffBody: "Toque para abrir a tela.",

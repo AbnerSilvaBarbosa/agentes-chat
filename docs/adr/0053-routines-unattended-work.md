@@ -454,3 +454,17 @@ read, which joined anything.
 
 Not changed: who is behind a run (`RunAuthority`), what it may do, and a person's answer to a question a run asked
 in its conversation (`agent_questions`, answered by whom it was asked of).
+
+## Addendum 2026-12-14: a burst in one group keeps the job
+
+A webhook routine that groups its calls starts a run per call, so a customer who writes several messages in a row can
+start several runs of the routine for one conversation. When each asks the same teammate (`ask_agent`) and the
+teammate answers them in one reply, each asking run gets its own `consult_reply` notice; the first wakes a run and the
+others join it (they share its principal, item 2 of the addendum above). `onOwnJob` required everything that joined to
+come back to the same asking run, so that run lost the routine's own actions and, at "Nunca perguntar", could not
+answer the customer.
+
+`onOwnJob` now also keeps the job when what joined comes back to another background run of the same routine whose
+firing has the same non-empty group (`routine_runs.event.line`, the `group` its caller statement signs, ADR 0181).
+Nothing else changes: only the routine's own actions, only teammates' answers and the job's own work, and an answer
+to another group's run, or to a run of a routine that groups nothing, still takes the job's actions away.

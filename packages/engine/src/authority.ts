@@ -422,10 +422,10 @@ export async function runAuthority(db: Executor, run: AuthorityRun): Promise<Run
     root.kind === "agent"
       ? { kind: "unattended", personId: null, reason: "agent" }
       : { kind: "unattended", personId: null, reason: root.kind, brief: await feedingBrief(db, run.orgId, root) };
-  // A person writing into it never puts them behind what outside text started (`steeredBy`): an app's message, or a
-  // plain webhook's calls (`fedByWebhook`), which anyone holding the address writes. A support conversation can't
-  // borrow the authority of a teammate who wrote a line into it.
-  if (fedByWebhook(unsteered)) return unsteered;
+  // A person writing into it never puts them behind what outside text started (`steeredBy`): an app's message, a
+  // plain webhook's calls (`fedByWebhook`), which anyone holding the address writes, or an email or a connector's
+  // event (`fedByInbound`). A support conversation can't borrow the authority of a teammate who wrote a line into it.
+  if (fedByWebhook(unsteered) || fedByInbound(unsteered)) return unsteered;
   const steeredBy = steeredByOf(run.transcript ?? run.state);
   return steeredBy ? steeredAuthority(db, run, steeredBy, run.transcript ?? run.state) : unsteered;
 }
@@ -473,11 +473,30 @@ export const fedByWebhook = (authority: RunAuthority | null): boolean =>
   !!authority && authority.kind !== "person" && fedByRoutine(authority) && authority.brief?.webhook === true;
 
 /**
+ * Whether text from outside the team that isn't a plain webhook's feeds this run (`RoutineBrief.inbound`): an email its
+ * routine's mailbox received, or a connector's event; the routine's own run, or one its report or work woke. Its reads
+ * of other people's records ask (`outsideText`), and a person writing into it never puts them behind it.
+ */
+export const fedByInbound = (authority: RunAuthority | null): boolean =>
+  !!authority && authority.kind !== "person" && fedByRoutine(authority) && authority.brief?.inbound === true;
+
+/**
  * A run an integration app's message started (ADR 0251): someone outside wrote what feeds it and reads its reply, so
  * it also keeps the workspace's own data out of reach unless a person approves (ADR 0252).
  */
 export const fromApp = (authority: RunAuthority | null): authority is Extract<RunAuthority, { kind: "unattended" }> =>
   authority?.kind === "unattended" && authority.reason === "app";
+
+/** The one outside conversation a run an app's message started relays (`MessageRoot` `app`); null for any other run. */
+export async function appConversationOfRun(db: Executor, orgId: string, runId: string): Promise<string | null> {
+  if (!UUID.test(runId)) return null;
+  const [run] = await db
+    .select({ triggerMessageId: agentRuns.triggerMessageId })
+    .from(agentRuns)
+    .where(and(eq(agentRuns.orgId, orgId), eq(agentRuns.id, runId)));
+  const root = run ? await messageRoot(db, orgId, run.triggerMessageId) : null;
+  return root?.kind === "app" ? root.conversation : null;
+}
 
 /** Who is behind a run, by its id (the tool context's `runId`); unattended when the run is gone. */
 export async function runAuthorityById(db: Executor, orgId: string, runId: string): Promise<RunAuthority> {
@@ -493,7 +512,13 @@ export async function runAuthorityById(db: Executor, orgId: string, runId: strin
     .where(and(eq(agentRuns.orgId, orgId), eq(agentRuns.id, runId)));
   if (!run) return { kind: "unattended", personId: null, reason: "agent" };
   const authority = await runAuthority(db, run);
-  if (authority.kind !== "unattended" || authority.reason === "app" || fedByWebhook(authority)) return authority;
+  if (
+    authority.kind !== "unattended" ||
+    authority.reason === "app" ||
+    fedByWebhook(authority) ||
+    fedByInbound(authority)
+  )
+    return authority;
   // `steeredBy` (read off the run's state copy) only for a run no person is behind yet.
   const [steered] = await db
     .select({ transcript: transcriptKeys("steeredBy") })

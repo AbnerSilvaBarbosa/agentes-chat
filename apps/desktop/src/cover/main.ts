@@ -39,6 +39,7 @@ import { elapsedClock, fillIn } from "../ui/time";
 import { type NetworkFix, networkFix, networkWords, privateTitle } from "./network";
 import "./private.css";
 import { answeredAs, type CoverState, stuckAction } from "./stuck";
+import { mountTitleBar } from "./title-bar";
 
 // In a plain browser while designing (`bun run dev`, cover.html): answers in place of the app (src/dev/fake-cover.ts).
 if (import.meta.env.DEV && !("__TAURI_INTERNALS__" in window)) await import("../dev/fake-cover");
@@ -62,6 +63,8 @@ const tile = document.querySelector<HTMLElement>(".cover__tile");
 /** The wordmark, as cover.html first paints it: the title while nothing needs the person. */
 const wordmark = heading?.querySelector(".cover__word")?.cloneNode(true) ?? null;
 document.documentElement.lang = systemLocale();
+// Windows: the window has no title bar of the system's, and the cover draws it (ADR 0306).
+if (platform === "windows" && root) mountTitleBar(root, { ...strings.windowButtons, close: strings.common.close });
 
 let shownAt = performance.now();
 // An old health check must never reopen the cover after it faded or the next page started loading.
@@ -95,9 +98,17 @@ function sayAside(text: string, ms = 2500) {
   tick();
 }
 
-/** The stack, the link last, and its parts the sky's agents pass behind. */
+/** The stack, the link last, and its parts the sky's agents pass behind, with the window's buttons on Windows. */
 const stack = document.querySelector<HTMLElement>(".cover__in");
-const parts = [document.querySelector(".cover__pic"), heading, line, time, acts, moreAct];
+const parts = [
+  document.querySelector(".cover__pic"),
+  heading,
+  line,
+  time,
+  acts,
+  moreAct,
+  document.querySelector(".cover__winbtns"),
+];
 
 function startAgent(agent: HTMLCanvasElement) {
   const dpr = Math.min(2, window.devicePixelRatio || 1);
@@ -321,7 +332,6 @@ function sendReport() {
       const known = knownServers([server, status?.url, status?.publicUrl]);
       unmount = mountReportPanel(host, {
         words: strings.report,
-        lead: strings.report.coverLead,
         report: coverReport(parts, about, known, systemLocale()),
         onClose: close,
       });
@@ -329,7 +339,6 @@ function sendReport() {
     () => {
       unmount = mountReportPanel(host, {
         words: strings.report,
-        lead: strings.report.coverLead,
         report: null,
         onClose: close,
       });
@@ -379,7 +388,8 @@ function showHere(state: NonNullable<ReturnType<typeof coverHere>>, status: Loca
   } else {
     title(fill(words.failing));
     say("");
-    buttons([[words.copy, copyDiagnostics]], [words.retry, start], report);
+    // Its details go with the report (which copies them too): Try again, and the report as the link.
+    buttons([], [words.retry, start], report);
   }
 }
 
@@ -563,7 +573,7 @@ async function askItself(server: string, signal: AbortSignal): Promise<"app" | "
   if (answer.as === "app") return "app";
   showing("notApp");
   title(fillIn(words.notAppTitle, { host: serverHost(server) }));
-  say(words.notAppLine);
+  say("");
   buttons(
     [another],
     [

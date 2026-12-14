@@ -22,7 +22,7 @@ import {
   updateAgent,
   updateRoutine,
 } from "../src";
-import { OUTSIDE_REFUSAL, REFUSALS } from "../src/tools/run-policy";
+import { OUTSIDE_REFUSAL, outsideFed, outsideText, REFUSALS } from "../src/tools/run-policy";
 import { addMember, type Fixture, SECRET, setup } from "./fixtures";
 import { agentRunRow, routineDeps } from "./routine-fixtures";
 
@@ -142,18 +142,32 @@ async function world(level: ApprovalsLevel, codeAsks = false) {
   return routine.id;
 }
 
-/** The routine's run for one call: `webhook` when the desk's call (a customer's words) fed it. */
-async function routineRun(routineId: string, webhook: boolean): Promise<ToolContext> {
+/**
+ * The routine's run for one call: `webhook` when the desk's call (a customer's words) fed it, `inbound` when an email
+ * its mailbox received did. `line`: the group its calls share ("Group calls by"), the desk's conversation.
+ */
+async function routineRun(routineId: string, webhook: boolean | "inbound", line?: string): Promise<ToolContext> {
+  const routineRunId = crypto.randomUUID();
+  if (line !== undefined) {
+    await f.db.insert(schema.routineRuns).values({
+      id: routineRunId,
+      orgId: f.org.id,
+      routineId,
+      at: new Date(Date.now() + Math.floor(Math.random() * 1e9)),
+      trigger: "event",
+      event: { line },
+    });
+  }
   const brief: RoutineBrief = {
     routineId,
-    routineRunId: crypto.randomUUID(),
+    routineRunId,
     name: "Support desk",
     creatorUserId: f.owner.id,
     deliverTo: { channelId: f.general.id, threadId: null },
     access: "act",
     report: "when_new",
     trigger: webhook ? "event" : "manual",
-    ...(webhook ? { webhook: true as const } : {}),
+    ...(webhook === true ? { webhook: true as const } : webhook === "inbound" ? { inbound: true as const } : {}),
     dueAt: new Date().toISOString(),
   };
   return runOf(
@@ -411,13 +425,13 @@ async function wokenBy(meta: Record<string, unknown>, agentRunId: string | null 
 }
 
 /** What the run read after it started, as the executor records it (`steeredMessageIds`). */
-async function joins(run: ToolContext, messageId: string) {
+async function joins(run: ToolContext, ...messageIds: string[]) {
   await f.db.insert(schema.agentRunSteps).values({
     orgId: f.org.id,
     runId: run.runId,
     seq: 50,
     kind: "context",
-    data: { steeredMessageIds: [messageId] },
+    data: { steeredMessageIds: messageIds },
   });
 }
 
@@ -499,6 +513,45 @@ describe("the job's own work coming back to the desk's run", () => {
   });
 });
 
+describe("a burst of one customer's messages", () => {
+  test("never: one teammate's answer to each call's run, joined into one run, keeps the desk's own actions", async () => {
+    const routineId = await world("never");
+    const tech = await teammate();
+    // Each call of the burst started its own run, and each asked @tech; its one reply comes back to each.
+    const [first, second, third] = await Promise.all(
+      [1, 2, 3].map(() => routineRun(routineId, true, "conversation-a")),
+    );
+    if (!first || !second || !third) throw new Error("no runs");
+    const run = await cameBack(first.runId, tech, "question");
+    await joins(
+      run,
+      (await cameBack(second.runId, tech, "question")).triggerMessageId,
+      (await cameBack(third.runId, tech, "question")).triggerMessageId,
+    );
+    expect(await outcome(run, REPLY)).toBe("ran");
+    expect(await outcome(run, HAND_OVER)).toBe("ran");
+    expect(await outcome(run, SUSPEND)).toBe(REFUSALS.outsideWrite);
+  });
+
+  test("never: an answer to another conversation's run joining it takes the desk's own actions away", async () => {
+    const routineId = await world("never");
+    const tech = await teammate();
+    const run = await cameBack((await routineRun(routineId, true, "conversation-a")).runId, tech, "question");
+    await joins(
+      run,
+      (await cameBack((await routineRun(routineId, true, "conversation-b")).runId, tech, "question")).triggerMessageId,
+    );
+    expect(await outcome(run, REPLY)).toBe(REFUSALS.outsideWrite);
+    // Nor does one from a run of the routine with no group at all.
+    const lone = await cameBack((await routineRun(routineId, true, "conversation-a")).runId, tech, "question");
+    await joins(
+      lone,
+      (await cameBack((await routineRun(routineId, true, "")).runId, tech, "question")).triggerMessageId,
+    );
+    expect(await outcome(lone, REPLY)).toBe(REFUSALS.outsideWrite);
+  });
+});
+
 describe("a teammate writing into a run a customer's words feed", () => {
   test("never: it stays the customer's, so only the desk's own actions run", async () => {
     const routineId = await world("never");
@@ -519,6 +572,21 @@ describe("a teammate writing into a run a customer's words feed", () => {
     expect(await outcome(run, REPLY)).toBe("ran");
     expect(await outcome(run, SUSPEND)).toBe(REFUSALS.outsideWrite);
     expect(await outcome(run, RUN_CODE)).toBe(REFUSALS.webhookCode);
+  });
+
+  test("an email's run stays outside text: a teammate's words don't put them behind it, and its writes keep a routine's bounds", async () => {
+    const routineId = await world("risky");
+    const tech = await teammate();
+    const run = await cameBack((await routineRun(routineId, "inbound")).runId, tech, "question");
+    await f.db
+      .update(schema.agentRuns)
+      .set({ transcript: { messages: [], steeredBy: f.owner.id } })
+      .where(eq(schema.agentRuns.id, run.runId));
+    const authority = await runAuthorityById(f.db, f.org.id, run.runId);
+    expect(authority).toMatchObject({ kind: "unattended", personId: null });
+    expect([outsideText(authority), outsideFed(authority)]).toEqual([true, false]);
+    // Writes and code are what they were for an email's run: no outside-text refusal.
+    expect(await outcome(await routineRun(routineId, "inbound"), SUSPEND)).toBe("ran");
   });
 
   test("a run no customer feeds is the teammate's from then on, as before", async () => {

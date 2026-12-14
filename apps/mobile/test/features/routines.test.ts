@@ -636,6 +636,9 @@ describe("the rule in words (the web's sentence, on the phone)", () => {
 
 test("a run's Abrir na conversa keeps off the Ver mais right above it: no slop on top", () => {
   const screen = readFileSync(join(import.meta.dir, "../../src/features/routines/RoutineScreen.tsx"), "utf8");
+  // A paused routine's Resume stays on its screen; only Pause goes in the bar's menu.
+  expect(screen).toContain('key="resume"');
+  expect(screen).toContain("r.canManage && r.active && !hasFired(r)");
   const open = screen.slice(0, screen.indexOf(`t("routines.openInChat")`));
   expect(open.slice(open.lastIndexOf("<Pressable"))).toContain("hitSlop={{ bottom: 13, left: 13, right: 13 }}");
 });
@@ -657,8 +660,8 @@ test("Nova rotina's templates: one row pushes the search, by area, and picking o
   expect(picker).toContain('router.push("/option-pick")');
   expect(picker).toContain("group: o.group");
   expect(picker).not.toContain("<Sheet");
-  // An app not connected yet has its way there, as a mailbox does.
-  expect(picker).toContain('router.push("/connectors")');
+  // An app not connected yet has its way there, the app store, as a mailbox does.
+  expect(picker).toContain('router.push("/connectors/store")');
 });
 
 test('a routine\'s runs line shows its words whole: it wraps, never ends in a "…" that hides them', async () => {

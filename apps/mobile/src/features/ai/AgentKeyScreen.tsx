@@ -21,8 +21,9 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
 import { useOrg } from "@/providers/org";
-import { Button, GroupedHeader, GroupedList, GroupedRow, Icon, Locked, ProviderLogo, Text, useToast } from "@/ui";
+import { Button, GroupedList, GroupedRow, Icon, Locked, ProviderLogo, Text, useToast } from "@/ui";
 import { router } from "@/ui/navigation";
+import { Gap } from "../settings/parts";
 import { useDirectory, useMeId } from "../shared/hooks";
 import { changesAgentAi } from "../shared/owner";
 import { pickOne } from "../shared/PickerSheet";
@@ -147,7 +148,6 @@ export function AgentKeyScreen({
     <CoverStep
       scene={(y, height) => <AgentScene y={y} height={height} agentId={agentId} mark={<Icon name="key" size={18} />} />}
       title={t("connectAi.key.title")}
-      line={t("mobile.ai.forAgentKey", g)}
       fields
       {...(allowed && !hold && !form.custom
         ? {
@@ -172,7 +172,7 @@ export function AgentKeyScreen({
         <PlanHoldNote org={org} keys inset />
       ) : (
         <>
-          <GroupedHeader>{t("mobile.ai.whose")}</GroupedHeader>
+          <Gap />
           <Locked when={saving}>
             <GroupedList>
               <GroupedRow

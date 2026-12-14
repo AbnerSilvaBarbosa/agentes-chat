@@ -157,6 +157,17 @@ export const words: EmailWords = {
       why: () => "Je krijgt deze e-mail omdat deze agent van jou is.",
     },
   },
+  diskFull: {
+    subject: { warning: "De schijf van een computer is voor 85% vol", last: "De schijf van een computer is bijna vol" },
+    preheader: "Vraag een agent op te ruimen wat niemand meer gebruikt.",
+    used: (used, size, computer, org) =>
+      `${used} van ${size} in gebruik op ${computer} (${org}). Is hij vol, dan kunnen agents niets meer opslaan.`,
+    fills:
+      "Wat hem meestal vult: bestanden en projecten van agents, caches van pakketbeheerders, browsers en buildtools, node_modules-mappen en container-images. Vraag een agent caches en tijdelijke bestanden te legen en te verwijderen wat niemand meer gebruikt.",
+    bigger: (gb) => `Een ander abonnement heeft een schijf van ${gb}.`,
+    button: "Bekijk wat ruimte inneemt",
+    why: (org) => `Je krijgt deze e-mail omdat je eigenaar of admin bent van ${org}.`,
+  },
   digest: {
     subject: (n) =>
       plural("nl", n, {
@@ -200,7 +211,6 @@ export const words: EmailWords = {
       { b: org },
       " staat aan en is ingericht, met een eigen gebruiker voor elke agent.",
     ],
-    facts: { cpus: "CPU's", memory: "Geheugen", disk: "Schijf" },
     next: "Volgende stappen",
     steps: {
       ai: [
@@ -681,8 +691,7 @@ export const words: EmailWords = {
         { b: display },
         ` op ${surface} vroeg om een agentes.chat-account te maken met dit adres. Ben jij dat? Typ deze code dan daar in de chat.`,
       ],
-      onlyYou: "Ben jij dit niet? Geef deze code aan niemand. Wie hem typt, krijgt een account met jouw adres.",
-      small: "Hij werkt 10 minuten. Was jij het niet? Negeer deze e-mail.",
+      small: "Hij werkt 10 minuten. Geef hem aan niemand. Was jij het niet? Negeer deze e-mail.",
       why: (surface) =>
         `Je krijgt deze e-mail omdat iemand op ${surface} dit adres heeft ingevuld om een agentes.chat-account te maken.`,
     },
@@ -690,10 +699,9 @@ export const words: EmailWords = {
       preheader: "Typ hem in de chat om je account te koppelen. Hij werkt 10 minuten.",
       body: (surface, display) => [
         { b: display },
-        ` op ${surface} vroeg om namens jou met je assistent te praten. Ben jij dat? Typ deze code dan daar in de chat. Je werkruimte wordt gemaakt en de chat wordt eraan gekoppeld.`,
+        ` op ${surface} vroeg om namens jou met je assistent te praten. Ben jij dat? Typ deze code dan daar in de chat.`,
       ],
-      onlyYou: "Ben jij dit niet? Geef deze code aan niemand. Wie hem typt, praat namens jou met je assistent.",
-      small: "Hij werkt 10 minuten. Was jij het niet? Negeer deze e-mail.",
+      small: "Hij werkt 10 minuten. Geef hem aan niemand. Was jij het niet? Negeer deze e-mail.",
       why: (surface) =>
         `Je krijgt deze e-mail omdat iemand op ${surface} vroeg om je agentes.chat-account te koppelen.`,
     },

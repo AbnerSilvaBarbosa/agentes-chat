@@ -368,6 +368,8 @@ export type ComputerPart = (typeof COMPUTER_PARTS)[number];
 
 /** A disk this full is filling up: the server's own line for telling admins (`DISK_WARN_USE` in notification-producers.ts). */
 export const COMPUTER_DISK_FULL = 0.85;
+/** The server's second line (`DISK_LAST_USE`): almost nothing left, so a bigger disk is worth saying. */
+export const COMPUTER_DISK_LAST = 0.95;
 
 export interface ComputerStorage {
   sizeGb: number;

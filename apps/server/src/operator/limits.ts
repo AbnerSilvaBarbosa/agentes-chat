@@ -77,6 +77,14 @@ export const Limits = z
         description:
           "Not a limit: the computer another plan gives. While agents wait for room on its computer, the web app offers it to whoever pays (`payerUserId`) and tells other owners and admins to ask them; never on the phone. Null (or left out): nothing offered.",
       }),
+    biggerDisk: z
+      .object({ gb: z.number().int().min(1).max(1_048_576) })
+      .nullable()
+      .default(null)
+      .openapi({
+        description:
+          "Not a limit: the computer's disk another plan gives, in GB. Once its disk is almost full, the web app offers it to whoever pays (`payerUserId`) and tells other owners and admins to ask them, and the email to them says it; never on the phone. Null (or left out): nothing offered.",
+      }),
   })
   .openapi("OperatorLimits", { description: "Null: no limit. A self-hosted server never sets any." });
 

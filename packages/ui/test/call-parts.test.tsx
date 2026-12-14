@@ -54,6 +54,39 @@ describe("CallControls", () => {
     );
     for (const b of within(container).getAllByRole("button")) expect((b as HTMLButtonElement).disabled).toBe(true);
   });
+
+  test("a bar's controls (sm): icons only, each named in its tip, what comes after leave in the same row", () => {
+    const { container } = render(
+      <CallControls
+        words={words}
+        muted={false}
+        onMute={noop}
+        onInvite={noop}
+        onLeave={noop}
+        size="sm"
+        end={<button type="button">Open</button>}
+      />,
+    );
+    const row = container.querySelector(".ac-call-controls--sm > .ac-call-controls__row");
+    for (const name of ["Mute", "Invite an agent", "Leave", "Open"])
+      expect(row?.contains(within(container).getByRole("button", { name }))).toBe(true);
+    expect(container.querySelector(".ac-btn__label")).toBeNull();
+    expect(within(container).getByRole("button", { name: "Leave" }).getAttribute("title")).toBe("Leave");
+  });
+});
+
+describe("Avatar in a call", () => {
+  test("speaking marks the face itself, and only while it speaks", () => {
+    const { container } = render(
+      <>
+        <Avatar name="Walter" speaking />
+        <Avatar kind="agent" name="Ada" speaking={false} />
+      </>,
+    );
+    const [walter, ada] = [...container.querySelectorAll<HTMLElement>(".ac-avatar")];
+    expect(walter?.dataset.speaking).toBe("");
+    expect(ada?.dataset.speaking).toBeUndefined();
+  });
 });
 
 describe("CallTile", () => {

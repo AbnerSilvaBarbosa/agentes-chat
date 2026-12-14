@@ -1946,6 +1946,7 @@ test("a routine's run loads the agent's own MCP servers with their Vault keys; a
     .innerJoin(schema.agentRuns, eq(schema.agentRuns.triggerMessageId, schema.messages.id))
     .where(eq(schema.agentRuns.id, webhookRun));
   expect(brief[0]?.meta.routineBrief).toMatchObject({ webhook: true });
+  expect(brief[0]?.meta.routineBrief).not.toHaveProperty("inbound");
   const hooked = await fields(webhookRun);
   expect(hooked?.localMcp).toBeUndefined();
   expect(hooked?.withheld).toEqual([{ name: "acme", why: expect.stringContaining("webhook"), reason: "webhook" }]);

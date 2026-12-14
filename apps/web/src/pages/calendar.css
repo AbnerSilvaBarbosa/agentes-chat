@@ -449,6 +449,24 @@ html:not([data-pointer]) .cal-chip:focus-visible {
   }
 }
 /*
+ * Many reminders at once (`--cols`) in a phone's week: narrower than its face and its 6px sides, a reminder's sides give
+ * way, its face centred in its tint (no name follows it there, so no room after it either), and narrower than its face
+ * with 2px a side, as a meeting keeps, it is its owner's tint alone, its name and whose it is in its label, its hover
+ * and its details.
+ */
+@container (max-width: 25.5px) {
+  .cal-chip--moment {
+    --who-gap: 0;
+    padding-inline: 0;
+    text-align: center;
+  }
+}
+@container (max-width: 17.5px) {
+  .cal-chip--moment > .cal-chip__title {
+    display: none;
+  }
+}
+/*
  * All day, or across days: the same tint as a bar over its days, the name on as many lines as it needs. Its lane's bars
  * share the tallest one's height, their names from the top (a button's own box would centre them).
  */

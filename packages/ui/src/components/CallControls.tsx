@@ -36,7 +36,9 @@ export interface CallControlsProps {
   leaving?: boolean;
   /** What sits at the bar's start (the call's time). */
   start?: ReactNode;
-  /** `sm`: the floating mini window's bar, 32 tall. */
+  /** What sits after leave, in the same row (open the call). */
+  end?: ReactNode;
+  /** `sm`: a bar's controls (over a conversation, the mini window), 32 tall, icons only, always one row. */
   size?: "md" | "sm";
   className?: string;
 }
@@ -59,12 +61,14 @@ export function CallControls({
   onLeave,
   leaving,
   start,
+  end,
   size = "md",
   className,
 }: CallControlsProps) {
   const toggle = { size, iconOnly: true, disabled: leaving } as const;
+  const compact = size === "sm";
   return (
-    <div className={cx("ac-call-controls", size === "sm" && "ac-call-controls--sm", className)}>
+    <div className={cx("ac-call-controls", compact && "ac-call-controls--sm", className)}>
       <div className="ac-call-controls__row">
         {start !== undefined && <div className="ac-call-controls__start">{start}</div>}
         {/* biome-ignore lint/a11y/useSemanticElements: a group of the call's controls, not a form's fieldset */}
@@ -112,9 +116,11 @@ export function CallControls({
           {onInvite && (
             <Button
               size={size}
+              iconOnly={compact}
               icon="plus"
               className="ac-call-controls__icon-narrow"
               aria-label={words.invite}
+              title={compact ? words.invite : undefined}
               disabled={leaving}
               onClick={onInvite}
             >
@@ -125,14 +131,17 @@ export function CallControls({
         <div className="ac-call-controls__end">
           <Button
             size={size}
+            iconOnly={compact}
             className="ac-call-controls__leave ac-call-controls__icon-narrow"
             aria-label={words.leave}
+            title={compact ? words.leave : undefined}
             icon="leave"
             loading={leaving}
             onClick={onLeave}
           >
             {words.leave}
           </Button>
+          {end}
         </div>
       </div>
     </div>

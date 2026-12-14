@@ -1,14 +1,16 @@
 import { describe, expect, test } from "bun:test";
 import { OTHER_MODELS, overviewDays, overviewLists, overviewMatches } from "@agenteschat/client/lib/usage-overview";
+import { axisOffsets } from "@agenteschat/ui/sky/chart";
 import {
   agentTones,
-  axisOffsets,
   compactUsage,
   dayAt,
   dayReading,
   monthDays,
   outlookReading,
+  overviewShown,
   personValue,
+  restOffset,
   stepReading,
   visiblePerson,
 } from "../../src/features/usage/logic";
@@ -96,12 +98,33 @@ describe("reading a usage chart on the phone", () => {
     const last = { x: 199, label: "29" };
     const ticks = [first, next, today, last];
     expect(axisOffsets(ticks, {}, 200).size).toBe(0);
-    const offsets = axisOffsets(ticks, { "1 de outubro": 80, "8": 16, hoje: 60, "29": 28 }, 200);
+    const offsets = axisOffsets(ticks, { "1 de outubro": 80, "8": 16, hoje: 60, "29": 28 }, 200, 4);
     expect(offsets.get(first)).toBe(0);
     expect(offsets.has(next)).toBe(false);
     expect(offsets.get(today)).toBe(84);
     expect(offsets.get(last)).toBe(172);
     expect(axisOffsets([first], { "1 de outubro": 80 }, 50).size).toBe(0);
+  });
+});
+
+describe("every account, or one", () => {
+  test("every account, the one the numbers on screen are for, or the overview as it was for an older server", () => {
+    const sources = [{ key: "m1:claude_code:a1" }, { key: "api" }];
+    expect(overviewShown({ account: null }, sources)).toEqual({ mode: "legacy" });
+    expect(overviewShown({ account: null, sources: [] }, sources)).toEqual({ mode: "all" });
+    expect(overviewShown({ account: "api", sources: [] }, sources)).toEqual({
+      mode: "account",
+      source: { key: "api" },
+    });
+    // One the server no longer lists: every account, until the screen picks every account again.
+    expect(overviewShown({ account: "m9:codex:a9", sources: [] }, sources)).toEqual({ mode: "all" });
+  });
+
+  test("a row down the page brings the account's view from where the page rests: under iOS's bar, else at 0", () => {
+    expect(restOffset(true, false, 96)).toBe(-96);
+    // A pane's bar stands above the page (ADR 0212); Android lays the page out under its bar.
+    expect(restOffset(true, true, 52)).toBe(0);
+    expect(restOffset(false, false, 64)).toBe(0);
   });
 });
 

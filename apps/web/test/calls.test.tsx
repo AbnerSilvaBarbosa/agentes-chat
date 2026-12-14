@@ -62,7 +62,7 @@ describe("calls in a conversation", () => {
     expect(screen().queryByRole("button", { name: "Entrar" })).toBeNull();
   });
 
-  test("someone's call: Join; in it, the tiles with Ada listening, captions, and leaving says so", async () => {
+  test("someone's call: Join; in it, the tiles (Ada listening, with no chip for it), captions, and leaving says so", async () => {
     const state = withCall(seedState(), {
       captions: [
         { id: "k1", speaker: `a:${ADA_ID}`, text: "O deploy das 10h falhou na migração.", final: true, lang: "pt" },
@@ -72,7 +72,7 @@ describe("calls in a conversation", () => {
     await click(screen().getByRole("button", { name: "Entrar" }));
     const room = stage();
     expect(room.textContent).toContain("Ada");
-    expect(room.textContent).toContain("Ouvindo");
+    expect(room.textContent).not.toContain("Ouvindo");
     expect(room.textContent).toContain("Você");
     expect(within(room).getByRole("region", { name: "Legendas" }).textContent).toContain("falhou na migração");
     await click(within(room).getByRole("button", { name: "Sair" }));
@@ -107,6 +107,42 @@ describe("calls in a conversation", () => {
     const dialog = screen().getByRole("dialog", { name: "Convidar um agente" });
     await click(within(dialog).getByRole("button", { name: /Atlas/ }));
     expect(state.calls.some((c) => c.method === "calls.inviteAgent" && c.args[1] === ATLAS_ID)).toBe(true);
+  });
+
+  test("outside a voice channel: a bar with who is in the call, and its controls and Open in one row", async () => {
+    const state = withCall(seedState(), { speaking: [`a:${ADA_ID}`] });
+    const eng = state.channels.find((c) => c.id === ENG_ID);
+    if (eng) eng.voice = false;
+    await open(state);
+    await click(screen().getByRole("button", { name: "Entrar" }));
+    const bar = document.querySelector<HTMLElement>(".call-strip[data-channel]");
+    if (!bar) throw new Error("no call bar");
+    const faces = [...bar.querySelectorAll<HTMLElement>(".call-strip__faces .call-face")];
+    expect(faces).toHaveLength(2);
+    const speaking = faces.filter((f) => f.querySelector<HTMLElement>(".ac-avatar")?.dataset.speaking !== undefined);
+    expect(speaking.map((f) => f.getAttribute("aria-label"))).toEqual(["Ada"]);
+    // The kit lays out its controls and what sits after leave in one row, icons only.
+    const row = bar.querySelector(".ac-call-controls--sm .ac-call-controls__row");
+    for (const name of ["Silenciar", "Sair", "Abrir a chamada"])
+      expect(row?.contains(within(bar).getByRole("button", { name }))).toBe(true);
+    expect(bar.querySelector(".ac-btn__label")).toBeNull();
+    await click(within(bar).getByRole("button", { name: "Abrir a chamada" }));
+    expect(stage().textContent).toContain("Ada");
+  });
+
+  test("away from its conversation: the small window keeps the controls and Back in one row", async () => {
+    const state = withCall(seedState());
+    const eng = state.channels.find((c) => c.id === ENG_ID);
+    if (eng) eng.voice = false;
+    await open(state);
+    await click(screen().getByRole("button", { name: "Entrar" }));
+    const nav = screen().getByRole("navigation", { name: "Navegação do workspace" });
+    await click(within(nav).getByRole("link", { name: /general/ }));
+    const mini = document.querySelector<HTMLElement>(".call-mini");
+    if (!mini) throw new Error("no small window");
+    const row = mini.querySelector(".ac-call-controls--sm .ac-call-controls__row");
+    for (const name of ["Silenciar", "Sair", "Voltar para a chamada"])
+      expect(row?.contains(within(mini).getByRole("button", { name }))).toBe(true);
   });
 
   test("no WebRTC here: the way out is the browser, and the call started on the server is left at once", async () => {
@@ -217,6 +253,26 @@ describe("a call ringing me", () => {
   });
 });
 
+describe("a call ringing me from a DM I don't have yet", () => {
+  test("the ring says who calls alone, never a place with no name", async () => {
+    const state = withCall(seedState());
+    const r = await renderApp(`/org/${ORG_ID}/c/${ENG_ID}`, { api: createFakeApi(state) });
+    await settle(6);
+    const ring = {
+      type: "call.ringing",
+      callId: "call-new",
+      channelId: "dm-just-opened",
+      from: { kind: "agent", id: ATLAS_ID },
+    };
+    const socket = r.sockets.sockets.find((s) => s.url.includes("/api/ws")) ?? r.sockets.last();
+    await act(async () => socket.open());
+    await act(async () => socket.push({ type: "event", scope: "user", event: ring }));
+    await settle(6);
+    const dialog = screen().getByRole("dialog", { name: "Atlas está ligando" });
+    expect(dialog.textContent).not.toContain("Chamada de voz");
+  });
+});
+
 describe("worst-case data", () => {
   test("long names, a long recap and many in the call keep every control reachable", async () => {
     const state = withCall(seedState(), {
@@ -263,5 +319,30 @@ describe("worst-case data", () => {
     expect(room.textContent).toContain("Atlas entra em instantes");
     expect(within(room).getByRole("button", { name: "Sair" })).toBeTruthy();
     expect(screen().getByRole("region", { name: "Abrir o resumo" }).textContent).toContain("ledger 8");
+  });
+
+  test("the bar over a conversation: a long name and many in the call show five faces and keep every control", async () => {
+    const state = withCall(seedState(), { speaking: [`a:${ADA_ID}`] });
+    const eng = state.channels.find((c) => c.id === ENG_ID);
+    if (eng) {
+      eng.voice = false;
+      eng.name = "quarterly-finance-reconciliation";
+    }
+    const call = state.voiceCalls?.live[0];
+    call?.participants.push(
+      ...Array.from({ length: 12 }, (_, i) => ({
+        kind: "person" as const,
+        id: `u-guest-${i}`,
+        state: "in" as const,
+        voice: null,
+      })),
+    );
+    await open(state);
+    await click(screen().getByRole("button", { name: "Entrar" }));
+    const bar = document.querySelector<HTMLElement>(".call-strip[data-channel]");
+    if (!bar) throw new Error("no call bar");
+    expect(bar.querySelectorAll(".call-face")).toHaveLength(5);
+    for (const name of ["Silenciar", "Legendas", "Sair", "Abrir a chamada"])
+      expect(within(bar).getByRole("button", { name })).toBeTruthy();
   });
 });

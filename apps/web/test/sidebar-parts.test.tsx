@@ -177,7 +177,7 @@ describe("the parts' headers", () => {
     const dms = head("Mensagens diretas").closest(".sidebar__section") as HTMLElement;
     expect(within(dms).getByRole("button", { name: "Convidar pessoas" })).toBeTruthy();
     await click(within(dms).getByRole("button", { name: "Novo agente" }));
-    expect(screen().getByRole("dialog", { name: "Novo agente" })).toBeTruthy();
+    expect(screen().getByRole("dialog", { name: "Criar agente" })).toBeTruthy();
     cleanup();
     await go(asMember());
     const theirs = head("Mensagens diretas").closest(".sidebar__section") as HTMLElement;

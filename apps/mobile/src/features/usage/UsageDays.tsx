@@ -5,10 +5,10 @@ import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
 import { GestureDetector } from "react-native-gesture-handler";
-import { Text, textLineOf, useFontScale } from "@/ui";
+import { ChartAxis, Text, textLineOf, useFontScale } from "@/ui";
 import { useColors } from "../shared/hooks";
 import { Loaded } from "../shared/parts";
-import { ChartAxis, useChartCursor } from "./charts";
+import { useChartCursor } from "./charts";
 import { DAY_GAP, dayAt, dayReading, type UsageDay, type UsageSeries } from "./logic";
 import { Swatch } from "./parts";
 
@@ -159,7 +159,7 @@ export function UsageDays({
               ) : null}
             </View>
           </GestureDetector>
-          <ChartAxis ticks={ticks} width={width} />
+          <ChartAxis ticks={ticks} width={width} gap={4} />
         </View>
         {grid.length ? (
           <View style={styles.levels} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">

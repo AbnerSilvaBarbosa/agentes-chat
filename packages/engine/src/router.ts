@@ -39,6 +39,7 @@ import { PLATFORM_CAP } from "./limits";
 import type { MachineCaller } from "./machine-hub";
 import { wakeForRuns } from "./machine-wake";
 import { AGENT_CHIME_IN_MAX_HOP, getMessage, type Message, type ReplyRef } from "./messages";
+import { firstWord, fold, type Nameable, namesIn } from "./names-in";
 import { agentOnlyNoticeSql } from "./notices";
 import { LEAD } from "./reply-policy";
 import { isRightHand, RIGHT_HAND_AUTO, RIGHT_HAND_ROUTING_ABOUT, rightHandReaches } from "./right-hand";
@@ -2030,34 +2031,13 @@ function sliced(first: RoutingLine | null, lines: RoutingLine[], chars = ROUTER_
 /** A quote reply's `meta.replyTo`, read as text from the database. */
 const replyOf = (text: string | null): unknown => (text ? JSON.parse(text) : undefined);
 
-/** Someone a message can name: a person by first name or handle, an agent by handle or first name. */
-interface Nameable {
-  id: string;
-  /** A person's name, or an agent's `@handle`. */
-  label: string;
-  agent: boolean;
-  keys: string[];
-}
-
-/** Lower case, no accents: how names are compared with a message's words. */
-const fold = (text: string) => text.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
-const firstWord = (text: string) => fold(text).match(/[\p{L}\p{N}]+/u)?.[0] ?? "";
+/** A candidate as a message names it: by handle or first name. */
 const agentNameable = (c: Pick<RoutingCandidate, "agentId" | "handle" | "name">): Nameable => ({
   id: c.agentId,
   label: `@${c.handle}`,
   agent: true,
   keys: [c.handle, firstWord(c.name)],
 });
-
-/**
- * Who `body` names besides `authorId`, by @ or by name: a whole first name or handle, any case and accent
- * ("boa noite BRÚNA" names Bruna).
- */
-function namesIn(body: string, nameable: Nameable[], authorId: string | null): Nameable[] {
-  const text = fold(body);
-  const words = new Set([...(text.match(/[\p{L}\p{N}]+/gu) ?? []), ...(text.match(/[\p{L}\p{N}_-]+/gu) ?? [])]);
-  return nameable.filter((n) => n.id !== authorId && n.keys.some((k) => k.length > 1 && words.has(fold(k))));
-}
 
 /**
  * The words that join a list of names, in the app's languages with spaced words: "ada e theo", "ada and theo". Never

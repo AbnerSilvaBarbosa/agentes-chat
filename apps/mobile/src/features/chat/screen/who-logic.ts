@@ -99,6 +99,17 @@ export const NAME_PILL = { height: 32, below: 8 } as const;
 /** Room for the blur to fade under the name, including the clear end of the gradient. */
 export const TOP_EDGE_REACH = 44;
 
+/** The list's first row starts this far below the floating header. */
+export const LIST_TOP_GAP = 8;
+
+/** A thread's two lines fill the navigation bar. Hide scrolling text through the whole bar, then fade
+ * across the gap before the first message. DMs and channels keep their longer blur under the portraits. */
+export function headerFade(header: number, statusBar: number, thread: boolean) {
+  if (!header) return { band: 0, hold: 0 };
+  const band = header + (thread ? LIST_TOP_GAP : TOP_EDGE_REACH);
+  return { band, hold: (thread ? header : statusBar) / band };
+}
+
 /** Three points of the side portraits go under the glass. The middle portrait sits the same distance over it. */
 export const MEMBER_NAME_TOP = BAR_ROW - MEMBER_RIM - 3;
 
