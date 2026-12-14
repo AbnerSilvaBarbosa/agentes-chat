@@ -265,7 +265,7 @@ function ApprovalDetails({
       )}
       <ApprovalPreview approval={approval} />
       {glance.change && <ApprovalChange change={glance.change} />}
-      <ExactAction approval={approval} without={[glance.change?.key, ...approvalLetterKeys(approval)]} />
+      <ExactAction approval={approval} why={why} without={[glance.change?.key, ...approvalLetterKeys(approval)]} />
       {origin && <p className="rq__origin">{tt(origin.key, origin.values)}</p>}
       {requester && <p className="rq__origin">{requester}</p>}
     </>
