@@ -899,6 +899,11 @@ html[data-cmp-morph] .cmp-dialog :is(.dsk-screen, .cmp-stage__box, .brw-ac__page
 html[data-cmp-morph] [data-cmp-from="frame"] .brw-ac__page {
   view-transition-name: cmp-screen;
 }
+/* The agent's address bar goes as its page does, on its top: the two are one window all the way. */
+html[data-cmp-morph] .cmp-dialog .brw-ac.is-surface > .brw-go,
+html[data-cmp-morph] [data-cmp-from="frame"] .brw-go {
+  view-transition-name: cmp-bar;
+}
 html:is([data-cmp-morph="open"], [data-cmp-morph="close"]) .cmp-dialog .cmp-face {
   view-transition-name: cmp-face;
 }
@@ -926,6 +931,7 @@ html[data-cmp-morph]:not([data-cmp-morph="swap"])::view-transition-group(cmp-str
   z-index: 2;
 }
 html[data-cmp-morph]:not([data-cmp-morph="swap"])::view-transition-group(cmp-screen),
+html[data-cmp-morph]:not([data-cmp-morph="swap"])::view-transition-group(cmp-bar),
 html[data-cmp-morph]:not([data-cmp-morph="swap"])::view-transition-group(cmp-head) {
   z-index: 3;
 }
@@ -949,6 +955,29 @@ html[data-cmp-morph]::view-transition-old(cmp-screen),
 html[data-cmp-morph]::view-transition-new(cmp-screen) {
   height: 100%;
   object-fit: cover;
+}
+/*
+ * The bar's two pictures keep their size, from its left: as it widens its address does, as a window's toolbar does, and
+ * its words are never stretched. The wider one stays whole under the other, which fades near its own size, so the bar
+ * is never seen through.
+ */
+html[data-cmp-morph]::view-transition-old(cmp-bar),
+html[data-cmp-morph]::view-transition-new(cmp-bar) {
+  height: 100%;
+  overflow: clip;
+  object-fit: none;
+  object-position: left center;
+}
+html:is([data-cmp-morph="open"], [data-cmp-morph="grow"])::view-transition-new(cmp-bar),
+html:is([data-cmp-morph="close"], [data-cmp-morph="shrink"])::view-transition-old(cmp-bar) {
+  animation: none;
+}
+html:is([data-cmp-morph="open"], [data-cmp-morph="grow"])::view-transition-old(cmp-bar) {
+  z-index: 1;
+  animation: cmp-fade-out calc(var(--dur-morph) / 3) linear both;
+}
+html:is([data-cmp-morph="close"], [data-cmp-morph="shrink"])::view-transition-new(cmp-bar) {
+  animation: cmp-fade-in calc(var(--dur-morph) / 3) linear calc(var(--dur-morph) * 2 / 3) both;
 }
 /* The head leaves where it is, fast, as an exit does. */
 html[data-cmp-morph]::view-transition-old(cmp-head) {
