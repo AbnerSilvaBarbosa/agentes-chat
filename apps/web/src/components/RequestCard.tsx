@@ -567,7 +567,7 @@ export function RequestCard({
   if (!docks) return card;
   return (
     <>
-      <RequestStub ref={docked.stub} kind={kindWords} what={what} onShow={() => dock?.show(id)} />
+      <RequestStub ref={docked.stub} kind={kind} words={kindWords} what={what} onShow={() => dock?.show(id)} />
       {docked.slot && createPortal(card, docked.slot)}
     </>
   );
@@ -577,23 +577,38 @@ export function RequestCard({
  * A docked request's place among the messages: one line of what it asks, the pulsing mark, and where it is ("Below"):
  * pressed, its card comes to the front of the dock and lights up.
  */
+/** What each docked kind is, as a picture at the start of its stub: what it asks, at a glance. */
+const STUB_ICONS: Partial<Record<RequestKind, IconName>> = {
+  approval: "shield",
+  secret: "key",
+  question: "question",
+  location: "pin",
+  browser: "globe",
+  desktop: "computer",
+  proposal: "bulb",
+  agent: "agent",
+  code: "code",
+};
+
 function RequestStub({
   ref,
   kind,
+  words,
   what,
   onShow,
 }: {
   ref: Ref<HTMLButtonElement>;
-  kind: string;
+  kind: RequestKind;
+  words: string;
   what: string;
   onShow: () => void;
 }) {
   const { t } = useTranslation();
   return (
     <Button ref={ref} variant="bare" className="rq-stub" onClick={onShow}>
-      <WaitMark />
+      <Icon name={STUB_ICONS[kind] ?? "clock"} size={16} className="rq-stub__icon" />
       <span className="rq-stub__words">
-        <b>{kind}</b>
+        <b>{words}</b>
         {what && <span className="rq-stub__what">{what}</span>}
       </span>
       <span className="rq-stub__where ac-iconline">

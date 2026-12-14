@@ -69,13 +69,14 @@
 .rq--docked > .rq__head {
   min-height: var(--rq-mark);
 }
+/* The steps and the fold 12 apart, the fold's plate on the card's 16 from its round corner (never tucked into it). */
 .rq-dock__controls {
   display: inline-flex;
   align-items: center;
-  gap: var(--space-1);
+  gap: var(--space-3);
   height: var(--rq-mark);
   margin-inline-start: auto;
-  margin-inline-end: calc(var(--space-2) * -1);
+  padding-inline-start: var(--space-3);
 }
 .rq--docked .rq__close + .rq-dock__controls {
   margin-inline-start: 0;
@@ -83,9 +84,10 @@
 .rq-dock__steps {
   display: inline-flex;
   align-items: center;
+  gap: var(--space-1);
 }
 .rq-dock__count {
-  min-width: 40px;
+  min-width: var(--space-8);
   font-size: var(--text-sm);
   font-weight: 600;
   line-height: 18px;
@@ -157,10 +159,14 @@
 .rq-stub__what::before {
   content: " · ";
 }
+.rq-stub__icon {
+  flex: none;
+  color: var(--warn);
+}
 .rq-stub__where {
   flex: none;
   gap: var(--space-1);
-  margin-inline-start: var(--space-2);
+  margin-inline-start: var(--space-4);
   font-weight: 600;
   color: var(--muted);
 }
