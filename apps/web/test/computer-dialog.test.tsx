@@ -18,8 +18,9 @@ import { SHARED_SEAT } from "@agenteschat/client/lib/seat";
 import { SeatContext } from "@agenteschat/client/lib/seat-context";
 import { act, cleanup, fireEvent, within } from "@testing-library/react";
 import { ComputerDialog } from "@/components/computer/ComputerDialog";
+import { type OpenComputer, OpenComputerContext, type OpenComputerOptions } from "@/components/computer/open";
 import { useChannelRealtime } from "@/realtime/context";
-import { ADA_ID, createFakeApi, ENG_ID, fakeBrowserOf, fakeMachinesOf, ORG_ID, seedState } from "./fake-api";
+import { ADA_ID, ATLAS_ID, createFakeApi, ENG_ID, fakeBrowserOf, fakeMachinesOf, ORG_ID, seedState } from "./fake-api";
 import { fakeSockets } from "./fake-socket";
 import { renderApp, renderPage, screen, settle } from "./render";
 
@@ -86,6 +87,10 @@ interface Options {
   forbidden?: boolean;
   /** What Ada keeps running there (ADR 0176). */
   holds?: AgentHolds;
+  /** How the dialog opens (ADR 0058 §18): straight into full screen, or grown out of a card. */
+  start?: OpenComputerOptions;
+  /** Atlas works on the same computer, its screen up too. */
+  atlas?: boolean;
 }
 
 /** Walter (an owner of Acme) opens Ada's computer. */
@@ -103,6 +108,10 @@ async function backend(o: Options = {}) {
   if (o.machine !== null) {
     machine = machines.pair({ name: "Servidor de casa", os: "linux", mode: "system", ...o.machine });
     await api.sandbox.setTarget(ORG_ID, ADA_ID, machine.id);
+    if (o.atlas) {
+      await api.sandbox.setTarget(ORG_ID, ATLAS_ID, machine.id);
+      fake.desktops.set(ATLAS_ID, RUNNING);
+    }
   }
   fake.desktops.set(ADA_ID, o.desktop ?? RUNNING);
   if (o.handoff) fake.handoffs.set(o.handoff.id, o.handoff);
@@ -126,13 +135,18 @@ async function dialog(o: Options = {}) {
   const found = await adaOf(b);
   const ada = o.rightHand ? ({ ...found, builtin: "right_hand" } as Agent) : found;
   let closed = 0;
-  const r = await renderPage(<ComputerDialog agent={ada} open onClose={() => closed++} />, {
-    api: b.api,
-    org: true,
-    createSocket: b.sockets.factory,
-  });
+  /** What the dialog opened in the workspace's one dialog: another agent's computer, from the dock. */
+  const opened: { agentId: string; options?: OpenComputerOptions }[] = [];
+  const open: OpenComputer = (agentId, _seat, options) =>
+    void opened.push({ agentId, ...(options ? { options } : {}) });
+  const r = await renderPage(
+    <OpenComputerContext.Provider value={open}>
+      <ComputerDialog agent={ada} open onClose={() => closed++} {...(o.start ? { start: o.start } : {})} />
+    </OpenComputerContext.Provider>,
+    { api: b.api, org: true, createSocket: b.sockets.factory },
+  );
   await settle(8);
-  return { ...r, ...b, closed: () => closed };
+  return { ...r, ...b, closed: () => closed, opened };
 }
 
 const sub = () => (document.querySelector(".ac-dialog__sub") as HTMLElement | null)?.textContent ?? null;
@@ -582,16 +596,22 @@ describe("the computer dialog, live", () => {
     expect(document.querySelector(".ac-toast")).toBeNull();
   });
 
-  test("full screen on the agent's page keeps the dialog's layout: only its screen goes alone", async () => {
+  test("full screen on the agent's page fills the app's window, never the display, the page over the dock", async () => {
+    const asked: Element[] = [];
     Object.defineProperty(document.documentElement, "requestFullscreen", {
       configurable: true,
-      value: () => Promise.resolve(),
+      value(this: Element) {
+        asked.push(this);
+        return Promise.resolve();
+      },
     });
     try {
       await dialog({ desktop: { available: false, reason: "no_desktop" }, browser: true });
       await click(view().getByRole("button", { name: "Tela cheia" }));
       expect(box().classList.contains("is-full")).toBe(true);
-      expect(box().classList.contains("is-screen-only")).toBe(false);
+      expect(box().querySelector(".cmp-body .brw-ac.is-surface")).not.toBeNull();
+      expect(box().querySelector(".cmp-dock")).not.toBeNull();
+      expect(asked).toEqual([]);
     } finally {
       delete (document.documentElement as { requestFullscreen?: unknown }).requestFullscreen;
     }
@@ -899,5 +919,82 @@ describe("what the agent keeps running (keep_running), in the dialog's head", ()
     cleanup();
     await dialog();
     expect(view().queryByRole("button", { name: /Mantido rodando/ })).toBeNull();
+  });
+});
+
+describe("full screen's dock (ADR 0058 §18)", () => {
+  const dock = () => document.querySelector(".cmp-dock") as HTMLElement;
+
+  test("opened straight into full screen: the dock says whose computer it is, and leads back to the window or closes", async () => {
+    const t = await dialog({ start: { full: true } });
+    expect(box().classList.contains("is-full")).toBe(true);
+    expect(dock().querySelector(".cmp-dock__t > b")?.textContent).toBe("Ada");
+    // The head's buttons are the dock's now: no second way to full screen, one way out of it.
+    expect(view().queryByRole("button", { name: "Tela cheia" })).toBeNull();
+    await click(within(dock()).getByRole("button", { name: "Sair da tela cheia" }));
+    expect(box().classList.contains("is-full")).toBe(false);
+    expect(document.querySelector(".cmp-dock")).toBeNull();
+    expect(t.closed()).toBe(0);
+    cleanup();
+    const again = await dialog({ start: { full: true } });
+    await click(within(dock()).getByRole("button", { name: "Fechar" }));
+    expect(again.closed()).toBe(1);
+  });
+
+  test("the other agents on its computers are a tap away, each opening its own in full screen", async () => {
+    const t = await dialog({ atlas: true, start: { full: true } });
+    const atlas = within(dock()).getByRole("button", { name: "Abrir o computador do Atlas" });
+    expect(atlas.closest(".cmp-dock__agents")).not.toBeNull();
+    // The agent shown isn't offered again.
+    expect(within(dock()).queryByRole("button", { name: "Abrir o computador da Ada" })).toBeNull();
+    await click(atlas);
+    expect(t.opened).toEqual([{ agentId: ATLAS_ID, options: { full: true } }]);
+  });
+
+  test("a line to the agent without leaving its screen: in its DM when it works nowhere this tab listens", async () => {
+    const t = await dialog({ start: { full: true } });
+    const field = within(dock()).getByRole("textbox", { name: "Mensagem para Ada" }) as HTMLInputElement;
+    const send = within(dock()).getByRole("button", { name: "Enviar" }) as HTMLButtonElement;
+    expect(send.disabled).toBe(true);
+    await act(async () => fireEvent.change(field, { target: { value: "Use a conta de teste" } }));
+    await act(async () => fireEvent.submit(field.closest("form") as HTMLFormElement));
+    await settle(4);
+    expect(calls(t, "dms.open")).toEqual([[ORG_ID, { agentId: ADA_ID }]]);
+    expect(calls(t, "chat.post").map(([, , input]) => (input as { body: string }).body)).toEqual([
+      "Use a conta de teste",
+    ]);
+    expect(field.value).toBe("");
+  });
+
+  test("in control the dock holds the hand-back row, the person being the one at work: no line to the agent", async () => {
+    await dialog({
+      start: { full: true },
+      handoff: screenAsk({ kind: "takeover", status: "active", controllerUserId: "u-walter", expiresAt: null }),
+    });
+    expect(dock().classList.contains("is-control")).toBe(true);
+    expect(dock().querySelector(".cmp-dock__foot > .brw-ac__back")).not.toBeNull();
+    expect(within(dock()).queryByRole("textbox")).toBeNull();
+    expect(dock().querySelector(".cmp-dock__agents")).toBeNull();
+  });
+
+  test("grown out of a card, its way out is back into it: the dialog closes, with no close of its own", async () => {
+    const card = document.createElement("div");
+    document.body.append(card);
+    try {
+      const t = await dialog({ start: { full: true, from: card } });
+      expect(within(dock()).queryByRole("button", { name: "Fechar" })).toBeNull();
+      await click(within(dock()).getByRole("button", { name: "Sair da tela cheia" }));
+      expect(t.closed()).toBe(1);
+    } finally {
+      card.remove();
+    }
+  });
+
+  test("grown out of a card no longer there, its way out is the window", async () => {
+    const card = document.createElement("div");
+    const t = await dialog({ start: { full: true, from: card } });
+    await click(within(dock()).getByRole("button", { name: "Sair da tela cheia" }));
+    expect(t.closed()).toBe(0);
+    expect(box().classList.contains("is-full")).toBe(false);
   });
 });
