@@ -113,8 +113,8 @@ function DockedAsks({ message: m }: { message: Message }) {
 }
 
 const styles = StyleSheet.create({
-  // Its last corner's worth runs under the field, drawn after it.
-  dock: { marginBottom: -DOCK_R },
+  // Its last corner's worth runs under the field, drawn after it; narrower than the field, a tray tucked behind it.
+  dock: { marginBottom: -DOCK_R, marginHorizontal: SPACE[3] },
   box: {
     borderTopLeftRadius: DOCK_R,
     borderTopRightRadius: DOCK_R,

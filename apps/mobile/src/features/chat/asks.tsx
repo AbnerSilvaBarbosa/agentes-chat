@@ -659,6 +659,8 @@ export function AskCard({
   }, [store, id, ended]);
   // What its other buttons stand on, and its room: a bubble's or a white card's in a conversation (`ASK_EDGES`).
   const keys = useMemo(() => askKey(place, c, scheme, os), [place, c, scheme]);
+  // In the dock, on the tray's gray, the other choices are white keys with an outline, so they read beside the ink one.
+  const dockKeys = useMemo(() => ({ fill: c.raised, lift: `0px 0px 0px 1px ${withOpacity(c.ink, 0.18)}` }), [c]);
   const edges = inRow ? ASK_EDGES[place === "bubbles" ? "bubbles" : "lines"] : null;
   // Edge to edge across the card: its own sides in a conversation.
   const edgeX = edges ? { marginHorizontal: -edges.x, paddingHorizontal: edges.x } : null;
@@ -878,7 +880,7 @@ export function AskCard({
         {/* What the card holds when it mounts just shows (a row scrolled back into view, its answer already there);
             what comes later fades in. */}
         <LayoutAnimationConfig skipEntering>
-          <DecisionKeys.Provider value={inRow ? keys : null}>
+          <DecisionKeys.Provider value={inRow ? keys : inDock ? dockKeys : null}>
             <DecisionEdges.Provider value={edges}>
               <View
                 style={[
