@@ -1,0 +1,118 @@
+import { describe, expect, test } from "bun:test";
+import type { WidgetSpec } from "@agenteschat/client";
+import { exampleWidgetSpec, WIDGET_KINDS } from "@agenteschat/ui/widgets/spec";
+import { exampleWordsOf } from "../../src/features/dashboards/logic";
+import { type CardSource, homeCard } from "../../src/features/home-widgets/card";
+
+const name = (key: string) => key;
+const source: CardSource = {
+  title: "  Orders  ",
+  kind: "kpi",
+  spec: null,
+  status: "ok",
+  wait: null,
+  refreshedAt: "2026-04-05T12:34:00Z",
+};
+const show = (spec: WidgetSpec, locale = "en") =>
+  homeCard("pick", { ...source, spec, kind: spec.kind }, "teal", locale, name);
+
+describe("the dashboard data on the Home Screen", () => {
+  test("every kind can be read in a small space, with numbers and a date in the phone's language", () => {
+    for (const kind of WIDGET_KINDS) {
+      const card = show(exampleWidgetSpec(kind, exampleWordsOf(name)));
+      expect(card.value || card.lines[0]).toBeTruthy();
+      expect(card.lines.length).toBeLessThanOrEqual(4);
+      expect(card.title).toBe("Orders");
+      expect(card.stamp).toContain("Apr");
+      expect(card.light).toMatch(/^#[0-9a-f]{6}$/i);
+      expect(card.dark).not.toEqual(card.light);
+      expect(card.status).toBe("");
+      for (const point of card.chart?.points ?? []) {
+        expect(point).toBeGreaterThanOrEqual(0);
+        expect(point).toBeLessThanOrEqual(1);
+      }
+    }
+    expect(show({ kind: "kpi", prefix: "R$", value: 18420 }, "pt-BR").value).toBe("R$ 18.420");
+  });
+
+  test("shows the latest reading, a bar called out by the agent, and a goal even when it went past 100%", () => {
+    expect(show({ kind: "line", labels: ["Mon", "Tue", "Wed"], values: [-2, 4, 1], unit: "ms" })).toMatchObject({
+      value: "1 ms",
+      lines: ["Wed"],
+      chart: { style: "line", points: [0, 1, 0.5] },
+    });
+    expect(show({ kind: "bars", labels: ["Mon", "Tue"], values: [8, 10], alertIndex: 0 })).toMatchObject({
+      value: "8",
+      lines: ["Mon"],
+      chart: { style: "bars", points: [0.8, 1] },
+    });
+    expect(show({ kind: "goal", line: "12 of 10", pct: 120 })).toMatchObject({
+      value: "120%",
+      lines: ["12 of 10"],
+      chart: { style: "goal", points: [1] },
+    });
+    expect(show({ kind: "kpi", value: 0, spark: [0, 0] }).chart?.points).toEqual([0.5, 0.5]);
+    expect(show({ kind: "bars", labels: ["A", "B"], values: [-3, 1] }).chart).toEqual({
+      style: "bars",
+      points: [0, 1],
+      zero: 0.75,
+    });
+    expect(show({ kind: "days", end: "2026-01-01", values: Array(182).fill(0) }).chart?.points).toEqual(
+      Array(14).fill(0),
+    );
+  });
+
+  test("puts the most urgent check first, caps long summaries and keeps shares adding up to 100", () => {
+    const rows = [
+      { label: "Site", value: "100%", state: "ok" as const, checks: [1] },
+      { label: "API", value: "Down", state: "down" as const, checks: [0] },
+    ];
+    expect(show({ kind: "status", rows }).lines).toEqual(["API · Down", "Site · 100%"]);
+    expect(rows[0]?.state).toBe("ok");
+    const items = ["**Weather**\nreport", "😀".repeat(99), "3", "4", "5"];
+    const lines = show({ kind: "text", items }).lines;
+    expect(lines[0]).toBe("Weather report");
+    expect(lines[1]?.length).toBeLessThanOrEqual(128);
+    expect(lines[1]).toMatch(/😀…$/u);
+    expect(lines).toHaveLength(4);
+    const parts = ["A", "B", "C"].map((label) => ({ label, value: 1 }));
+    expect(show({ kind: "share", parts }).lines).toEqual(["A · 34%", "B · 33%", "C · 33%"]);
+  });
+
+  test("never shares the prompt, internal IDs or error detail, and keeps the last reading through a failure", () => {
+    const w = {
+      ...source,
+      title: "",
+      prompt: "PRIVATE",
+      agentId: "PRIVATE",
+      failure: { detail: "PRIVATE" },
+      history: ["PRIVATE"],
+    };
+    const empty = homeCard("pick", { ...w, status: "building", refreshedAt: null }, "sky", "en", name);
+    expect(empty).toMatchObject({ title: "widgets.kinds.kpi", status: "widgets.doing.building", stamp: "", lines: [] });
+    expect(JSON.stringify(empty)).not.toContain("PRIVATE");
+    const failed = homeCard("pick", { ...w, status: "failed", spec: { kind: "kpi", value: 31 } }, "sky", "en", name);
+    expect(failed).toMatchObject({ value: "31", status: "widgets.status.failed" });
+    expect(JSON.stringify(failed)).not.toContain("PRIVATE");
+    const waiting = homeCard(
+      "pick",
+      {
+        ...w,
+        status: "updating",
+        wait: {
+          code: "budget",
+          source: null,
+          scope: null,
+          model: null,
+          resetsAt: null,
+          since: null,
+          canContinue: false,
+        },
+      },
+      "sky",
+      "en",
+      name,
+    );
+    expect(waiting.status).toBe("agora.sections.waiting");
+  });
+});
