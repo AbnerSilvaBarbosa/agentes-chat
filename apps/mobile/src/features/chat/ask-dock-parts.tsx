@@ -147,10 +147,10 @@ const styles = StyleSheet.create({
     fontWeight: weightOn(os, weights.semibold),
   },
   flip: { transform: [{ rotate: "180deg" }] },
-  // The card's outline and cut corner, no fill: a place, not a message.
+  // The card's outline and cut corner, no fill: a place, not a message. The column's whole width, so stubs one under
+  // another share both edges and their "View" one column.
   stub: {
-    alignSelf: "flex-start",
-    maxWidth: "100%",
+    alignSelf: "stretch",
     borderWidth: StyleSheet.hairlineWidth * 2,
     borderRadius: 20,
     borderTopLeftRadius: 6,
@@ -165,5 +165,12 @@ const styles = StyleSheet.create({
   },
   words: { flexShrink: 1 },
   strong: { fontWeight: weightOn(os, weights.semibold) },
-  where: { flexDirection: "row", alignItems: "center", gap: SPACE[1], marginLeft: SPACE[2], flexShrink: 0 },
+  where: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: SPACE[1],
+    marginLeft: "auto",
+    paddingLeft: SPACE[3],
+    flexShrink: 0,
+  },
 });
