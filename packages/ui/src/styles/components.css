@@ -10958,6 +10958,16 @@ html:not([data-pointer]) .ac-msg:focus-within .ac-react--add,
   min-height: var(--control-h-sm);
   padding-inline: var(--space-2);
 }
+/* Closed in a message, its words on the edge of the message's words (a bubble's, `--bubble-x` in, in Bolhas), the
+   plate round them reaching 8 past it, as a thread's line does: name, work and words read down one edge. */
+.ac-msg__body > .ac-tools:not(.ac-msgcard) {
+  --tools-in: calc(-1 * var(--space-2));
+  max-width: calc(100% - var(--tools-in));
+  margin-inline-start: var(--tools-in);
+}
+.ac-msg[data-look="bubbles"] .ac-msg__body > .ac-tools:not(.ac-msgcard) {
+  --tools-in: calc(var(--bubble-x) - var(--space-2));
+}
 /* Its logos, mark and chevron in the lines' columns: 12 in from the card's edges (a line's 4 and 8), 10 apart. */
 .ac-tools__head {
   display: flex;

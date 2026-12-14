@@ -35,6 +35,45 @@ export const Messages: StoryObj = {
   tags: ["mid-width"],
 };
 
+/**
+ * The same, for someone who turned on every agent's work (Settings, your account): what Ada did comes before her words,
+ * never between them and the merge she asks for.
+ */
+export const MessagesWithTheWork: StoryObj = {
+  ...screen(`/org/${ORG_ID}/c/${ENG_ID}`, {
+    state: (state) => {
+      for (const org of state.me?.organizations ?? []) org.showActivity = true;
+      return realMerge(state);
+    },
+    play: async () => {
+      const [answer] = await within(document.body).findAllByText(/^Found it:/);
+      const row = answer.closest("article");
+      const tools = row?.querySelector(".ac-tools");
+      if (!tools) throw new Error("Missing what Ada did");
+      await expect(tools.compareDocumentPosition(answer) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    },
+  }),
+};
+
+/** Compact keeps an agent's words on its name's line: what it did comes after them. */
+export const MessagesWithTheWorkCompact: StoryObj = {
+  ...screen(`/org/${ORG_ID}/c/${ENG_ID}`, {
+    state: (state) => {
+      for (const org of state.me?.organizations ?? []) {
+        org.showActivity = true;
+        org.chatPrefs = { channelStyle: "compact", dmStyle: "compact" };
+      }
+      return realMerge(state);
+    },
+    play: async () => {
+      const [answer] = await within(document.body).findAllByText(/^Found it:/);
+      const tools = answer.closest("article")?.querySelector(".ac-tools");
+      if (!tools) throw new Error("Missing what Ada did");
+      await expect(tools.compareDocumentPosition(answer) & Node.DOCUMENT_POSITION_PRECEDING).toBeTruthy();
+    },
+  }),
+};
+
 export const GroupedMessages: StoryObj = {
   ...screen(`/org/${ORG_ID}/c/${ENG_ID}`, {
     state: groupedMessages,

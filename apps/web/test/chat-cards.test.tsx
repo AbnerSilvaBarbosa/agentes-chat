@@ -325,14 +325,14 @@ async function openChannel(messages: (routineId: string, issue: { number: number
   return { ...r, socket, routine, state, api };
 }
 
-/** The parts of a reply, top to bottom: its words, what it changed, its tools. */
+/** The parts of a reply, top to bottom: its tools, its words, what it changed. */
 const order = (row: HTMLElement) =>
   [...row.querySelectorAll(".ac-msg__text, .ag-rcs, .ac-tools")].map((el) =>
     el.classList.contains("ac-msg__text") ? "text" : el.classList.contains("ag-rcs") ? "receipts" : "tools",
   );
 
-describe("the tools sit last, the moment it lands and once reloaded", () => {
-  test("nothing while it works; the moment it lands and when opened later: its words, what it changed, its tools", async () => {
+describe("the tools sit first, the moment it lands and once reloaded", () => {
+  test("nothing while it works; the moment it lands and when opened later: its tools, its words, what it changed", async () => {
     const { socket, routine } = await openChannel(() => []);
     const ids = { threadId: null, runId: "r-answer", agentId: ADA_ID };
     const ev = (event: Record<string, unknown>) =>
@@ -348,17 +348,17 @@ describe("the tools sit last, the moment it lands and once reloaded", () => {
     await ev({ type: "run.finished", ...ids, status: "done" });
     await settle(6);
     const landed = document.querySelector('[data-message-id="m-answer"]') as HTMLElement;
-    expect(order(landed)).toEqual(["text", "receipts", "tools"]);
+    expect(order(landed)).toEqual(["tools", "text", "receipts"]);
     cleanup();
 
     await openChannel((id) => [answer(id)]);
     const reloaded = document.querySelector('[data-message-id="m-answer"]') as HTMLElement;
-    expect(order(reloaded)).toEqual(["text", "receipts", "tools"]);
+    expect(order(reloaded)).toEqual(["tools", "text", "receipts"]);
   });
 });
 
 describe("what waits for a person's click comes last", () => {
-  test("a question the reply asks sits under the tools it kept from watching it work", async () => {
+  test("a question the reply asks sits under its words, the tools it kept from watching it work over them", async () => {
     const { socket, routine } = await openChannel(() => []);
     const ids = { threadId: null, runId: "r-answer", agentId: ADA_ID };
     const ev = (event: Record<string, unknown>) =>
@@ -394,7 +394,7 @@ describe("what waits for a person's click comes last", () => {
     const parts = [...row.querySelectorAll(".ac-msg__text, .ac-tools, .rq")].map((el) =>
       el.classList.contains("rq") ? "card" : el.classList.contains("ac-tools") ? "tools" : "text",
     );
-    expect(parts).toEqual(["text", "tools", "card"]);
+    expect(parts).toEqual(["tools", "text", "card"]);
   });
 });
 

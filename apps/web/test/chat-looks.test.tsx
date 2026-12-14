@@ -87,7 +87,11 @@ describe("the defaults", () => {
       expect(turn.querySelector(".ac-msg__text > .ac-msg__bubble-face .ac-avatar")).toBeTruthy();
       expect(head?.querySelector(".ac-msg__author")?.textContent).toContain(name);
       expect(head?.querySelector(".ac-msg__time")?.textContent).toContain(":");
-      expect(head?.nextElementSibling).toBe(turn.querySelector(".ac-msg__text"));
+      // Its name right over its words, or over the work that led to them where the workspace shows it (the tests'
+      // fake does): never between them.
+      const next = head?.nextElementSibling;
+      const words = next?.matches(".ac-tools") ? next.nextElementSibling : next;
+      expect(words === turn.querySelector(".ac-msg__text")).toBe(true);
     }
     const mine = row("w1");
     expect(mine.dataset.tone).toBe("ink");
