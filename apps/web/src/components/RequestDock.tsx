@@ -51,11 +51,9 @@ export type DockState = {
   folded: boolean;
   /** Bumped when a stub asks for its card: the front item lights up. */
   flash: number;
-  /** Which way the last change of the front card went: forward (next, or the one after a decided card) or back. */
-  dir: 1 | -1;
 };
 
-const EMPTY: DockState = { entries: [], front: null, folded: false, flash: 0, dir: 1 };
+const EMPTY: DockState = { entries: [], front: null, folded: false, flash: 0 };
 
 export function createRequestDock() {
   const byId = new Map<string, DockEntry>();
@@ -63,12 +61,11 @@ export function createRequestDock() {
   let state: DockState = EMPTY;
   let folded = false;
   let flash = 0;
-  let dir: 1 | -1 = 1;
   const listeners = new Set<() => void>();
   const publish = () => {
     const entries = [...byId.values()].sort(byPlace);
     const front = chosen && byId.has(chosen) ? chosen : (entries[0]?.id ?? null);
-    state = { entries, front, folded: folded && entries.length > 0, flash, dir };
+    state = { entries, front, folded: folded && entries.length > 0, flash };
     for (const listener of listeners) listener();
   };
   const entry = (id: string) => {
@@ -116,7 +113,6 @@ export function createRequestDock() {
       if (state.front === id) {
         const at = state.entries.findIndex((e) => e.id === id);
         chosen = (state.entries[at + 1] ?? state.entries[at - 1])?.id ?? null;
-        dir = state.entries[at + 1] ? 1 : -1;
       }
       byId.delete(id);
       publish();
@@ -130,14 +126,11 @@ export function createRequestDock() {
         entries.findIndex((e) => e.id === front),
       );
       chosen = entries[(at + by + entries.length) % entries.length]?.id ?? null;
-      dir = by;
       publish();
     },
     /** A stub was pressed: its card in front, open, lit up. */
     show(id: string) {
       if (!byId.has(id)) return;
-      const ids = state.entries.map((e) => e.id);
-      if (id !== state.front) dir = ids.indexOf(id) > ids.indexOf(state.front ?? "") ? 1 : -1;
       chosen = id;
       folded = false;
       flash += 1;
@@ -269,8 +262,9 @@ export function RequestDockHost({ dock }: { dock: RequestDock }) {
     watch.observe(el);
     return () => watch.disconnect();
   }, []);
-  // Another request comes to the front, or the tray folds or opens: its height glides from the last one to the new one,
-  // and a new front card comes in from the side it was stepped to, so the stack reads as cards moving, not a jump.
+  // The tray folds or opens: its height glides from the last one to the new one. Another request coming to the front
+  // only swaps: the new card fades in where the last one was, the tray taking its height at once (a glide there read as
+  // the card closing and opening).
   const shown = useRef<{ front: string | null; folded: boolean }>({ front: null, folded: false });
   useLayoutEffect(() => {
     const el = root.current;
@@ -278,27 +272,22 @@ export function RequestDockHost({ dock }: { dock: RequestDock }) {
     shown.current = { front: state.front, folded: state.folded };
     if (!el || !was.front || !state.front || (was.front === state.front && was.folded === state.folded)) return;
     if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches || typeof el.animate !== "function") return;
+    if (was.front !== state.front) {
+      const card = el.querySelector<HTMLElement>(".rq-dock__slot:not([hidden]) > .rq");
+      card?.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 160, easing: "ease-out" });
+      return;
+    }
     const from = height.current;
     const to = el.offsetHeight;
-    const timing = { duration: 260, easing: "cubic-bezier(0.2, 0.8, 0.2, 1)" };
     if (from && from !== to)
       el.animate(
         [
           { height: `${from}px`, overflow: "clip" },
           { height: `${to}px`, overflow: "clip" },
         ],
-        timing,
+        { duration: 260, easing: "cubic-bezier(0.2, 0.8, 0.2, 1)" },
       );
-    if (was.front === state.front) return;
-    const card = el.querySelector<HTMLElement>(".rq-dock__slot:not([hidden]) > .rq");
-    card?.animate(
-      [
-        { opacity: 0, transform: `translateX(${state.dir * 24}px)` },
-        { opacity: 1, transform: "none" },
-      ],
-      timing,
-    );
-  }, [state.front, state.folded, state.dir]);
+  }, [state.front, state.folded]);
   // A stub asked for its card: the front one lights up (the same flash as "Ver" in the bar).
   useEffect(() => {
     if (!state.flash) return;
