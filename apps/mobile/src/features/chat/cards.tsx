@@ -85,7 +85,7 @@ import {
   WhereLine,
 } from "./asks";
 import { markName, threadFaces } from "./logic";
-import { useMessageCardCorners } from "./look";
+import { useCardWell, useMessageCardCorners } from "./look";
 import { useRowDirectory, useRowMeId, useRowRoles } from "./row-data";
 import { WaitMark } from "./WaitMark";
 
@@ -673,6 +673,8 @@ export function AskChoices({
   onPick: (index: number) => void;
 }) {
   const c = useColors();
+  // On a message's card, each option is a well of the page's color, as its other parts.
+  const well = useCardWell();
   return (
     <View style={styles.opts}>
       {options.map((o, i) => {
@@ -688,7 +690,7 @@ export function AskChoices({
             accessibilityRole="button"
             accessibilityLabel={[o.mark, o.label, o.detail].filter(Boolean).join(". ")}
             accessibilityState={{ selected: on, disabled: busy }}
-            style={[styles.optBox, { backgroundColor: on ? c.ink : c.sunken }]}
+            style={[styles.optBox, { backgroundColor: on ? c.ink : well }]}
             contentStyle={styles.opt}
           >
             <View style={styles.optLine}>

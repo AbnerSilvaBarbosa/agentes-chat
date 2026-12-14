@@ -1120,8 +1120,8 @@ function RowBody({
   const bubbleHead = askAlone ? { who: speaker } : null;
   const nameOrWords = Boolean(inBubble || (nameLine && !bubbled) || pinLine || reportOpened || opener || words);
   // In bubbles, the cards under these words are parts of the same message (`BubblePartContext`): the one gap under it
-  // (`cardTop`) and its edge over a background, on the cards' own raised face, never the bubble's gray.
-  const bubblePart = bubbled ? { fill: c.raised, edge: bubbleEdge } : null;
+  // (`cardTop`), its edge over a background, and the bubbles' own gray (never a mention's amber, which is the words').
+  const bubblePart = bubbled ? { fill: otherFill, edge: bubbleEdge } : null;
   return (
     <>
       {pairRow && m.author.id ? (

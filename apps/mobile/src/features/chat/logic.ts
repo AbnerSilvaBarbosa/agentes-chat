@@ -904,6 +904,23 @@ export const showBubbleAuthor = (names: boolean, helping: boolean) => names || h
 export const incomingFill = (colors: Pick<AppColors, "raised2" | "sunken">, scheme: Scheme, wallpaper?: boolean) =>
   wallpaper ? WALLPAPER_LIFT[scheme] : scheme === "dark" ? colors.raised2 : colors.sunken;
 
+/**
+ * The material of a card (ADR 0259, addendum of 2026-12-14). In a message, in every look, the bubbles' own: someone
+ * else's bubble's gray with no hairline, so the words, a file, a request and the work of one turn read as one stack of
+ * the same frames; what sits inside it (a detail, an option, a field, a file's tile) is a well of the page's color.
+ * Away from a message (a mission's screen, the inbox) the app's raised card with its line, its wells the sunken gray.
+ */
+export function cardMaterial(
+  inMessage: boolean,
+  colors: Pick<AppColors, "bg" | "raised" | "raised2" | "sunken">,
+  scheme: Scheme,
+  wallpaper?: boolean,
+): { fill: string; well: string; line: boolean } {
+  return inMessage
+    ? { fill: incomingFill(colors, scheme, wallpaper), well: colors.bg, line: false }
+    : { fill: colors.raised, well: colors.sunken, line: true };
+}
+
 const NAME_INK_CACHE = new Map<string, string>();
 
 /**

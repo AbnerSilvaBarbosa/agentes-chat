@@ -5,10 +5,11 @@ import { variantMetrics } from "../../src/ui/type-scale";
 
 const src = (path: string) => readFileSync(join(import.meta.dir, "../../src", path), "utf8");
 
-test("in bubbles, the cards under someone else's words are parts of that message, on the cards' raised face", () => {
+test("in bubbles, the cards under a message's words are parts of that message, in the bubbles' gray", () => {
   const row = src("features/chat/MessageRow.tsx");
-  // Never the bubble's gray: the cards' own raised face, the bubble's light edge over a background.
-  expect(row).toContain("const bubblePart = bubbled ? { fill: c.raised, edge: bubbleEdge } : null;");
+  // The bubbles' own gray (its material is a value: test/features/card-material.test.ts), their light edge over a
+  // background.
+  expect(row).toContain("const bubblePart = bubbled ? { fill: otherFill, edge: bubbleEdge } : null;");
   expect(row).toContain("<RowParts top={cardTop} part={bubblePart} head={bubbleHead}>");
   expect(row).toContain("<BubblePartContext.Provider value={part}>");
   // One gap between every part of a message (its bubble, a card, its thread, its reactions), as between bubbles:
@@ -23,11 +24,8 @@ test("in bubbles, the cards under someone else's words are parts of that message
   expect(cards.match(/style=\{\[styles\.tlinkBox, surface, cardCorners\]\}/g)).toHaveLength(3);
   // The work's state badge keeps its word whole; the facts after it give way.
   expect(src("features/shared/StatusBadge.tsx")).toContain("badge: { flexShrink: 0,");
-  // Every card on the shared surface takes the raised face with a hairline and no shadow there.
-  const parts = src("features/shared/parts.tsx");
-  expect(parts).toContain(
-    "? { backgroundColor: part.fill, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.line2, ...part.edge }",
-  );
+  // Every card on the shared surface takes the bubble part's gray there, with no line and no shadow.
+  expect(src("features/shared/parts.tsx")).toContain("? { backgroundColor: part.fill, ...part.edge }");
   // The ones outlined elsewhere (its tools, what it changed, a check, a poll, the work it handed) take the one frame
   // of a message's card: the bubble's fill and no outline there (`useMessageCardFrame`, below).
   expect(src("features/chat/Receipts.tsx")).toContain("const frame = [styles.card, card.style];");
@@ -41,17 +39,9 @@ test("in bubbles, the cards under someone else's words are parts of that message
   expect(voiceRow).toContain("{voiceOf(meta) && !voiced ? <VoiceMessage message={m} /> : null}");
 });
 
-test("one frame for every card in a message: the raised face with a hairline in every look, the bubble's sides", () => {
-  const look = src("features/chat/look.ts");
-  expect(look).toContain(
-    "{ backgroundColor: part.fill, borderColor: colors.line2, borderWidth: StyleSheet.hairlineWidth },",
-  );
-  // In a message of the other looks, raised with a hairline; outside a message, the app's raised card (a block that
-  // draws its own hairline draws it in the edge's color there too, never black).
-  expect(look).toContain(
-    "? { backgroundColor: colors.raised, borderColor: colors.line2, borderWidth: StyleSheet.hairlineWidth }",
-  );
-  expect(look).toContain("{ backgroundColor: colors.raised, borderColor: colors.line2, boxShadow: ");
+test("one frame for every card in a message, the bubbles' material in every look, the bubble's sides", () => {
+  // What the frame is made of is a value (`cardMaterial`, test/features/card-material.test.ts): every card here takes
+  // it through `useMessageCardFrame`.
   const framed = [
     "features/chat/Receipts.tsx",
     "features/chat/ToolCalls.tsx",

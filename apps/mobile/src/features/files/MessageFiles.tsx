@@ -12,7 +12,7 @@ import { ChoicesCard } from "../blocks/ChoicesCard";
 import { LiveBlockCard } from "../blocks/LiveBlock";
 import { PollCard } from "../blocks/PollCard";
 import { FileCommentsLink } from "../chat/cards";
-import { useKeptWidth, useMessageCardCorners, useMessageCardFrame } from "../chat/look";
+import { useCardWell, useKeptWidth, useMessageCardCorners, useMessageCardFrame } from "../chat/look";
 import { lightboxKey, openMedia } from "../lightbox/open";
 import { useLightboxTile } from "../lightbox/store";
 import { LiveFileCard } from "../live-files/LiveFileCard";
@@ -633,14 +633,15 @@ export function useFileLine() {
 }
 
 /**
- * The file type's tile: the extension in capitals on a folded page (or the file icon without one), on the quiet sunken
- * fill.
+ * The file type's tile: the extension in capitals on a folded page (or the file icon without one), on its card's well
+ * (the page's color on a message's card, the quiet sunken fill elsewhere).
  */
 export function FileTile({ ext }: { ext: string }) {
   const c = useColors();
+  const well = useCardWell();
   return (
     <View
-      style={[styles.tile, { backgroundColor: c.sunken }]}
+      style={[styles.tile, { backgroundColor: well }]}
       accessible={false}
       importantForAccessibility="no-hide-descendants"
     >
@@ -662,7 +663,7 @@ function RemovedCard() {
   const frame = useMessageCardFrame();
   return (
     <View style={[styles.card, frame.style]}>
-      <View style={[styles.tile, { backgroundColor: c.sunken }]}>
+      <View style={[styles.tile, { backgroundColor: frame.well }]}>
         <Icon name="file" size={20} color={c.faint} />
       </View>
       <Text variant="small" tone="faint" style={styles.grow}>

@@ -35,6 +35,7 @@ import {
   CHAT_TEXT,
   COMPACT_FACE,
   COMPACT_GAP,
+  cardMaterial,
   incomingFill,
   MSG_INSET,
   quietInset,
@@ -171,34 +172,32 @@ export function useMessageCardCorners(): Corners | null {
 }
 
 /**
- * The one frame of a card that shows in a message, spread last over the card's own: in a message the raised surface
- * with a hairline, never the bubble's gray (in bubbles also its light edge over a background); outside a message (a
- * mission's screen, the inbox) the app's raised card with its shadow, at the card's own corners. `fill`: the color behind its content, for what
- * fades into it or rings a face on it; `bubble`: whether it is a bubble part.
+ * The one frame of a card that shows in a message, spread last over the card's own (`cardMaterial`): in a message the
+ * bubbles' own material, someone else's bubble's gray with no hairline, in every look (in bubbles also its light edge
+ * over a background), so a turn reads as one stack of the same frames; outside a message (a mission's screen, the
+ * inbox) the app's raised card with its shadow, at the card's own corners. `fill`: the color behind its content, for
+ * what fades into it or rings a face on it; `well`: what a part inside it stands on (a detail, an option, a field, a
+ * tile); `bubble`: whether it is a bubble part.
  */
-export function useMessageCardFrame(): { style: StyleProp<ViewStyle>; fill: string; bubble: boolean } {
-  const { colors, shadows } = useTheme();
+export function useMessageCardFrame(): { style: StyleProp<ViewStyle>; fill: string; well: string; bubble: boolean } {
+  const { colors, shadows, scheme } = useTheme();
   const part = useBubblePart();
   const inBody = useContext(RowPartContext) !== null;
   const cardCorners = useMessageCardCorners();
+  const lifted = useRowLook().wallpaper === true;
   return useMemo(() => {
+    const { fill, well, line } = cardMaterial(Boolean(part) || inBody, colors, scheme, lifted);
     if (part)
-      return {
-        style: [
-          { backgroundColor: part.fill, borderColor: colors.line2, borderWidth: StyleSheet.hairlineWidth },
-          cardCorners,
-          part.edge,
-        ],
-        fill: part.fill,
-        bubble: true,
-      };
-    const style = inBody
-      ? { backgroundColor: colors.raised, borderColor: colors.line2, borderWidth: StyleSheet.hairlineWidth }
-      : // The block's hairline in the edge's color: unset, it was drawn black (a request's "How it got here").
-        { backgroundColor: colors.raised, borderColor: colors.line2, boxShadow: `${shadows.e1}, ${shadows.top}` };
-    return { style: [style, cardCorners], fill: colors.raised, bubble: false };
-  }, [part, inBody, cardCorners, colors.raised, colors.line2, shadows]);
+      return { style: [{ backgroundColor: part.fill }, cardCorners, part.edge], fill: part.fill, well, bubble: true };
+    if (!line) return { style: [{ backgroundColor: fill }, cardCorners], fill, well, bubble: false };
+    // The block's hairline in the edge's color: unset, it was drawn black (a request's "How it got here").
+    const style = { backgroundColor: fill, borderColor: colors.line2, boxShadow: `${shadows.e1}, ${shadows.top}` };
+    return { style: [style, cardCorners], fill, well, bubble: false };
+  }, [part, inBody, cardCorners, colors, scheme, lifted, shadows]);
 }
+
+/** What a part inside a message's card stands on (`useMessageCardFrame`'s `well`), for a part drawn apart from it. */
+export const useCardWell = () => useMessageCardFrame().well;
 
 /**
  * The frame of a table or code card in a message's words (`TableCard`, `CodeCard`): in a conversation of bubbles a

@@ -4,13 +4,13 @@ import type { ViewStyle } from "react-native";
 import { corners, RADIUS } from "@/ui/radius";
 
 /**
- * A card under someone else's words in a conversation of bubbles: a part of the same message, the one gap under the
- * part above it as every part of the message, on the cards' raised face with a hairline (never the bubble's gray) and
- * the bubbles' light edge over a background instead of a card's shadow (`useSurface`). Null elsewhere (a conversation
- * of lines, my own row, Atividade, Início).
+ * A card under a message's words in a conversation of bubbles: a part of the same message, the one gap under the part
+ * above it as every part of the message, in the bubbles' own gray with no hairline, its parts on wells of the page's
+ * color, and the bubbles' light edge over a background instead of a card's shadow (ADR 0259, addendum of
+ * 2026-12-14). Null elsewhere (a conversation of lines, Atividade, Início).
  */
 export interface BubblePart {
-  /** The card's face: the raised surface, what fades into it or rings a face on it. */
+  /** The card's face: someone else's bubble's gray, what fades into it or rings a face on it. */
   fill: string;
   edge: ViewStyle | null;
 }
