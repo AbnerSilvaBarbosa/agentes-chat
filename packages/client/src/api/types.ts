@@ -4829,7 +4829,7 @@ export interface DriveLink {
   viewUrl?: string;
   expiresAt: string | null;
 }
-export type DriveLinkTarget = { artifactId?: string; folderId?: string };
+export type DriveLinkTarget = { artifactId: string };
 export interface DriveLinkInspection {
   title: string;
   count: number;
