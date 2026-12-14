@@ -203,10 +203,10 @@ first line's start that stood off the words' edge, a kind line over the title, a
 plate of the well, a head of its own over a routine's words, and "Ver tudo" before a voice message's words. The second
 round, prototyped and approved, reads every request and every message one way, on the web and the phone:
 
-1. **The title comes first, with no mark on a phone.** A request's first words are its title, in the words' size on a
-   line two points tighter (16 on 21 at the default), its one strong type; what it is (`ask.card`) follows it quietly
-   only where it adds something, and on a phone (under 640 on the web) the kind's mark goes, so every line of the card
-   starts on one edge. This replaces §1 of the first round.
+1. **The title comes first, with no mark.** A request's first words are its title, in the words' size on a line two
+   points tighter (16 on 21 at the default), its one strong type; what it is (`ask.card`) follows it quietly only where
+   it adds something, and no kind's mark stands before it at any width, so every line of the card starts on one edge.
+   This replaces §1 of the first round.
 2. **In Bubbles a request is the agent's bubble itself**, its name over it and its face at its foot as any bubble's,
    never a card inside one. In the looks without bubbles it is a white card with the kit's ring. This replaces §7 of
    the first round.
@@ -222,11 +222,20 @@ round, prototyped and approved, reads every request and every message one way, o
    that line (an app, who asked, a fast reply) loses its plate for the same faint, regular words on the name's
    baseline. This replaces §8 of the first round.
 5. **Compact keeps the name on its words**, the receipt at their end, 8 after them, on the capitals' middle.
+6. **Decided, a request stays its card.** Its title, the agent's why and "Details" stay, and how it ended takes the
+   buttons' place, one quiet line with its mark in its state's color ("Aprovado por você · 16:25"); in Bubbles it
+   stays the agent's bubble. A decided request no longer folds to one line in the stream. What "Details" opens says an
+   agent's own request (`request_approval`, ADR 0126) by its words alone, never as a tool's values, and the why once
+   when the line under the title already shows it whole. The decision stands 8 under what "Details" opened, as from
+   the card's sides.
 
 Code: client `lib/work.ts` (`savedOneLine`, `quietWork`); ui `components/ToolBlock.tsx` (`quiet`, the work's line),
 `components/Message.tsx` (`WorkPlace`), `styles/components.css`; web `components/RequestCard.tsx`, `request-card.css`,
 `ChatNotices.tsx` (`RoutineVia`, `ReminderVia`), `pages/ChannelPage.tsx`, `ChangeLine.tsx`; phone
 `apps/mobile/src/ui/Decision.tsx`, `features/chat/asks.tsx` (`AskCard`), `cards.tsx`, `RuleChoiceCard.tsx`,
 `ToolCalls.tsx` (`WorkViaLine`, `savedWorkVia`, `keptWorkVia`), `MessageRow.tsx` (`RoutineNote`, `ReminderNote`),
-`logic.ts` (`workPlaceOf`, `askTitleOf`); tests `apps/mobile/test/features/chat-cards.test.ts`,
-`routine-head.test.ts`, `rows-come-back.test.ts`, `apps/web/test/chat-looks.test.tsx`.
+`logic.ts` (`workPlaceOf`, `askTitleOf`); the decided card web `components/ApprovalAsk.tsx` (`ApprovalDecided`),
+`pages/ApprovalsPage.tsx` (`ExactAction`), phone `features/chat/cards.tsx` (`ApprovalAsk`), client
+`lib/approval-words.ts` (`ownRequestWords`); tests `apps/mobile/test/features/chat-cards.test.ts`,
+`routine-head.test.ts`, `rows-come-back.test.ts`, `approval-card-fold.test.ts`, `apps/web/test/chat-looks.test.tsx`,
+`channel.test.tsx`.
