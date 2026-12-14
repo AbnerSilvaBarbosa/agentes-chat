@@ -197,9 +197,9 @@ describe("the approval card in a conversation", () => {
   test("a card of several: each decided request says how it ended and when, the card itself no time", () => {
     const cards = src("chat/cards.tsx");
     const group = fn(cards, "ApprovalGroupAsk");
-    // Decided once none waits: no card stays, each request one line in the stream with its time.
+    // Decided once none waits: each request stays its own card, how it ended and when in the buttons' place.
     expect(group).toContain("if (waiting.length === 0)");
-    expect(group).toContain("<ApprovalDone key={a.id} approval={a} />");
+    expect(group).toContain("<ApprovalAsk key={a.id} approval={a} />");
     expect(group).not.toContain("answer=");
     for (const gone of ["dated", "timed="]) expect([gone, group.includes(gone)]).toEqual([gone, false]);
     // While others wait, a decided one's line says how it ended, with its time: its decision's, or its deadline.
@@ -244,12 +244,13 @@ describe("the approval card in a conversation", () => {
     expect(card).toContain("exiting={reduced ? undefined : FADE_OUT}");
     const cards = src("chat/cards.tsx");
     expect(fn(cards, "useApprovalAnswer")).toContain('refused: a.status === "refused",');
-    // A decided approval leaves no card: one line in the stream, how it ended and what it was, Details to its sheet.
+    // A decided approval stays its card (the second round's decided card): its title, its why and Details kept, how it
+    // ended in the buttons' place, nothing left to decide.
     const ask = fn(cards, "ApprovalAsk");
-    expect(ask).toContain('if (a.status !== "pending") return <ApprovalDone approval={a} />;');
-    const done = fn(cards, "ApprovalDone");
-    expect(done).toContain("<AskDone");
-    expect(done).toContain('words={[answer.words, title, answer.note].filter(Boolean).join(" · ")}');
+    expect(ask).toContain("const answer = useApprovalAnswer(a);");
+    expect(ask).toContain("answer={answer}");
+    expect(ask).toContain("const footShown = !answer && (a.canDecide || !owner);");
+    expect(cards).not.toContain("ApprovalDone");
   });
 
   test("on a card of several, a decided request folds as the card of one: its title, one result line and its time", () => {

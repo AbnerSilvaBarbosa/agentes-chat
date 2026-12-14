@@ -44,7 +44,6 @@ import {
   DecisionEdges,
   DecisionKeys,
   Disclosure,
-  EventPillAction,
   Icon,
   LineIcon,
   MESSAGE_CARD_X,
@@ -76,19 +75,9 @@ import { approvalOwnerOf, ownerNameIn } from "../shared/owner";
 import { PromptForm } from "../shared/PromptForm";
 import { successHaptic, useSurface } from "../shared/parts";
 import { useSheet } from "../shared/SheetHost";
-import {
-  type AskAnswer,
-  AskButtons,
-  AskCard,
-  AskDone,
-  AskFoot,
-  AskResult,
-  useAskStore,
-  WHERE_MARK,
-  WhereLine,
-} from "./asks";
+import { type AskAnswer, AskButtons, AskCard, AskFoot, AskResult, useAskStore, WHERE_MARK, WhereLine } from "./asks";
 import { markName, threadFaces } from "./logic";
-import { useCardWell, useMessageCardCorners } from "./look";
+import { useCardWell, useMessageCardCorners, useRhythm } from "./look";
 import { useRowDirectory, useRowMeId, useRowRoles } from "./row-data";
 import { WaitMark } from "./WaitMark";
 
@@ -187,8 +176,8 @@ export function useApprovalAnswer(a: Approval): AskAnswer | null {
  * Several requests of one agent in one conversation on one card: who asks and how many ("Ada asks for 3 approvals"),
  * then one line per request (its action and where it acts), each opening its own sheet with its own decision, then
  * "Approve all" / "Refuse all" over the ones listed now (held when any is high risk), or a lone remaining request's own
- * buttons. A decided request stays a quiet line with how it ended. Every request decided, no card stays: each is one
- * line in the stream (`ApprovalDone`). Someone who may decide only some reads that "Approve all" covers only those.
+ * buttons. A decided request stays a quiet line with how it ended. Every request decided, each stays its own card with
+ * how it ended (`ApprovalAsk`). Someone who may decide only some reads that "Approve all" covers only those.
  */
 function ApprovalGroupAsk({ items }: { items: Approval[] }) {
   const { t } = useTranslation();
@@ -199,16 +188,18 @@ function ApprovalGroupAsk({ items }: { items: Approval[] }) {
   const asks = useAskStore();
   const all = useDecideApprovals(orgId);
   const known = useApprovals(orgId).data;
+  const rhythm = useRhythm();
   const first = items[0];
   const solo = items.length > 0 ? approveAllScope(items).ids : [];
   const lone = solo.length === 1 ? items.find((a) => a.id === solo[0]) : undefined;
   if (!first) return null;
   const waiting = items.filter((a) => a.status === "pending");
+  // Every request decided: each stays its own card with how it ended (`ApprovalAsk`), a message's parts apart.
   if (waiting.length === 0)
     return (
-      <View>
+      <View style={{ gap: rhythm.part }}>
         {items.map((a) => (
-          <ApprovalDone key={a.id} approval={a} />
+          <ApprovalAsk key={a.id} approval={a} />
         ))}
       </View>
     );
@@ -383,37 +374,13 @@ function ApprovalGroupItem({ approval: a, place }: { approval: Approval; place: 
 }
 
 /**
- * A decided request: no card stays, one line in the stream (`AskDone`): how it ended and what it was, when, "Details"
- * opening its sheet with what was approved, and what can still be done about it (cancel one approved ahead, decide
- * the request it waits behind).
- */
-function ApprovalDone({ approval: a }: { approval: Approval }) {
-  const { t, i18n } = useTranslation();
-  const answer = useApprovalAnswer(a);
-  if (!answer) return null;
-  const title = approvalHeadline(t, a, i18n.language);
-  return (
-    <AskDone
-      done={answer.done}
-      // When one approved ahead runs, and a refusal's reason, end its one line.
-      words={[answer.words, title, answer.note].filter(Boolean).join(" · ")}
-      time={answer.time}
-      celebrate={answer.celebrate}
-      actions={[
-        answer.actions,
-        <EventPillAction key="details" label={t("common.details")} onPress={() => router.push(`/approval/${a.id}`)} />,
-      ]}
-    />
-  );
-}
-
-/**
  * An approval in the conversation, in three rows (ADR 0273, ADR 0277): what it asks for (the action as the title and
  * where it acts, only for a connector and only what the title doesn't say, after its mark at the text's size); the
  * agent's why in one quiet line; then "Approve" (held for a second when the risk is high) beside "Refuse", and
  * "Details" opening the request's sheet with what it will write, the warning, "Always approve" and when its agent
- * asks. No deadline counts down on it. Who can't decide reads who it waits for. Decided, no card stays: one line in
- * the stream (`ApprovalDone`).
+ * asks. No deadline counts down on it. Who can't decide reads who it waits for. Decided, it stays its card (ADR 0273,
+ * addendum of 2026-12-14, the second round's decided card): its title, the agent's why, "Details", and how it ended in
+ * the buttons' place (`AskResult` through `answer`); in Bolhas it stays the agent's bubble.
  */
 function ApprovalAsk({ approval: a }: { approval: Approval }) {
   const { t, i18n } = useTranslation();
@@ -431,15 +398,16 @@ function ApprovalAsk({ approval: a }: { approval: Approval }) {
   const { refuse, pending: refusing } = useRefuseApproval(a, () => asks?.settle(a.id));
   const title = approvalHeadline(t, a, i18n.language);
   const where = useApprovalWhere(a, title);
-  if (a.status !== "pending") return <ApprovalDone approval={a} />;
-  // Nothing at the foot for who can't decide when its top line says who it waits for.
-  const footShown = a.canDecide || !owner;
+  // Decided: how it ended, in the buttons' place.
+  const answer = useApprovalAnswer(a);
+  // Nothing at the foot for who can't decide when its top line says who it waits for, nor once it is decided.
+  const footShown = !answer && (a.canDecide || !owner);
   return (
     <AskCard
       id={a.id}
       kind="approval"
       agentId={a.agentId}
-      waitsFor={a.canDecide ? "you" : owner ? t("ask.waitingFor", { name: owner }) : null}
+      waitsFor={answer ? null : a.canDecide ? "you" : owner ? t("ask.waitingFor", { name: owner }) : null}
       mine={a.canDecide}
       heading={{
         title,
@@ -448,8 +416,9 @@ function ApprovalAsk({ approval: a }: { approval: Approval }) {
       }}
       // The agent's why only (its marks kept: code drawn as code), never a generic line under the head.
       lead={approvalWords(a) ?? ""}
-      body={aheadPhase(a) === "asking" && a.runAt ? <ApprovalAheadLine approval={a} /> : undefined}
+      body={!answer && aheadPhase(a) === "asking" && a.runAt ? <ApprovalAheadLine approval={a} /> : undefined}
       see={{ label: t("common.details"), onPress: () => router.push(`/approval/${a.id}`) }}
+      answer={answer}
       foot={
         footShown ? (
           <AskFoot>

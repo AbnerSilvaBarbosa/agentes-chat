@@ -183,9 +183,9 @@ describe("the event pill", () => {
     expect(answer).toContain("time: endedAt ? when.short(endedAt) : undefined");
     expect(answer).toContain('label={t("approval.ahead.cancel")}');
     expect(answer).toContain('t("approval.reasonLine", { reason: a.reason })');
-    // No card stays once decided: the pill (`AskDone`), alone or with the others of its card.
-    expect(cards).toContain("<AskDone");
-    expect(cards).toContain('if (a.status !== "pending") return <ApprovalDone approval={a} />;');
+    // Decided, it stays its card, alone or with the others of its card: how it ended in the buttons' place, no pill.
+    expect(cards).not.toContain("<AskDone");
+    expect(cards).toContain("answer={answer}");
     expect(cards).toContain(
       "if (items.length > 1) return <ApprovalGroupAsk items={items} />;\n  return <ApprovalAsk approval={a} />;",
     );
