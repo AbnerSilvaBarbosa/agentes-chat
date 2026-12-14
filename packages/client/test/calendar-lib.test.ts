@@ -3,6 +3,7 @@ import {
   type CalItem,
   dayEntries,
   dayItemsKey,
+  dayRoutines,
   dragRange,
   grownHeights,
   HOUR_PX,
@@ -39,6 +40,30 @@ const reminder = (key: string, start: Date): CalItem => ({
 });
 
 describe("calendar layout", () => {
+  test("one forecast per routine, even with the same name, out of order or repeated throughout the day", () => {
+    const slot = (routineId: string, hour: number) => ({
+      routineId,
+      name: "Report",
+      agentId: "ada",
+      at: at(hour).toISOString(),
+      target: { type: "dm" as const },
+    });
+    const slots = [slot("a", 16), slot("a", 8), slot("b", 11), slot("a", 12)];
+    expect(dayRoutines(slots, at(8))).toEqual([slot("a", 8), slot("b", 11)]);
+    expect(dayRoutines(slots, at(10))).toEqual([slot("b", 11), slot("a", 12)]);
+    expect(dayRoutines(slots, at(17))).toEqual([slot("b", 11), slot("a", 16)]);
+    expect(
+      dayRoutines(
+        [
+          { ...slot("rem", 8), target: { type: "conversation", channelId: "c", threadId: null, reminder: true } },
+          { ...slot("widget", 9), target: { type: "widget", widgetId: "w", dashboardId: "d" } },
+          { ...slot("a", 9), target: { type: "conversation", channelId: "c", threadId: null } },
+        ],
+        at(8),
+      ).map((r) => r.routineId),
+    ).toEqual(["a"]);
+  });
+
   test("a block drawn past its slot (a title that wraps) pushes the next one beside it", () => {
     // 09:00–09:30 drawn 50px tall reaches 10:08: the 09:45 meeting goes beside it.
     const short = item("short", at(9), at(9, 30));

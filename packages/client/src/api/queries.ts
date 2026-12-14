@@ -7179,7 +7179,7 @@ export function useRoutineAction(orgId: string) {
 export const useCalendar = (orgId: string, from: string, to: string) => {
   const api = useApi();
   return useQuery({
-    queryKey: keys.calendarRange(orgId, from),
+    queryKey: keys.calendarRange(orgId, from, to),
     queryFn: () => api.calendar.range(orgId, from, to),
     placeholderData: (prev) => prev,
   });

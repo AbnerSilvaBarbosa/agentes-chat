@@ -129,10 +129,21 @@ export function rangeLabel(locale: string, view: CalendarView, days: Date[], foc
 
 // ── Items ───────────────────────────────────────────────────────────────────
 
-/**
- * Range data → items (events, reminders, issue due dates). The range's routine runs are the Routines page's horizon,
- * never the calendar's: a run is no time anyone keeps (ADR 0053 addendum 2026-11-27).
- */
+/** One forecast per routine for a single day's range. Show its next slot or, after the last one, its last slot.
+ * The server caps slots per routine per range, so a week or month's data can miss later days entirely. */
+export function dayRoutines(slots: CalendarRange["routines"], now: Date) {
+  const instant = now.toISOString();
+  const byId = new Map<string, (typeof slots)[number]>();
+  for (const slot of [...slots].sort((a, b) => a.at.localeCompare(b.at))) {
+    const { target, routineId } = slot;
+    if (target.type === "widget" || (target.type === "conversation" && target.reminder)) continue;
+    const previous = byId.get(routineId);
+    if (!previous || previous.at < instant) byId.set(routineId, slot);
+  }
+  return [...byId.values()].sort((a, b) => a.at.localeCompare(b.at));
+}
+
+/** Only events, reminders and due dates occupy the calendar. Routine forecasts stay separate (ADR 0053). */
 export function toItems(range: CalendarRange | undefined): CalItem[] {
   if (!range) return [];
   return [
