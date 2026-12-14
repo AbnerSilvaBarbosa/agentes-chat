@@ -39,7 +39,7 @@ type ScreenOptions = {
   play?: StoryObj["play"];
   /** The story pictures the root's crash or not-found screen: any other story that lands on one fails. */
   notice?: boolean;
-  /** Agents' desktops show a still picture (`agent-screen.ts`); without it their sockets never answer. */
+  /** Agents' desktops show a still picture, their browsers a still page (`agent-screen.ts`); else neither answers. */
   agentScreen?: boolean;
   /** The page inside the desktop app's main window (`desktop.ts`), on a Mac with `{}`. */
   desktop?: DesktopApp;

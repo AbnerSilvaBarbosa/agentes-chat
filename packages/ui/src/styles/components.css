@@ -805,6 +805,13 @@ html:not([data-pointer]) .ac-link:focus-visible {
     border-color 0.15s,
     box-shadow 0.18s var(--out);
 }
+/* Among a bar's small buttons (`size="sm"`): the ruler's small step, one height, side and corner with them. */
+.ac-input--sm {
+  height: var(--control-h-sm);
+  padding: 0 var(--control-px-sm);
+  font-size: var(--control-fs-sm);
+  border-radius: var(--control-r-sm);
+}
 .ac-input::placeholder {
   color: var(--faint);
 }
