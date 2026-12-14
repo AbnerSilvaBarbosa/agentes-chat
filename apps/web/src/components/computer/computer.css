@@ -176,7 +176,7 @@
   animation: none;
 }
 .cmp-dialog.is-full > .ac-dialog__head,
-.cmp-dialog.is-full > .cmp-sky {
+.cmp-dialog.is-full > .cmp-strip {
   display: none;
 }
 .cmp-dialog.is-full > .cmp-body {
@@ -217,7 +217,7 @@
   overflow: hidden;
 }
 /* The agent's sky along its top edge, as thin as a rule: the window's strip, come down. */
-.cmp-dock > .cmp-sky {
+.cmp-dock > .cmp-strip {
   position: absolute;
   inset: 0 0 auto;
   height: var(--space-1);
@@ -814,8 +814,8 @@ html[data-cmp-morph] [data-cmp-from] .brw-ac__page {
 html[data-cmp-morph]:not([data-cmp-morph="swap"]) .cmp-dialog .cmp-face {
   view-transition-name: cmp-face;
 }
-html[data-cmp-morph]:not([data-cmp-morph="swap"]) .cmp-dialog .cmp-sky {
-  view-transition-name: cmp-sky;
+html[data-cmp-morph]:not([data-cmp-morph="swap"]) .cmp-dialog .cmp-strip {
+  view-transition-name: cmp-strip;
 }
 html[data-cmp-morph] .cmp-dock {
   view-transition-name: cmp-dock;
@@ -834,7 +834,7 @@ html[data-cmp-morph]::view-transition-group(*) {
 html[data-cmp-morph]:not([data-cmp-morph="swap"])::view-transition-group(cmp-frame) {
   z-index: 1;
 }
-html[data-cmp-morph]:not([data-cmp-morph="swap"])::view-transition-group(cmp-sky) {
+html[data-cmp-morph]:not([data-cmp-morph="swap"])::view-transition-group(cmp-strip) {
   z-index: 2;
 }
 html[data-cmp-morph]:not([data-cmp-morph="swap"])::view-transition-group(cmp-screen),

@@ -59,7 +59,7 @@ export function ComputerDock({
   return (
     <div className="cmp-dock-band">
       <div className={cx("cmp-dock ac-glass", mine && "is-control")}>
-        <SkyStrip className="cmp-sky" color={color} muted={mine} moving={working && !mine} />
+        <SkyStrip className="cmp-strip" color={color} muted={mine} moving={working && !mine} />
         <span className="cmp-dock__who">
           <span className="cmp-face cmp-dock__face" style={{ "--cmp-vt": `cmp-a-${agent.id}` } as CSSProperties}>
             <AgentAvatar agentId={agent.id} name={agent.name} />

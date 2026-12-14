@@ -213,7 +213,7 @@ export function ComputerDialog({
         }
       }}
     >
-      <SkyStrip className="cmp-sky" color={color} muted={mine} moving={working && !mine} />
+      <SkyStrip className="cmp-strip" color={color} muted={mine} moving={working && !mine} />
       <ComputerStage
         agent={agent}
         view={view}
