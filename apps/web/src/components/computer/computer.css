@@ -179,8 +179,9 @@
 .cmp-dialog.is-full > .cmp-strip {
   display: none;
 }
+/* Clear of a phone's notch: the window's top is the display's there. */
 .cmp-dialog.is-full > .cmp-body {
-  padding: var(--space-4) var(--space-4) 0;
+  padding: calc(var(--space-4) + env(safe-area-inset-top, 0px)) var(--space-4) 0;
 }
 /* What the window says under the screen, on the screen's ground: light words, a link a light one. */
 .cmp-dialog.is-full :is(.cmp-steps-row, .cmp-asked, .dsk-line) {
@@ -291,6 +292,42 @@
   align-items: center;
   gap: var(--space-2);
   margin-inline-start: auto;
+}
+/*
+ * A narrow window (a phone's, a tablet's upright): two rows, who it is and the ways out on the first, never cut off,
+ * the other agents and the line to the agent (or the hand-back row) under them, as wide as the dock. The name's line
+ * wraps before anything else gives way.
+ */
+@media (max-width: 760px) {
+  .cmp-dock-band > .cmp-dock {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    grid-template-areas:
+      "who who acts"
+      "agents line line";
+  }
+  .cmp-dock-band > .cmp-dock:not(:has(> .cmp-dock__agents)) {
+    grid-template-areas:
+      "who who acts"
+      "line line line";
+  }
+  .cmp-dock__who {
+    grid-area: who;
+    min-width: 0;
+    max-width: none;
+    margin-inline-end: 0;
+  }
+  .cmp-dock__agents {
+    grid-area: agents;
+  }
+  .cmp-dock__say,
+  .cmp-dock__foot {
+    grid-area: line;
+  }
+  .cmp-dock__acts {
+    grid-area: acts;
+    margin-inline-start: 0;
+  }
 }
 
 /*
