@@ -152,7 +152,7 @@ agent proposed was another shape again: a one-line capsule with the square and t
 prototype (its direction A) reads every request one way, on the web and the phone:
 
 1. **A first line says what it is**: its kind's mark at 14 and its name as a noun (`ask.card`: "Pedido de aprovação",
-   "Pergunta", "Sessão de código", "Proposta de evento"), faint and at a regular weight. This brings back the kind line
+   "Pergunta", "Sessão de código", "Proposta de evento"), faint and at a medium weight. This brings back the kind line
    that §1 of the addendum of 2026-12-03 took away, as the card's quietest line rather than a sentence of what it asks:
    the title still says that. An approval in its own conversation has it too.
 2. **Nothing says it waits for the viewer**: its buttons ask. The wait mark leaves a request's first line in a
@@ -172,9 +172,24 @@ prototype (its direction A) reads every request one way, on the web and the phon
 6. **An agent's event proposal is a request** (kind `event`): the event's title, when it is and who goes under it,
    the agent's note, then "Outro horário" beside "Confirmar e convidar". Decided, one line says how it ended, as
    before.
+7. **In the bubbles look the request is a card inside the agent's bubble**, as a chat app holds a poll or a link. The
+   agent's words (its why) are on the bubble's gray as any bubble's, and under them, on the page's color, the card
+   holds the first line, the title, "Detalhes" and the decision, 4 from the bubble's sides and foot, its corners the
+   bubble's less those 4. What were the card's wells (a second choice, a field, the details) take the bubble's gray.
+   The bubble is named over it as any message is, so the card's first line has no name. It squares off the corner it
+   shares with the words over it, the card's corner following, and its foot stays round: the decision ends the turn.
+   In that look this replaces §3 of the addendum of 2026-12-13, where the request's words started on `--bubble-x`
+   inside a card cut to the bubble's corners.
+8. **The agent's work comes before its words.** Where a workspace shows the agents' work (`showActivity`, off for a
+   new account), "O que ela fez" sat between an agent's words and the request after them, breaking the reading. It
+   now comes first, as the work that led to the words, the same place live, kept and saved, its words on the edge of
+   the message's words. The compact look keeps the words on the name's line, so there it follows them and their
+   cards.
 
-Code: ui `components/Button.tsx` (`ButtonTint`, the `well` variant), `styles/components.css` (`.ac-btn--tint`,
-`.ac-btn--well`); web `components/RequestCard.tsx` (`KIND_ICON`, `ASKS`, the first line), `request-card.css`,
-`ApprovalAsk.tsx`, `code/CodeSuggestionCard.tsx`, `calendar/ProposalCard.tsx`; words `ask.card`; tests
-`apps/web/test/chat-looks.test.tsx`, `approve-always.test.tsx`, `cards-worst-cases.test.tsx`, `action-card.test.tsx`,
-`packages/ui/test/components.test.tsx`.
+Code: ui `components/Button.tsx` (`ButtonTint`, the `well` variant), `components/Message.tsx`,
+`styles/components.css` (`.ac-btn--tint`, `.ac-btn--well`, a message's closed `.ac-tools`); web
+`components/RequestCard.tsx` (`KIND_ICON`, `ASKS`, the first line, `rq--bubble` and `RequestAloneContext`),
+`request-card.css`, `over-pages.css`, `pages/ChannelPage.tsx` (`workFirst`), `ApprovalAsk.tsx`,
+`code/CodeSuggestionCard.tsx`, `calendar/ProposalCard.tsx`; words `ask.card`; tests
+`apps/web/test/chat-looks.test.tsx`, `chat-cards.test.tsx`, `approve-always.test.tsx`, `cards-worst-cases.test.tsx`,
+`action-card.test.tsx`, `secret-card.test.tsx`, `packages/ui/test/components.test.tsx`.
