@@ -67,6 +67,13 @@
   overflow-wrap: anywhere;
   text-wrap: pretty;
 }
+/* On a phone a title that wraps would hang its next line after the mark, off the edge of what is under it: there the
+   mark goes, and the title, where it acts and the decision share one edge. */
+@media (max-width: 640px) {
+  .rq__top > .rq__mark {
+    display: none;
+  }
+}
 /* Who else asks and where it was asked: context, quiet beside what it asks. */
 .rq__top-words > :is(.rq__who, .rq__source) {
   font-weight: 400;
