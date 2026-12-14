@@ -2,7 +2,7 @@ import { browserHandoffOf, type Message } from "@agenteschat/client";
 import { agentProposalOf } from "@agenteschat/client/lib/action-cards";
 import { useMemo } from "react";
 import { ScrollView, StyleSheet, useWindowDimensions, View, type ViewStyle } from "react-native";
-import Animated, { FadeIn, FadeInLeft, FadeInRight, FadeOut, LinearTransition } from "react-native-reanimated";
+import Animated, { FadeIn, FadeOut } from "react-native-reanimated";
 import { useReducedMotion, useTheme } from "@/ui";
 import { COMPOSER_FIELD, fieldSurface } from "@/ui/Composer";
 import { SPACE } from "@/ui/rhythm";
@@ -55,11 +55,7 @@ export function AskDock({ messages }: { messages: readonly Message[] }) {
     >
       {behind > 1 ? <View style={[styles.peek, styles.far, traySurface(colors)]} /> : null}
       {behind > 0 ? <View style={[styles.peek, { top: (behind - 1) * PEEK }, traySurface(colors)]} /> : null}
-      {/* Its height glides from one request to the next; the new one comes in from the side it was stepped to. */}
-      <Animated.View
-        layout={reduced ? undefined : LinearTransition.duration(260)}
-        style={[styles.box, traySurface(colors)]}
-      >
+      <View style={[styles.box, traySurface(colors)]}>
         {dock.entries.length > 1 ? <AskDockControls store={store} bar /> : null}
         <ScrollView
           style={{ maxHeight: height * 0.45 }}
@@ -68,15 +64,13 @@ export function AskDock({ messages }: { messages: readonly Message[] }) {
           keyboardShouldPersistTaps="handled"
         >
           <InDockContext.Provider value>
-            <Animated.View
-              key={front.id}
-              entering={reduced ? undefined : (dock.dir === 1 ? FadeInRight : FadeInLeft).duration(260)}
-            >
+            {/* Another request in front only swaps: the new card fades in where the last one was. */}
+            <Animated.View key={front.id} entering={reduced ? undefined : FadeIn.duration(160)}>
               <DockedAsks message={front} />
             </Animated.View>
           </InDockContext.Provider>
         </ScrollView>
-      </Animated.View>
+      </View>
     </Animated.View>
   );
 }

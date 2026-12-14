@@ -21,7 +21,7 @@ export const InDockContext = createContext(false);
 
 export const useInDock = () => useContext(InDockContext);
 
-const NO_DOCK: DockState = { entries: [], front: null, folded: false, flash: 0, dir: 1 };
+const NO_DOCK: DockState = { entries: [], front: null, folded: false, flash: 0 };
 const none = () => () => {};
 
 /** The dock's entries, its front and its fold, redrawn when they change. */

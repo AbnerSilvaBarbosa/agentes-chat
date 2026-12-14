@@ -182,9 +182,9 @@ describe("the request dock over the composer", () => {
     ] as const)
       store.put(ask(id, order));
     store.step(-1);
-    expect(store.getDock()).toMatchObject({ front: "m-c", dir: -1 });
+    expect(store.getDock()).toMatchObject({ front: "m-c" });
     store.step(1);
-    expect(store.getDock()).toMatchObject({ front: "m-a", dir: 1 });
+    expect(store.getDock()).toMatchObject({ front: "m-a" });
     store.fold(true);
     expect(store.getDock().folded).toBe(true);
     const flash = store.getDock().flash;
