@@ -949,10 +949,8 @@
  * its screen (or what holds its place: a cover, the agent's page, the wait) with it; out of the window the agent's face
  * goes down from its head into the dock (the head's sky stays with the head), and from a card it comes with the dock.
  * What stays on screen moves (`--move` over `--dur-morph`); the dock comes as an arrival (`--out`) and leaves fast.
- * Going to another agent's computer, the screens trade in place and each face on the dock goes where it goes next, the
- * two agents trading places.
  */
-html[data-cmp-morph]:not([data-cmp-morph="swap"]) .cmp-dialog,
+html[data-cmp-morph] .cmp-dialog,
 html[data-cmp-morph] [data-cmp-from="frame"] {
   view-transition-name: cmp-frame;
 }
@@ -981,24 +979,21 @@ html:is([data-cmp-morph="open"], [data-cmp-morph="close"]) .cmp-dialog .cmp-face
 html[data-cmp-morph] .cmp-dock {
   view-transition-name: cmp-dock;
 }
-html[data-cmp-morph="swap"] .cmp-dock :is(.cmp-dock__face, .cmp-dock__agent) {
-  view-transition-name: var(--cmp-vt);
-}
 html[data-cmp-morph]::view-transition-group(*) {
   animation-duration: var(--dur-morph);
   animation-timing-function: var(--move);
 }
-/* Layered as they are drawn. Going to another agent nothing is reordered: the faces stay over the dock they move on. */
-html[data-cmp-morph]:not([data-cmp-morph="swap"])::view-transition-group(cmp-frame) {
+/* Layered as they are drawn. */
+html[data-cmp-morph]::view-transition-group(cmp-frame) {
   z-index: 1;
 }
-html[data-cmp-morph]:not([data-cmp-morph="swap"])::view-transition-group(cmp-screen),
-html[data-cmp-morph]:not([data-cmp-morph="swap"])::view-transition-group(cmp-bar),
-html[data-cmp-morph]:not([data-cmp-morph="swap"])::view-transition-group(cmp-head) {
+html[data-cmp-morph]::view-transition-group(cmp-screen),
+html[data-cmp-morph]::view-transition-group(cmp-bar),
+html[data-cmp-morph]::view-transition-group(cmp-head) {
   z-index: 3;
 }
-html[data-cmp-morph]:not([data-cmp-morph="swap"])::view-transition-group(cmp-face),
-html[data-cmp-morph]:not([data-cmp-morph="swap"])::view-transition-group(cmp-dock) {
+html[data-cmp-morph]::view-transition-group(cmp-face),
+html[data-cmp-morph]::view-transition-group(cmp-dock) {
   z-index: 4;
 }
 html[data-cmp-morph]::view-transition-old(root),

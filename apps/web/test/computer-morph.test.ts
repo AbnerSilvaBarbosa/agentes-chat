@@ -69,11 +69,11 @@ describe("the full screen's movement (morph.ts, ADR 0058 §19)", () => {
     const first = transitions(log);
     morph("open", () => {});
     const second = transitions(log);
-    morph("swap", () => {});
+    morph("close", () => {});
     first();
     await Promise.resolve();
     await Promise.resolve();
-    expect(root().dataset.cmpMorph).toBe("swap");
+    expect(root().dataset.cmpMorph).toBe("close");
     second();
     await Promise.resolve();
     await Promise.resolve();
