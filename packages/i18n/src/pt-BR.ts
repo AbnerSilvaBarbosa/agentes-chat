@@ -6103,6 +6103,7 @@ export const ptBR = {
       team: "Propõe um time",
       firstTask: "Primeira tarefa",
       code: "Sugere uma sessão de código",
+      event: "Propõe um evento",
     },
     /** Once decided, what it asked: of the viewer (`kindDone`), or of no one (`kindDoneOther`). */
     kindDone: {
@@ -6116,6 +6117,7 @@ export const ptBR = {
       agent: "Propôs um novo agente",
       team: "Propôs um time",
       code: "Sugeriu uma sessão de código",
+      event: "Propôs um evento",
     },
     kindDoneOther: {
       approval: "Pediu aprovação",
@@ -6139,6 +6141,7 @@ export const ptBR = {
       team: "Novo time",
       firstTask: "Primeira tarefa",
       code: "Sessão de código",
+      event: "Proposta de evento",
     },
     waitingYou: "esperando você",
     waitingFor: "esperando {{name}}",
@@ -6158,6 +6161,7 @@ export const ptBR = {
       team: "<b>{{name}}</b> propõe um time",
       firstTask: "<b>{{name}}</b> sugere uma primeira tarefa",
       code: "<b>{{name}}</b> sugere uma sessão de código",
+      event: "<b>{{name}}</b> propõe um evento",
       more: "+{{count}}",
       /** What waits on me here with its card not loaded (older, or in a thread): "Ver" goes to the oldest. */
       here_one: "{{count}} esperando você aqui",

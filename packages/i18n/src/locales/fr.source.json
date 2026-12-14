@@ -13784,6 +13784,9 @@
   "ask.kind.code": {
     "value": "Suggests a code session"
   },
+  "ask.kind.event": {
+    "value": "Proposes an event"
+  },
   "ask.kindDone.approval": {
     "value": "Asked for your approval"
   },
@@ -13813,6 +13816,9 @@
   },
   "ask.kindDone.code": {
     "value": "Suggested a code session"
+  },
+  "ask.kindDone.event": {
+    "value": "Proposed an event"
   },
   "ask.kindDoneOther.approval": {
     "value": "Asked for approval"
@@ -13858,6 +13864,9 @@
   },
   "ask.card.code": {
     "value": "Code session"
+  },
+  "ask.card.event": {
+    "value": "Event proposal"
   },
   "ask.waitingYou": {
     "value": "waiting for you"
@@ -13906,6 +13915,9 @@
   },
   "ask.bar.code": {
     "value": "<b>{{name}}</b> suggests a code session"
+  },
+  "ask.bar.event": {
+    "value": "<b>{{name}}</b> proposes an event"
   },
   "ask.bar.more": {
     "value": "+{{count}}"

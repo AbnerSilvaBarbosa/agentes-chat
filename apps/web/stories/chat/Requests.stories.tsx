@@ -24,9 +24,10 @@ export default meta;
 const ago = (minutes: number) => new Date(NOW.getTime() - minutes * 60_000).toISOString();
 
 /**
- * One conversation where Ada asks for four things in a row (a code session, an approval, a question and a secret), each
- * one more of its messages (ADR 0273, addendum of 2026-12-13): no sky or face of its own, one width, the wait mark
- * leading its first line while it waits for the viewer. `askerId`: who the code session was suggested to.
+ * One conversation where Ada asks for five things in a row (a code session, an approval, a question, a secret and an
+ * event), each one more of its messages (ADR 0273, addendum of 2026-12-13): no sky or face of its own, one width, and
+ * one anatomy (addendum of 2026-12-14): its kind's mark and name on its first line, then what it asks, then the
+ * decision. `askerId`: who the code session was suggested to.
  */
 const asks =
   (style: ChatStyle, askerId?: string) =>
@@ -119,6 +120,9 @@ const asks =
       deliveredAt: null,
       removed: false,
     };
+    // Tomorrow at 13:00 UTC, half an hour: a round time in every zone the catalog runs in.
+    const start = new Date(NOW.getTime() + 24 * 60 * 60_000);
+    start.setUTCHours(13, 0, 0, 0);
     s.messages.push(
       said(
         "q-7",
@@ -126,6 +130,35 @@ const asks =
         "Secret request: NPM_TOKEN",
         2,
         { ...run, meta: { secretRequestId: secretRequest.id, secretRequest } },
+        dm,
+      ),
+      said(
+        "q-8",
+        ada,
+        "Event proposal: Sidebar groups review",
+        1,
+        {
+          ...run,
+          meta: {
+            bodyCode: "calendar_proposal",
+            bodyParams: { title: "Sidebar groups review" },
+            calendarProposalId: "p-review",
+            calendarProposal: {
+              id: "p-review",
+              agentId: ADA_ID,
+              requesterUserId: askerId ?? me,
+              title: "Sidebar groups review",
+              start: start.toISOString(),
+              end: new Date(start.getTime() + 30 * 60_000).toISOString(),
+              participants: [
+                { type: "person", id: "u-joao" },
+                { type: "agent", id: ADA_ID },
+              ],
+              note: "João wants to see the groups open and close before Friday.",
+              status: "pending",
+            },
+          },
+        },
         dm,
       ),
     );
@@ -145,12 +178,12 @@ const asks =
     return withChatPrefs(s, { dmStyle: style, channelStyle: style });
   };
 
-/** Waits for the four requests. */
+/** Waits for the five requests. */
 const arrived = async () => {
   await waitFor(
     () => {
-      if (document.querySelectorAll(".ac-msg__body > .rq").length < 4)
-        throw new Error("the four requests aren't in yet");
+      if (document.querySelectorAll(".ac-msg__body > .rq").length < 5)
+        throw new Error("the five requests aren't in yet");
     },
     { timeout: 5000 },
   );

@@ -6377,6 +6377,7 @@ export const en = {
       team: "Proposes a team",
       firstTask: "First task",
       code: "Suggests a code session",
+      event: "Proposes an event",
     },
     /** Once decided, what it asked: of the viewer (`kindDone`), or of no one (`kindDoneOther`). */
     kindDone: {
@@ -6390,6 +6391,7 @@ export const en = {
       agent: "Proposed a new agent",
       team: "Proposed a team",
       code: "Suggested a code session",
+      event: "Proposed an event",
     },
     kindDoneOther: {
       approval: "Asked for approval",
@@ -6413,6 +6415,7 @@ export const en = {
       team: "New team",
       firstTask: "First task",
       code: "Code session",
+      event: "Event proposal",
     },
     waitingYou: "waiting for you",
     waitingFor: "waiting for {{name}}",
@@ -6432,6 +6435,7 @@ export const en = {
       team: "<b>{{name}}</b> proposes a team",
       firstTask: "<b>{{name}}</b> suggests a first task",
       code: "<b>{{name}}</b> suggests a code session",
+      event: "<b>{{name}}</b> proposes an event",
       more: "+{{count}}",
       /** What waits on me here with its card not loaded (older, or in a thread): "Ver" goes to the oldest. */
       here_one: "{{count}} waiting on you here",

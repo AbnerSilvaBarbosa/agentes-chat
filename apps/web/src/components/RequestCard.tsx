@@ -39,7 +39,8 @@ import "./request-card.css";
 /**
  * What an agent can ask of a person in the conversation: each says so in the card's header and in the bar.
  * "location": the person's location, shared once (`ask_location`); "proposal": a change to the workspace's context or
- * an agent's instructions; "agent": a new agent; "code": a code session for a change asked in the chat (ADR 0215 §11).
+ * an agent's instructions; "agent": a new agent; "code": a code session for a change asked in the chat (ADR 0215 §11);
+ * "event": an event on the calendar, made and its people invited once confirmed (`propose_event`).
  */
 export type RequestKind =
   | "approval"
@@ -52,7 +53,8 @@ export type RequestKind =
   | "agent"
   | "team"
   | "firstTask"
-  | "code";
+  | "code"
+  | "event";
 
 /**
  * The kinds where an agent asks a person for something (`.rq--ask`): the decision's buttons side by side, its main
@@ -68,6 +70,7 @@ const ASKS: ReadonlySet<RequestKind> = new Set<RequestKind>([
   "browser",
   "desktop",
   "code",
+  "event",
 ]);
 
 /**
@@ -86,6 +89,7 @@ const KIND_ICON: Record<RequestKind, IconName> = {
   team: "members",
   firstTask: "flag",
   code: "code",
+  event: "calendar",
 };
 
 /** A sentence's start in the viewer's language: "waiting for João" leads its chip as "Waiting for João". */
