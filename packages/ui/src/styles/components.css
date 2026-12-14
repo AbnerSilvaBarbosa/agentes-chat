@@ -11297,9 +11297,15 @@ html:not([data-pointer]) .ac-tools--one .ac-tools__row:focus-visible {
  * its lines are a card under it, before the words and apart from them as any card, the room over it gliding open with
  * it. Closed on the name's line it takes no room: the name stays on its words.
  */
+/* On the name's line it is one of its fixed controls, as the time is: never squeezed to a column of single words, the
+   name giving way to it (cut, as `.ac-msg__name` is). */
 .ac-msg__work {
   display: inline-flex;
-  min-width: 0;
+  flex: none;
+  max-width: 100%;
+}
+.ac-msg__work > .ac-tools__via {
+  white-space: nowrap;
 }
 .ac-msg__work:empty {
   display: none;
