@@ -2,14 +2,13 @@ import { askKindWords } from "@agenteschat/client/lib/approval-words";
 import { createContext, useContext, useSyncExternalStore } from "react";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
-import { Icon, IconButton, PressScale, Text } from "@/ui";
+import { Icon, IconButton, type IconName, PressScale, Text } from "@/ui";
 import { SPACE } from "@/ui/rhythm";
 import { os } from "@/ui/Text";
 import { weightOn, weights } from "@/ui/type-scale";
 import { useColors } from "../shared/hooks";
 import { tapHaptic } from "../shared/parts";
-import type { AskStore, DockState } from "./ask-store";
-import { WaitMark } from "./WaitMark";
+import type { AskKind, AskStore, DockState } from "./ask-store";
 
 /**
  * The parts of the request dock (ADR 0273's cards over the composer, the web's `RequestDock`) that the request card
@@ -22,7 +21,7 @@ export const InDockContext = createContext(false);
 
 export const useInDock = () => useContext(InDockContext);
 
-const NO_DOCK: DockState = { entries: [], front: null, folded: false, flash: 0 };
+const NO_DOCK: DockState = { entries: [], front: null, folded: false, flash: 0, dir: 1 };
 const none = () => () => {};
 
 /** The dock's entries, its front and its fold, redrawn when they change. */
@@ -49,13 +48,13 @@ export function AskDockControls({ store }: { store: AskStore }) {
   return (
     <View style={styles.controls}>
       {count > 1 ? (
-        <>
+        <View style={styles.steps}>
           <IconButton small icon="left" label={t("ask.dock.previous")} onPress={() => store.step(-1)} />
           <Text variant="footnote" style={[styles.count, { color: c.muted }]} accessibilityLiveRegion="polite">
             {t("ask.dock.count", { at: at + 1, count })}
           </Text>
           <IconButton small icon="right" label={t("ask.dock.next")} onPress={() => store.step(1)} />
-        </>
+        </View>
       ) : null}
       <View style={dock.folded ? styles.flip : undefined}>
         <IconButton
@@ -69,8 +68,21 @@ export function AskDockControls({ store }: { store: AskStore }) {
   );
 }
 
+/** What each docked kind is, as a picture at the start of its stub (the web's `STUB_ICONS`). */
+const STUB_ICONS: Partial<Record<AskKind, IconName>> = {
+  approval: "shield",
+  secret: "key",
+  question: "help",
+  location: "pin",
+  browser: "globe",
+  desktop: "laptop",
+  proposal: "bulb",
+  agent: "agent",
+  code: "code",
+};
+
 /**
- * A docked request's place in its message: the breathing square, what it asks and of what, and where it went ("Below"),
+ * A docked request's place in its message: its kind's icon, what it asks and of what, and where it went ("Below"),
  * on the card's outline with its cut corner. Pressed, its card comes to the front of the dock, open.
  */
 export function AskStub({ store, ids }: { store: AskStore; ids: readonly string[] }) {
@@ -91,9 +103,7 @@ export function AskStub({ store, ids }: { store: AskStore; ids: readonly string[
       style={[styles.stub, { borderColor: c.line2 }]}
       contentStyle={styles.stubRow}
     >
-      <View style={styles.mark}>
-        <WaitMark />
-      </View>
+      <Icon name={STUB_ICONS[ask.kind] ?? "clock"} size={16} color={c.amber} />
       <Text variant="footnote" tone="ink2" style={styles.words}>
         <Text variant="footnote" tone="ink" style={styles.strong}>
           {kind}
@@ -111,9 +121,11 @@ export function AskStub({ store, ids }: { store: AskStore; ids: readonly string[
 }
 
 const styles = StyleSheet.create({
-  controls: { flexDirection: "row", alignItems: "center", marginLeft: "auto", marginRight: -SPACE[2] },
+  // The steps and the fold 12 apart, the fold off the card's round corner.
+  controls: { flexDirection: "row", alignItems: "center", gap: SPACE[3], marginLeft: "auto", paddingLeft: SPACE[3] },
+  steps: { flexDirection: "row", alignItems: "center", gap: SPACE[1] },
   count: {
-    minWidth: 40,
+    minWidth: SPACE[8],
     textAlign: "center",
     fontVariant: ["tabular-nums"],
     fontWeight: weightOn(os, weights.semibold),
@@ -134,8 +146,7 @@ const styles = StyleSheet.create({
     paddingVertical: SPACE[2],
     paddingHorizontal: SPACE[3],
   },
-  mark: { width: 14, height: 14, alignItems: "center", justifyContent: "center" },
   words: { flexShrink: 1 },
   strong: { fontWeight: weightOn(os, weights.semibold) },
-  where: { flexDirection: "row", alignItems: "center", gap: SPACE[1] },
+  where: { flexDirection: "row", alignItems: "center", gap: SPACE[1], marginLeft: SPACE[2] },
 });
