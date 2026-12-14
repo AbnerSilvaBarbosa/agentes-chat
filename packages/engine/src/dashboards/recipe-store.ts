@@ -53,6 +53,7 @@ async function prove(
         eq(steps.orgId, widget.orgId),
         eq(steps.runId, runId),
         inArray(steps.kind, ["tool_call", "tool_result"]),
+        sql`${steps.data}->>'widgetRepeat' is null`,
         sql`${steps.data}->>'name' = ${request.tool}`,
       ),
     )

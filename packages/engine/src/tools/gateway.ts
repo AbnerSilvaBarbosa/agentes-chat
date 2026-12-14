@@ -422,9 +422,11 @@ const ownTool = (tool: Pick<ToolDefinition, "name" | "scope" | "connectionId">) 
  * early. The result is already capped (`MAX_RESULT_CHARS`), so the envelope doesn't cut it again.
  */
 export const wrapExternal = (source: string, text: string) => untrustedBlock(source, text, MAX_RESULT_CHARS + 100);
-/** What run steps and approvals keep: the text people see, without the model's envelope. */
-const shown = (text: string) =>
-  cutText(text.replace(/^<external_data source="[^"]*">\n([\s\S]*)\n<\/external_data>$/, "$1"), 4000);
+/** The text underneath the outside-content envelope, also used to extract a widget field. */
+export const unwrappedToolText = (text: string) =>
+  text.replace(/^<external_data source="[^"]*">\n([\s\S]*)\n<\/external_data>$/, "$1");
+/** What run steps and approvals keep. */
+const shown = (text: string) => cutText(unwrappedToolText(text), 4000);
 
 /**
  * An approved action already claimed (it runs at most once): what it returned, or, with nothing recorded
@@ -1544,6 +1546,8 @@ export function createToolGateway(deps: {
       // does, with its reason, so the approval it meets below is the one a person gave for this run.
       const named = all.get(call.name);
       const widget = authority?.kind === "routine" && authority.brief?.widget;
+      if (ctx.widgetReplay && (!widget || !named || named.name !== "update_widget" || !isBuiltIn(named)))
+        return { type: "result", output: { isError: true, content: "The widget is no longer available." } };
       // A repeat is a direct call. Check before any directory, approved action or alias can reinterpret its arguments.
       if (expectedWidgetRead !== undefined && (!widget || !named || widgetReadOf(named)?.key !== expectedWidgetRead)) {
         return {
@@ -1598,6 +1602,7 @@ export function createToolGateway(deps: {
       const widgetRead = widget && tool && !ctx.confidential ? widgetReadOf(tool) : null;
       await record(ctx.db, step, "tool_call", {
         ...(widgetRead ? { widgetRead } : {}),
+        ...(expectedWidgetRead ? { widgetRepeat: true } : {}),
         toolUseId: call.toolUseId,
         name: call.name,
         input: call.input,
@@ -1672,6 +1677,7 @@ export function createToolGateway(deps: {
           name: call.name,
           isError: output.isError === true,
           content: shown(output.content),
+          ...(expectedWidgetRead ? { widgetRepeat: true } : {}),
           ...(widgetRead && (output.images?.length || output.confidential || output.content.length > 4000)
             ? { incompleteRead: true }
             : {}),
