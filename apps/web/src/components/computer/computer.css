@@ -197,6 +197,8 @@
  * (`--brw-page-top`): a page narrower than the screen's shape (a phone's, upright) stands in the middle, not on top.
  */
 .cmp-dialog.is-full > .cmp-body > .brw-ac.is-surface {
+  /* The window's corners round the bar's controls (`--control-r-sm`) at its padding's distance. */
+  --brw-window-r: calc(var(--control-r-sm) + var(--space-2));
   gap: 0;
 }
 .cmp-dialog.is-full > .cmp-body > .brw-ac.is-surface .brw-ac__stage {
@@ -219,14 +221,14 @@
 .cmp-dialog.is-full .brw-ac.is-surface > .brw-go {
   flex-wrap: nowrap;
   padding: var(--space-2);
-  border-radius: 10px 10px 0 0;
+  border-radius: var(--brw-window-r) var(--brw-window-r) 0 0;
   background: var(--raised);
 }
 .cmp-dialog.is-full .brw-ac.is-surface > .brw-go .brw-go__field {
   flex-basis: 0;
 }
 .cmp-dialog.is-full .brw-ac.is-surface > .brw-go + .brw-ac__body .brw-ac__page {
-  border-radius: 0 0 10px 10px;
+  border-radius: 0 0 var(--brw-window-r) var(--brw-window-r);
 }
 
 /* ---------- the full screen's dock (dock.tsx) ---------- */
