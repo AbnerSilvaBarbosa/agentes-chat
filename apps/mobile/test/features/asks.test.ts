@@ -175,7 +175,12 @@ describe("the request dock over the composer", () => {
 
   test("its steps go round the stack, and a stub brings its card forward, open", () => {
     const store = new AskStore(true);
-    for (const [id, order] of [["a", 1], ["b", 2], ["c", 3]] as const) store.put(ask(id, order));
+    for (const [id, order] of [
+      ["a", 1],
+      ["b", 2],
+      ["c", 3],
+    ] as const)
+      store.put(ask(id, order));
     store.step(-1);
     expect(store.getDock().front).toBe("m-c");
     store.step(1);
@@ -189,7 +194,12 @@ describe("the request dock over the composer", () => {
 
   test("answered, the request in front gives its place to the one after it", () => {
     const store = new AskStore(true);
-    for (const [id, order] of [["a", 1], ["b", 2], ["c", 3]] as const) store.put(ask(id, order));
+    for (const [id, order] of [
+      ["a", 1],
+      ["b", 2],
+      ["c", 3],
+    ] as const)
+      store.put(ask(id, order));
     store.show("m-b");
     store.settle("b");
     expect(store.getDock().front).toBe("m-c");
