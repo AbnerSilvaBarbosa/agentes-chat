@@ -1,0 +1,141 @@
+import { askKindWords } from "@agenteschat/client/lib/approval-words";
+import { createContext, useContext, useSyncExternalStore } from "react";
+import { useTranslation } from "react-i18next";
+import { StyleSheet, View } from "react-native";
+import { Icon, IconButton, PressScale, Text } from "@/ui";
+import { SPACE } from "@/ui/rhythm";
+import { os } from "@/ui/Text";
+import { weightOn, weights } from "@/ui/type-scale";
+import { useColors } from "../shared/hooks";
+import { tapHaptic } from "../shared/parts";
+import type { AskStore, DockState } from "./ask-store";
+import { WaitMark } from "./WaitMark";
+
+/**
+ * The parts of the request dock (ADR 0273's cards over the composer, the web's `RequestDock`) that the request card
+ * itself draws: whether it is drawn in the dock, the dock's controls on its first line, and the stub it leaves in its
+ * message. The dock (`AskDock`) draws the cards; these import none, so every card can read them.
+ */
+
+/** A card drawn in the dock (`AskDock`), not in its message. */
+export const InDockContext = createContext(false);
+
+export const useInDock = () => useContext(InDockContext);
+
+const NO_DOCK: DockState = { entries: [], front: null, folded: false, flash: 0 };
+const none = () => () => {};
+
+/** The dock's entries, its front and its fold, redrawn when they change. */
+export function useDockState(store: AskStore | null): DockState {
+  return useSyncExternalStore(store ? store.subscribeDock : none, store ? store.getDock : () => NO_DOCK);
+}
+
+/** Whether the waiting requests `ids` are drawn in the dock, so their message keeps a stub (redrawn when it changes). */
+export function useDockedHere(store: AskStore | null, ids: readonly string[], on: boolean): boolean {
+  const dock = useDockState(on ? store : null);
+  return on && dock.entries.some((e) => e.ids.some((id) => ids.includes(id)));
+}
+
+/**
+ * At the end of the front card's first line: where it stands in the stack ("1 de 3" between its steps) and the fold.
+ * The toolbar's 32 buttons, their targets a finger's.
+ */
+export function AskDockControls({ store }: { store: AskStore }) {
+  const { t } = useTranslation();
+  const c = useColors();
+  const dock = useDockState(store);
+  const count = dock.entries.length;
+  const at = dock.entries.findIndex((e) => e.messageId === dock.front);
+  return (
+    <View style={styles.controls}>
+      {count > 1 ? (
+        <>
+          <IconButton small icon="left" label={t("ask.dock.previous")} onPress={() => store.step(-1)} />
+          <Text variant="footnote" style={[styles.count, { color: c.muted }]} accessibilityLiveRegion="polite">
+            {t("ask.dock.count", { at: at + 1, count })}
+          </Text>
+          <IconButton small icon="right" label={t("ask.dock.next")} onPress={() => store.step(1)} />
+        </>
+      ) : null}
+      <View style={dock.folded ? styles.flip : undefined}>
+        <IconButton
+          small
+          icon="chev"
+          label={t(dock.folded ? "ask.dock.unfold" : "ask.dock.fold")}
+          onPress={() => store.fold(!dock.folded)}
+        />
+      </View>
+    </View>
+  );
+}
+
+/**
+ * A docked request's place in its message: the breathing square, what it asks and of what, and where it went ("Below"),
+ * on the card's outline with its cut corner. Pressed, its card comes to the front of the dock, open.
+ */
+export function AskStub({ store, ids }: { store: AskStore; ids: readonly string[] }) {
+  const { t } = useTranslation();
+  const c = useColors();
+  const ask = store.waitingOf(ids);
+  if (!ask) return null;
+  const kind = askKindWords(t, ask.kind, true);
+  return (
+    <PressScale
+      onPress={() => {
+        tapHaptic();
+        store.show(ask.messageId);
+      }}
+      accessibilityRole="button"
+      accessibilityLabel={`${kind}: ${ask.what}. ${t("ask.dock.below")}`}
+      fill={false}
+      style={[styles.stub, { borderColor: c.line2 }]}
+      contentStyle={styles.stubRow}
+    >
+      <View style={styles.mark}>
+        <WaitMark />
+      </View>
+      <Text variant="footnote" tone="ink2" style={styles.words}>
+        <Text variant="footnote" tone="ink" style={styles.strong}>
+          {kind}
+        </Text>
+        {ask.what ? ` · ${ask.what}` : ""}
+      </Text>
+      <View style={styles.where}>
+        <Text variant="footnote" tone="muted" style={styles.strong}>
+          {t("ask.dock.below")}
+        </Text>
+        <Icon name="down" size={13} color={c.muted} />
+      </View>
+    </PressScale>
+  );
+}
+
+const styles = StyleSheet.create({
+  controls: { flexDirection: "row", alignItems: "center", marginLeft: "auto", marginRight: -SPACE[2] },
+  count: {
+    minWidth: 40,
+    textAlign: "center",
+    fontVariant: ["tabular-nums"],
+    fontWeight: weightOn(os, weights.semibold),
+  },
+  flip: { transform: [{ rotate: "180deg" }] },
+  // The card's outline and cut corner, no fill: a place, not a message.
+  stub: {
+    alignSelf: "flex-start",
+    borderWidth: StyleSheet.hairlineWidth * 2,
+    borderRadius: 20,
+    borderTopLeftRadius: 6,
+  },
+  stubRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: SPACE[2],
+    minHeight: 44,
+    paddingVertical: SPACE[2],
+    paddingHorizontal: SPACE[3],
+  },
+  mark: { width: 14, height: 14, alignItems: "center", justifyContent: "center" },
+  words: { flexShrink: 1 },
+  strong: { fontWeight: weightOn(os, weights.semibold) },
+  where: { flexDirection: "row", alignItems: "center", gap: SPACE[1] },
+});
