@@ -47,9 +47,11 @@ export interface DockState {
   folded: boolean;
   /** Bumped when a stub asks for its card: it lights up. */
   flash: number;
+  /** Which way the last change of the front card went: forward (next, or the one after an answered card) or back. */
+  dir: 1 | -1;
 }
 
-const NO_DOCK: DockState = { entries: [], front: null, folded: false, flash: 0 };
+const NO_DOCK: DockState = { entries: [], front: null, folded: false, flash: 0, dir: 1 };
 
 /** The first request out of view and how many more are. */
 export interface AwayAsk {
@@ -79,6 +81,7 @@ export class AskStore {
   private watchers = new Set<() => void>();
   private dock: DockState = NO_DOCK;
   private chosen: string | null = null;
+  private dir: 1 | -1 = 1;
   private folded = false;
   private flash = 0;
   private dockListeners = new Set<() => void>();
@@ -122,12 +125,15 @@ export class AskStore {
       entries.findIndex((e) => e.messageId === front),
     );
     this.chosen = entries[(at + by + entries.length) % entries.length]?.messageId ?? null;
+    this.dir = by;
     this.publishDock();
   }
 
   /** A stub was pressed: its message's card in front, open, lit up. */
   show(messageId: string) {
-    if (!this.dock.entries.some((e) => e.messageId === messageId)) return;
+    const ids = this.dock.entries.map((e) => e.messageId);
+    if (!ids.includes(messageId)) return;
+    if (messageId !== this.dock.front) this.dir = ids.indexOf(messageId) > ids.indexOf(this.dock.front ?? "") ? 1 : -1;
     this.chosen = messageId;
     this.folded = false;
     this.flash += 1;
@@ -160,6 +166,7 @@ export class AskStore {
       const at = before.entries.findIndex((e) => e.messageId === this.chosen);
       const next = before.entries.slice(at + 1).find((e) => entries.some((n) => n.messageId === e.messageId));
       this.chosen = next?.messageId ?? null;
+      this.dir = 1;
     }
     const front = this.chosen ?? entries[0]?.messageId ?? null;
     const folded = this.folded && entries.length > 0;
@@ -175,7 +182,7 @@ export class AskStore {
           e.ids.every((id, j) => id === before.entries[i]?.ids[j]),
       );
     if (same) return;
-    this.dock = { entries, front, folded, flash: this.flash };
+    this.dock = { entries, front, folded, flash: this.flash, dir: this.dir };
     for (const listener of this.dockListeners) listener();
   }
 
