@@ -87,7 +87,7 @@ interface Options {
   forbidden?: boolean;
   /** What Ada keeps running there (ADR 0176). */
   holds?: AgentHolds;
-  /** How the dialog opens (ADR 0058 §18): straight into full screen, or grown out of a card. */
+  /** How the dialog opens (ADR 0058 §19): straight into full screen, or grown out of a card. */
   start?: OpenComputerOptions;
   /** Atlas works on the same computer, its screen up too. */
   atlas?: boolean;
@@ -922,7 +922,7 @@ describe("what the agent keeps running (keep_running), in the dialog's head", ()
   });
 });
 
-describe("full screen's dock (ADR 0058 §18)", () => {
+describe("full screen's dock (ADR 0058 §19)", () => {
   const dock = () => document.querySelector(".cmp-dock") as HTMLElement;
 
   test("opened straight into full screen: the dock says whose computer it is, and leads back to the window or closes", async () => {

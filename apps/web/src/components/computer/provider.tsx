@@ -23,7 +23,7 @@ export function ComputerDialogProvider({ children }: { children: ReactNode }) {
     const show = () => setOpened({ agentId, ...(seat ? { seat } : {}), ...(start ? { start } : {}) });
     const from = start?.from;
     if (!from) return show();
-    // Grown out of a card (ADR 0058 §18): the dialog's code first, so the movement's last picture is the dialog
+    // Grown out of a card (ADR 0058 §19): the dialog's code first, so the movement's last picture is the dialog
     // itself and not the empty place a suspended one leaves. Without it, the dialog opens as it can.
     void LazyComputerDialog.load().then(
       () =>

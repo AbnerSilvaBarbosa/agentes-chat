@@ -379,7 +379,7 @@ describe("the card in the message", () => {
     expect(within(card).queryByRole("button", { name: "Recolher" })).toBeNull();
     // Full screen and back, as in the computer's window: corners pulled apart, then pushed together. In the
     // conversation it is the agent's computer in the app's window, never the display, grown out of this card; its way
-    // out shrinks it back into the card, the person's control kept (ADR 0058 §18).
+    // out shrinks it back into the card, the person's control kept (ADR 0058 §19).
     const page = spyOn(document.documentElement, "requestFullscreen");
     expect(within(card).getByRole("button", { name: "Tela cheia" }).querySelector("path")?.getAttribute("d")).toBe(
       icons.expand[0]?.[1].d,

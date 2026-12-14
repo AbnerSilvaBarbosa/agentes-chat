@@ -17,7 +17,7 @@ import { useOpenComputer } from "./open";
 const RAIL_MAX = 5;
 
 /**
- * The computer's full screen dock (ADR 0058 §18): a glass bar in its own band under the agent's screen, never over it
+ * The computer's full screen dock (ADR 0058 §19): a glass bar in its own band under the agent's screen, never over it
  * (the agent's desktop keeps its own dock along its bottom). The agent and what it does now, the other agents whose
  * computers this person may watch (one press goes to theirs, still full screen), a line to the agent where it works,
  * the screen's own actions, and the ways out: back to the window, or closed. In control the hand-back bar takes the

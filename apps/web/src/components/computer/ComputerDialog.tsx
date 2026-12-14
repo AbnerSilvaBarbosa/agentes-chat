@@ -91,7 +91,7 @@ function useReadyFlash(surface: ComputerSurface | null) {
 
 /**
  * The dialog. Closing it in control of a take over hands it back at once; the agent's own request keeps its
- * 2 minutes of grace, and says so. Full screen fills the app's window, never the display (ADR 0058 §18): the screen
+ * 2 minutes of grace, and says so. Full screen fills the app's window, never the display (ADR 0058 §19): the screen
  * as large as the window allows, its head a dock in a band under it (`ComputerDock`), coming and going as one movement
  * (`morph`). Opened from a card's full screen (`start.from`), leaving full screen closes it back into that card and
  * keeps the control the person holds there. Esc: in control it goes to the computer, full screen or not; otherwise it

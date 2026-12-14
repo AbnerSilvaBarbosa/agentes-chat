@@ -386,7 +386,7 @@ export function BrowserCard({
   // view, framed in the agent's color.
   const chat = !surface && !onFold;
   const root = useRef<HTMLDivElement>(null);
-  // Full screen fills the app's window, never the display (ADR 0058 §18), as one movement out of the card and back.
+  // Full screen fills the app's window, never the display (ADR 0058 §19), as one movement out of the card and back.
   // In the conversation it is the agent's computer itself, grown out of this card (its dock: the other agents, a line
   // to the agent), which shrinks back into it keeping the person's control; a shared profile, or a computer this
   // person may not open, gets the card alone at full size.

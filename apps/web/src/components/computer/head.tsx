@@ -11,7 +11,7 @@ import { useToast } from "@/lib/toast";
 export interface DialogHeadSlots {
   sub: HTMLElement | null;
   actions: HTMLElement | null;
-  /** In full screen the dock's middle (ADR 0058 §18): the hand-back bar goes there. Null: under the view, as ever. */
+  /** In full screen the dock's middle (ADR 0058 §19): the hand-back bar goes there. Null: under the view, as ever. */
   foot?: HTMLElement | null;
   full: boolean;
   setFull: (full: boolean) => void;

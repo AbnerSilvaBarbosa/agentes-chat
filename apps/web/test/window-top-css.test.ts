@@ -59,7 +59,7 @@ test("every overlay that reaches the window's top starts under the buttons", asy
     return value(media ? atRule(css, media) : topLevel(css), selector, property);
   };
   expect(await at("components/browser/browser.css", ".brw-ac.is-full", "inset")).toEqual(["var(--window-top) 0 0"]);
-  // The computer's full screen too: the app's window under its title bar, never the display (ADR 0058 §18).
+  // The computer's full screen too: the app's window under its title bar, never the display (ADR 0058 §19).
   expect(await at("components/computer/computer.css", ".ac-dialog.cmp-dialog.is-full", "inset")).toEqual([
     "var(--window-top) 0 0",
   ]);

@@ -44,7 +44,7 @@ afterEach(() => {
   delete root().dataset.cmpEnter;
 });
 
-describe("the full screen's movement (morph.ts, ADR 0058 §18)", () => {
+describe("the full screen's movement (morph.ts, ADR 0058 §19)", () => {
   test("names its parts only while it runs: what it starts from, the change, what it ends on, then nothing", async () => {
     motion(false);
     const log: string[] = [];

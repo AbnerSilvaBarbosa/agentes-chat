@@ -158,7 +158,7 @@
   flex: none;
 }
 /*
- * Full screen fills the app's window, never the display (ADR 0058 §18): under the desktop app's title bar
+ * Full screen fills the app's window, never the display (ADR 0058 §19): under the desktop app's title bar
  * (`--window-top`), on the screen's own ground, no window round it. The head steps aside for the dock, in a band of
  * its own under the stage (`ComputerDock`): the screen ends over it, so nothing covers the screen's foot, where the
  * agent's desktop keeps its own dock. The stage takes the rest, the screen as much of it as its shape allows.
@@ -829,7 +829,7 @@
   }
 }
 
-/* ---------- the full screen's movement (morph.ts, ADR 0058 §18) ---------- */
+/* ---------- the full screen's movement (morph.ts, ADR 0058 §19) ---------- */
 
 /*
  * Named only while it runs (`html[data-cmp-morph]`). The window, or the card it grew out of, grows into the app and back,

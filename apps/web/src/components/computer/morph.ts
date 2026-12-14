@@ -1,7 +1,7 @@
 import { flushSync } from "react-dom";
 
 /**
- * The computer's full screen comes and goes as one movement (ADR 0058 §18): a view transition of the page, whose parts
+ * The computer's full screen comes and goes as one movement (ADR 0058 §19): a view transition of the page, whose parts
  * are named only while it runs (`html[data-cmp-morph]`, computer.css). `open`: the window grows into the app, its screen
  * with it, the agent's face and its sky go down from the window's head into the dock, and the dock rises last. `grow`:
  * a card in the conversation does the same, its page becoming the screen. `close` and `shrink` run them back. `swap`,

@@ -1307,7 +1307,7 @@ describe("the agent's screen in the computer dialog", () => {
     expect(glyph("Sair da tela cheia")).toBe(icons.shrink[0]?.[1].d);
     expect(view().getByRole("button", { name: "Sair da tela cheia" }).hasAttribute("aria-pressed")).toBe(false);
     // The app's window, not the display: nothing asks the browser for its full screen, so the person keeps the rest of
-    // their screen (ADR 0058 §18).
+    // their screen (ADR 0058 §19).
     expect(page.requested).toEqual([]);
     expect(document.fullscreenElement).toBeNull();
     expect(classes()).toContain("is-full");
