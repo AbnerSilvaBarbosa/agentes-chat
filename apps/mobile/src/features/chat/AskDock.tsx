@@ -8,7 +8,7 @@ import { COMPOSER_FIELD, fieldSurface } from "@/ui/Composer";
 import { SPACE } from "@/ui/rhythm";
 import { ProposalCard } from "../agents/ProposalCard";
 import { HandoffCard } from "../browser/HandoffCard";
-import { InDockContext, useDockState } from "./ask-dock-parts";
+import { AskDockControls, InDockContext, useDockState } from "./ask-dock-parts";
 import { secretRequestOf } from "./ask-store";
 import { useAskStore } from "./asks";
 import { ApprovalInline, QuestionCard } from "./cards";
@@ -60,6 +60,7 @@ export function AskDock({ messages }: { messages: readonly Message[] }) {
         layout={reduced ? undefined : LinearTransition.duration(260)}
         style={[styles.box, traySurface(colors)]}
       >
+        {dock.entries.length > 1 ? <AskDockControls store={store} bar /> : null}
         <ScrollView
           style={{ maxHeight: height * 0.45 }}
           contentContainerStyle={styles.under}

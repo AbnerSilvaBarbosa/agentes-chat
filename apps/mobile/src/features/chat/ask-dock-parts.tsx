@@ -36,17 +36,18 @@ export function useDockedHere(store: AskStore | null, ids: readonly string[], on
 }
 
 /**
- * At the end of the front card's first line: where it stands in the stack ("1 de 3" between its steps) and the fold.
+ * Where the front request stands in the stack ("1 de 3" between its steps) and the fold: at the end of its card's
+ * first line when it is alone, on the dock's own bar when others wait behind it (`bar`).
  * The toolbar's 32 buttons, their targets a finger's.
  */
-export function AskDockControls({ store }: { store: AskStore }) {
+export function AskDockControls({ store, bar = false }: { store: AskStore; bar?: boolean }) {
   const { t } = useTranslation();
   const c = useColors();
   const dock = useDockState(store);
   const count = dock.entries.length;
   const at = dock.entries.findIndex((e) => e.messageId === dock.front);
   return (
-    <View style={styles.controls}>
+    <View style={bar ? styles.bar : styles.controls}>
       {count > 1 ? (
         <View style={styles.steps}>
           <IconButton small icon="left" label={t("ask.dock.previous")} onPress={() => store.step(-1)} />
@@ -122,7 +123,22 @@ export function AskStub({ store, ids }: { store: AskStore; ids: readonly string[
 
 const styles = StyleSheet.create({
   // The steps and the fold 12 apart, the fold off the card's round corner.
-  controls: { flexDirection: "row", alignItems: "center", gap: SPACE[3], marginLeft: "auto", paddingLeft: SPACE[3] },
+  controls: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: SPACE[3],
+    marginLeft: "auto",
+    paddingLeft: SPACE[3],
+  },
+  // Stacked: a bar of its own across the tray's top, the steps at its start and the fold at its end, each 8 from the
+  // tray's edges, so the card's first line keeps its whole width for the words.
+  bar: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    paddingTop: SPACE[2],
+    paddingHorizontal: SPACE[2],
+  },
   steps: { flexDirection: "row", alignItems: "center", gap: SPACE[1] },
   count: {
     minWidth: SPACE[8],

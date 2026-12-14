@@ -613,6 +613,8 @@ export function AskCard({
   const dockedHere = useDockedHere(store, dockIds ?? [id], !inDock && !ended && store !== null);
   const dock = useDockState(inDock ? store : null);
   const folded = inDock && dock.folded;
+  // Alone in the dock, its fold ends the card's first line; stacked, the steps and the fold have the dock's bar.
+  const headControls = inDock && store !== null && dock.entries.length <= 1;
   const agentName = useRowDirectory().agentById.get(agentId)?.name;
   // Only a request still waiting tells the conversation where it is.
   useLayoutEffect(() => {
@@ -685,17 +687,22 @@ export function AskCard({
               // Who asks and what, in one line: the agent's face (where the row has none beside the card), the
               // message's name in bubbles, then what it asks in words. No time: the card reads as a message. When they
               // don't fit one line, the words go under the name, never cut.
-              <View style={[styles.head, face && !headless ? null : styles.onBaseline]}>
-                {face && !headless ? <AgentFace agentId={agentId} size={ASK_FACE} live={false} /> : null}
-                {who ? <View style={styles.who}>{who}</View> : null}
-                {headless ? null : (
-                  // After the message's name (a bubble's), what it asks is a tag on the name's line, as "Automatic"
-                  // is; with the face alone, the card's own kind.
-                  <Text variant={who ? "footnote" : "cardKind"} tone={who ? "faint" : "ink2"} style={styles.shrink}>
-                    {kindNote ? `${saidWords} · ${kindNote}` : saidWords}
-                  </Text>
-                )}
-                {inDock && store ? <AskDockControls store={store} /> : null}
+              // Alone in the dock, the fold ends the first line beside the words' wrap, never dropping under them.
+              <View style={headControls ? styles.dockHead : null}>
+                <View
+                  style={[styles.head, headControls ? styles.grow : null, face && !headless ? null : styles.onBaseline]}
+                >
+                  {face && !headless ? <AgentFace agentId={agentId} size={ASK_FACE} live={false} /> : null}
+                  {who ? <View style={styles.who}>{who}</View> : null}
+                  {headless ? null : (
+                    // After the message's name (a bubble's), what it asks is a tag on the name's line, as "Automatic"
+                    // is; with the face alone, the card's own kind.
+                    <Text variant={who ? "footnote" : "cardKind"} tone={who ? "faint" : "ink2"} style={styles.shrink}>
+                      {kindNote ? `${saidWords} · ${kindNote}` : saidWords}
+                    </Text>
+                  )}
+                </View>
+                {headControls && store ? <AskDockControls store={store} /> : null}
               </View>
             )}
             {folded ? null : (
@@ -1377,6 +1384,8 @@ const styles = StyleSheet.create({
     rowGap: 4,
     minHeight: ASK_FACE,
   },
+  // The dock's first line: the words, wrapping, then the controls centred on them (a line, or the two it wraps to).
+  dockHead: { flexDirection: "row", alignItems: "center" },
   // Words alone (no face in the line): the name and what it asks share one baseline, though their sizes differ.
   onBaseline: { alignItems: "baseline" },
   // Only a name wider than the whole line ends in "…" (its own `numberOfLines`).
