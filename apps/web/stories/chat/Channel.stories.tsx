@@ -36,21 +36,109 @@ export const Messages: StoryObj = {
 };
 
 /**
- * The same, for someone who turned on every agent's work (Settings, your account): what Ada did comes before her words,
- * never between them and the merge she asks for.
+ * For someone who turned on every agent's work (Settings, your account), what Ada did for her answer as a real reply
+ * carries it (`meta.work`), and her run's steps, read when it opens: she searched GitHub's issues, read the pull request
+ * and filed the fix.
+ */
+function withWork(state: FakeState) {
+  for (const org of state.me?.organizations ?? []) org.showActivity = true;
+  const answer = state.messages.find((m) => m.id === "m-2");
+  if (!answer) return realMerge(state);
+  const start = Date.parse(answer.createdAt) - 40_000;
+  const at = (s: number) => new Date(start + s * 1000).toISOString();
+  const calls = [
+    { name: "github_search_issues", connector: "GitHub", service: "github" },
+    { name: "github_get_pr", connector: "GitHub", service: "github" },
+    { name: "create_issue" },
+  ];
+  answer.meta = { ...answer.meta, work: { steps: calls.length, durationMs: 40_000, calls } };
+  state.runs.push({
+    id: "r-1",
+    agentId: answer.author.id ?? "",
+    channelId: ENG_ID,
+    threadId: "m-1",
+    trigger: "mention",
+    status: "done",
+    error: null,
+    what: "Login answers 401",
+    turns: 1,
+    inputTokens: 1140,
+    outputTokens: 100,
+    createdAt: at(0),
+    finishedAt: at(40),
+  });
+  state.runSteps = {
+    ...state.runSteps,
+    "r-1": [
+      ...calls.flatMap((call, i) => [
+        { seq: i * 2 + 1, kind: "tool_call", data: { toolUseId: `t${i}`, ...call }, createdAt: at(2 + i * 12) },
+        {
+          seq: i * 2 + 2,
+          kind: "tool_result",
+          data: { toolUseId: `t${i}`, isError: false },
+          createdAt: at(9 + i * 12),
+        },
+      ]),
+      { seq: 7, kind: "message", data: {}, createdAt: at(40) },
+    ],
+  };
+  return realMerge(state);
+}
+
+/** Ada's answer in #eng, the row a run of hers left: what she did says itself on her name's line or after her words. */
+const answerRow = async () => {
+  const [answer] = await within(document.body).findAllByText(/^Found it:/);
+  const row = answer?.closest("article");
+  const via = row?.querySelector<HTMLElement>(".ac-tools__via");
+  const tools = row?.querySelector(".ac-tools");
+  if (!answer || !row || !via || !tools) throw new Error("Missing what Ada did");
+  return { answer, row, via, tools };
+};
+
+/**
+ * The same, with every agent's work shown: "What she did" on Ada's name's line, quiet as the rest of that line (ADR 0273,
+ * addendum of 2026-12-14, second round), never between her words and the merge she asks for.
  */
 export const MessagesWithTheWork: StoryObj = {
   ...screen(`/org/${ORG_ID}/c/${ENG_ID}`, {
+    state: withWork,
+    play: async () => {
+      const { answer, row, via, tools } = await answerRow();
+      await expect(row.querySelector(".ac-msg__head")?.contains(via)).toBe(true);
+      await expect(tools.compareDocumentPosition(answer) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    },
+  }),
+};
+
+/** Opened from the name's line: her steps are a card under it, before her words. */
+export const MessagesWithTheWorkOpen: StoryObj = {
+  ...screen(`/org/${ORG_ID}/c/${ENG_ID}`, {
+    state: withWork,
+    play: async () => {
+      const { via, tools } = await answerRow();
+      via.click();
+      await expect(
+        await within(tools as HTMLElement).findByText("Created a task", {}, { timeout: 5000 }),
+      ).toBeVisible();
+      await expect(via.getAttribute("aria-expanded")).toBe("true");
+    },
+  }),
+};
+
+/** Comfortable: on the name's line after the time. */
+export const MessagesWithTheWorkComfortable: StoryObj = {
+  ...screen(`/org/${ORG_ID}/c/${ENG_ID}`, {
     state: (state) => {
-      for (const org of state.me?.organizations ?? []) org.showActivity = true;
-      return realMerge(state);
+      for (const org of state.me?.organizations ?? []) {
+        org.chatPrefs = { channelStyle: "comfortable", dmStyle: "comfortable" };
+      }
+      return withWork(state);
     },
     play: async () => {
-      const [answer] = await within(document.body).findAllByText(/^Found it:/);
-      const row = answer.closest("article");
-      const tools = row?.querySelector(".ac-tools");
-      if (!tools) throw new Error("Missing what Ada did");
-      await expect(tools.compareDocumentPosition(answer) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+      const { row, via } = await answerRow();
+      const time = row.querySelector(".ac-msg__head .ac-msg__time");
+      if (!time) throw new Error("Missing the time");
+      await expect(time.compareDocumentPosition(via) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     },
   }),
 };
@@ -60,15 +148,12 @@ export const MessagesWithTheWorkCompact: StoryObj = {
   ...screen(`/org/${ORG_ID}/c/${ENG_ID}`, {
     state: (state) => {
       for (const org of state.me?.organizations ?? []) {
-        org.showActivity = true;
         org.chatPrefs = { channelStyle: "compact", dmStyle: "compact" };
       }
-      return realMerge(state);
+      return withWork(state);
     },
     play: async () => {
-      const [answer] = await within(document.body).findAllByText(/^Found it:/);
-      const tools = answer.closest("article")?.querySelector(".ac-tools");
-      if (!tools) throw new Error("Missing what Ada did");
+      const { answer, tools } = await answerRow();
       await expect(tools.compareDocumentPosition(answer) & Node.DOCUMENT_POSITION_PRECEDING).toBeTruthy();
     },
   }),
