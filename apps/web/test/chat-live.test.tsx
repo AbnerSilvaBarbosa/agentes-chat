@@ -1476,7 +1476,8 @@ describe("caught up once the server confirms the channel's subscription", () => 
       );
     });
     await settle(4);
-    expect(screen().getByRole("group", { name: "Pergunta de Ada" })).toBeTruthy();
+    // Docked behind the approval that waits before it: in the stack, hidden until brought forward.
+    expect(screen().getByRole("group", { name: "Pergunta de Ada", hidden: true }).closest(".rq-dock")).not.toBeNull();
     expect(receiptOfM1()).toBe("Vista por Ada. Ada está esperando uma resposta");
   });
 
@@ -1490,7 +1491,8 @@ describe("caught up once the server confirms the channel's subscription", () => 
     askedAda(state, "waiting_input");
     await act(async () => socket.push({ type: "subscribed", channelId: ENG_ID }));
     await settle(4);
-    expect(screen().getByRole("group", { name: "Pergunta de Ada" })).toBeTruthy();
+    // Docked behind the approval that waits before it: in the stack, hidden until brought forward.
+    expect(screen().getByRole("group", { name: "Pergunta de Ada", hidden: true }).closest(".rq-dock")).not.toBeNull();
     expect(receiptOfM1()).toBe("Vista por Ada. Ada está esperando uma resposta");
     await push(socket, {
       type: "message.created",
