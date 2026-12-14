@@ -65,6 +65,29 @@ export const InTheWindow: StoryObj = screen(dm, { prepare: onServer, agentScreen
  */
 export const FullScreen: StoryObj = screen(dm, { prepare: onServer, agentScreen: true, play: goFull });
 
+/** Worst case: an agent with a long name. The dock keeps its one row, the name cut at its end and whole in its tip. */
+export const FullScreenLongName: StoryObj = screen(dm, {
+  prepare: onServer,
+  agentScreen: true,
+  state: (state) => {
+    const ada = state.agents.find((a) => a.id === ADA_ID);
+    if (ada) ada.name = "Digital Marketing Assistant for the Commercial Team";
+    return state;
+  },
+  play: async () => {
+    const entry = await waitFor(
+      () =>
+        within(document.body).queryAllByRole("button", { name: "Watch" })[0] ??
+        document.querySelector<HTMLElement>(".dm-computer") ??
+        Promise.reject(new Error("no way to the computer")),
+      { timeout: 5000 },
+    );
+    await userEvent.click(entry);
+    await press("Full screen");
+    await waitFor(() => document.querySelector(".cmp-dock") ?? Promise.reject(new Error("no dock")), { timeout: 5000 });
+  },
+});
+
 /** A message to Ada without leaving her screen: Message opens a card on the dock, its width and dark as it is. */
 export const FullScreenMessage: StoryObj = screen(dm, {
   prepare: onServer,
