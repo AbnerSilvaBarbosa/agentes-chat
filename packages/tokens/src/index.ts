@@ -52,7 +52,9 @@ export interface ThemeColors {
   onAttention: string;
   attentionSoft: string;
   success: string;
-  /** The face of every card in a message (`--msg-card-face`): raised, never the words' bubble gray. */
+  /** Someone else's bubble on the web (`--msg-bubble`): the gray a step off the page. */
+  msgBubble: string;
+  /** The face of every card in a message (`--msg-card-face`): the bubbles' own gray (ADR 0259, 2026-12-14). */
   msgCardFace: string;
 }
 

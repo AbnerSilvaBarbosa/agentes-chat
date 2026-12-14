@@ -53,7 +53,7 @@ function colors(theme: Vars, shared: Vars): [string, string][] {
   for (const [name, value] of shared) {
     const ref = /^var\(--([\w-]+)\)$/.exec(value)?.[1];
     if (ref && theme.has(ref) && !SHADOWS.includes(ref) && !CSS_ONLY.includes(name))
-      out.push([camel(name), str(theme.get(ref) ?? "")]);
+      out.push([camel(name), str(resolve(theme.get(ref) ?? "", theme, shared))]);
   }
   return out;
 }

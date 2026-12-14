@@ -1540,8 +1540,9 @@ html:not([data-pointer]) .ac-face-edit:focus-visible {
 }
 /*
  * The cards in a message (its tools, what it changed, a request, a file) are `--msg-card-w` wide (tokens.css). The row's
- * hover plate must never match what sits on it: a card's face is a step up (`--raised-2`, white in light), a well
- * (code, a quote, "Leu seu recado") is `--msg-well`, darker than the row whether it is hovered or not.
+ * hover plate must never match what sits on it: a well on the row (code, a quote, "Leu seu recado") is `--msg-well`,
+ * darker than the row whether it is hovered or not, and a card in the looks with a hover plate is a tint over the row
+ * (below), so the plate darkens it too.
  */
 .ac-msg > * {
   --raised: var(--raised-2);
@@ -1554,9 +1555,10 @@ html:not([data-pointer]) .ac-face-edit:focus-visible {
 }
 /*
  * The one frame of every card in a message (tokens.css `--msg-card-*`): the column's width up to the cards' one width,
- * the bubble's corners with the one toward the speaker cut, one face and its hairline in every look. A card keeps its
- * own padding and insides; it never sets its own corners, face or edge. Over a wallpaper the hairline is the bubbles'
- * light shadow. A kit card (`Card`) placed straight in a message is one of them too.
+ * the bubble's corners with the one toward the speaker cut, the bubbles' own gray with no line in every look (ADR 0259,
+ * addendum of 2026-12-14). What it holds (a detail, an option, a field, a tile) stands on wells of the page's color, as
+ * a bubble's code does. A card keeps its own padding and insides; it never sets its own corners, face or edge. Over a
+ * wallpaper it is lifted as the bubbles are. A kit card (`Card`) placed straight in a message is one of them too.
  */
 .ac-msgcard,
 .ac-msg__body > .ac-card {
@@ -1567,6 +1569,16 @@ html:not([data-pointer]) .ac-face-edit:focus-visible {
   border-start-start-radius: var(--msg-card-cut);
   background: var(--msg-card-face);
   box-shadow: var(--msg-card-edge);
+  --raised: var(--bg);
+  --surface-raised: var(--bg);
+  --sunken: var(--bg);
+  --surface-sunken: var(--bg);
+  --card-well: var(--bg);
+  --msg-well: var(--bg);
+}
+/* A row with a hover plate (the looks without bubbles): the card's gray is a tint over the row, a step off its plate. */
+.ac-msg:is([data-look="comfortable"], [data-look="left"], [data-look="compact"]) {
+  --msg-card-face: var(--plate);
 }
 .ac-msg--own .ac-msgcard,
 .ac-msg--own .ac-msg__body > .ac-card {
@@ -1575,6 +1587,7 @@ html:not([data-pointer]) .ac-face-edit:focus-visible {
 }
 [data-wallpaper] .ac-msgcard,
 [data-wallpaper] .ac-msg__body > .ac-card {
+  background: var(--wallpaper-lift, var(--msg-card-face));
   box-shadow: var(--e1);
 }
 /* A reply's line above its row: the curve leaves over the face and ends at the quote, in line with the name. */
@@ -8456,14 +8469,13 @@ html:not([data-pointer]) .ac-msg:focus-within .ac-msg__actions,
   border-top-right-radius: var(--bubble-r);
 }
 
-/* Grouped bubbles. Capture the page colors here, before a row changes its own surfaces for code and tables. */
+/* Grouped bubbles. Someone else's gray is `--msg-bubble` (tokens.css), taken on the page before a row changes its own
+   surfaces for code and tables. */
 :root,
 [data-theme="light"] {
-  --msg-bubble: var(--sunken);
   --msg-mine-mix: 20%;
 }
 [data-theme="dark"] {
-  --msg-bubble: var(--raised-2);
   --msg-mine-mix: 30%;
 }
 article.ac-msg[data-look="bubbles"] {

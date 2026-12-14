@@ -42,6 +42,8 @@
   /* Chosen: held down into the page like a pressed key (--chosen-shadow below). */
   --chosen-bg: var(--sunken);
   --chosen-press: inset 0 2px 5px rgba(0, 0, 0, 0.16), inset 0 1px 1.5px rgba(0, 0, 0, 0.12);
+  /* Someone else's bubble: the gray a step off the page, and the material of every card in a message. */
+  --msg-bubble: var(--sunken);
 }
 [data-theme="dark"] {
   --bg: #0f0f0e;
@@ -86,6 +88,7 @@
      it still 4.5:1, under light's shadow made deeper. */
   --chosen-bg: #282827;
   --chosen-press: inset 0 2px 5px rgba(0, 0, 0, 0.9), inset 0 1px 1.5px rgba(0, 0, 0, 0.7);
+  --msg-bubble: var(--raised-2);
 }
 :root,
 [data-theme] {
@@ -159,13 +162,14 @@
   --bubble-r-joined: var(--radius-sm);
   /*
    * Every card in a message (`.ac-msgcard`): the bubble's corners, the one toward the speaker cut as a run's joined
-   * corner, so the card reads as the turn going on. One face, a step above the page with a hairline, never the bubble's
-   * gray: gray is the words' bubble alone, and wells (code, charts).
+   * corner, so the card reads as the turn going on. The bubbles' own material (ADR 0259, addendum of 2026-12-14):
+   * someone else's bubble's gray with no line, what it holds on wells of the page's color, so a turn reads as one
+   * stack of the same frames.
    */
   --msg-card-r: var(--bubble-r);
   --msg-card-cut: var(--bubble-r-joined);
-  --msg-card-face: var(--raised-2);
-  --msg-card-edge: var(--card-shadow);
+  --msg-card-face: var(--msg-bubble);
+  --msg-card-edge: none;
   --msg-card-pad: var(--space-3) var(--space-4);
   /* The least a button with a plate stands from the edges of its row or card. */
   --action-clear: var(--space-2);

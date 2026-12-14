@@ -623,7 +623,7 @@ html:not([data-pointer]) .rq__more:focus-visible {
 .rq__choices {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: var(--space-1);
   margin: 12px 0 0;
   padding: 0;
   list-style: none;
@@ -639,9 +639,9 @@ html:not([data-pointer]) .rq__more:focus-visible {
   padding: 9px 12px;
   border: 0;
   border-radius: var(--control-r-sm);
-  /* The kit's plate, a gray see-through step over whatever the card's face is: a step darker in light, a step
-     lighter in dark (a sunken well read as a hole in dark). */
-  background: var(--plate);
+  /* A well of the card (ADR 0259, addendum of 2026-12-14): the page's color on a message's card, as everything a card
+     holds, the sunken gray on a raised one. */
+  background: var(--sunken);
   box-shadow: none;
   font: inherit;
   font-size: 14.5px;
@@ -654,7 +654,7 @@ html:not([data-pointer]) .rq__more:focus-visible {
   transition: background-color 0.12s;
 }
 .rq__choice:hover:not(:disabled) {
-  background: color-mix(in srgb, var(--ink) 10%, transparent);
+  background: color-mix(in srgb, var(--ink) 6%, var(--sunken));
 }
 .rq__choice:disabled {
   cursor: default;
