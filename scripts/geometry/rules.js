@@ -2558,7 +2558,8 @@
           if (!k || k !== kind(b)) continue;
           const [ra, rb] = [plateOf(a), plateOf(b)];
           if (!sameLine(ra, rb)) continue;
-          const gap = rb.left - ra.right;
+          // In a reversed row (a request's main button first in its words, last on its right) the second comes first.
+          const gap = Math.max(rb.left - ra.right, ra.left - rb.right);
           const want = 8;
           if (Math.abs(gap - want) > 0.5)
             out.push({
