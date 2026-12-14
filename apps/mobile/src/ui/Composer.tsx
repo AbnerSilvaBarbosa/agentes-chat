@@ -257,9 +257,10 @@ const FIELD_SHADOW = (line: string) => `0px 0px 0px 0.5px ${line}, 0px 8px 22px 
 /**
  * The surface of the capsule and of a voice take's bar: raised (white in light) on both systems, the same in a wide
  * window. iOS: its ring and soft shadow (`FIELD_SHADOW`). Android: Material's outlined text field, a 1dp outline in
- * the separator's tone and no elevation, drawn outside the box (`outline*`) so the capsule keeps its 52.
+ * the separator's tone and no elevation, drawn outside the box (`outline*`) so the capsule keeps its 52. What floats
+ * right over the field with its look takes it too (a conversation's request dock).
  */
-const fieldSurface = (colors: AppColors): ViewStyle =>
+export const fieldSurface = (colors: AppColors): ViewStyle =>
   ANDROID
     ? { backgroundColor: colors.raised, outlineWidth: 1, outlineColor: colors.separator, outlineStyle: "solid" }
     : { backgroundColor: colors.raised, boxShadow: FIELD_SHADOW(colors.separator) };
