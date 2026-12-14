@@ -1783,6 +1783,13 @@ html:not([data-pointer]) .ac-msg--grouped:focus-within .ac-msg__gutter--aside > 
 .ac-msg__head > .ac-msg__aside {
   align-self: center;
 }
+/* At the end of the words (Compact, whose name and words share a line): as far from them as an icon from its words
+   (`.ac-iconline`), its mark on the capitals' middle as an icon in a line of words is (a 16 box whose foot is its
+   baseline). */
+.ac-msg__text > .ac-msg__aside {
+  margin-inline-start: var(--space-2);
+  vertical-align: calc(var(--cap-top) - var(--cap-mid) - 8px);
+}
 .ac-msg__time {
   font-size: max(11px, calc(var(--msg-text) - 2px));
   color: var(--faint);

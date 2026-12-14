@@ -239,7 +239,10 @@ export function Message({
   const footed = mine && !bubbles && last;
   // A grouped row's receipt: in the gutter, or with no faces (so no gutter) on the line under the words.
   const groupedAside = Boolean(aside || mark) && grouped && !mine && !bubbles;
-  const headAside = !grouped && !mine && (!bubbles || (named && !waiting));
+  // Compact keeps the name and the words on one line with nothing between them (ADR 0273, addendum of 2026-12-14,
+  // second round): a receipt ends the words instead, unless there are none (a card alone).
+  const wordsAside = drawn === "compact" && !grouped && !mine && !bare;
+  const headAside = !grouped && !mine && !wordsAside && (!bubbles || (named && !waiting));
   // In bubbles a receipt never sits on the words: it shows on hover, keyboard focus or a long press. In a bubble's own
   // box when there is one (mine on its left, someone else's on the corner away from their face); mine with no bubble
   // (a file alone) beside what it sent.
@@ -460,7 +463,7 @@ export function Message({
                   {endFace}
                   {asideNode}
                 </>
-              ) : cornerAside ? (
+              ) : cornerAside || wordsAside ? (
                 asideNode
               ) : null
             }
