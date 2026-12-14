@@ -1006,6 +1006,10 @@ describe("full screen's dock (ADR 0058 §19)", () => {
     });
     expect(dock().classList.contains("is-control")).toBe(true);
     expect(dock().querySelector(".cmp-dock__foot > .brw-ac__back")).not.toBeNull();
+    // Its title and the note's link one group, which the dock sets on the name's two lines (computer.css).
+    const say = dock().querySelector(".brw-ac__say") as HTMLElement;
+    expect(say.querySelector(":scope > b")?.textContent).toBe("Devolver à Ada");
+    expect(within(say).getByRole("button", { name: "Deixar um recado" })).toBeTruthy();
     expect(within(dock()).queryByRole("textbox")).toBeNull();
     expect(dock().querySelector(".cmp-dock__agents")).toBeNull();
   });

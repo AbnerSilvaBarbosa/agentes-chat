@@ -251,7 +251,8 @@ export function HandBackFoot({
               }}
             />
           ) : (
-            <>
+            // Its words together: one line in the bar under the screen, the dock's two lines in the full screen's dock.
+            <span className="brw-ac__say">
               <b>{title}</b>
               {note !== undefined && (
                 <button
@@ -265,7 +266,7 @@ export function HandBackFoot({
                   {t("browser.inCard.addNote")}
                 </button>
               )}
-            </>
+            </span>
           )}
           {warned ? (
             <span className="brw-ac__ways ac-tail">
