@@ -197,7 +197,6 @@ import { MessageText } from "./MessageText";
 import { aboveInset, QuoteAbove, QuotePlate } from "./QuoteLine";
 import { ReachLines } from "./ReachLines";
 import { Receipts } from "./Receipts";
-import { type HeadOf, RoutineHead } from "./RoutineHead";
 import {
   useRowConsultsPart,
   useRowDirectory,
@@ -384,8 +383,8 @@ function RowBody({
     () => (noticeId ? routineReportText([...(listed ?? []), ...(threaded ?? [])], noticeId) : null),
     [noticeId, listed, threaded],
   );
-  // A plain reminder: the agent's own message (the server's prefix dropped), opening with "Reminder" and whom it is
-  // for (`RoutineHead`), or with a "Reminder" tag on compact's one line.
+  // A plain reminder: the agent's own message (the server's prefix dropped), "Lembrete" and whom it is for on its name's
+  // line (`ReminderNote`).
   const reminder = isReminderMessage(meta);
   // A short reply it gave while its task kept working (the talker): its message, "enquanto trabalha".
   const talker = isAgent && isTalkerReply(meta);
@@ -414,10 +413,11 @@ function RowBody({
   const { body: rowBody } = rowWordsOf(m, t, language, names);
   // "Select text": its words open to select, in place (`SelectingWords`).
   const selecting = useSelectingThis(m.id);
-  // A reminder opens with its head wherever its words stand in a column (`RoutineHead`), which says whom it is for:
-  // its words lose the mentions they open with. Compact's one line keeps its tag and its words whole.
+  // A reminder says whom it is for on its name's line, in every look (ADR 0273, addendum of 2026-12-14, the second
+  // round): its words lose the mentions they open with.
   const reminding = reminder ? reminderOf(meta) : null;
-  const body = reminding && look.style !== "compact" && rowBody ? reminderWords(rowBody) : rowBody;
+  const reminderRoutine = reminding?.routineId ?? null;
+  const body = reminding && rowBody ? reminderWords(rowBody) : rowBody;
   const workOver = Boolean(m.longWork && workIsOver(m.longWork));
   // The person's picks on a choice card (ADR 0124): compact lines, not a bubble.
   const choiceReply = meta?.choiceReply && body ? <ChoiceReply body={body} meta={meta} /> : null;
@@ -932,7 +932,12 @@ function RowBody({
           hint={t("integrations.senderTip", { sender: app.sender, name })}
         />
       ) : null}
-      {reminder && !headed ? <Tag icon="bell" label={t("channel.reminder")} /> : null}
+      {reminding ? (
+        <ReminderNote
+          onOpen={reminderRoutine ? () => router.push(routineHref(reminderRoutine)) : null}
+          forName={remindsMe ? null : reminds || leadingMention(rowBody) || t("channel.unknownPerson")}
+        />
+      ) : null}
       {viaTag}
       {asker ? (
         <Tag
@@ -944,34 +949,18 @@ function RowBody({
       {surfaceTag ? (
         <Tag
           icon="chat"
-          lead={<MarkIcon uri={iconUri(serverUrl(), surfaceTag.mark)} fallback="chat" size={12} color={c.muted} />}
+          lead={<MarkIcon uri={iconUri(serverUrl(), surfaceTag.mark)} fallback="chat" size={12} color={c.faint} />}
           label={surfaceTag.label}
           hint={surfaceTag.hint}
           wrap
         />
       ) : null}
-      {routine && !headed ? (
-        // On compact's one line and on a card alone: the tag opens the routine (Rotinas, as on the web); "Ver
-        // relatório" beside it unfolds the report. Elsewhere the message opens with its head (`RoutineHead`).
-        <Tag
-          icon="clock"
-          label={t("channel.routineTag", { name: routine.name })}
-          onPress={() => router.push(routineHref(routine.id))}
-          hint={t("channel.routineTagTip")}
+      {routine ? (
+        <RoutineNote
+          name={routine.name}
+          onOpen={() => router.push(routineHref(routine.id))}
+          report={report ? { open: reportOpen, onToggle: toggleReport } : null}
         />
-      ) : null}
-      {routine && report && !headed ? (
-        <Pressable
-          onPress={toggleReport}
-          accessibilityRole="button"
-          accessibilityState={{ expanded: reportOpen }}
-          hitSlop={NAME_LINE_SLOP}
-          style={({ pressed }) => [styles.shrink, pressed && styles.pressedDim]}
-        >
-          <Text variant="label" tone="muted" numberOfLines={1}>
-            {reportOpen ? t("channel.routineReportHide") : t("channel.routineReport")}
-          </Text>
-        </Pressable>
       ) : null}
       {talker ? (
         <Text
@@ -1062,27 +1051,12 @@ function RowBody({
   // A voice message keeps its player and its words together in one bubble, under the byline.
   const voiced = bubbled && Boolean(voiceOf(meta)) && !brainWait && !deviceWait && !choiceReply;
   const inBubble = (bubbled && Boolean(body) && !brainWait && !deviceWait && !choiceReply) || voiced;
-  // A routine's or a reminder's message opens with its head (`RoutineHead`) wherever its words stand in a column, in
-  // a bubble or not; on compact's one line, and on a card alone, it stays a tag on the name line.
-  const headed = Boolean(routine || reminding) && !compact && Boolean(inBubble || words);
-  const tagged = Boolean(
-    app || via || asker || surfaceTag || ((reminder || routine) && !headed) || talker || helping || m.pinned,
-  );
+  // What a message is says itself on its name's line, quiet (a routine it answers, a reminder, an app, who asked it):
+  // a DM's bubbles, which name nobody, show that line for it.
+  const tagged = Boolean(app || via || asker || surfaceTag || reminder || routine || talker || helping || m.pinned);
   // Whom a reminder is for: me, or someone the workspace names (else the handle its words opened with).
   const remindsMe = reminding?.forUserId ? reminding.forUserId === meId : mentionsMe;
   const reminds = reminding?.forUserId ? dir.nameOf({ type: "person", id: reminding.forUserId }) : "";
-  const headOf: HeadOf | null = !headed
-    ? null
-    : routine
-      ? { kind: "routine", name: routine.name, report: report ? { open: reportOpen, onToggle: toggleReport } : null }
-      : {
-          kind: "reminder",
-          forName: remindsMe ? null : reminds || leadingMention(rowBody) || t("channel.unknownPerson"),
-        };
-  const headRoutine = routine?.id ?? reminding?.routineId ?? null;
-  const routineHead = headOf ? (
-    <RoutineHead of={headOf} onOpen={headRoutine ? () => router.push(routineHref(headRoutine)) : null} />
-  ) : null;
   const opener = opened?.said ? <MessageText body={opened.said} selectable={false} accent={accent} /> : null;
   // Outside a bubble the line it opened with is a part of its own, as the web's second text.
   const openerPart = opener && words ? <View style={{ marginBottom: rhythm.part }}>{opener}</View> : opener;
@@ -1263,7 +1237,6 @@ function RowBody({
                             ]}
                           >
                             <ThreadBubbleVeil corners={shape} />
-                            {routineHead}
                             {quote ? <QuotePlate reply={quote} onJump={onQuote} /> : null}
                             {opener}
                             {words}
@@ -1285,7 +1258,6 @@ function RowBody({
                       ) : (
                         <>
                           {nameLine && !bubbled ? who(false) : null}
-                          {routineHead}
                           {foldUnderName ? (
                             <View
                               style={{
@@ -1644,8 +1616,10 @@ function ChoiceReply({ body, meta }: { body: string; meta: Record<string, unknow
 }
 
 /**
- * A small neutral chip next to the name ("Lembrete", "Rotina «Bom dia»"): icon, no colored dot. With
- * `onPress` it opens what it stands for (the routine a message answers).
+ * What a message is, beside its author's name (an app, who asked it, where it was written, a routine, a reminder):
+ * quiet, as a done reply's work there (`WorkViaLine`, ADR 0273, addendum of 2026-12-14, the second round), its icon
+ * and words faint and regular, with no plate. With `onPress` it opens what it stands for (the routine a message
+ * answers).
  */
 function Tag({
   icon,
@@ -1666,9 +1640,9 @@ function Tag({
 }) {
   const c = useColors();
   const chip = (
-    <View style={[styles.tag, { backgroundColor: c.sunken }]} accessibilityHint={onPress ? undefined : hint}>
-      {lead ?? <Icon name={icon} size={12} color={c.muted} />}
-      <Text variant="caption" tone="muted" numberOfLines={wrap ? 0 : 1} style={styles.shrink}>
+    <View style={styles.tag} accessibilityHint={onPress ? undefined : hint}>
+      {lead ?? <Icon name={icon} size={12} color={c.faint} />}
+      <Text variant="footnote" tone="faint" numberOfLines={wrap ? 0 : 1} style={styles.tagWords}>
         {label}
       </Text>
     </View>
@@ -1684,6 +1658,61 @@ function Tag({
     >
       {chip}
     </Pressable>
+  );
+}
+
+/**
+ * The routine a message answers (ADR 0053 §7), on its name's line as a done reply's work is (ADR 0273, addendum of
+ * 2026-12-14, the second round): its mark and name, quiet, opening the routine; "Ver relatório" after them unfolds the
+ * report it answers, when that report is here.
+ */
+function RoutineNote({
+  name,
+  onOpen,
+  report,
+}: {
+  name: string;
+  onOpen: () => void;
+  report: { open: boolean; onToggle: () => void } | null;
+}) {
+  const { t } = useRowEnv();
+  return (
+    <View style={styles.notes}>
+      <Tag icon="clock" label={name} onPress={onOpen} hint={t("channel.routineTagTip")} />
+      {report ? (
+        <Pressable
+          onPress={report.onToggle}
+          accessibilityRole="button"
+          accessibilityState={{ expanded: report.open }}
+          hitSlop={NAME_LINE_SLOP}
+          style={({ pressed }) => [styles.shrink, pressed && styles.pressedDim]}
+        >
+          <Text variant="footnote" tone="faint" numberOfLines={1}>
+            {`· ${t(report.open ? "channel.routineReportHide" : "channel.routineReport")}`}
+          </Text>
+        </Pressable>
+      ) : null}
+    </View>
+  );
+}
+
+/**
+ * A reminder, on its name's line as a routine is: "Lembrete", opening the routine behind it when it has one, then whom
+ * it is for (`forName` null: the viewer). Its words lose the mentions they open with: this says it.
+ */
+function ReminderNote({ onOpen, forName }: { onOpen: (() => void) | null; forName: string | null }) {
+  const { t } = useRowEnv();
+  return (
+    <View style={styles.notes}>
+      <Tag
+        icon="bell"
+        label={t("channel.reminder")}
+        {...(onOpen ? { onPress: onOpen, hint: t("channel.reminderTip") } : {})}
+      />
+      <Text variant="footnote" tone="faint" numberOfLines={1} style={styles.shrink}>
+        {`· ${forName ? t("channel.reminderFor", { name: forName }) : t("channel.reminderForYou")}`}
+      </Text>
+    </View>
   );
 }
 
@@ -1919,22 +1948,19 @@ const styles = StyleSheet.create({
   medium: { fontWeight: "600" },
   pressedDim: { opacity: 0.6 },
   shrink: { flexShrink: 1 },
-  // The chip's own shrink only works if what holds it can shrink too (a long routine name ends in "…").
-  tagPress: { flexShrink: 1, maxWidth: "100%", alignSelf: "center" },
+  // A note's own shrink only works if what holds it can shrink too (a long routine name ends in "…"). On the name's
+  // baseline, as the note it holds (`tag`).
+  tagPress: { flexShrink: 1, maxWidth: "100%" },
   pin: { alignSelf: "center" },
   // The routine report a message answers, unfolded under its name (like the notice line's text).
   // A plate in the words, as a quote's: the scale's item corner, the plates' room.
   report: { marginTop: 2, paddingHorizontal: 12, paddingVertical: 10, borderRadius: RADIUS.md },
-  tag: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 4,
-    alignSelf: "center",
-    flexShrink: 1,
-    paddingHorizontal: 8,
-    paddingVertical: 2,
-    borderRadius: 999,
-  },
+  // A note on the name's line, with no plate: its words on the name's baseline (the line's own alignment, read off
+  // them: `tagWords`), its icon or mark on their line's middle.
+  tag: { flexDirection: "row", alignItems: "center", gap: SPACE[1], flexShrink: 1 },
+  tagWords: { flexShrink: 1, alignSelf: "baseline" },
+  // A note and what follows it after a dot ("Resumo das 9h · Ver relatório"), on one baseline.
+  notes: { flexDirection: "row", alignItems: "baseline", gap: SPACE[1], flexShrink: 1 },
   // A done reply's work on a line of its own in a DM's bubbles: on the bubbles' words' edge.
   workOnBubble: { paddingLeft: SPACE[3] + SPACE[1] / 2 },
   pinLine: { flexDirection: "row", alignItems: "center", gap: 4 },
