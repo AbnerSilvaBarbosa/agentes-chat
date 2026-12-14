@@ -393,8 +393,8 @@ describe("Canal", () => {
     expect(state.calls.some((c) => c.method === "approvals.list" && JSON.stringify(c.args).includes("msg-card"))).toBe(
       true,
     );
-    // Both its requests, decided: no card, one line each in the stream with how it ended.
-    const lines = [...document.querySelectorAll(".rq-dones > .rq-done")] as HTMLElement[];
+    // Both its requests, decided: each stays its own card with how it ended.
+    const lines = [...document.querySelectorAll(".rq--ended")] as HTMLElement[];
     expect(lines).toHaveLength(2);
     for (const line of lines) expect(line.textContent).toContain("Aprovado por você");
   });
@@ -428,21 +428,21 @@ describe("Canal", () => {
     await act(async () => fireEvent.click(within(card).getByRole("button", { name: "Aprovar merge" })));
     await settle(4);
     expect(state.calls.find((c) => c.method === "approvals.approve")?.args).toEqual([ORG_ID, "ap-merge", undefined]);
-    // No card stays: one line in the stream, who approved and what, and when.
+    // The card stays (the second round's decided card): what it was, and in the buttons' place who approved and when.
     const done = screen().getByRole("group", { name: "Aprovação concluída" });
     // Back in its message, as the record of how it ended: the dock and the stub are gone.
     expect(done.closest("article")).not.toBeNull();
     expect(document.querySelector(".rq-stub")).toBeNull();
     expect((document.querySelector(".rq-dock") as HTMLElement).hidden).toBe(true);
-    expect(done.classList.contains("ac-eventpill")).toBe(true);
-    expect(done.classList.contains("rq")).toBe(false);
-    expect(done.querySelector(".ac-eventpill__text")?.textContent).toBe("Aprovado por você · Fazer um merge");
-    expect(done.querySelector(".ac-eventpill__time")?.textContent).toMatch(/^(\d{2}:\d{2}|agora)$/);
-    expect(done.querySelector(".rq-done__mark[data-done]")).not.toBeNull();
+    expect(done.classList.contains("rq--ended")).toBe(true);
+    expect(done.querySelector(".rq__top-words")?.textContent).toBe("Fazer um merge");
+    expect(done.querySelector(".rq__result-text")?.textContent).toBe("Aprovado por você");
+    expect(done.querySelector(".rq__result-time")?.textContent).toMatch(/^· (\d{2}:\d{2}|agora)$/);
+    expect(done.querySelector(".rq__result-mark[data-done]")).not.toBeNull();
     // Nothing left to decide: only "Detalhes" stays, so what was approved can still be read, and the bar never
     // brings it back.
     const buttons = within(done).queryAllByRole("button");
-    expect(buttons.map((b) => b.textContent)).toEqual(["Detalhes"]);
+    expect(buttons.map((b) => b.getAttribute("aria-label") ?? b.textContent)).toEqual(["Detalhes do pedido"]);
     expect(done.hasAttribute("data-ask-id")).toBe(false);
     expect(done.hasAttribute("data-ask-mine")).toBe(false);
     // Someone else refuses another approval: the event updates the card live.
@@ -544,13 +544,14 @@ describe("Canal", () => {
     await open(state);
     await settle(2);
     const line = screen().getByRole("group", { name: "Pedido recusado" });
-    expect(line.querySelector(".ac-eventpill__text")?.textContent).toBe("Recusado por você · Fazer um merge");
-    expect(line.querySelector(".rq-done__mark[data-done]")).toBeNull();
-    expect(line.querySelector(".rq-done__note")?.textContent).toBe("Motivo: Falta a revisão.");
+    expect(line.querySelector(".rq__top-words")?.textContent).toBe("Fazer um merge");
+    expect(line.querySelector(".rq__result-text")?.textContent).toBe("Recusado por você");
+    expect(line.querySelector(".rq__result-mark[data-done]")).toBeNull();
+    expect(line.querySelector(".rq__result-note")?.textContent).toBe("Motivo: Falta a revisão.");
     // Nothing to decide; what was refused still opens. Compared by their words: a failing match prints the elements,
     // which in this DOM runs the test out of memory.
     const buttons = within(line).queryAllByRole("button");
-    expect(buttons.map((b) => b.textContent)).toEqual(["Detalhes"]);
+    expect(buttons.map((b) => b.getAttribute("aria-label") ?? b.textContent)).toEqual(["Detalhes do pedido"]);
   });
 
   test("a request whose run stopped reads as canceled, not as refused by no one", async () => {
@@ -560,9 +561,10 @@ describe("Canal", () => {
     await open(state);
     await settle(2);
     const line = screen().getByRole("group", { name: "Pedido cancelado" });
-    // Quiet: one line, how it ended and what it was.
-    expect(line.querySelector(".ac-eventpill__text")?.textContent).toBe("Cancelado · Fazer um merge");
-    expect(line.querySelector(".rq-done__mark[data-done]")).toBeNull();
+    // Quiet: what it was, and how it ended in the buttons' place.
+    expect(line.querySelector(".rq__top-words")?.textContent).toBe("Fazer um merge");
+    expect(line.querySelector(".rq__result-text")?.textContent).toBe("Cancelado");
+    expect(line.querySelector(".rq__result-mark[data-done]")).toBeNull();
   });
 
   test("not a member of a public channel: join instead of the composer", async () => {

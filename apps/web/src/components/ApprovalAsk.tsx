@@ -58,14 +58,7 @@ import {
   RefuseBox,
   useApprovalVia,
 } from "@/pages/ApprovalsPage";
-import {
-  type RequestAnswer,
-  RequestCard,
-  RequestDone,
-  RequestMore,
-  RequestResultMark,
-  useExpired,
-} from "./RequestCard";
+import { type RequestAnswer, RequestCard, RequestMore, RequestResultMark, useExpired } from "./RequestCard";
 
 /** The warning line's icon, by what it warns of. */
 const WARNING_ICON: Record<ApprovalWarning, IconName> = {
@@ -151,8 +144,8 @@ export function useOwnerName(approval: Approval | undefined, agent: Agent | unde
  * An approval waiting in the conversation, in three rows: what it will do with its service's mark, at most one line of
  * the agent's why, then Aprovar (held for high risk, a production or outside action saying so in its tip), Recusar
  * (which asks why, kept as a lesson) and "Detalhes", opening what it will write, the exact action, the warning, where it
- * came from, "Aprovar sempre" and "Mudar quando perguntar". Who can't decide sees who it waits for. Decided, it is one
- * line in the stream (`ApprovalDecided`).
+ * came from, "Aprovar sempre" and "Mudar quando perguntar". Who can't decide sees who it waits for. Decided, it is the
+ * same card with how it ended in the buttons' place (`ApprovalDecided`).
  */
 export function ApprovalAsk({
   approval: row,
@@ -185,7 +178,7 @@ export function ApprovalAsk({
   const ownerName = useOwnerName(approval, agent, members);
   const waits = approvalWaitsFor(approval, ownerName);
   const glance = useApprovalGlance(approval);
-  if (!pending) return <ApprovalDecided approval={approval} members={members} />;
+  if (!pending) return <ApprovalDecided approval={approval} agent={agent} members={members} summary={summary} />;
   const details = (
     <>
       <ApprovalDetails approval={approval} glance={glance} why={why} />
@@ -245,19 +238,22 @@ function ApprovalDetails({
   approval,
   glance,
   why,
+  decided = false,
 }: {
   approval: Approval;
   glance: ReturnType<typeof useApprovalGlance>;
   why: string | null;
+  /** Decided: what was asked and done, without what only mattered before deciding (the warning, who else decides). */
+  decided?: boolean;
 }) {
   const { t } = useTranslation();
   const tt = t as unknown as (key: string, options?: Record<string, unknown>) => string;
   const origin = approvalOriginShort(approval);
-  const requester = requesterDecidesLine(t, approval);
+  const requester = decided ? null : requesterDecidesLine(t, approval);
   return (
     <>
       {why && <p className="rq__origin rq__why-all">{inlineWords(why, "rq-w")}</p>}
-      {glance.warning && (
+      {!decided && glance.warning && (
         <p className="rq__warning ac-iconline" data-tone={glance.warning.tone}>
           <Icon name={glance.warning.icon} size={14} />
           <span>{glance.warning.text}</span>
@@ -265,7 +261,7 @@ function ApprovalDetails({
       )}
       <ApprovalPreview approval={approval} />
       {glance.change && <ApprovalChange change={glance.change} />}
-      <ExactAction approval={approval} without={[glance.change?.key, ...approvalLetterKeys(approval)]} />
+      <ExactAction approval={approval} why={why} without={[glance.change?.key, ...approvalLetterKeys(approval)]} />
       {origin && <p className="rq__origin">{tt(origin.key, origin.values)}</p>}
       {requester && <p className="rq__origin">{requester}</p>}
     </>
@@ -273,20 +269,35 @@ function ApprovalDetails({
 }
 
 /**
- * A decided request: no card stays behind, one line in the stream (`RequestDone`): how it ended and what it was, when,
- * "Detalhes" opening what was approved, and what can still be done about it (cancel one approved ahead, decide the
- * request it waits behind).
+ * A decided request stays its card (ADR 0273, addendum of 2026-12-14, the second round's decided card): its title, the
+ * agent's why in one quiet line, "Detalhes" opening what was approved, and how it ended in the buttons' place (who
+ * decided, when, its mark in that state's color) with what can still be done about it (cancel one approved ahead,
+ * decide the request it waits behind). In Bolhas it stays the agent's bubble.
  */
-function ApprovalDecided({ approval, members }: { approval: Approval; members: Map<string, Member> }) {
+function ApprovalDecided({
+  approval,
+  agent,
+  members,
+  summary = false,
+}: {
+  approval: Approval;
+  agent: Agent | undefined;
+  members: Map<string, Member>;
+  summary?: boolean;
+}) {
   const { t, i18n } = useTranslation();
   const { org, me } = useOrg();
   const known = useApprovals(org.id).data;
   const zone = useRoutineZone(org.id, approval.routineId);
   const glance = useApprovalGlance(approval);
+  const why = approvalWords(approval);
   const answer = approvalAnswer(t, i18n.language, approval, me.user.id, members, approvalLine([approval], known), zone);
   return (
-    <RequestDone
-      done={answer.done}
+    <RequestCard
+      id={approval.id}
+      kind="approval"
+      agent={agent}
+      runId={approval.runId}
       label={t(
         approval.status === "approved"
           ? "approval.groupDone"
@@ -296,24 +307,20 @@ function ApprovalDecided({ approval, members }: { approval: Approval; members: M
               ? "approval.groupCanceled"
               : "approval.groupRefused",
       )}
-      morphKey={approval.id}
-      time={answer.time}
-      action={answer.action}
-      note={answer.note}
-      more={{
-        label: t("common.details"),
-        name: t("approval.requestDetails"),
-        content: (
-          <>
-            <ApprovalPreview approval={approval} />
-            {glance.change && <ApprovalChange change={glance.change} />}
-            <ExactAction approval={approval} without={[glance.change?.key, ...approvalLetterKeys(approval)]} />
-          </>
-        ),
+      mine={approval.canDecide}
+      heading={{
+        title: glance.title,
+        where: glance.card.card ?? undefined,
+        mark: glance.card.marked ? <ConnectorMark approval={approval} /> : undefined,
       }}
-    >
-      {answer.text} · {glance.title}
-    </RequestDone>
+      lead={summary ? undefined : (why ?? undefined)}
+      headless={summary}
+      details={<ApprovalDetails approval={approval} glance={glance} why={why} decided />}
+      more={t("common.details")}
+      moreName={t("approval.requestDetails")}
+      what={glance.title}
+      answer={answer}
+    />
   );
 }
 
@@ -392,7 +399,7 @@ const endedWords = (t: TFunction, locale: string, approval: Approval, ended: str
  * Several requests of one agent in one conversation, on one card (the server joins them: `openApprovalCard`): who asks
  * and how many, one line per request (its action and service) opening its own details with its own decision, then
  * "Aprovar tudo" / "Recusar tudo" over the ones listed now. A decided request stays a quiet line with how it ended. With
- * every request decided, no card stays: each is one line in the stream.
+ * every request decided, each stays its own card with how it ended (`ApprovalDecided`).
  */
 export function ApprovalGroupAsk({
   items,
@@ -423,11 +430,11 @@ export function ApprovalGroupAsk({
   const waiting = items.filter((a) => a.status === "pending");
   if (waiting.length === 0) {
     return (
-      <div className="rq-dones">
+      <>
         {items.map((a) => (
-          <ApprovalDecided key={a.id} approval={a} members={members} />
+          <ApprovalDecided key={a.id} approval={a} agent={agent} members={members} />
         ))}
-      </div>
+      </>
     );
   }
   const mine = waiting.some((a) => a.canDecide);

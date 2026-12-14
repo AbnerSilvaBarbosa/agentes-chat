@@ -63,11 +63,11 @@ describe("a request card at its worst", () => {
   test("approved ahead: when it runs is a quiet line under who approved, never the card's time", async () => {
     await renderApp(`/org/${ORG_ID}/c/${ENG_ID}`, { api: createFakeApi(worst("approved")) });
     await settle(4);
-    const pill = screen().getByRole("group", { name: "Aprovação concluída" });
-    // One line, how it ended and what it was: when it runs is the quiet note under it.
-    expect(pill.querySelector(".rq-done__note")?.textContent).toMatch(/^Agendado para /);
-    expect(pill.querySelector(".ac-eventpill__text")?.textContent).not.toMatch(/Agendado/);
-    expect(within(pill).getByRole("button", { name: "Cancelar" })).toBeTruthy();
+    const card = screen().getByRole("group", { name: "Aprovação concluída" });
+    // How it ended in the buttons' place: when it runs is the quiet note under it.
+    expect(card.querySelector(".rq__result-note")?.textContent).toMatch(/^Agendado para /);
+    expect(card.querySelector(".rq__result-text")?.textContent).not.toMatch(/Agendado/);
+    expect(within(card).getByRole("button", { name: "Cancelar" })).toBeTruthy();
   });
 
   test("answered with a long answer that never breaks on its own: the card keeps the question and the answer whole", async () => {

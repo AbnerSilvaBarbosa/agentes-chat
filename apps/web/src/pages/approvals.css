@@ -152,6 +152,13 @@ html:not([data-pointer]) .ap-card:focus-visible {
   gap: 8px;
   min-width: 0;
 }
+/* An agent's own request: its words as the why over them reads, at the text's size, keeping their lines. */
+.ap-exact__words {
+  margin: 0;
+  color: var(--ink2);
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
 /* The tool's exact name: one long word, so it breaks anywhere. */
 .ap-exact__via > code {
   min-width: 0;
