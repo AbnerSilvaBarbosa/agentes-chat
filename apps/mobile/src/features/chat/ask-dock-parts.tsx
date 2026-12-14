@@ -5,7 +5,7 @@ import { StyleSheet, View } from "react-native";
 import { Icon, IconButton, type IconName, PressScale, Text } from "@/ui";
 import { SPACE } from "@/ui/rhythm";
 import { os } from "@/ui/Text";
-import { weightOn, weights } from "@/ui/type-scale";
+import { typeStyle, weightOn, weights } from "@/ui/type-scale";
 import { useColors } from "../shared/hooks";
 import { tapHaptic } from "../shared/parts";
 import type { AskKind, AskStore, DockState } from "./ask-store";
@@ -159,7 +159,8 @@ const styles = StyleSheet.create({
     minHeight: 44,
     paddingVertical: SPACE[3],
   },
-  stubIcon: { marginTop: 1 },
+  // The icon on the words' first line: a line's height, centred in it.
+  stubIcon: { height: typeStyle(os, "footnote").lineHeight, justifyContent: "center" },
   words: { flexShrink: 1 },
   strong: { fontWeight: weightOn(os, weights.semibold) },
 });
