@@ -80,7 +80,9 @@ async function withItems(requestedForUserId: string, saved: SecretRequestSaved[]
 }
 
 const card = () => screen().getByRole("group", { name: "Pedido de segredo de Ada" });
-const heading = () => card().querySelector(".rq__heading")?.textContent ?? "";
+// What it asks: its title line, then under it which step and where.
+const heading = () =>
+  [".rq__top-words", ".rq__heading"].map((part) => card().querySelector(part)?.textContent ?? "").join(" ");
 
 describe("a request for several logins and keys", () => {
   test("one card walks through them: one a step, Back, Skip, each kept as it is saved", async () => {

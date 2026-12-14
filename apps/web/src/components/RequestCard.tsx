@@ -2,7 +2,7 @@ import type { Agent } from "@agenteschat/client";
 import { askKindWords } from "@agenteschat/client/lib/approval-words";
 import { choiceOfKey } from "@agenteschat/client/lib/choices";
 import {
-  actionTone,
+  Button,
   ButtonTint,
   Chip,
   cx,
@@ -33,7 +33,6 @@ import { lookOf } from "@/lib/look";
 import { inlineWords } from "@/lib/markdown";
 import { softBreaks } from "@/lib/soft-breaks";
 import { AgentAvatar } from "./AgentAvatar";
-import { colorOf } from "./Sky";
 import "./request-card.css";
 
 /**
@@ -58,9 +57,9 @@ export type RequestKind =
 
 /**
  * The kinds where an agent asks a person for something (`.rq--ask`): the decision's buttons side by side, its main
- * action in the agent's deep tone and the others plates of the card's well (`ButtonTint`). The others (a proposal, a
- * new agent, a team, a first task) offer changes with the kit's own buttons. Every request in a message takes one width
- * (request-card.css).
+ * action the kit's own, the one strong button of the card, and the others plates of the card's well (`ButtonTint ink`,
+ * ADR 0273, addendum of 2026-12-14, second round). The others (a proposal, a new agent, a team, a first task) offer
+ * changes with the kit's own buttons. Every request in a message takes one width (request-card.css).
  */
 const ASKS: ReadonlySet<RequestKind> = new Set<RequestKind>([
   "approval",
@@ -74,8 +73,8 @@ const ASKS: ReadonlySet<RequestKind> = new Set<RequestKind>([
 ]);
 
 /**
- * Each kind's mark at the start of its first line in a conversation (ADR 0273, addendum of 2026-12-14): what the card
- * is at a glance, before its name ("Approval request"). Away from a conversation the agent's face leads instead.
+ * Each kind's mark at the start of its title line in a conversation (ADR 0273, addendum of 2026-12-14): what the card
+ * is at a glance, before what it asks for. Away from a conversation the agent's face leads instead.
  */
 const KIND_ICON: Record<RequestKind, IconName> = {
   approval: "shield",
@@ -387,7 +386,7 @@ export function RequestCard({
   // One of the agent's messages: the row or the conversation's header says who asks, so no sky or face of its own.
   const look = useContext(MessageLookContext);
   const inChat = look !== null;
-  // In Bolhas, one of the agent's bubbles: its first line on the bubble, the rest a card inside it (request-card.css).
+  // In Bolhas the request is one of the agent's bubbles, everything it holds on the bubble itself (request-card.css).
   const bubbled = look?.style === "bubbles";
   const root = useRef<HTMLDivElement>(null);
   const agentId = agent?.id ?? "";
@@ -423,9 +422,9 @@ export function RequestCard({
   ) : (
     (actions || end) && (
       <div className="rq__foot ac-tailrow">
-        {/* An agent asking a person: its main action in the agent's deep tone, the others plates of the card's well,
-            side by side (request-card.css). */}
-        <ButtonTint color={ASKS.has(kind) ? actionTone(colorOf(agent)) : null}>
+        {/* An agent asking a person: its main action the kit's own, the others plates of the card's well, side by side
+            (request-card.css). */}
+        <ButtonTint ink={ASKS.has(kind)} color={null}>
           {actions}
           {end && <span className="rq__end ac-tail">{end}</span>}
         </ButtonTint>
@@ -456,37 +455,86 @@ export function RequestCard({
   // Every card says what it is on its first line, an approval in its conversation too (ADR 0273, addendum of
   // 2026-12-14): one anatomy for every request.
   const topLine = !headless || waitsOnOther;
-  const said = !folded && lead != null && lead !== "";
-  // In Bolhas the agent's words are the bubble's, as any message's, and the card under them holds what it asks.
-  const words = bubbled && said ? <p className="rq__lead rq__words">{inlineWords(lead, "rq")}</p> : null;
+  // In a conversation a decided card keeps its why over how it ended, as the request read (the addendum's second round).
+  const said = (inChat || !folded) && lead != null && lead !== "";
+  // An agent asking with no title of its own (a question, the browser it needs you in): its words are what it asks.
+  const leadTitles = !heading && ASKS.has(kind) && said;
   const why =
-    said && !bubbled ? (
-      <p className={heading ? "rq__why" : cx("rq__lead", ASKS.has(kind) && "rq__lead--title")}>
-        {inlineWords(lead, "rq")}
-      </p>
+    said && !(inChat && leadTitles) ? (
+      <p className={heading ? "rq__why" : cx("rq__lead", leadTitles && "rq__lead--title")}>{inlineWords(lead, "rq")}</p>
     ) : null;
-  const top = topLine && (
-    // What it is, in one quiet line: the agent's face first away from a conversation, the kind's mark in one, then
-    // the kind's words; who asks and where it was asked around the kind away from its conversation, then at its end
-    // who else decides. No time.
+  // "Ver …": in a conversation a chevron at the title line's end (named by its words), elsewhere its words.
+  const opens = Boolean(more && !object && (details || onOpenChange));
+  // Who else decides, in the kit's neutral chip, since the card then has no buttons (ADR 0273, addendum of
+  // 2026-12-14). Waiting for the viewer it says nothing: its buttons ask.
+  const chip = waitsOnOther && waitingFor && (
+    <Chip className="rq__chip rq__chip--other">{leading(waitingFor, i18n.language)}</Chip>
+  );
+  // In a conversation (ADR 0273, addendum of 2026-12-14, second round): the first line is the title, in four steps
+  // down the card. The kind's mark (what the card is, faint), what it asks for in the card's one strong type (its title,
+  // else the agent's words when they are what it asks, else what it is), "Details" as a chevron at its end and who else
+  // decides after it; under it, muted, where it acts and why; then the decision, its one strong button. No time.
+  const titleWords = heading ? heading.title : leadTitles ? inlineWords(lead, "rq") : topLine ? kindWords : null;
+  const titleLine = inChat && (titleWords != null || chip || close || opens) && (
+    <div className="rq__top ac-iconline">
+      <Icon name={KIND_ICON[kind]} size={16} className="rq__mark" />
+      <span className="rq__top-words">
+        {/* Another agent than the conversation's own asks here: who, before what it asks. */}
+        {asker && !ended && (
+          <>
+            <span className="rq__who">{asker}</span>
+            {" · "}
+          </>
+        )}
+        {titleWords}
+        {source && (
+          <span className="rq__source">
+            {" · "}
+            {source}
+          </span>
+        )}
+      </span>
+      {(chip || close || opens) && (
+        // On the first line, centred on it without making it taller, whatever the words below it (request-card.css).
+        <span className="rq__ends">
+          {chip}
+          {close && <span className="rq__close ac-acts">{close}</span>}
+          {opens && (
+            <Button
+              variant="ghost"
+              size="sm"
+              icon="chevronRight"
+              iconOnly
+              className="rq__chev"
+              aria-label={moreName ?? more}
+              aria-expanded={open}
+              onClick={toggle}
+            />
+          )}
+        </span>
+      )}
+    </div>
+  );
+  const top = inChat ? (
+    titleLine
+  ) : topLine ? (
+    // Away from a conversation, what it is in one quiet line: the agent's face, who asks, the kind's words and where it
+    // was asked, then at its end who else decides. No time.
     <div className="rq__head">
-      {!headless &&
-        (inChat ? (
-          <Icon name={KIND_ICON[kind]} size={14} className="rq__mark" />
-        ) : (
-          <AgentAvatar
-            appearance={lookOf(agent)}
-            name={agent?.name ?? ""}
-            size="sm"
-            className="rq__face"
-            state={mine ? "waiting" : undefined}
-          />
-        ))}
+      {!headless && (
+        <AgentAvatar
+          appearance={lookOf(agent)}
+          name={agent?.name ?? ""}
+          size="sm"
+          className="rq__face"
+          state={mine ? "waiting" : undefined}
+        />
+      )}
       {!headless && (
         <span className="rq__kind">
-          {(who || (inChat && asker && !ended)) && (
+          {who && (
             <>
-              <span className="rq__who">{who ?? asker}</span>
+              <span className="rq__who">{who}</span>
               {" · "}
             </>
           )}
@@ -499,20 +547,17 @@ export function RequestCard({
           )}
         </span>
       )}
-      {/* Who else decides, in the kit's neutral chip, since the card then has no buttons (ADR 0273, addendum of
-              2026-12-14). Waiting for the viewer it says nothing: its buttons ask. */}
-      {waitsOnOther && waitingFor && (
-        <Chip className="rq__chip rq__chip--other">{leading(waitingFor, i18n.language)}</Chip>
-      )}
+      {chip}
       {close && <span className="rq__close ac-acts">{close}</span>}
     </div>
-  );
+  ) : null;
   const rest = (
     <>
       {!heading && why}
-      {heading && (
+      {/* In a conversation the title line holds the title: here only where it acts. */}
+      {heading && (!inChat || heading.where) && (
         <div className="rq__heading">
-          <b>{heading.title}</b>
+          {!inChat && <b>{heading.title}</b>}
           {heading.where && (
             // The service's mark at the text's size on the words' first line, also when they wrap (the kit's icon line).
             <span className={cx("rq__where", heading.mark ? "ac-iconline" : undefined)}>
@@ -530,7 +575,7 @@ export function RequestCard({
         </p>
       )}
       {preview && !(open && details) && <div className="rq__preview">{preview}</div>}
-      {more && !object && (details || onOpenChange) && (
+      {opens && !inChat && (
         <RequestMore open={open} onClick={toggle} name={moreName}>
           {more}
         </RequestMore>
@@ -590,6 +635,8 @@ export function RequestCard({
         // It ended with a time of its own: the message's leaves (in the other looks, its name line's).
         dated && "rq--dated",
         bubbled && "rq--bubble",
+        // In a conversation: its title line (above).
+        inChat && "rq--titled",
       )}
       role="group"
       aria-label={label}
@@ -597,22 +644,9 @@ export function RequestCard({
       data-ask-kind={kind}
       data-ask-mine={mine ? "" : undefined}
     >
-      {bubbled ? (
-        <>
-          {words}
-          <div className="rq__card">
-            {top}
-            {rest}
-            {formed(fill)}
-          </div>
-        </>
-      ) : (
-        <>
-          {top}
-          {rest}
-          {formed(fill)}
-        </>
-      )}
+      {top}
+      {rest}
+      {formed(fill)}
     </div>
   );
 }

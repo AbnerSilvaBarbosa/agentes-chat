@@ -270,7 +270,7 @@ describe("Canal", () => {
     const { socket } = await open(state);
     const card = screen().getByRole("group", { name: "Pedido de aprovação" });
     expect(screen().getAllByRole("group", { name: "Pedido de aprovação" })).toHaveLength(1);
-    expect(card.querySelector(".rq__heading b")?.textContent).toBe("Ada pede 3 aprovações");
+    expect(card.querySelector(".rq__top-words")?.textContent).toBe("Ada pede 3 aprovações");
     const items = () => [...card.querySelectorAll(".rq__items > .rq__item")] as HTMLElement[];
     expect(items()).toHaveLength(3);
     // Each says where it acts in words (here its service, beside its mark), never the values it runs with
@@ -304,7 +304,7 @@ describe("Canal", () => {
     );
     await settle();
     expect(items()).toHaveLength(4);
-    expect(card.querySelector(".rq__heading b")?.textContent).toBe("Ada pede 4 aprovações");
+    expect(card.querySelector(".rq__top-words")?.textContent).toBe("Ada pede 4 aprovações");
     expect(await details(items()[3])).toContain("2027-02");
     // Ana may decide three of the four (only an admin decides the new one): it says so.
     expect(card.textContent).toContain("Você pode decidir 3 de 4");
@@ -404,8 +404,8 @@ describe("Canal", () => {
     // It lives on the agent message with meta.approvalId: the agent asking, the action in one line.
     const card = screen().getByRole("group", { name: "Pedido de aprovação" });
     expect(card.closest("article")?.textContent).toContain("Ada");
-    // What it does is the card's head (ADR 0273).
-    expect(card.querySelector(".rq__heading b")?.textContent).toBe("Fazer um merge");
+    // What it does is the card's first line, after the kind's mark (ADR 0273, addendum of 2026-12-14, second round).
+    expect(card.querySelector(".rq__top-words")?.textContent).toBe("Fazer um merge");
     // Its text isn't repeated above it ("Pedido de aprovação: …").
     expect(card.closest("article")?.querySelector(".ac-msg__text")).toBeNull();
     expect(within(card).getByRole("button", { name: "Recusar" })).toBeTruthy();

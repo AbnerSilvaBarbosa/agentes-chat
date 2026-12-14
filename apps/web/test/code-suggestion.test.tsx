@@ -73,8 +73,9 @@ async function open(state: ReturnType<typeof seedState>) {
 test("under the reply: what it opens and where, the person's words behind Ver o pedido; Abrir sessão opens it", async () => {
   const state = withSuggestion();
   const { card, router } = await open(state);
-  expect(card.textContent).toContain("Sugere uma sessão de código");
-  expect(card.textContent).toContain("Tarefa feita volta ao recarregar");
+  // The kind's mark, then what it opens as its title.
+  expect(card.querySelector(".rq__top .rq__mark")).not.toBeNull();
+  expect(card.querySelector(".rq__top-words")?.textContent).toBe("Tarefa feita volta ao recarregar");
   expect(card.textContent).toContain("tarefas · no computador da Ada");
   expect(card.textContent).not.toContain(ASK);
   await click(within(card).getByRole("button", { name: /Ver o pedido/ }));

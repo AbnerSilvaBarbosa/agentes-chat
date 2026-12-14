@@ -389,8 +389,7 @@ p {
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
-/* Under the request card's well, on its 4px grid (in Bolhas the card inside the bubble, request-card.css). */
-.rq__card > .ac-locked > .waitcard__lines,
+/* Under the request card's well, on its 4px grid. */
 .rq > .ac-locked > .waitcard__lines {
   margin-top: 12px;
 }

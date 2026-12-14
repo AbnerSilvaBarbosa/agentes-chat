@@ -994,10 +994,12 @@ describe("an agent's event proposal", () => {
     await renderApp(`/org/${ORG_ID}/c/${ENG_ID}`, { api });
     await settle(5);
     const row = cardRow("Revisão do PR");
-    // The chat's request card (ADR 0273, addendum of 2026-12-14): what it is, the event, when and who, the decision.
+    // The chat's request card (ADR 0273, addendum of 2026-12-14, second round): the kind's mark and the event on its
+    // first line, when and who under it, the decision. What it is stays its name.
     const card = row.querySelector('.rq[data-ask-kind="event"]') as HTMLElement;
-    expect(card.querySelector(".rq__kind")?.textContent).toBe("Proposta de evento");
-    expect(card.querySelector(".rq__heading b")?.textContent).toBe("Revisão do PR");
+    expect(card.getAttribute("aria-label")).toContain("Revisão do PR");
+    expect(card.querySelector(".rq__top .rq__mark")).not.toBeNull();
+    expect(card.querySelector(".rq__top-words")?.textContent).toBe("Revisão do PR");
     expect(card.textContent).toContain("João");
     expect([...card.querySelectorAll(".rq__foot button")].map((b) => b.textContent)).toEqual([
       "Confirmar e convidar",

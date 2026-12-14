@@ -327,7 +327,7 @@ describe("grouped bubbles", () => {
 });
 
 describe("a row with no bubble in a DM", () => {
-  test("a request alone is its bubble: no line over it, its card's first line what kind it is, no time", async () => {
+  test("a request alone is its bubble: no line over it, its first line the kind's mark and what it asks, no time", async () => {
     const state = seedState();
     const channelId = seedDm(state, { type: "agent", id: ADA_ID }, { body: "x" });
     state.messages = [
@@ -342,17 +342,17 @@ describe("a row with no bubble in a DM", () => {
     const card = row("c1");
     expect(card.dataset.look).toBe("bubbles");
     expect(card.dataset.names).toBe("false");
-    // The request is a bubble of its own (ADR 0273, addenda of 2026-12-03 and 2026-12-14), with no line over it in a
-    // DM, as any bubble there. The card inside it says first what kind of request it is, then what it asks for, with
-    // no time while it waits (ADR 0277): the DM says who asks, the buttons that it asks you, so no face, no sky
-    // (addendum of 2026-12-13) and no "waiting for you". The row's name stays for screen readers.
+    // The request is the agent's bubble itself (ADR 0273, addenda of 2026-12-03 and 2026-12-14, second round), with no
+    // line over it in a DM, as any bubble there. Its first line is the kind's mark and what it asks for, with no time
+    // while it waits (ADR 0277): the DM says who asks, the buttons that it asks you, so no face, no sky (addendum of
+    // 2026-12-13) and no "waiting for you". The row's name stays for screen readers.
     expect(card.querySelector(".ac-msg__head")).toBeNull();
-    const request = card.querySelector(".rq.rq--alone") as HTMLElement;
-    const head = request.querySelector(":scope > .rq__card")?.firstElementChild as HTMLElement;
-    expect(head.matches(".rq__head")).toBe(true);
-    expect(head.querySelector(".rq__kind")?.textContent).toBe("Pedido de aprovação");
-    expect(head.querySelector(".rq__chip")).toBeNull();
-    expect(head.nextElementSibling?.matches(".rq__heading")).toBe(true);
+    const request = card.querySelector(".rq.rq--alone.rq--bubble") as HTMLElement;
+    const top = request.firstElementChild as HTMLElement;
+    expect(top.matches(".rq__top")).toBe(true);
+    expect(top.querySelector(".rq__mark")).not.toBeNull();
+    expect(top.querySelector(".rq__top-words")?.textContent).toBe("Fazer um merge");
+    expect(top.querySelector(".rq__chip")).toBeNull();
     expect(request.querySelector(".rq__face, .ac-approval__sky")).toBeNull();
     expect(request.textContent).not.toMatch(/\d{2}:\d{2}/);
     expect(card.querySelector(".ac-visually-hidden .ac-msg__author")?.textContent).toContain("Ada");
@@ -600,13 +600,13 @@ test("in bubbles, the cards under someone else's words keep the one frame of a m
     /\.ac-msg__body > \.ac-msg__text ~ :is\(\.ag-rcs, \.rq, \.ag-chgs\) \{\s*margin-top: var\(--msg-card-gap\);/,
   );
   // A request joins its turn as a bubble does: a bubble's corners, squared off toward the words over it and the turn's
-  // message before it, the card inside following that corner. Its foot stays round: the decision ends the run.
+  // message before it. Its foot stays round: the decision ends the run.
   expect(looks).toMatch(/:not\(\.ac-msg--own\) \.ac-msg__body > \.rq \{[^}]*border-radius: var\(--bubble-r\);/);
   expect(looks).toMatch(
     /\.ac-msg__body > \.ac-msg__text:has\(~ \.rq\) \{\s*border-bottom-left-radius: var\(--bubble-r-joined\);/,
   );
   expect(looks).toMatch(
-    /"end"\]\):not\(\.ac-msg--own\) \.ac-msg__body > \.rq \{\s*--rq-tl: var\(--bubble-r-joined\);\s*border-top-left-radius: var\(--bubble-r-joined\);/,
+    /"end"\]\):not\(\.ac-msg--own\) \.ac-msg__body > \.rq \{\s*border-top-left-radius: var\(--bubble-r-joined\);/,
   );
   expect(looks).not.toMatch(/\.ac-msg__body > \.rq \{\s*border-bottom-left-radius/);
   expect(looks).not.toContain("rq--alone");

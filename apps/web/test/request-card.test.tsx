@@ -66,13 +66,14 @@ describe("a request card on the compact rhythm", () => {
     for (const p of ["font-size", "line-height"]) expect(last(top, ".rq__lead", p)).toBe(last(top, ".ac-msg__text", p));
   });
 
-  test("in a message every request is one width in the one frame: the cards' width, and in Bolhas the widest bubble's, on a narrow window too", () => {
+  test("in a message every request is one width in the one frame: its own, and in Bolhas never past the widest bubble, on a narrow window too", () => {
     // Its corners, face, edge and width are the frame's (`.ac-msgcard`), never its own.
     for (const p of ["background", "border-radius", "box-shadow", "width"]) expect(last(top, ".rq", p)).toBeUndefined();
-    // In Bolhas the bubbles' own widest (chat/looks.css), so a request ends where the agent's longest words do.
+    // In Bolhas a request's own width (the addendum's second round), never past the bubbles' widest (chat/looks.css).
     const look = '.ac-msg[data-look="bubbles"]';
-    const request = `${look} .ac-msg__body > .rq`;
-    expect(last(top, request, "width")?.includes("--bubble-w")).toBe(true);
+    const request = `:where(${look} .ac-msg__body) > .rq`;
+    const width = last(top, request, "width") ?? "";
+    expect(["--bubble-w", "--msg-ask-bubble-w"].every((v) => width.includes(v))).toBe(true);
     expect(last(top, `${look}:not(.ac-msg--own) .ac-msg__text`, "max-width")?.includes("--bubble-w")).toBe(true);
     expect(last(top, request, "--bubble-w")).toBe(last(top, `${look} .ac-msg__text`, "--bubble-w"));
     const narrow = atRule(shipped, "@media (max-width: 600px)");
