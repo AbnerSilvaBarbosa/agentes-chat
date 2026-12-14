@@ -124,7 +124,7 @@ import {
   screenAboveEnd,
   usageLine,
 } from "@agenteschat/client/lib/chat";
-import { firstUnreadId, opensAtLastRead, unreadThreadRootId } from "@agenteschat/client/lib/chat-look";
+import { dockRequestsOf, firstUnreadId, opensAtLastRead, unreadThreadRootId } from "@agenteschat/client/lib/chat-look";
 import { choiceReplyLine, choiceReplyRows } from "@agenteschat/client/lib/choices";
 import { draftKeyOf } from "@agenteschat/client/lib/composer-drafts";
 import { type ConsultPairItem, consultsForLine } from "@agenteschat/client/lib/consult-group";
@@ -2168,6 +2168,7 @@ function ChannelView({
   const [askRegistry] = useState(createAskRegistry);
   // The requests waiting for the viewer here, docked over the composer (`RequestDock`).
   const [requestDock] = useState(createRequestDock);
+  const dockOn = dockRequestsOf(org.chatPrefs);
   const asksOut = useAsksOutOfView(scroller, askRegistry, isMember);
   // …and all of them, in view or not: the bar says a hand-off waits on me from them.
   const pendingAsks = usePendingAsks(askRegistry);
@@ -3239,7 +3240,7 @@ function ChannelView({
                         {olderState !== "loading" && <DatePill scroller={scroller} ref={datePill} />}
                         <RowsProvider
                           asks={askRegistry}
-                          dock={requestDock}
+                          dock={dockOn ? requestDock : null}
                           stop={stopTarget?.runId}
                           drawn={rowDrawn}
                           seat={{
@@ -3490,7 +3491,7 @@ function ChannelView({
                             handoffsInView={handoffsInView}
                             member={isMember}
                           />
-                          <RequestDockHost dock={requestDock} />
+                          {dockOn ? <RequestDockHost dock={requestDock} /> : null}
                           {adjustThreadId ? (
                             <RangeBar adjust={adjust} />
                           ) : org.deletion ? (
@@ -4477,7 +4478,8 @@ function RowsProvider({
   children,
 }: {
   asks: AskRegistry;
-  dock: RequestDock;
+  /** Null: the person keeps requests in their messages (`chatPrefs.dockRequests`). */
+  dock: RequestDock | null;
   stop: string | undefined;
   drawn: () => void;
   seat: Omit<Parameters<typeof ConversationSeat>[0], "children">;

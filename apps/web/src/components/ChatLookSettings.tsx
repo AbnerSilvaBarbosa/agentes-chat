@@ -13,6 +13,7 @@ import {
   type ChatTone,
   chatLookOf,
   DEFAULT_TEXT_SIZE,
+  dockRequestsOf,
   facesShown,
   listStyleOf,
   openAtOf,
@@ -128,6 +129,9 @@ export function ChatLookSettings() {
       <SettingRows>
         <SettingRow title={t("settings.account.chat.fullMessages")} sub={t("settings.account.chat.fullMessagesHelp")}>
           <Switch checked={prefs?.fullMessages === true} onCheckedChange={(on) => save({ fullMessages: on })} />
+        </SettingRow>
+        <SettingRow title={t("settings.account.chat.dockRequests")} sub={t("settings.account.chat.dockRequestsHelp")}>
+          <Switch checked={dockRequestsOf(prefs)} onCheckedChange={(on) => save({ dockRequests: on })} />
         </SettingRow>
         <SettingRow
           title={t("settings.account.chat.density")}

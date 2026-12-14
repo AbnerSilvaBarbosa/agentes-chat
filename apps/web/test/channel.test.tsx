@@ -4,7 +4,7 @@ import { setupDom } from "@agenteschat/ui/testing/dom";
 setupDom();
 
 import { act, cleanup, fireEvent, within } from "@testing-library/react";
-import { ADA_ID, ATLAS_ID, createFakeApi, ENG_ID, ORG_ID, seedDm, seedState } from "./fake-api";
+import { ADA_ID, ATLAS_ID, createFakeApi, ENG_ID, ORG_ID, seedDm, seedState, withChatPrefs } from "./fake-api";
 import { moreItems, openChannelSettings, pickMore, renderApp, screen, settle } from "./render";
 
 afterEach(() => cleanup());
@@ -457,6 +457,17 @@ describe("Canal", () => {
         "Aprovado por você",
       );
     }
+  });
+
+  test("with requests kept in their messages (Aparência), a waiting request stays in its message: no dock, no stub", async () => {
+    const state = seedState();
+    withChatPrefs(state, { dockRequests: false });
+    await open(state);
+    const card = screen().getByRole("group", { name: "Pedido de aprovação" });
+    expect(card.closest("article")).not.toBeNull();
+    expect(document.querySelector(".rq-dock")).toBeNull();
+    expect(document.querySelector(".rq-stub")).toBeNull();
+    expect(within(card).getByRole("button", { name: "Aprovar merge" })).toBeTruthy();
   });
 
   test("a request in the conversation: approve calls the API, the card stays and says who approved; events update it", async () => {
