@@ -73,9 +73,9 @@ describe("secret requests (ADR 0027)", () => {
     const pair = await generateSecretKeyPair();
     const { state, secretRequest } = await withRequest("u-walter", pair.publicKey);
     const card = screen().getByRole("group", { name: "Pedido de segredo de Ada" });
-    // The request card: the kind's mark and the secret it names (waiting for me needs no words: its buttons ask).
+    // The request card: the secret it names, with no mark before it (waiting for me needs no words: its buttons ask).
     expect(card.getAttribute("data-ask-kind")).toBe("secret");
-    expect(card.querySelector(".rq__top .rq__mark")).not.toBeNull();
+    expect(card.querySelector(".rq__top .rq__mark")).toBeNull();
     expect(card.querySelector(".rq__chip")).toBeNull();
     expect(card.hasAttribute("data-ask-mine")).toBe(true);
     expect(card.textContent).toContain("publicar o pacote no npm");

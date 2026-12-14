@@ -1,7 +1,7 @@
 /*
  * A request in the conversation (RequestCard), the same for every kind, in the one frame of a message's cards
  * (`.ac-msgcard`). One anatomy for every kind (ADR 0273, addendum of 2026-12-14, second round), in four steps down the
- * card: its title line (the kind's mark, faint; what it asks for, the card's one strong type; "Details" as a chevron
+ * card: its title line (what it asks for, the card's one strong type, with no mark before it; "Details" as a chevron
  * at its end, who else decides before it when it isn't the viewer); under it, muted, where it acts and why; what to
  * fill in or pick; the decision last, its main action the one strong button, 8 from the card's edges. `--rq-x` is the
  * room at its sides, `--rq-y` over its first line and under its last. Away from a conversation the agent's face and
@@ -48,16 +48,13 @@
   --well-lift: var(--msg-key-lift);
 }
 /*
- * The title line, in a conversation: the kind's mark, 16 and faint, on the first line's capitals (`.ac-iconline`);
- * what it asks for, the card's one strong type, wrapping by words; at its end, on the first line, who else decides and
- * "Details" as a chevron, the kit's small icon button.
+ * The title line, in a conversation: what it asks for, the card's one strong type, wrapping by words, on the same edge
+ * as what is under it (no mark before it); at its end, on the first line, who else decides and "Details" as a chevron,
+ * the kit's small icon button.
  */
 .rq__top {
   font-size: var(--msg-text);
   line-height: var(--msg-line-tight);
-}
-.rq__top > .rq__mark {
-  color: var(--faint);
 }
 .rq__top-words {
   flex: 1;
@@ -66,13 +63,6 @@
   color: var(--ink);
   overflow-wrap: anywhere;
   text-wrap: pretty;
-}
-/* On a phone a title that wraps would hang its next line after the mark, off the edge of what is under it: there the
-   mark goes, and the title, where it acts and the decision share one edge. */
-@media (max-width: 640px) {
-  .rq__top > .rq__mark {
-    display: none;
-  }
 }
 /* Who else asks and where it was asked: context, quiet beside what it asks. */
 .rq__top-words > :is(.rq__who, .rq__source) {
@@ -124,26 +114,14 @@
 .rq:has(> .rq__head > .rq__face, > .rq__well > .rq__logo, .proposal-row) {
   --rq-end: var(--rq-mark);
 }
-/* The first line: its kind's mark in a conversation (the agent's face away from one), what it is, quiet, and at its
-   end on whom it waits, going under them when the line is short of room. */
+/* The first line away from a conversation: the agent's face, what it is, quiet, and at its end on whom it waits,
+   going under them when the line is short of room. */
 .rq__head {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: var(--space-1) var(--space-2);
   min-height: 22px;
-}
-/*
- * Four steps, so the card reads top-down at a glance (ADR 0273, addendum of 2026-12-14): what it is, the quietest
- * (faint, medium weight); its title, the strongest; where it acts and why, muted; what to press (Details), in ink.
- */
-.rq__mark {
-  flex: none;
-  color: var(--faint);
-}
-.rq__mark + .rq__kind {
-  font-weight: 500;
-  color: var(--faint);
 }
 .rq__chip {
   margin-inline-start: auto;

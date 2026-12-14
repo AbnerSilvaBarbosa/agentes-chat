@@ -72,25 +72,6 @@ const ASKS: ReadonlySet<RequestKind> = new Set<RequestKind>([
   "event",
 ]);
 
-/**
- * Each kind's mark at the start of its title line in a conversation (ADR 0273, addendum of 2026-12-14): what the card
- * is at a glance, before what it asks for. Away from a conversation the agent's face leads instead.
- */
-const KIND_ICON: Record<RequestKind, IconName> = {
-  approval: "shield",
-  secret: "key",
-  question: "question",
-  location: "pin",
-  browser: "globe",
-  desktop: "computer",
-  proposal: "edit",
-  agent: "sparkle",
-  team: "members",
-  firstTask: "flag",
-  code: "code",
-  event: "calendar",
-};
-
 /** A sentence's start in the viewer's language: "waiting for João" leads its chip as "Waiting for João". */
 const leading = (words: string, locale: string) => words.charAt(0).toLocaleUpperCase(locale) + words.slice(1);
 
@@ -471,13 +452,13 @@ export function RequestCard({
     <Chip className="rq__chip rq__chip--other">{leading(waitingFor, i18n.language)}</Chip>
   );
   // In a conversation (ADR 0273, addendum of 2026-12-14, second round): the first line is the title, in four steps
-  // down the card. The kind's mark (what the card is, faint), what it asks for in the card's one strong type (its title,
-  // else the agent's words when they are what it asks, else what it is), "Details" as a chevron at its end and who else
-  // decides after it; under it, muted, where it acts and why; then the decision, its one strong button. No time.
+  // down the card. What it asks for in the card's one strong type (its title, else the agent's words when they are what
+  // it asks, else what it is), with no mark before it, so it, what is under it and the decision share one edge;
+  // "Details" as a chevron at its end and who else decides before it; under it, muted, where it acts and why; then the
+  // decision, its one strong button. No time.
   const titleWords = heading ? heading.title : leadTitles ? inlineWords(lead, "rq") : topLine ? kindWords : null;
   const titleLine = inChat && (titleWords != null || chip || close || opens) && (
     <div className="rq__top ac-iconline">
-      <Icon name={KIND_ICON[kind]} size={16} className="rq__mark" />
       <span className="rq__top-words">
         {/* Another agent than the conversation's own asks here: who, before what it asks. */}
         {asker && !ended && (

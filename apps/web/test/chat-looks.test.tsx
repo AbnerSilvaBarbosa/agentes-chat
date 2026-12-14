@@ -327,7 +327,7 @@ describe("grouped bubbles", () => {
 });
 
 describe("a row with no bubble in a DM", () => {
-  test("a request alone is its bubble: no line over it, its first line the kind's mark and what it asks, no time", async () => {
+  test("a request alone is its bubble: no line over it, its first line what it asks with no mark, no time", async () => {
     const state = seedState();
     const channelId = seedDm(state, { type: "agent", id: ADA_ID }, { body: "x" });
     state.messages = [
@@ -343,14 +343,14 @@ describe("a row with no bubble in a DM", () => {
     expect(card.dataset.look).toBe("bubbles");
     expect(card.dataset.names).toBe("false");
     // The request is the agent's bubble itself (ADR 0273, addenda of 2026-12-03 and 2026-12-14, second round), with no
-    // line over it in a DM, as any bubble there. Its first line is the kind's mark and what it asks for, with no time
+    // line over it in a DM, as any bubble there. Its first line is what it asks for, with no mark before it and no time
     // while it waits (ADR 0277): the DM says who asks, the buttons that it asks you, so no face, no sky (addendum of
     // 2026-12-13) and no "waiting for you". The row's name stays for screen readers.
     expect(card.querySelector(".ac-msg__head")).toBeNull();
     const request = card.querySelector(".rq.rq--alone.rq--bubble") as HTMLElement;
     const top = request.firstElementChild as HTMLElement;
     expect(top.matches(".rq__top")).toBe(true);
-    expect(top.querySelector(".rq__mark")).not.toBeNull();
+    expect(top.querySelector(".rq__mark")).toBeNull();
     expect(top.querySelector(".rq__top-words")?.textContent).toBe("Fazer um merge");
     expect(top.querySelector(".rq__chip")).toBeNull();
     expect(request.querySelector(".rq__face, .ac-approval__sky")).toBeNull();
