@@ -112,7 +112,7 @@ const MAX_REDIRECTS = 5;
 const RECENT_PAGES = 8;
 const RECENT_PAGE_MS = 5 * 60_000;
 
-type Page = { ok: true; text: string; url: string; status: number };
+type Page = { ok: true; text: string; url: string; status: number; partial: boolean };
 const USER_AGENT = "Mozilla/5.0 (compatible; agentes.chat; +https://agentes.chat)";
 
 /** A page that is a wall, not content: a captcha, a bot check, a sign-in gate. */
@@ -520,7 +520,12 @@ export function createWebToolSource(deps: WebToolDeps = {}): ToolSource {
       }
       return {
         content: `Page: ${page.url}\n${pageExcerpt(page.text, offset, find)}`,
-        data: { url: page.url, status: page.status, urls: [asked, page.url] },
+        data: {
+          url: page.url,
+          status: page.status,
+          urls: [asked, page.url],
+          ...(page.partial ? { partial: true } : {}),
+        },
       };
     },
   };
@@ -578,6 +583,7 @@ export function createWebToolSource(deps: WebToolDeps = {}): ToolSource {
         status: res.status,
         url: at.toString(),
         text: text.trim() || "(the page is empty)",
+        partial: text.length > MAX_PAGE_CHARS || Buffer.byteLength(body) >= MAX_BYTES,
       };
     }
   }

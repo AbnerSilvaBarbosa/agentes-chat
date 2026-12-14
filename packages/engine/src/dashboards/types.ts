@@ -13,6 +13,7 @@ import type {
 import type { AiStatusDeps } from "../ai-status";
 import type { ModelScope } from "../brains/select";
 import type { ContextDeps } from "../context/summaries";
+import type { WidgetRecipeRequest } from "./recipe-field";
 
 /**
  * Dashboards and widgets (ADR 0135): the shapes the engine returns to the HTTP layer (JSON-ready: times as ISO
@@ -442,6 +443,8 @@ export type DashboardProposalDecision = "publish" | "keep";
 
 /** What `update_widget` hands in (ADR 0135 §5). */
 export interface WidgetUpdateInput {
+  /** A field of a read made in this very run. */
+  recipe?: WidgetRecipeRequest;
   /** The new data; absent with `failed`. */
   spec?: WidgetSpec;
   /** One line for its history. */
