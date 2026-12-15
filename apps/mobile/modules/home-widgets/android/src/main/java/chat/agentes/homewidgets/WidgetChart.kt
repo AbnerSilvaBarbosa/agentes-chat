@@ -64,10 +64,15 @@ internal fun drawChart(context: Context, chart: JSONObject, color: Int, width: I
   val ink = Paint(Paint.ANTI_ALIAS_FLAG).apply { this.color = color }
   when (chart.optString("style")) {
     "line" -> {
+      // Some launchers draw the bitmap outside the RemoteViews outline. Match the surface's bottom corners.
+      val radius = context.resources.getDimension(R.dimen.home_widget_radius) / context.resources.displayMetrics.density
+      canvas.clipPath(Path().apply {
+        addRoundRect(0f, -2 * radius, w, h, radius, radius, Path.Direction.CW)
+      })
       val path = Path()
       val controls = chart.optJSONArray("controls")
       val step = (w - 8) / max(1, n - 1)
-      val range = min((h - 6) * .66f, w * .19f)
+      val range = min((h - 6) * .56f, max(32f, w * .11f))
       fun y(p: Float) = (h - range) * .32f + (1 - p) * range
       path.moveTo(0f, y(at(0)))
       for (i in 1 until n) {

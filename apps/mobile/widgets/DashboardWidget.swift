@@ -299,7 +299,7 @@ private struct Plot: View {
       switch chart.style {
       case "line":
         let step = (w - 8) / CGFloat(max(1, points.count - 1))
-        let range = min((h - 6) * 0.66, w * 0.19)
+        let range = min((h - 6) * 0.56, max(32, w * 0.11))
         func y(_ p: CGFloat) -> CGFloat { (h - range) * 0.32 + (1 - p) * range }
         var path = Path()
         for (i, p) in points.enumerated() {
