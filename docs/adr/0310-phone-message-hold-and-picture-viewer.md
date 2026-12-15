@@ -18,15 +18,17 @@ close button: who sent it, its words and a way to answer were somewhere else.
 **Holding a message.** One overlay of the app's own on both systems, in place of the iPhone's menu and Android's sheet:
 
 - A finger resting 380 ms lifts a picture of the message's row where it was, taken at that moment, over the
-  conversation blurred and veiled in the theme's ground. In bubbles the face beside someone's message stays behind.
+  conversation blurred and veiled in the theme's ground, without the empty gap above the row. In bubbles the face
+  beside someone's message stays behind.
 - The quick reactions sit in a capsule above it, as large as a finger, with "+" for the whole emoji picker. The
   actions sit in a card under it, drawn as each system draws its menus (glass, rows of 44 on iOS; Material 3's
   surface, rows of 48 on Android). The message moves only as far as both need to fit; a message taller than the room
   shows its start, and one taller than the screen lifts as a card with its first lines.
 - The same finger may slide onto a reaction or a row and lift there to pick it, felt at each one. It picks only once
   it moved past a small dead zone, so the menu opening under a still finger picks nothing. A tap picks too.
-- Up to six actions show, Reply first, in two groups. The rest go behind More, a second card over the menu, and More
-  never holds a single action. A message with two or more pictures or videos adds See all and Save all.
+- Up to six actions show, Reply first, in groups of three, five on a message with an album. A tall message gives rows
+  to More, down to three, so the whole of it stays in sight. The rest go behind More, a second card over the menu, and
+  More never holds a single action. A message with two or more pictures or videos adds See all and Save all.
 - Back, a tap outside and the screen reader's escape close it, and the message lands back in its row. With a screen
   reader on, the row's own long-press action opens the same menu with nothing to drag.
 - A move before the hold lets the list scroll and the swipe to answer start as before. The swipe waits for the hold to
