@@ -5,6 +5,7 @@ import {
   consultationConversation,
   createAgent,
   endWork,
+  handOffsFrom,
   insertMessage,
   listMessages,
   onConsultedRunFinished,
@@ -135,6 +136,9 @@ describe("one subject, one thread: a turn that hands work on goes on under the m
       const next = await send(place === "DM" ? "What is on the calendar?" : "@dev what is on the calendar?");
       const [fresh] = await f.db.select().from(schema.agentRuns).where(eq(schema.agentRuns.triggerMessageId, next.id));
       expect(fresh).toMatchObject({ agentId: f.agent.id, threadRootId: next.id, replyInThread: false });
+      if (!fresh) throw new Error("no main conversation run");
+      expect(await handOffsFrom(f.db, fresh)).toEqual([]);
+      expect(await handOffsFrom(f.db, await runOf(dev.id))).toHaveLength(1);
       const detail = await send("@dev use the new prices", dev.triggerMessageId);
       expect((await runOf(dev.id)).pendingMessageIds).toEqual([detail.id]);
     });

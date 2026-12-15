@@ -48,7 +48,7 @@ import { isRoutineRoomKey } from "./routine-brief";
 import { personQuestionOf } from "./run-hold";
 import { stoppedToSend } from "./run-inbox";
 import { deliverNoticeToRun, resumeRunWithResult } from "./run-resume";
-import { inChannelRun } from "./run-scope";
+import { inConversationRun } from "./run-scope";
 import { runState } from "./run-state";
 import { tellAgentStopped } from "./run-stopped";
 import { type ArtifactLink, REPLY_FILES_MAX } from "./run-tools";
@@ -1161,7 +1161,7 @@ export interface HandOff {
 const HAND_OFFS_LISTED = 8;
 
 /**
- * What this agent asked or handed off from the conversation `run` works in (in a channel: its thread, or its main
+ * What this agent asked or handed off from the conversation `run` works in (in a channel or DM: its thread, or its main
  * timeline), or from a routine of its that reports there, in the last day: still out, or, unless `openOnly`, closed
  * within the hour. Newest first. "# Work you handed off here" and `wakesLater` read it.
  */
@@ -1170,7 +1170,7 @@ export async function handOffsFrom(
   run: Pick<AgentRun, "orgId" | "agentId" | "channelId" | "threadRootId" | "triggerMessageId" | "replyInThread">,
   options: { openOnly?: boolean } = {},
 ): Promise<HandOff[]> {
-  const conversation = replyThreadOf(run) ? sql`r.thread_root_id = ${run.threadRootId}::uuid` : inChannelRun(sql`r`);
+  const conversation = inConversationRun(sql`r`, replyThreadOf(run));
   const rows = rowsOf<{
     id: string;
     kind: HandOff["kind"];
@@ -1199,7 +1199,7 @@ export async function handOffsFrom(
       left join agent_runs t on t.id = c.target_run_id
       where c.org_id = ${run.orgId}::uuid and c.asker_agent_id = ${run.agentId}::uuid
         and c.created_at > now() - interval '1 day'
-        and ((r.channel_id = ${run.channelId}::uuid and (ch.kind <> 'channel' or ${conversation}))
+        and ((r.channel_id = ${run.channelId}::uuid and (ch.kind not in ('channel', 'dm') or ${conversation}))
           -- What its routine handed off for this conversation (ADR 0095): the routine reports here, so its results
           -- come back here, and the agent must not hand the same work again while a colleague is on it.
           or (r.background and exists (select 1 from messages bm where bm.org_id = r.org_id
