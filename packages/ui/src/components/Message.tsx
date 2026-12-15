@@ -549,6 +549,24 @@ export function MessageText({ className, opens = true, children, ...rest }: Mess
   );
 }
 
+/**
+ * What a message came through ("via Claude Code", "via WhatsApp"), for `Message`'s `mark`: a glyph and the words, quiet
+ * as the time it stands before ("via Claude Code · 14:02"), the whole sentence in the kit's tip on hover, focus or a
+ * tap. In a grouped row's gutter the glyph alone shows; the words stay in its tip.
+ */
+export function MessageVia({ glyph, label, tip }: { glyph: ReactNode; label: string; tip: string }) {
+  const id = useId();
+  return (
+    <Tip className="ac-msg__via" tip={tip} look="ac-msg__tip" tabIndex={0} aria-describedby={id}>
+      {glyph}
+      <span className="ac-msg__via-label">{label}</span>
+      <span id={id} hidden>
+        {tip}
+      </span>
+    </Tip>
+  );
+}
+
 /** "Hoje", "Ontem", a date. */
 /** `day`: the day's ISO time, which the list's floating date reads while it scrolls (`data-day`). */
 export function DayDivider({ children, day }: { children: ReactNode; day?: string }) {

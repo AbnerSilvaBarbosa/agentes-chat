@@ -15267,6 +15267,9 @@ html:not([data-pointer]) .store-back:focus-visible {
   transition:
     background-color 0.15s,
     color 0.15s;
+  /* Where its count and its dot are centred (`.sidebar__tile-count`): a pixel past its icon's top right corner. */
+  --tile-mark-x: calc(50% + var(--control-icon-md) / 2 + 1px);
+  --tile-mark-y: calc(50% - var(--control-icon-md) / 2 - 0.5px);
 }
 .sidebar__tile > .ac-icon {
   width: var(--control-icon-md);
@@ -15285,17 +15288,39 @@ html:not([data-pointer]) .sidebar__tile:focus-visible {
   outline: none;
   box-shadow: var(--focus-ring);
 }
-/* A tile's count, on one anchor for every tile, past its top right corner: solid ink for what is only unread (the
-   icon must not show through), red for what is for me, cut from the tile by the column's ring. Its top sits half a
-   pixel off the grid on purpose: figures land on whole device pixels, and from a whole-pixel top the cap-height
-   centring (4.5px down a 16px pill) rounds them a device pixel low; measured centred at 2x for 1 to 99+. */
+/* A tile's count sits on its icon's corner, one spot on every tile: on the tile's corner, the tile having no plate at
+   rest, it floated off the icon it counts. Its first figure is centred on that spot and a longer count grows away
+   from the icon, which stays in sight. Solid ink for what is only unread (the icon must not show through), red for
+   what is for me. Its top sits half a pixel off the grid on purpose: figures land on whole device pixels, and from a
+   whole-pixel top the cap-height centring (4.5px down a 16px pill) rounds them a device pixel low; measured centred at
+   2x for 1 to 99+. */
 .sidebar__tile[data-mark] {
   color: var(--ink);
 }
+/* The icon is cut 2px around its count or its dot, over that spot (in the icon's own box), with no ring on the mark:
+   one in the column's colour showed as a halo inside a hovered or chosen tile's plate, one in the plate's made the
+   plate bulge round a count wider than the tile. Only the count's first figure reaches the icon (a longer count
+   grows away from it), so one circle cuts it whatever its length. */
+.sidebar__tile[data-mark] > .sidebar__tile-icon {
+  --tile-cut: 10px;
+  -webkit-mask-image: radial-gradient(
+    circle at calc(100% + 1px) -0.5px,
+    transparent calc(var(--tile-cut) - 0.25px),
+    #000 calc(var(--tile-cut) + 0.25px)
+  );
+  mask-image: radial-gradient(
+    circle at calc(100% + 1px) -0.5px,
+    transparent calc(var(--tile-cut) - 0.25px),
+    #000 calc(var(--tile-cut) + 0.25px)
+  );
+}
+.sidebar__tile[data-mark="dot"] > .sidebar__tile-icon {
+  --tile-cut: 6px;
+}
 .sidebar__tile > .sidebar__tile-count {
   position: absolute;
-  top: -1.5px;
-  right: -4px;
+  top: calc(var(--tile-mark-y) - 8px);
+  left: calc(var(--tile-mark-x) - 8px);
   min-width: 16px;
   height: 16px;
   padding: 0 4px;
@@ -15306,22 +15331,20 @@ html:not([data-pointer]) .sidebar__tile:focus-visible {
   font-size: 10.5px;
   font-weight: 700;
   font-variant-numeric: normal;
-  box-shadow: 0 0 0 2px var(--side);
 }
 .sidebar__tile > .sidebar__tile-count--quiet {
   background: var(--ink);
   color: var(--side);
 }
-/* Only unread, nothing for me (Threads): a dot on the count's corner, no number. */
+/* Only unread, nothing for me (Threads): a dot in the count's place, centred where its first figure is, no number. */
 .sidebar__tile > .sidebar__tile-dot {
   position: absolute;
-  top: 2px;
-  right: 2px;
+  top: calc(var(--tile-mark-y) - 4px);
+  left: calc(var(--tile-mark-x) - 4px);
   width: 8px;
   height: 8px;
   border-radius: var(--radius-full);
   background: var(--ink);
-  box-shadow: 0 0 0 2px var(--side);
 }
 /* The tools keep their order by dragging and Alt+Shift+↑/↓ (ToolList): no grip on a tile, the tile is what moves. */
 .sidebar__col .sidebar__tool-grip {

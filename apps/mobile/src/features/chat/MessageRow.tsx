@@ -723,21 +723,33 @@ function RowBody({
   // the screen's edge: a bubble there read as a page, not a message (ADR 0259).
   const wide = bubbled && rowWideOf(m, t, language, names);
 
-  const viaTag =
-    via && !grouped ? (
-      <Tag
-        icon="sparkle"
-        lead={viaMark ? <ProviderLogo id={viaMark} size="xs" /> : undefined}
-        label={t("apps.via", { name: via.name })}
-        hint={t("apps.viaTip", { person: name, name: via.name })}
-      />
-    ) : null;
+  // What it came through, beside its time as on the web: "via Claude Code · 14:02". A run of rows shares its app
+  // (`sameByline`), so that line stands once, where the run's time is: under its last bubble or my last row, else on
+  // its first row's name line. A chat app's stands on each row (its rows group with any other).
+  const lastOfRun = run === "end" || run === "solo";
+  const viaText: ViaText | null = via
+    ? {
+        lead: viaMark ? <ProviderLogo id={viaMark} size="xs" /> : <Icon name="sparkle" size={12} color={c.muted} />,
+        label: t("apps.via", { name: via.name }),
+        hint: t("apps.viaTip", { person: name, name: via.name }),
+      }
+    : surfaceTag
+      ? {
+          lead: surfaceVia(meta)?.forwarded ? (
+            <Icon name="quote" size={12} color={c.muted} />
+          ) : (
+            <MarkIcon uri={iconUri(serverUrl(), surfaceTag.mark)} fallback="chat" size={12} color={c.muted} />
+          ),
+          label: surfaceTag.label,
+          hint: surfaceTag.hint,
+        }
+      : null;
+  const viaFoot = viaText && (!via || lastOfRun) ? viaText : null;
 
   if (onRight) {
     const swipeTime =
       bubbled && m.local !== "failed" ? (
         <SwipeTime>
-          {surfaceTag ? <SurfaceMark tag={surfaceTag} color={c.muted} /> : null}
           <Text variant="caption" tone="muted">
             {when.time(m.createdAt)}
           </Text>
@@ -814,7 +826,6 @@ function RowBody({
         <SwipeSlide on={bubbled} style={styles.meSlide}>
           <RowPartContext.Provider value={cardTop}>
             <View style={[styles.meParts, { gap: rhythm.part }]}>
-              {viaTag ? <View style={styles.meEnd}>{viaTag}</View> : null}
               {m.pinned ? (
                 <View style={[styles.pinLine, styles.meEnd, { marginBottom: PIN_GAP - rhythm.part }]}>
                   <PinMark />
@@ -850,6 +861,12 @@ function RowBody({
                   <LocalFiles files={localFiles} align="end" sending={m.local === "pending"} />
                 </View>
               ) : null}
+              {/* In bubbles the time waits on the pull: what it came through stays under it. */}
+              {bubbled && viaFoot ? (
+                <View style={styles.meEnd}>
+                  <ViaLine via={viaFoot} />
+                </View>
+              ) : null}
               {cards}
               {missionDecision}
               {foot}
@@ -860,7 +877,7 @@ function RowBody({
             bubbles a pull to the left shows it instead. */}
           {m.local !== "failed" && (run === "end" || run === "solo") && !bubbled ? (
             <View style={[styles.meTime, { marginTop: rhythm.part / 2 }]}>
-              {surfaceTag ? <SurfaceMark tag={surfaceTag} color={c.faint} /> : null}
+              {viaFoot ? <ViaLine via={viaFoot} dot /> : null}
               <Text variant="caption" tone="faint">
                 {when.time(m.createdAt)}
               </Text>
@@ -925,21 +942,11 @@ function RowBody({
         />
       ) : null}
       {reminder && !headed ? <Tag icon="bell" label={t("channel.reminder")} /> : null}
-      {viaTag}
       {asker ? (
         <Tag
           icon="person"
           label={askerId === meId ? t("chat.notice.askedByYou") : t("chat.notice.askedBy", { person: asker })}
           hint={t("chat.notice.askedByTip", { person: asker, agent: name })}
-        />
-      ) : null}
-      {surfaceTag ? (
-        <Tag
-          icon="chat"
-          lead={<MarkIcon uri={iconUri(serverUrl(), surfaceTag.mark)} fallback="chat" size={12} color={c.muted} />}
-          label={surfaceTag.label}
-          hint={surfaceTag.hint}
-          wrap
         />
       ) : null}
       {routine && !headed ? (
@@ -984,6 +991,7 @@ function RowBody({
           {agent.role}
         </Text>
       ) : null}
+      {viaText && !bubbled ? <ViaLine via={viaText} dot={!compact} /> : null}
       {!inBubble && !compact ? clock(false) : null}
       {brainWait ? <AwayPill message={m} /> : null}
       {m.pinned ? <PinMark /> : null}
@@ -1056,7 +1064,7 @@ function RowBody({
   // a bubble or not; on compact's one line, and on a card alone, it stays a tag on the name line.
   const headed = Boolean(routine || reminding) && !compact && Boolean(inBubble || words);
   const tagged = Boolean(
-    app || via || asker || surfaceTag || ((reminder || routine) && !headed) || talker || helping || m.pinned,
+    app || (viaText && !bubbled) || asker || ((reminder || routine) && !headed) || talker || helping || m.pinned,
   );
   // Whom a reminder is for: me, or someone the workspace names (else the handle its words opened with).
   const remindsMe = reminding?.forUserId ? reminding.forUserId === meId : mentionsMe;
@@ -1258,6 +1266,7 @@ function RowBody({
                     </View>
                   ) : null}
                   {media ? <ChatMedia media={media} liveId={m.id} /> : null}
+                  {bubbled && viaFoot ? <ViaLine via={viaFoot} /> : null}
                   {body && words && !m.local && HTTPS_LINK_RE.test(body) ? (
                     <LinkPreviews body={body} messageId={m.id} />
                   ) : null}
@@ -1621,26 +1630,20 @@ function ChoiceReply({ body, meta }: { body: string; meta: Record<string, unknow
  */
 function Tag({
   icon,
-  lead,
   label,
   onPress,
   hint,
-  wrap,
 }: {
-  icon: "bell" | "chat" | "clock" | "sparkle" | "bolt" | "person";
-  /** In place of the icon (an app's mark). */
-  lead?: ReactNode;
+  icon: "bell" | "clock" | "bolt" | "person";
   label: string;
   onPress?: () => void;
   hint?: string;
-  /** The whole label on as many lines as it needs, for a name nobody here chose (an operator's surface). */
-  wrap?: boolean;
 }) {
   const c = useColors();
   const chip = (
     <View style={[styles.tag, { backgroundColor: c.sunken }]} accessibilityHint={onPress ? undefined : hint}>
-      {lead ?? <Icon name={icon} size={12} color={c.muted} />}
-      <Text variant="caption" tone="muted" numberOfLines={wrap ? 0 : 1} style={styles.shrink}>
+      <Icon name={icon} size={12} color={c.muted} />
+      <Text variant="caption" tone="muted" numberOfLines={1} style={styles.shrink}>
         {label}
       </Text>
     </View>
@@ -1659,12 +1662,31 @@ function Tag({
   );
 }
 
-/** Beside the time of my own message written on the outside chat surface: its logo, the words read aloud. */
-function SurfaceMark({ tag, color }: { tag: { label: string; hint: string; mark: string | null }; color: string }) {
+interface ViaText {
+  lead: ReactNode;
+  label: string;
+  hint: string;
+}
+
+/**
+ * "via Claude Code" beside a message's time, quiet as the time; a tap says the whole sentence ("Sent by Ana through
+ * Claude Code"), which a screen reader hears too. `dot`: the time follows on its line.
+ */
+function ViaLine({ via, dot }: { via: ViaText; dot?: boolean }) {
+  const toast = useToast();
   return (
-    <View accessible accessibilityLabel={tag.label} accessibilityHint={tag.hint}>
-      <MarkIcon uri={iconUri(serverUrl(), tag.mark)} fallback="chat" size={12} color={color} />
-    </View>
+    <Pressable
+      onPress={() => toast({ title: via.hint })}
+      accessibilityLabel={via.label}
+      accessibilityHint={via.hint}
+      hitSlop={NAME_LINE_SLOP}
+      style={({ pressed }) => [styles.via, pressed && styles.pressedDim]}
+    >
+      {via.lead}
+      <Text variant="caption" tone="muted" style={styles.shrink}>
+        {dot ? `${via.label} ·` : via.label}
+      </Text>
+    </Pressable>
   );
 }
 
@@ -1910,6 +1932,7 @@ const styles = StyleSheet.create({
   // The routine report a message answers, unfolded under its name (like the notice line's text).
   // A plate in the words, as a quote's: the scale's item corner, the plates' room.
   report: { marginTop: 2, paddingHorizontal: 12, paddingVertical: 10, borderRadius: RADIUS.md },
+  via: { flexDirection: "row", alignItems: "center", gap: SPACE[1], flexShrink: 1 },
   tag: {
     flexDirection: "row",
     alignItems: "center",
