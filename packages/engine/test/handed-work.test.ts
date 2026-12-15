@@ -628,6 +628,8 @@ describe("the agent that handed it goes on when a step of its own waits on the r
     f = await setup({ askAgent: true, judge: judging(0.9) });
     expect((await handedAndBack({ confidential: true })).runs).toHaveLength(1);
     expect(judged("hand_off_next")).toHaveLength(0);
+    const main = await listMessages(f.db, f.owner.id, f.org.id, f.general.id);
+    expect(main.some((m) => m.author.type === "agent")).toBe(false);
   });
 
   test("a sender still at work takes the result into its turn, without asking the judge", async () => {

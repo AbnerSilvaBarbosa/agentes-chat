@@ -1870,10 +1870,21 @@ describe("tell_agent: what comes of work handed off comes back by itself (ADR 00
     expect(refsOf(back as { meta: Record<string, unknown> }).wake).toBeUndefined();
     expect(await runsOf(f.agent.id)).toHaveLength(1);
     const report = (await f.db.select().from(schema.messages)).find(
-      (m) => m.channelId === f.general.id && m.authorAgentId === infra.id,
+      (m) => m.channelId === f.general.id && m.authorAgentId === infra.id && m.threadId,
     );
     expect(report?.body).toBe("Taxa de erro em 0,1%, normal.");
     expect(report?.meta.handedReport).toBeDefined();
+    const main = (await listMessages(f.db, f.owner.id, f.org.id, f.general.id)).filter(
+      (m) => m.author.type === "agent",
+    );
+    expect(main).toHaveLength(1);
+    expect(main[0]).toMatchObject({
+      author: { id: infra.id },
+      body: "Taxa de erro em 0,1%, normal.",
+      meta: { replyTo: { messageId: await firstAsk() }, handOffResult: { fromMessageId: report?.id } },
+    });
+    const talk = await consultationConversation(f.db, f.org.id, f.general.id, row?.id ?? "");
+    expect(talk?.messages.filter((m) => m.body === report?.body)).toHaveLength(1);
     // Nothing woke Infra again to read anything.
     expect(await runsOf(infra.id)).toHaveLength(1);
     // The model calls: Dev's turn (the hand-off, then its line) and Infra's answer. No relay turn reads the result.
@@ -1881,6 +1892,34 @@ describe("tell_agent: what comes of work handed off comes back by itself (ADR 00
     expect(asked.filter((m) => m.includes("did with the work you handed it"))).toEqual([]);
     expect(asked).toHaveLength(3);
   });
+
+  for (const goesOn of [true, false]) {
+    test(`the coordinator wakes and ${goesOn ? "finishes the job" : "passes"}: exactly one result in the DM`, async () => {
+      const hand = handing([{ agent: "@infra", message: "Check the error rate." }], {
+        Infra: () => answer("The error rate is 0.1%."),
+      });
+      f = await setup({
+        askAgent: true,
+        judge: (kind) => (kind === "hand_off_next" ? 0.9 : notesMatter(kind)),
+        reply: (req) =>
+          lastText(req).includes("did with the work you handed it")
+            ? answer(goesOn ? "All checks passed. I published the release." : "NO_REPLY")
+            : hand(req),
+      });
+      await addInfra();
+      const dm = await openDm(f.db, f.owner.id, f.org.id, { agentId: f.agent.id });
+      const request = await postPersonMessage({ db: f.db, pubsub: f.pubsub }, f.owner.id, f.org.id, dm.id, {
+        body: "Check the release with infra.",
+      });
+      await drainOutbox(f.db, f.handlers);
+      expect(await runsOf(f.agent.id)).toHaveLength(2);
+      const main = await listMessages(f.db, f.owner.id, f.org.id, dm.id);
+      expect(main.map((m) => m.body)).toEqual([
+        request.body,
+        goesOn ? "All checks passed. I published the release." : "The error rate is 0.1%.",
+      ]);
+    });
+  }
 
   test("a bare acknowledgement closes as told: no notice and no run", async () => {
     f = await setup({
@@ -2013,13 +2052,20 @@ describe("tell_agent: what comes of work handed off comes back by itself (ADR 00
     expect((await consultations()).map((c) => c.status)).toEqual(["open", "open"]);
 
     await release(infra.id);
+    const timeline = async () =>
+      (await listMessages(f.db, f.owner.id, f.org.id, f.general.id)).filter((m) => m.author.type === "agent");
     // Infra is back, Ops still on it: nothing goes out yet.
+    expect(await timeline()).toEqual([]);
     expect((await consultations()).find((c) => c.targetAgentId === infra.id)?.status).toBe("answered");
     expect(await notesBack()).toEqual([]);
     expect(await runsOf(f.agent.id)).toHaveLength(1);
 
     await release(ops.id);
     const back = await notesBack();
+    const results = await timeline();
+    expect(results).toHaveLength(1);
+    expect(results[0]?.body).toContain("Taxa de erro normal.");
+    expect(results[0]?.body).toContain("Fila vazia.");
     // Each reported to the person itself (its handed work): the sender is not woken to relay them.
     expect(back.map((m) => [refsOf(m).agentId, refsOf(m).wake ?? null])).toEqual([
       [infra.id, null],
@@ -2322,6 +2368,9 @@ describe("tell_agent: what comes of work handed off comes back by itself (ADR 00
     await drainOutbox(f.db, handlers);
     const parent = (await consultations()).find((c) => c.targetAgentId === infra.id);
     expect((await runsOf(infra.id))[0]?.status).toBe("done");
+    const timeline = async () =>
+      (await listMessages(f.db, f.owner.id, f.org.id, f.general.id)).filter((m) => m.author.type === "agent");
+    expect(await timeline()).toEqual([]);
     // Its reply joins as it closes: nothing came back yet.
     expect(parent).toMatchObject({ status: "open", answer: null });
     expect((await consultationsIn(f.db, f.org.id, f.general.id)).find((c) => c.id === parent?.id)?.waiting).toBe(
@@ -2338,6 +2387,10 @@ describe("tell_agent: what comes of work handed off comes back by itself (ADR 00
     expect(back.map((m) => [m.channelId, refsOf(m).agentId])).toEqual([[f.general.id, infra.id]]);
     expect(await runsOf(infra.id)).toHaveLength(1);
     expect(await runsOf(ops.id)).toHaveLength(1);
+    const results = await timeline();
+    expect(results).toHaveLength(1);
+    expect(results[0]?.body).toContain("Deploy ok");
+    expect(results[0]?.body).toContain("Fila limpa.");
     // Infra and Ops each reported to the person themselves: Dev is not woken to relay it.
     expect(await runsOf(f.agent.id)).toHaveLength(1);
   });

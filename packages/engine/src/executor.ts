@@ -2614,7 +2614,10 @@ async function executeRunInner(
   // Started by a routine: its answer carries the routine (the app shows a small tag on the
   // agent's message, since the routine's own call isn't shown), and it may end in silence.
   const triggerMessage = trigger ?? topTrigger ?? (await getMessage(db, run.orgId, run.triggerMessageId));
-  const triggerNotice = (triggerMessage?.meta?.notice as { kind?: unknown } | undefined)?.kind;
+  const notice = triggerMessage?.meta?.notice as
+    | { kind?: unknown; refs?: { runId?: string; home?: string } }
+    | undefined;
+  const triggerNotice = notice?.kind;
   const wokenByResult = triggerNotice === "proposal_result" || triggerNotice === "wait_result";
   /** Woken by a person's first delivery (`first-delivery.ts`): its replies carry `meta.firstDelivery`. */
   const firstDelivery = triggerNotice === "first_delivery";
@@ -4427,8 +4430,22 @@ async function executeRunInner(
     await addRunStep(db, run, "context", {
       passed: { how, ...(reason ? { reason } : {}), ...(silent ? { silent } : {}) },
     });
-    const done = await transitionRun(db, run.id, "running", "done", { error: null, transcript: storedTranscript(t) });
-    if (!done) throw new PermanentJobError("run changed state while executing");
+    // A coordinator woken only to check a delegate's work may have nothing to add. Its pass leaves the
+    // delegate's report as the final result, just as if the coordinator had never been woken.
+    const reportsFor =
+      run.replyInThread &&
+      triggerNotice === "consult_reply" &&
+      notice?.refs?.home &&
+      triggerMessage?.authorAgentId === run.agentId
+        ? notice.refs.runId
+        : null;
+    const finish = async (tx: Executor) => {
+      const done = await transitionRun(tx, run.id, "running", "done", { error: null, transcript: storedTranscript(t) });
+      if (!done) throw new PermanentJobError("run changed state while executing");
+      return reportsFor ? postHandOffResult(tx, done, { reportsFor }) : null;
+    };
+    const result = reportsFor ? await db.transaction(finish) : await finish(db);
+    if (result) await publishMessageCreated(deps.pubsub, messageView(result));
     // Said nothing at all: the apps drop its "thinking" and show nobody is answering.
     if (silent) await publishChannelEvent(deps.pubsub, { type: "agent.passed", ...where });
     await publishChannelEvent(deps.pubsub, event("done"));
@@ -8042,7 +8059,10 @@ async function executeRunInner(
           transcript: storedTranscript(t),
         });
         if (!done) throw new PermanentJobError("run changed state while executing");
-        return { reply: message, handOffResult: message ? await postHandOffResult(tx, done, message) : null };
+        return {
+          reply: message,
+          handOffResult: message ? await postHandOffResult(tx, done, { reply: message }) : null,
+        };
       });
       prof.mark("persist");
       if (reply) {

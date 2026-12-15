@@ -69,6 +69,7 @@ import { MAX_HANDOFF_LINKS, refusedAtLimit, runStretchOf, stretchStop } from "./
 import { channelReaderSql } from "./task-access";
 import { noAgentText } from "./team";
 import type { ToolContext, ToolDefinition, ToolOutput, ToolSource } from "./tools/types";
+import { postHandOffResult } from "./turn-thread";
 import { untrustedBlock } from "./untrusted";
 import { USAGE_WAIT_CODES } from "./usage-pause";
 import { handOverWork, moveHandOffTurnToThread } from "./works";
@@ -1783,9 +1784,9 @@ export async function reportHandOffs(deps: Deps, asker: AgentRun) {
   const since = candidates.reduce<Date | null>((a, c) => (a && a <= c.createdAt ? a : c.createdAt), null);
   const files = since ? await handOffFiles(deps.db, asker, since).catch(() => []) : [];
   const judged = new Set(candidates.map((c) => c.id));
-  const delivered = await deps.db.transaction(async (tx) => {
+  const { delivered, result } = await deps.db.transaction(async (tx) => {
     const claimed = await tx.update(agentConsultations).set({ reportedAt: new Date() }).where(ready).returning();
-    if (claimed.length === 0) return [];
+    if (claimed.length === 0) return { delivered: [], result: null };
     const waiting = await tx
       .selectDistinct({ handle: agents.handle })
       .from(agentConsultations)
@@ -1848,9 +1849,11 @@ export async function reportHandOffs(deps: Deps, asker: AgentRun) {
           ),
         );
     }
-    return out;
+    const result = !wakes && !pending ? await postHandOffResult(tx, asker, { reportsFor: asker.id }) : null;
+    return { delivered: out, result };
   });
   for (const d of delivered) await publishDelivery(deps.pubsub, d).catch(() => {});
+  if (result && deps.pubsub) await publishMessageCreated(deps.pubsub, messageView(result)).catch(() => {});
   return delivered;
 }
 
@@ -2885,6 +2888,8 @@ async function exchangeMessages(
             isNull(messages.deletedAt),
             gte(messages.createdAt, new Date(Math.min(...exchanges.flatMap((e) => e.since?.getTime() ?? [])))),
             or(...inScope),
+            // The same result may also be on the main timeline. The exchange shows only the original.
+            sql`not (${messages.meta} ? 'handOffResult')`,
             ...(ids.length > 0 ? [notInArray(messages.id, ids)] : []),
           ),
         )
