@@ -325,7 +325,7 @@ import { ChannelPinnedBar } from "@/components/ChannelPins";
 import { InlineProposal, MemoryChangeCard, QuestionCard, SecretCard } from "@/components/ChatCards";
 import {
   AppAuthorTags,
-  AppViaTag,
+  AppViaMark,
   AskedByTag,
   MessageHead,
   NoticeLine,
@@ -5548,9 +5548,7 @@ export const TimelineMessage = memo(function TimelineMessage({
       name
     );
   const authorTags =
-    m.author.type !== "app" &&
-    m.author.id &&
-    (((reminder || routine) && !headed) || via || asker || talker || helping) ? (
+    m.author.type !== "app" && m.author.id && (((reminder || routine) && !headed) || asker || talker || helping) ? (
       <>
         {reminder && !headed && (
           <span className="msg-reminder">
@@ -5561,7 +5559,6 @@ export const TimelineMessage = memo(function TimelineMessage({
         {routine && !headed && (
           <RoutineTag routine={routine} report={report} open={reportOpen} onToggle={() => setReportOpen((o) => !o)} />
         )}
-        {via && <AppViaTag via={via} person={name} />}
         {asker && <AskedByTag person={asker} agent={name} mine={askerId === me.user.id} />}
         {talker && (
           <span
@@ -5579,6 +5576,10 @@ export const TimelineMessage = memo(function TimelineMessage({
   // time while it waits. In the other looks its name line keeps the asked time until the card ends with its own
   // (request-card.css). A grouped row and Compact keep their own times.
   const rowLook = helpingLook ?? look;
+  // A run of rows shares its app (`sameByline`): its "via" line stands once, where the run's time is seen. Under the
+  // last bubble, or my last row in Confortável, else on the first row's head.
+  const footsRun = rowLook?.style === "bubbles" || (own && (rowLook?.style ?? "comfortable") === "comfortable");
+  const viaHere = footsRun ? run !== "start" && run !== "mid" : !(grouped && !waiting && !pair);
   const askOnly =
     !live &&
     !own &&
@@ -5686,7 +5687,13 @@ export const TimelineMessage = memo(function TimelineMessage({
         gutterTime={live ? undefined : <time dateTime={m.createdAt}>{formatClock(i18n.language, m.createdAt)}</time>}
         meta={m.local || live ? undefined : details}
         note={joinedTip ? { label: t("chat.joined.label"), tip: joinedTip } : undefined}
-        mark={viaSurface ? <SurfaceViaMark via={viaSurface} person={name} /> : undefined}
+        mark={
+          via && viaHere ? (
+            <AppViaMark via={via} person={name} />
+          ) : viaSurface ? (
+            <SurfaceViaMark via={viaSurface} person={name} />
+          ) : undefined
+        }
         // Its words arriving: its time and its stop after the time it started (the bar no longer says them).
         status={
           liveWaiting
