@@ -11,11 +11,5 @@
       "See the latest data from a dashboard.": "查看仪表板的最新数据。",
       "Open a widget in agentes and add it to your Home Screen.": "在 agentes 中打开小组件并将其添加到主屏幕。"
     }
-  },
-  "android": {
-    "home_widget_name": "仪表板小组件",
-    "home_widget_choose": "选择小组件",
-    "home_widget_description": "查看仪表板的最新数据。",
-    "home_widget_empty": "在 agentes 中打开小组件并将其添加到主屏幕。"
   }
 }

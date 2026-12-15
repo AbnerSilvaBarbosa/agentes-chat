@@ -11,11 +11,5 @@
       "See the latest data from a dashboard.": "Sieh dir die neuesten Daten eines Dashboards an.",
       "Open a widget in agentes and add it to your Home Screen.": "Öffne ein Widget in agentes und füge es dem Startbildschirm hinzu."
     }
-  },
-  "android": {
-    "home_widget_name": "Dashboard-Widget",
-    "home_widget_choose": "Widget auswählen",
-    "home_widget_description": "Sieh dir die neuesten Daten eines Dashboards an.",
-    "home_widget_empty": "Öffne ein Widget in agentes und füge es dem Startbildschirm hinzu."
   }
 }

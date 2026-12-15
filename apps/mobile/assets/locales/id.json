@@ -11,11 +11,5 @@
       "See the latest data from a dashboard.": "Lihat data terbaru dari dasbor.",
       "Open a widget in agentes and add it to your Home Screen.": "Buka widget di agentes dan tambahkan ke layar utama."
     }
-  },
-  "android": {
-    "home_widget_name": "Widget dasbor",
-    "home_widget_choose": "Pilih widget",
-    "home_widget_description": "Lihat data terbaru dari dasbor.",
-    "home_widget_empty": "Buka widget di agentes dan tambahkan ke layar utama."
   }
 }

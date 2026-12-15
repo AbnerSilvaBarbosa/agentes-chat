@@ -11,11 +11,5 @@
       "See the latest data from a dashboard.": "Bekijk de nieuwste gegevens van een dashboard.",
       "Open a widget in agentes and add it to your Home Screen.": "Open een widget in agentes en voeg deze toe aan je beginscherm."
     }
-  },
-  "android": {
-    "home_widget_name": "Dashboardwidget",
-    "home_widget_choose": "Kies een widget",
-    "home_widget_description": "Bekijk de nieuwste gegevens van een dashboard.",
-    "home_widget_empty": "Open een widget in agentes en voeg deze toe aan je beginscherm."
   }
 }
