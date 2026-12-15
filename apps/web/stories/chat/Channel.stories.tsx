@@ -330,9 +330,16 @@ export const GroupedMessages: StoryObj = {
   tags: ["mid-width", "long-text"],
 };
 
-function photoAlbum(list: boolean) {
+function photoAlbum(view: "small" | "mixed" | "list") {
   return screen(`/org/${ORG_ID}/c/${ENG_ID}`, {
-    state: albumConversation,
+    state(state) {
+      albumConversation(state);
+      // Each example fits the viewport, including the pair at the start of the conversation.
+      state.messages = state.messages.filter(
+        (m) => m.channelId !== ENG_ID || (view === "small" ? m.id !== "album" : m.id === "album"),
+      );
+      return state;
+    },
     prepare: async (api) => {
       const urls = new Map<string, string>();
       const ids = new Map<string, string>();
@@ -365,6 +372,14 @@ function photoAlbum(list: boolean) {
       api.artifacts.fileBlob = (org, key, version) => fileBlob(org, ids.get(key) ?? key, version);
     },
     play: async (context) => {
+      if (view === "small") {
+        await expect(await within(document.body).findByText("My three favorites")).toBeVisible();
+        await waitFor(
+          () => expect(document.querySelectorAll("[data-album] .artifact-tile__picture img")).toHaveLength(5),
+          { timeout: 5000 },
+        );
+        return;
+      }
       const count = await within(document.body).findByText("+3");
       await expect(count).toBeVisible();
       const message = count.closest("article");
@@ -374,7 +389,7 @@ function photoAlbum(list: boolean) {
       });
       for (const photo of message.querySelectorAll<HTMLImageElement>(".artifact-tile__picture img"))
         await photo.decode();
-      if (list) {
+      if (view === "list") {
         const { t } = storyI18n(context);
         const title = t("artifacts.files", { count: 8 });
         within(message)
@@ -388,5 +403,6 @@ function photoAlbum(list: boolean) {
   });
 }
 
-export const PhotoAlbums: StoryObj = photoAlbum(false);
-export const AlbumContents: StoryObj = photoAlbum(true);
+export const PhotoAlbums: StoryObj = photoAlbum("small");
+export const MixedAlbum: StoryObj = photoAlbum("mixed");
+export const AlbumContents: StoryObj = photoAlbum("list");
