@@ -745,12 +745,12 @@ export async function updateCalendarEvent(
         );
         const { id: _id, createdAt: _c, updatedAt: _u, ...copy } = row;
         const fields = patched(row, patch, { start: at, end: new Date(at.getTime() + duration) });
-        let nextRule: EventRule | null =
-          patch.rule !== undefined || patch.recurrence !== undefined
-            ? (patch.rule ?? LEGACY_RULES[patch.recurrence ?? "none"] ?? null)
-            : stored;
-        if (nextRule?.count) {
-          // The new series gets the occurrences the old one had left.
+        const keepRule = patch.rule === undefined && patch.recurrence === undefined;
+        let nextRule: EventRule | null = keepRule
+          ? stored
+          : (patch.rule ?? LEGACY_RULES[patch.recurrence ?? "none"] ?? null);
+        if (keepRule && nextRule?.count) {
+          // Only an inherited rule counts occurrences before the split.
           const before = occurrences({ ...row, exdates: [] }, row.startAt, at).length;
           nextRule = { ...nextRule, count: Math.max(1, nextRule.count - before) };
         }
