@@ -68,6 +68,7 @@ import { chatHref } from "../links/logic";
 import { useFailed } from "../routines/hooks";
 import { AgentFace } from "../shared/Face";
 import { useColors, useDirectory, useMeId } from "../shared/hooks";
+import { teamWeekControls } from "./logic";
 import { openRightHandSettings } from "./SettingsScreen";
 
 const NANO = 1_000_000_000;
@@ -805,16 +806,5 @@ const styles = StyleSheet.create({
   /** The reader's own numbers, right under the head or the lead, before the counts. */
   kpis: { marginTop: 12 },
   foot: { marginTop: 12, paddingBottom: 4, gap: 8 },
-  // Secondary actions share one line while they fit. A long schedule gets its own line and touch target.
-  controls: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    alignItems: "center",
-    justifyContent: "space-between",
-    minHeight: TOUCH,
-    columnGap: 16,
-    rowGap: 8,
-  },
-  when: { maxWidth: "100%" },
-  whenContent: { minHeight: TOUCH, justifyContent: "center" },
+  ...teamWeekControls(os),
 });
