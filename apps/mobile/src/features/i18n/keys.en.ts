@@ -504,8 +504,22 @@ export const featureKeysEn = {
     uploadFailed: "Couldn't send the file.",
     /** Under a message, once: two taps on any message send the thumbs up. */
     doubleTapHint: "Double tap = 👍",
-    /** The emoji palette in a message's menu. */
+    /** The emoji palette in a message's menu, and the sheet of every other emoji. */
     react: "React",
+    /** A held message's menu (ADR 0310). */
+    hold: {
+      /** The row that opens the rest of the actions, and the head that goes back from them. */
+      more: "More",
+      /** "+" beside the quick reactions. */
+      moreReactions: "More reactions",
+      /** The album's row: its screen (four or more) or the picture viewer. */
+      seePhotos_one: "See the photo",
+      seePhotos_other: "See all {{count}} photos",
+      seeVideos_one: "See the video",
+      seeVideos_other: "See all {{count}} videos",
+      seeAll_one: "See it",
+      seeAll_other: "See all {{count}}",
+    },
     attach: {
       remove: "Remove {{name}}",
       /** What a screen reader says of a picture waiting to be sent. */

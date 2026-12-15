@@ -450,6 +450,16 @@
     "uploadFailed": "Die Datei ließ sich nicht senden.",
     "doubleTapHint": "Doppeltippen = 👍",
     "react": "Reagieren",
+    "hold": {
+      "more": "Mehr",
+      "moreReactions": "Weitere Reaktionen",
+      "seePhotos_one": "Foto ansehen",
+      "seePhotos_other": "Alle {{count}} Fotos ansehen",
+      "seeVideos_one": "Video ansehen",
+      "seeVideos_other": "Alle {{count}} Videos ansehen",
+      "seeAll_one": "Ansehen",
+      "seeAll_other": "Alle {{count}} ansehen"
+    },
     "attach": {
       "remove": "{{name}} entfernen",
       "waiting": "{{name}}, wartet auf das Senden",

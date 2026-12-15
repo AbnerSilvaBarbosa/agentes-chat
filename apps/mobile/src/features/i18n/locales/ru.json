@@ -480,6 +480,22 @@
     "uploadFailed": "Не удалось отправить файл.",
     "doubleTapHint": "Двойное нажатие = 👍",
     "react": "Отреагировать",
+    "hold": {
+      "more": "Ещё",
+      "moreReactions": "Другие реакции",
+      "seePhotos_one": "Смотреть {{count}} фото",
+      "seePhotos_few": "Смотреть все {{count}} фото",
+      "seePhotos_many": "Смотреть все {{count}} фото",
+      "seePhotos_other": "Смотреть все {{count}} фото",
+      "seeVideos_one": "Смотреть {{count}} видео",
+      "seeVideos_few": "Смотреть все {{count}} видео",
+      "seeVideos_many": "Смотреть все {{count}} видео",
+      "seeVideos_other": "Смотреть все {{count}} видео",
+      "seeAll_one": "Смотреть {{count}}",
+      "seeAll_few": "Смотреть все {{count}}",
+      "seeAll_many": "Смотреть все {{count}}",
+      "seeAll_other": "Смотреть все {{count}}"
+    },
     "attach": {
       "remove": "Убрать {{name}}",
       "waiting": "{{name}}, ждёт отправки",

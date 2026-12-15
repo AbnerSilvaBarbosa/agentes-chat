@@ -1078,6 +1078,30 @@
   "chat.react": {
     "value": "React"
   },
+  "chat.hold.more": {
+    "value": "More"
+  },
+  "chat.hold.moreReactions": {
+    "value": "More reactions"
+  },
+  "chat.hold.seePhotos": {
+    "value": {
+      "one": "See the photo",
+      "other": "See all {{count}} photos"
+    }
+  },
+  "chat.hold.seeVideos": {
+    "value": {
+      "one": "See the video",
+      "other": "See all {{count}} videos"
+    }
+  },
+  "chat.hold.seeAll": {
+    "value": {
+      "one": "See it",
+      "other": "See all {{count}}"
+    }
+  },
   "chat.attach.remove": {
     "value": "Remove {{name}}"
   },

@@ -435,6 +435,13 @@
     "uploadFailed": "ファイルを送信できませんでした。",
     "doubleTapHint": "ダブルタップ = 👍",
     "react": "リアクション",
+    "hold": {
+      "more": "その他",
+      "moreReactions": "ほかのリアクション",
+      "seePhotos_other": "{{count}}枚の写真を見る",
+      "seeVideos_other": "{{count}}本の動画を見る",
+      "seeAll_other": "{{count}}件すべて見る"
+    },
     "attach": {
       "remove": "{{name}}を外す",
       "waiting": "{{name}}、送信待ち",

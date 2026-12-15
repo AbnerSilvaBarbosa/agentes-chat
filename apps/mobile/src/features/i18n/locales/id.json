@@ -435,6 +435,13 @@
     "uploadFailed": "Tidak bisa mengirim file.",
     "doubleTapHint": "Ketuk dua kali = 👍",
     "react": "Beri reaksi",
+    "hold": {
+      "more": "Lainnya",
+      "moreReactions": "Reaksi lainnya",
+      "seePhotos_other": "Lihat {{count}} foto",
+      "seeVideos_other": "Lihat {{count}} video",
+      "seeAll_other": "Lihat semua {{count}}"
+    },
     "attach": {
       "remove": "Hapus {{name}}",
       "waiting": "{{name}}, menunggu dikirim",

@@ -450,6 +450,16 @@
     "uploadFailed": "Het bestand kon niet worden verstuurd.",
     "doubleTapHint": "Dubbeltik = 👍",
     "react": "Reageren",
+    "hold": {
+      "more": "Meer",
+      "moreReactions": "Meer reacties",
+      "seePhotos_one": "Foto bekijken",
+      "seePhotos_other": "Alle {{count}} foto's bekijken",
+      "seeVideos_one": "Video bekijken",
+      "seeVideos_other": "Alle {{count}} video's bekijken",
+      "seeAll_one": "Bekijken",
+      "seeAll_other": "Alle {{count}} bekijken"
+    },
     "attach": {
       "remove": "{{name}} weghalen",
       "waiting": "{{name}}, wacht op versturen",

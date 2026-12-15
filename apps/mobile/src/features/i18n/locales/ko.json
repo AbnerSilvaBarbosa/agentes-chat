@@ -435,6 +435,13 @@
     "uploadFailed": "파일을 보내지 못했어요.",
     "doubleTapHint": "두 번 탭 = 👍",
     "react": "반응",
+    "hold": {
+      "more": "더 보기",
+      "moreReactions": "다른 반응",
+      "seePhotos_other": "사진 {{count}}장 모두 보기",
+      "seeVideos_other": "동영상 {{count}}개 모두 보기",
+      "seeAll_other": "{{count}}개 모두 보기"
+    },
     "attach": {
       "remove": "{{name}} 제거",
       "waiting": "{{name}}, 전송 대기 중",

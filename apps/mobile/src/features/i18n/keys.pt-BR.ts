@@ -480,6 +480,16 @@ export const featureKeysPtBR = {
     uploadFailed: "Não deu para enviar o arquivo.",
     doubleTapHint: "Toque duplo = 👍",
     react: "Reagir",
+    hold: {
+      more: "Mais",
+      moreReactions: "Mais reações",
+      seePhotos_one: "Ver a foto",
+      seePhotos_other: "Ver as {{count}} fotos",
+      seeVideos_one: "Ver o vídeo",
+      seeVideos_other: "Ver os {{count}} vídeos",
+      seeAll_one: "Ver",
+      seeAll_other: "Ver todos os {{count}}",
+    },
     attach: {
       remove: "Tirar {{name}}",
       waiting: "{{name}}, esperando para enviar",

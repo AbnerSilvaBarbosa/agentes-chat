@@ -450,6 +450,16 @@
     "uploadFailed": "Dosya gönderilemedi.",
     "doubleTapHint": "Çift dokunuş = 👍",
     "react": "Tepki ver",
+    "hold": {
+      "more": "Daha fazla",
+      "moreReactions": "Diğer tepkiler",
+      "seePhotos_one": "Fotoğrafı gör",
+      "seePhotos_other": "{{count}} fotoğrafın hepsini gör",
+      "seeVideos_one": "Videoyu gör",
+      "seeVideos_other": "{{count}} videonun hepsini gör",
+      "seeAll_one": "Gör",
+      "seeAll_other": "{{count}} öğenin hepsini gör"
+    },
     "attach": {
       "remove": "{{name}} öğesini kaldır",
       "waiting": "{{name}}, gönderilmeyi bekliyor",

@@ -465,6 +465,19 @@
     "uploadFailed": "Impossible d'envoyer le fichier.",
     "doubleTapHint": "Toucher deux fois = 👍",
     "react": "Réagir",
+    "hold": {
+      "more": "Plus",
+      "moreReactions": "Plus de réactions",
+      "seePhotos_one": "Voir la photo",
+      "seePhotos_many": "Voir les {{count}} photos",
+      "seePhotos_other": "Voir les {{count}} photos",
+      "seeVideos_one": "Voir la vidéo",
+      "seeVideos_many": "Voir les {{count}} vidéos",
+      "seeVideos_other": "Voir les {{count}} vidéos",
+      "seeAll_one": "Voir",
+      "seeAll_many": "Tout voir ({{count}})",
+      "seeAll_other": "Tout voir ({{count}})"
+    },
     "attach": {
       "remove": "Retirer {{name}}",
       "waiting": "{{name}}, en attente d'envoi",
