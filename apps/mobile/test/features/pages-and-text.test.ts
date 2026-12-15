@@ -1,7 +1,8 @@
 import { expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { documentPage, documentText } from "../../src/features/files/document-preview";
+import { MAX_PREVIEW_BYTES } from "@agenteschat/client/lib/files";
+import { documentPage, documentText, documentTooLarge } from "../../src/features/files/document-preview";
 import { fileInfo, textChunks } from "../../src/features/files/logic";
 
 const src = (path: string) => readFileSync(join(import.meta.dir, "../../src", path), "utf8");
@@ -93,4 +94,28 @@ test("an HTML or Word preview can recover from eviction once and never loops thr
   expect(documentPage("open", "error")).toBe("failed");
   expect(documentPage("failed", "discarded")).toBe("failed");
   expect(documentPage("failed", "retry")).toBe("open");
+});
+
+test("only previews that load the full text become download-only beyond the shared byte limit", () => {
+  for (const view of ["text", "markdown", "html"] as const) {
+    expect(documentTooLarge({ view, size: MAX_PREVIEW_BYTES })).toBe(false);
+    expect(documentTooLarge({ view, size: MAX_PREVIEW_BYTES + 1 })).toBe(true);
+  }
+  for (const view of ["audio", "video", "pdf", "word", "sheet", "deck", "live"] as const)
+    expect(documentTooLarge({ view, size: MAX_PREVIEW_BYTES + 1 })).toBe(false);
+  expect(documentTooLarge(null)).toBe(false);
+  expect(documentTooLarge({ view: "html", size: null }, "<p>small page</p>")).toBe(false);
+  expect(documentTooLarge({ view: "html", size: null }, "界".repeat(Math.ceil(MAX_PREVIEW_BYTES / 3)))).toBe(true);
+});
+
+test("costly JSON stays readable as raw highlighted source without allocating a formatted copy", () => {
+  const dense = `["${"x".repeat(300000)}"]`;
+  const deep = `${"[".repeat(800)}1${"]".repeat(800)}`;
+  for (const source of [dense, deep]) {
+    expect(documentText("a.json", "", source)).toEqual({ language: "json", formatted: null });
+    expect(textChunks(source).join("")).toBe(source);
+  }
+  // Indentation only follows structure. Brackets and escaped quotes in strings do not increase depth.
+  const quoted = JSON.stringify({ brackets: '"['.repeat(800) });
+  expect(documentText("a.json", "", quoted).formatted).toContain('"brackets": ');
 });

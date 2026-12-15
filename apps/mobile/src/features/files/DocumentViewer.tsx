@@ -24,7 +24,7 @@ import { LoadFailed } from "../shared/FirstUse";
 import { useColors, useDirectory, useMeId, useOrgId } from "../shared/hooks";
 import { copyText, PushedHeader, successHaptic } from "../shared/parts";
 import { useFileActions } from "./actions";
-import { documentPage, documentText, supportsDocumentTalk } from "./document-preview";
+import { documentPage, documentText, documentTooLarge, supportsDocumentTalk } from "./document-preview";
 import { FileVoice } from "./FileVoice";
 import { fileInfo, fileRoute, textChunks } from "./logic";
 import { useFileLine } from "./MessageFiles";
@@ -69,8 +69,10 @@ export function DocumentViewer({
   const query = useArtifact(orgId, id, version);
   const detail = query.data;
   const actions = useFileActions(detail);
-  const info = detail ? fileInfo(detail) : null;
-  const textual = info?.view === "markdown" || info?.view === "text";
+  const info = useMemo(() => (detail ? fileInfo(detail) : null), [detail]);
+  const inlineHtml = detail?.content.kind === "html" ? detail.content.html : undefined;
+  const tooLarge = useMemo(() => documentTooLarge(info, inlineHtml), [info, inlineHtml]);
+  const textual = !tooLarge && (info?.view === "markdown" || info?.view === "text");
   // The page's own text, read once for the page and for Copiar texto.
   const text = useFileText(detail, textual);
   // A PDF, drawn by the system's own renderer on both platforms.
@@ -124,21 +126,21 @@ export function DocumentViewer({
       ? [{ icon: "drive" as const, sf: "folder" as const, label: t("mobile.files.drive"), onPress: actions.drive }]
       : []),
   ];
-  // A type the app doesn't draw (or a sound this phone can't play): that it has no preview (its name is the bar's title
-  // already), and the way to open it in another app.
+  // Large text previews offer a download without fetching the file first. Other unsupported files can be shared.
   const noPreview = (
     <EmptyState
       size="page"
       icon="file"
       title={t("mobile.files.noPreviewTitle")}
-      subtitle={t("mobile.files.noPreview")}
+      subtitle={tooLarge ? t("files.tooBigToPreview") : t("mobile.files.noPreview")}
       action={
         <Button
           variant="secondary"
-          icon="share"
-          label={t("mobile.files.sendCopy")}
-          loading={actions.busy === "share"}
-          onPress={() => void actions.share()}
+          icon={tooLarge ? "download" : "share"}
+          label={tooLarge ? t("artifacts.download") : t("mobile.files.sendCopy")}
+          loading={actions.busy === (tooLarge ? "download" : "share")}
+          disabled={actions.busy !== null}
+          onPress={() => void (tooLarge ? actions.download() : actions.share())}
         />
       }
     />
@@ -185,6 +187,8 @@ export function DocumentViewer({
       ) : !detail || !info || media ? (
         // The text's shape while the file's details come (a picture or a video only until the viewer takes its place).
         <PageBones />
+      ) : tooLarge ? (
+        noPreview
       ) : info.view === "html" ? (
         <HtmlPage detail={detail} />
       ) : info.view === "sheet" ? (
