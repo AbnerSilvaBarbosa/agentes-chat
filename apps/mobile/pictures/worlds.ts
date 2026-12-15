@@ -22,6 +22,7 @@ import { renameSheet, SYSTEM, setValues, sheetIds, sheetLocale, writeDocument } 
 import { type ExampleWords, exampleWidgetSpec } from "@agenteschat/ui/widgets/spec";
 import { macWith, planAccount, used } from "../../web/stories/agents/limits";
 import { bundle, installedStudio, packageStory, studioApps } from "../../web/stories/chat/agent-package";
+import { groupFaces } from "../../web/stories/chat/group-faces";
 import { groupedMessages } from "../../web/stories/chat/grouped";
 import { lineOf, lodiOffers, OPEN_PAGE_WHY, openPageOffer } from "../../web/stories/chat/open-page";
 import { OVERNIGHT, VISITED_YESTERDAY } from "../../web/stories/chat/overnight";
@@ -47,7 +48,6 @@ import {
 } from "../../web/test/fake-api";
 import type { FakeSocket } from "../../web/test/fake-socket";
 import { notification } from "../../web/test/fakes/notifications";
-import { groupFaces } from "../../web/test/group-faces-fixture";
 
 /**
  * A made-up workspace a shot opens in (`screens.ts`), on the web tests' fake server seeded in English, as the web's

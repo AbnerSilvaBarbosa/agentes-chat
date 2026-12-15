@@ -1,4 +1,4 @@
-import { ADA_ID, ATLAS_ID, ENG_ID, type FakeState, GENERAL_ID, NOW } from "./fake-api";
+import { ADA_ID, ATLAS_ID, ENG_ID, type FakeState, GENERAL_ID, NOW } from "../../test/fake-api";
 
 const ago = (minutes: number) => new Date(NOW.getTime() - minutes * 60_000).toISOString();
 

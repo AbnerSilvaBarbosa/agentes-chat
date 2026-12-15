@@ -1,9 +1,9 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 import { type FakeState, fakeMachinesOf, meWithRole } from "../../test/fake-api";
-import { groupFaces } from "../../test/group-faces-fixture";
 import { account, MAC } from "../ai-accounts/shared";
 import { ATLAS_ID, ENG_ID, ORG_ID, screen } from "../app";
+import { groupFaces } from "../chat/group-faces";
 import { keyFocus, rightClick } from "../plays";
 import { edited, openNav } from "./shell";
 
