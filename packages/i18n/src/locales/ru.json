@@ -3892,21 +3892,6 @@
     "suggestions_few": "{{count}} предложения",
     "suggestions_many": "{{count}} предложений",
     "suggestions_other": "{{count}} предложения",
-    "stat": {
-      "done": "запусков завершено",
-      "stuck": "застряли",
-      "waiting": "ждут вас",
-      "budget": "из {{budget}} в этом месяце"
-    },
-    "worked": "Сработало",
-    "workedRuns_one": "{{name}}: {{count}} работа в #{{channel}}",
-    "workedRuns_few": "{{name}}: {{count}} работы в #{{channel}}",
-    "workedRuns_many": "{{name}}: {{count}} работ в #{{channel}}",
-    "workedRuns_other": "{{name}}: {{count}} работы в #{{channel}}",
-    "workedTasks_one": "{{name}}: закрыта {{count}} задача",
-    "workedTasks_few": "{{name}}: закрыто {{count}} задачи",
-    "workedTasks_many": "{{name}}: закрыто {{count}} задач",
-    "workedTasks_other": "{{name}}: закрыто {{count}} задачи",
     "improve": "Что улучшить",
     "needsYou": "Нужны вы",
     "approvals": {

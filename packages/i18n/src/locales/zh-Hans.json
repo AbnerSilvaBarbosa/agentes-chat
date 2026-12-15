@@ -3461,15 +3461,6 @@
     "title": "团队周报",
     "dayTitle": "每日摘要",
     "suggestions_other": "{{count}} 条建议",
-    "stat": {
-      "done": "已完成的运行",
-      "stuck": "卡住了",
-      "waiting": "在等你",
-      "budget": "本月预算 {{budget}}"
-    },
-    "worked": "做得好的",
-    "workedRuns_other": "{{name}} 在 #{{channel}} 完成了 {{count}} 项工作",
-    "workedTasks_other": "{{name}} 关闭了 {{count}} 个任务",
     "improve": "可以改进的",
     "needsYou": "需要你处理",
     "approvals": {
