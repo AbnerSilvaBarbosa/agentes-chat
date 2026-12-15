@@ -6979,10 +6979,39 @@
     "archive": {
       "action": "{{name}}をアーカイブ",
       "button": "アーカイブ",
-      "help": "エージェント一覧とチャンネルから外れ、ルーティンは停止します。会話、メモリ、履歴は残ります。",
+      "help": "チームから外れます。ルーティン、タスク、チャンネルを誰が引き継ぐか選べます。会話とメモリは残ります。",
       "title": "{{name}}をアーカイブしますか？",
       "text": "{{name}}はエージェント一覧とチャンネルから外れ、ルーティンは停止します。会話、メモリ、履歴は残ります。",
-      "done": "{{name}}をアーカイブしました。"
+      "done": "{{name}}をアーカイブしました。",
+      "intro": "{{name}}はチームから外れます。{{name}}に依存しているものをどうするか選んでください。",
+      "alone": "{{name}}はチームから外れます。{{name}}に依存しているものはありません。",
+      "kept": "メモリ、会話、アプリ、キー、コンピューター、サインインは残ります。アーカイブを解除するとすべて戻ります。",
+      "handTo": "{{name}}に引き継ぐ",
+      "takesOver": "{{name}}が担当",
+      "keepPaused": "一時停止のままにする",
+      "unassigned": "担当者なしにする",
+      "nobody": "なし",
+      "who": "引き継ぎ先: {{group}}",
+      "routinesKept_other": "{{count}}件のルーティンは一時停止のままです。",
+      "groups": {
+        "routines": "ルーティン",
+        "widgets": "ダッシュボードのウィジェット",
+        "tasks": "未完了のタスク",
+        "channels": "チャンネル",
+        "approvals": "承認待ち"
+      },
+      "widgetsOn_other": "{{boards}}のダッシュボード上",
+      "widgetsAny": "ワークスペースのダッシュボード上",
+      "channelsLeads": "{{channels}}を担当",
+      "channelsAnswers": "{{channels}}で作業",
+      "channelsBoth": "{{leads}}を担当し、{{answers}}で作業",
+      "approvalsText": "まだ誰も判断していないリクエスト",
+      "surfacesText_other": "{{accounts}}は応答しなくなります",
+      "outcome": {
+        "widgets": "ルーティンと一緒に移ります",
+        "approvals": "キャンセルされます",
+        "surfaces": "一時停止のままです"
+      }
     },
     "delete": {
       "action": "{{name}}を削除",
@@ -17205,7 +17234,8 @@
       "undoForbidden": "元に戻せるのは、エージェントが作業した相手、そのオーナー、または管理者だけです。",
       "undoSkillsAdmins": "スキルの変更を元に戻したりやり直したりできるのは、エージェントを編集できる人だけです。",
       "ownerBoth": "オーナーは人かロールのどちらかで、両方にはできません。どちらかを選んでください。",
-      "ownerRoleUnknown": "そのロールはこのワークスペースにもうありません。別のオーナーを選んでください。"
+      "ownerRoleUnknown": "そのロールはこのワークスペースにもうありません。別のオーナーを選んでください。",
+      "archiveSuccessor": "これを引き継げるチームのエージェントを選んでください。"
     },
     "account": {
       "notRestorable": "このアカウントはもう復元できません。",

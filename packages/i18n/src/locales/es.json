@@ -7512,10 +7512,47 @@
     "archive": {
       "action": "Archivar a {{name}}",
       "button": "Archivar",
-      "help": "Sale de la lista de agentes y de los canales, y las rutinas se detienen. Se conservan las conversaciones, la memoria y el historial.",
+      "help": "Sale del equipo. Tú eliges quién se encarga de sus rutinas, tareas y canales. Se conservan las conversaciones y la memoria.",
       "title": "¿Archivar a {{name}}?",
       "text": "{{name}} sale de la lista de agentes y de los canales, y las rutinas se detienen. Se conservan las conversaciones, la memoria y el historial.",
-      "done": "{{name}} fue archivado."
+      "done": "{{name}} fue archivado.",
+      "intro": "{{name}} sale del equipo. Elige qué pasa con lo que depende de él.",
+      "intro_female": "{{name}} sale del equipo. Elige qué pasa con lo que depende de ella.",
+      "alone": "{{name}} sale del equipo. Nada depende de él.",
+      "alone_female": "{{name}} sale del equipo. Nada depende de ella.",
+      "kept": "Se conserva: memoria, conversaciones, apps, claves, la computadora y el inicio de sesión. Todo vuelve si lo desarchivas.",
+      "handTo": "Pasar a {{name}}",
+      "takesOver": "{{name}} se encarga",
+      "keepPaused": "Dejar en pausa",
+      "unassigned": "Dejar sin asignar",
+      "nobody": "Nadie",
+      "who": "Quién se encarga: {{group}}",
+      "routinesKept_one": "{{count}} rutina quedó en pausa.",
+      "routinesKept_many": "{{count}} de rutinas quedaron en pausa.",
+      "routinesKept_other": "{{count}} rutinas quedaron en pausa.",
+      "groups": {
+        "routines": "Rutinas",
+        "widgets": "Widgets de panel",
+        "tasks": "Tareas abiertas",
+        "channels": "Canales",
+        "approvals": "Esperando aprobación"
+      },
+      "widgetsOn_one": "En el panel {{boards}}",
+      "widgetsOn_many": "En los paneles {{boards}}",
+      "widgetsOn_other": "En los paneles {{boards}}",
+      "widgetsAny": "En los paneles del espacio de trabajo",
+      "channelsLeads": "Dirige {{channels}}",
+      "channelsAnswers": "Trabaja en {{channels}}",
+      "channelsBoth": "Dirige {{leads}} y trabaja en {{answers}}",
+      "approvalsText": "Solicitudes que nadie decidió todavía",
+      "surfacesText_one": "{{accounts}} deja de responder",
+      "surfacesText_many": "{{accounts}} dejan de responder",
+      "surfacesText_other": "{{accounts}} dejan de responder",
+      "outcome": {
+        "widgets": "Van con las rutinas",
+        "approvals": "Se cancelan",
+        "surfaces": "Queda en pausa"
+      }
     },
     "delete": {
       "action": "Eliminar a {{name}}",
@@ -18348,7 +18385,8 @@
       "undoForbidden": "Solo la persona para quien trabajó el agente, su dueño o un admin puede deshacer esto.",
       "undoSkillsAdmins": "Solo quien puede editar el agente puede deshacer o rehacer un cambio en sus habilidades.",
       "ownerBoth": "El responsable es una persona o un rol, no ambos. Elige uno.",
-      "ownerRoleUnknown": "Ese rol ya no existe en este espacio de trabajo. Elige otro responsable."
+      "ownerRoleUnknown": "Ese rol ya no existe en este espacio de trabajo. Elige otro responsable.",
+      "archiveSuccessor": "Elige un agente del equipo al que puedas pasarle esto."
     },
     "account": {
       "notRestorable": "Esta cuenta ya no se puede restaurar.",
