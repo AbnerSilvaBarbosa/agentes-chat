@@ -3602,17 +3602,6 @@
     "dayTitle": "Günün özeti",
     "suggestions_one": "{{count}} öneri",
     "suggestions_other": "{{count}} öneri",
-    "stat": {
-      "done": "tamamlanan çalıştırma",
-      "stuck": "takıldı",
-      "waiting": "seni bekliyor",
-      "budget": "bu ay {{budget}} bütçenin"
-    },
-    "worked": "İşe yarayanlar",
-    "workedRuns_one": "{{name}}, #{{channel}} kanalında {{count}} iş yaptı",
-    "workedRuns_other": "{{name}}, #{{channel}} kanalında {{count}} iş yaptı",
-    "workedTasks_one": "{{name}} {{count}} görevi kapattı",
-    "workedTasks_other": "{{name}} {{count}} görevi kapattı",
     "improve": "İyileştirilecekler",
     "needsYou": "Sana ihtiyaç var",
     "approvals": {
@@ -4455,7 +4444,6 @@
   "teamChecks": {
     "group": "Ajanın tekrarlamadıkları",
     "teammate": "Tekrarlanmadı: <b>{{who}}</b> bunu {{when}} {{target}} ile zaten yaptı",
-    "self": "Tekrarlanmadı: bunu {{when}} {{target}} ile zaten yaptım",
     "someone": "Tekrarlanmadı: ekipten biri bunu {{when}} {{target}} ile zaten yaptı",
     "someonePersonal": "Tekrarlanmadı: bu, {{when}} {{target}} ile zaten yapılmıştı",
     "inChannel": "#{{channel}} kanalında",
@@ -5701,6 +5689,9 @@
     "askPlain": "Devam etmek için onayınız gerekiyor:",
     "askPlainOther": "Devam etmek için bir onay gerekiyor:",
     "seeDetails": "Ayrıntıları gör",
+    "hideDetails": "Ayrıntıları gizle",
+    "command": "Komut",
+    "commandIn": "{{language}} komutu",
     "notNow": "Şimdi değil",
     "askMany_one": "Bunun devam etmesi için onayınız gerekiyor:",
     "askMany_other": "Bu {{count}} işlemin devam etmesi için onayınız gerekiyor:",
@@ -5814,7 +5805,8 @@
       "leavesPersonal": "Başka birine gider · geri alınamaz",
       "noUndo": "Geri alınamaz",
       "revert": "Bir revert ile geri alınabilir",
-      "unsent": "Taslaklarda kalır: hiçbir şey gönderilmez"
+      "unsent": "Taslaklarda kalır: hiçbir şey gönderilmez",
+      "computer": "Çalıştığı bilgisayardaki dosyaları değiştirebilir"
     },
     "seeWholeText": "Metnin tamamını gör",
     "requestDetails": "Talep ayrıntıları",
@@ -5834,9 +5826,9 @@
       "unapproved": "Zamanı gelmeden kimse onaylamadı, bu yüzden hiçbir şey yapılmadı."
     },
     "titles": {
-      "run_code": "{{language}} kodu çalıştır",
+      "run_code": "Bir komut çalıştırmak",
       "upload_file": "{{path}} dosyasını Drive'a gönder",
-      "run_skill_script": "{{skill}} becerisinin {{path}} betiğini çalıştır",
+      "run_skill_script": "{{skill}} becerisini kullanmak",
       "post_message": "#{{channel}} kanalında paylaş",
       "request_permission": "Aç: {{permission}}",
       "delete_branches_one": "{{repo}} içinde {{count}} dalı sil",
@@ -5919,7 +5911,8 @@
       "send": "Gönder"
     },
     "waiting": {
-      "title": "Sizi bekleyenler"
+      "title": "Sizi bekleyenler",
+      "hint": "Onay istekleri, sorular ve bahsetmeler burada görünür."
     },
     "working": {
       "title": "Şu anda çalışanlar",
@@ -5979,13 +5972,25 @@
       "budget_low_other": "{{names}} için bütçeler bitmek üzere.",
       "computer_one": "{{names}} çevrimdışı ve ajanlar bekliyor.",
       "computer_other": "{{names}} çevrimdışı ve ajanlar bekliyor.",
+      "access_gap_one": "Ajanların {{names}} tarafından hep aynı retle karşılaşıyor. Tekrar denemek bir şey değiştirmez, bu yüzden erişim ver ya da kimin verebileceğini söyle.",
+      "access_gap_other": "Ajanların {{names}} tarafından hep aynı retlerle karşılaşıyor. Tekrar denemek bir şey değiştirmez, bu yüzden erişim ver ya da kimin verebileceğini söyle.",
+      "always_candidate_one": "Bu hafta {{names}} için gelen tüm istekleri onayladın ve hiçbirini reddetmedin.",
+      "always_candidate_other": "Bu hafta {{names}} için gelen tüm istekleri onayladın ve hiçbirini reddetmedin.",
+      "routines_orphaned_one": "{{names}} arşivlendi ve panolarının güncellemeleri durdu. Onları başka bir ajana ver.",
+      "routines_orphaned_other": "{{names}} arşivlendi ve panolarının güncellemeleri durdu. Onları başka ajanlara ver.",
+      "plan_limit_one": "{{names}} bugün sınırına ulaştı ve birkaç ajan bekliyor.",
+      "plan_limit_other": "{{names}} bugün sınırlarına ulaştı ve birkaç ajan bekliyor.",
       "ownSignIn": "{{computer}} üzerindeki {{cli}}",
       "act": {
         "sign_in": "Yeniden oturum aç",
         "held": "Hesabı görün",
         "reconnect": "Yeniden bağla",
         "budget": "Bütçeyi artır",
-        "computer": "Bilgisayarı değiştir"
+        "computer": "Bilgisayarı değiştir",
+        "access": "Erişimi gör",
+        "approvals": "Onayları ayarla",
+        "routines": "Rutinleri gör",
+        "plan": "Yapay zeka hesaplarını gör"
       }
     },
     "docTitleUnread": "({{count}}) Gelen kutusu",
@@ -23145,6 +23150,13 @@
     "stopOnHome": "Ana sayfadan kaldır",
     "onHome": "Ana sayfada",
     "onHomeDone": "Ana sayfa artık bu panoyu gösteriyor",
+    "switch": "Panoyu değiştir",
+    "seeAllBoards": "Tüm panoları gör",
+    "workspaceDefault": "Çalışma alanı varsayılanı",
+    "makeDefault": "Herkes için varsayılan yap",
+    "clearDefault": "Herkes için varsayılanı kaldır",
+    "defaultHint": "Mevcut ve yeni üyeler başka bir pano seçmedikçe ana sayfada bu panoyu görür.",
+    "clearDefaultHint": "Çalışma alanının varsayılanını kullanan üyeler tekrar Ana sayfam ekranını görür.",
     "groups": {
       "workspace": "Çalışma alanı",
       "roles": "Rolleriniz",

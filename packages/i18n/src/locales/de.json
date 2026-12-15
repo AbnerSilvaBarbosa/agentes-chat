@@ -3610,17 +3610,6 @@
     "dayTitle": "Tageszusammenfassung",
     "suggestions_one": "{{count}} Vorschlag",
     "suggestions_other": "{{count}} Vorschläge",
-    "stat": {
-      "done": "Durchläufe beendet",
-      "stuck": "hängen geblieben",
-      "waiting": "warten auf dich",
-      "budget": "von {{budget}} diesen Monat"
-    },
-    "worked": "Hat geklappt",
-    "workedRuns_one": "{{name}} hat {{count}} Auftrag in #{{channel}} erledigt",
-    "workedRuns_other": "{{name}} hat {{count}} Aufträge in #{{channel}} erledigt",
-    "workedTasks_one": "{{name}} hat {{count}} Aufgabe geschlossen",
-    "workedTasks_other": "{{name}} hat {{count}} Aufgaben geschlossen",
     "improve": "Zu verbessern",
     "needsYou": "Braucht dich",
     "approvals": {
@@ -4481,7 +4470,6 @@
   "teamChecks": {
     "group": "Was der Agent nicht wiederholt hat",
     "teammate": "Nicht wiederholt: <b>{{who}}</b> hat das {{when}} schon mit {{target}} gemacht",
-    "self": "Nicht wiederholt: Ich habe das {{when}} schon mit {{target}} gemacht",
     "someone": "Nicht wiederholt: Jemand im Team hat das {{when}} schon mit {{target}} gemacht",
     "someonePersonal": "Nicht wiederholt: Das wurde {{when}} schon mit {{target}} gemacht",
     "inChannel": "in #{{channel}}",
@@ -5729,6 +5717,9 @@
     "askPlain": "Ich brauche dein OK, um weiterzumachen:",
     "askPlainOther": "Ich brauche ein OK, um weiterzumachen:",
     "seeDetails": "Details ansehen",
+    "hideDetails": "Details ausblenden",
+    "command": "Befehl",
+    "commandIn": "Befehl in {{language}}",
     "notNow": "Nicht jetzt",
     "askMany_one": "Ich brauche dein OK, damit das weitergeht:",
     "askMany_other": "Ich brauche dein OK, damit diese {{count}} weitergehen:",
@@ -5842,7 +5833,8 @@
       "leavesPersonal": "Geht an jemand anderen · kann nicht rückgängig gemacht werden",
       "noUndo": "Kann nicht rückgängig gemacht werden",
       "revert": "Mit einem Revert rückgängig zu machen",
-      "unsent": "Bleibt in den Entwürfen: Es wird nichts gesendet"
+      "unsent": "Bleibt in den Entwürfen: Es wird nichts gesendet",
+      "computer": "Kann Dateien auf dem Computer ändern, auf dem er arbeitet"
     },
     "seeWholeText": "Ganzen Text ansehen",
     "requestDetails": "Details der Anfrage",
@@ -5862,9 +5854,9 @@
       "unapproved": "Niemand hat es rechtzeitig freigegeben, also ist nichts passiert."
     },
     "titles": {
-      "run_code": "{{language}}-Code ausführen",
+      "run_code": "Einen Befehl ausführen",
       "upload_file": "{{path}} an Drive senden",
-      "run_skill_script": "Skript {{path}} des Skills {{skill}} ausführen",
+      "run_skill_script": "Den Skill {{skill}} nutzen",
       "post_message": "In #{{channel}} posten",
       "request_permission": "Einschalten: {{permission}}",
       "delete_branches_one": "{{count}} Branch in {{repo}} löschen",
@@ -5947,7 +5939,8 @@
       "send": "Senden"
     },
     "waiting": {
-      "title": "Wartet auf dich"
+      "title": "Wartet auf dich",
+      "hint": "Hier erscheinen Freigabeanfragen, Fragen und Erwähnungen."
     },
     "working": {
       "title": "Arbeitet gerade",
@@ -6007,13 +6000,25 @@
       "budget_low_other": "Die Budgets von {{names}} sind fast aufgebraucht.",
       "computer_one": "{{names}} ist offline, Agenten warten.",
       "computer_other": "{{names}} sind offline, Agenten warten.",
+      "access_gap_one": "Deine Agenten bekommen von {{names}} immer wieder dieselbe Ablehnung. Ein neuer Versuch ändert nichts, also gib Zugriff oder sag ihnen, wer das kann.",
+      "access_gap_other": "Deine Agenten bekommen von {{names}} immer wieder dieselben Ablehnungen. Ein neuer Versuch ändert nichts, also gib Zugriff oder sag ihnen, wer das kann.",
+      "always_candidate_one": "Diese Woche hast du jede Anfrage von {{names}} freigegeben und keine abgelehnt.",
+      "always_candidate_other": "Diese Woche hast du jede Anfrage von {{names}} freigegeben und keine abgelehnt.",
+      "routines_orphaned_one": "{{names}} wurde archiviert, und die Updates seiner Dashboards haben aufgehört. Gib sie einem anderen Agenten.",
+      "routines_orphaned_other": "{{names}} wurden archiviert, und die Updates ihrer Dashboards haben aufgehört. Gib sie anderen Agenten.",
+      "plan_limit_one": "{{names}} hat heute sein Limit erreicht, während mehrere Agenten darauf warten.",
+      "plan_limit_other": "{{names}} haben heute ihre Limits erreicht, während mehrere Agenten darauf warten.",
       "ownSignIn": "{{cli}} auf {{computer}}",
       "act": {
         "sign_in": "Erneut anmelden",
         "held": "Konto ansehen",
         "reconnect": "Neu verbinden",
         "budget": "Budget erhöhen",
-        "computer": "Computer wechseln"
+        "computer": "Computer wechseln",
+        "access": "Zugriff ansehen",
+        "approvals": "Freigaben einstellen",
+        "routines": "Routinen ansehen",
+        "plan": "KI-Konten ansehen"
       }
     },
     "docTitleUnread": "({{count}}) Posteingang",
@@ -23224,6 +23229,13 @@
     "stopOnHome": "Von Start entfernen",
     "onHome": "Auf Start",
     "onHomeDone": "Start zeigt jetzt dieses Dashboard",
+    "switch": "Dashboard wechseln",
+    "seeAllBoards": "Alle Dashboards anzeigen",
+    "workspaceDefault": "Workspace-Standard",
+    "makeDefault": "Als Standard für alle festlegen",
+    "clearDefault": "Standard für alle entfernen",
+    "defaultHint": "Aktuelle und neue Mitglieder sehen dieses Dashboard auf Start, sofern sie kein anderes auswählen.",
+    "clearDefaultHint": "Wer dem Workspace-Standard folgt, sieht wieder „Mein Start“.",
     "groups": {
       "workspace": "Workspace",
       "roles": "Deine Rollen",

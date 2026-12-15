@@ -222,10 +222,15 @@ function sourceOf(t: TFunction, n: AppNotification, channelName: (id: string) =>
       cause === "sign_in_soon" ||
       cause === "sign_in_hold" ||
       cause === "budget_out" ||
-      cause === "budget_low"
+      cause === "budget_low" ||
+      cause === "plan_limit"
     )
       [icon, label] = ["bulb", t("settings.section.usage")];
     else if (cause === "computer") [icon, label] = ["computer", t("notifications.source.machine")];
+    else if (cause === "routines_orphaned") [icon, label] = ["routines", t("notifications.source.routine")];
+    else if (cause === "always_candidate") [icon, label] = ["approve", t("settings.section.approvals")];
+    // One agent's wall opens that agent: the face on the row already says whose.
+    else if (cause === "access_gap" && n.source.agentId) return null;
     else if (cause) [icon, label] = ["plug", t("settings.section.connectors")];
   } else if (n.kind === "plan_lent" || n.kind === "plan_serves" || n.kind === "budget_paused")
     [icon, label] = ["bulb", t("settings.section.usage")];
@@ -631,6 +636,8 @@ function itemWords(t: TFunction, n: AppNotification, dir: Dir, channelName: (id:
  */
 function waitingWords(t: TFunction, n: AppNotification, dir: Dir) {
   if (n.kind === "join_request" || teamWatchOf(n)) return null;
+  // The headline says what the agent wants in words; under it, its why (never the server's English title).
+  if (n.kind === "approval") return n.latest.text || null;
   if (n.kind === "secret_request") return secretNoticeLine(n);
   if (n.kind === "usage_limit") return usageLimitLine(t, n);
   if (deviceNoticeOf(n)) return deviceNoticeLine(t, n);

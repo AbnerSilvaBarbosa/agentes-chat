@@ -27,6 +27,7 @@ import {
 } from "@agenteschat/client/lib/approval-card";
 import { aheadPhase, approvalEndedAt } from "@agenteschat/client/lib/approval-kind";
 import { approvalWords } from "@agenteschat/client/lib/approval-origin";
+import { approvalWarning } from "@agenteschat/client/lib/approval-review";
 import { approvalGroupWaitsFor, approvalWaitsFor, decisionOutcome } from "@agenteschat/client/lib/approval-words";
 import { joinNames, nextLabel, whenAt } from "@agenteschat/client/lib/format";
 import { agentGrammar } from "@agenteschat/client/lib/grammar";
@@ -59,6 +60,7 @@ import { approvalAction, approvalRisk } from "../approvals/logic";
 import {
   ApprovalAheadLine,
   ApprovalMark,
+  ApprovalWarningLine,
   approvalHeadline,
   HeldLine,
   useApprovalWhere,
@@ -377,8 +379,8 @@ function ApprovalGroupItem({ approval: a, place }: { approval: Approval; place: 
 /**
  * An approval in the conversation, in three rows (ADR 0273, ADR 0277): what it asks for (the action as the title and
  * where it acts, only for a connector and only what the title doesn't say, after its mark at the text's size); the
- * agent's why in one quiet line; then "Approve" (held for a second when the risk is high) beside "Refuse", and
- * "Details" opening the request's sheet with what it will write, the warning, "Always approve" and when its agent
+ * agent's why and any risk, then "Approve" (held for a second when the risk is high) beside "Refuse", and
+ * "Details" opening the request's sheet with what it will write, "Always approve" and when its agent
  * asks. No deadline counts down on it. Who can't decide reads who it waits for. Decided, it stays its card (ADR 0273,
  * addendum of 2026-12-14, the second round's decided card): its title, the agent's why, "Details", and how it ended in
  * the buttons' place (`AskResult` through `answer`); in Bolhas it stays the agent's bubble.
@@ -417,8 +419,9 @@ function ApprovalAsk({ approval: a }: { approval: Approval }) {
       }}
       // The agent's why only (its marks kept: code drawn as code), never a generic line under the head.
       lead={approvalWords(a) ?? ""}
+      notice={!answer && approvalWarning(a) ? <ApprovalWarningLine approval={a} /> : undefined}
       body={!answer && aheadPhase(a) === "asking" && a.runAt ? <ApprovalAheadLine approval={a} /> : undefined}
-      see={{ label: t("common.details"), onPress: () => router.push(`/approval/${a.id}`) }}
+      see={{ label: t("approval.seeDetails"), onPress: () => router.push(`/approval/${a.id}`) }}
       answer={answer}
       foot={
         footShown ? (

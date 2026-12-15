@@ -8940,33 +8940,6 @@
       "other": "{{count}} suggestions"
     }
   },
-  "teamWeek.stat.done": {
-    "value": "runs finished"
-  },
-  "teamWeek.stat.stuck": {
-    "value": "got stuck"
-  },
-  "teamWeek.stat.waiting": {
-    "value": "wait for you"
-  },
-  "teamWeek.stat.budget": {
-    "value": "of {{budget}} this month"
-  },
-  "teamWeek.worked": {
-    "value": "Worked"
-  },
-  "teamWeek.workedRuns": {
-    "value": {
-      "one": "{{name}} did {{count}} job in #{{channel}}",
-      "other": "{{name}} did {{count}} jobs in #{{channel}}"
-    }
-  },
-  "teamWeek.workedTasks": {
-    "value": {
-      "one": "{{name}} closed {{count}} task",
-      "other": "{{name}} closed {{count}} tasks"
-    }
-  },
   "teamWeek.improve": {
     "value": "To improve"
   },
@@ -10910,9 +10883,6 @@
   },
   "teamChecks.teammate": {
     "value": "Didn't repeat: <b>{{who}}</b> already did this with {{target}} {{when}}"
-  },
-  "teamChecks.self": {
-    "value": "Didn't repeat: I already did this with {{target}} {{when}}"
   },
   "teamChecks.someone": {
     "value": "Didn't repeat: someone on the team already did this with {{target}} {{when}}"
@@ -13997,6 +13967,15 @@
   "approval.seeDetails": {
     "value": "See details"
   },
+  "approval.hideDetails": {
+    "value": "Hide details"
+  },
+  "approval.command": {
+    "value": "Command"
+  },
+  "approval.commandIn": {
+    "value": "Command in {{language}}"
+  },
   "approval.notNow": {
     "value": "Not now"
   },
@@ -14300,6 +14279,9 @@
   "approval.warning.unsent": {
     "value": "Stays in drafts: nothing is sent"
   },
+  "approval.warning.computer": {
+    "value": "Can change files on the computer it works on"
+  },
   "approval.seeWholeText": {
     "value": "See the whole text"
   },
@@ -14346,13 +14328,13 @@
     "value": "Nobody approved it before its time, so nothing was done."
   },
   "approval.titles.run_code": {
-    "value": "Run {{language}} code"
+    "value": "Run a command"
   },
   "approval.titles.upload_file": {
     "value": "Send {{path}} to the Drive"
   },
   "approval.titles.run_skill_script": {
-    "value": "Run script {{path}} of the skill {{skill}}"
+    "value": "Use the {{skill}} skill"
   },
   "approval.titles.post_message": {
     "value": "Post in #{{channel}}"
@@ -14537,6 +14519,9 @@
   "home.waiting.title": {
     "value": "Waiting on you"
   },
+  "home.waiting.hint": {
+    "value": "Approval requests, questions and mentions appear here."
+  },
   "home.working.title": {
     "value": "Working now"
   },
@@ -14654,6 +14639,30 @@
       "other": "{{names}} are offline with agents waiting."
     }
   },
+  "notifications.teamWatch.access_gap": {
+    "value": {
+      "one": "Your agents keep hitting the same refusal from {{names}}. Retrying won't change it, so give access or tell them who can.",
+      "other": "Your agents keep hitting the same refusals from {{names}}. Retrying won't change them, so give access or tell them who can."
+    }
+  },
+  "notifications.teamWatch.always_candidate": {
+    "value": {
+      "one": "This week you approved every request from {{names}} and refused none.",
+      "other": "This week you approved every request from {{names}} and refused none."
+    }
+  },
+  "notifications.teamWatch.routines_orphaned": {
+    "value": {
+      "one": "{{names}} was archived and its dashboard updates stopped. Hand them to another agent.",
+      "other": "{{names}} were archived and their dashboard updates stopped. Hand them to other agents."
+    }
+  },
+  "notifications.teamWatch.plan_limit": {
+    "value": {
+      "one": "{{names}} hit its limit today with several agents waiting on it.",
+      "other": "{{names}} hit their limits today with several agents waiting on them."
+    }
+  },
   "notifications.teamWatch.ownSignIn": {
     "value": "{{cli}} on {{computer}}"
   },
@@ -14671,6 +14680,18 @@
   },
   "notifications.teamWatch.act.computer": {
     "value": "Switch computer"
+  },
+  "notifications.teamWatch.act.access": {
+    "value": "See access"
+  },
+  "notifications.teamWatch.act.approvals": {
+    "value": "Approval settings"
+  },
+  "notifications.teamWatch.act.routines": {
+    "value": "See routines"
+  },
+  "notifications.teamWatch.act.plan": {
+    "value": "See AI accounts"
   },
   "notifications.docTitleUnread": {
     "value": "({{count}}) Inbox"
@@ -56495,6 +56516,27 @@
   },
   "dashboards.onHomeDone": {
     "value": "Home now shows this dashboard"
+  },
+  "dashboards.switch": {
+    "value": "Switch dashboard"
+  },
+  "dashboards.seeAllBoards": {
+    "value": "View all dashboards"
+  },
+  "dashboards.workspaceDefault": {
+    "value": "Workspace default"
+  },
+  "dashboards.makeDefault": {
+    "value": "Set as default for everyone"
+  },
+  "dashboards.clearDefault": {
+    "value": "Remove as default for everyone"
+  },
+  "dashboards.defaultHint": {
+    "value": "Current and new members see this dashboard on Home unless they choose another one."
+  },
+  "dashboards.clearDefaultHint": {
+    "value": "Members who follow the workspace default will see My Home again."
   },
   "dashboards.groups.workspace": {
     "value": "Workspace"

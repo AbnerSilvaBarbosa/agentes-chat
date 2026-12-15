@@ -473,6 +473,11 @@ html:not([data-pointer]) .rq__more:focus-visible {
   border-radius: var(--radius-md);
   background: var(--sunken);
 }
+/* Opening an approval reveals the full reason in place. */
+.rq[data-ask-kind="approval"][data-open] > .rq__why {
+  display: block;
+  color: var(--ink2);
+}
 .rq__item > .rq__details {
   margin: 10px calc(-1 * var(--rq-x)) 0;
 }
@@ -1154,10 +1159,6 @@ html:not([data-pointer]) .rq__choice:focus-visible {
   color: var(--ink2);
   overflow-wrap: anywhere;
 }
-/* The why under the title already shows whole: said once. */
-.rq[data-why-whole] > .rq__details .rq__why-all {
-  display: none;
-}
 .rq__details > .ap-more:not(:empty) {
   flex-wrap: wrap;
   row-gap: var(--space-2);
@@ -1409,12 +1410,15 @@ html:not([data-pointer]) .rh-intro__preset:focus-visible {
   font-size: 15px;
   line-height: 23px;
 }
+/* "Ver detalhes" follows the words it explains: no rule over it. */
 .rqp__sec--rows {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
   gap: 8px;
-  padding-top: 12px;
+  margin-top: 16px;
+  padding-top: 0;
+  border-top: 0;
 }
 .rqp__sec--rows > .rq__more {
   margin-left: -8px;

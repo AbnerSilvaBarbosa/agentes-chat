@@ -3899,21 +3899,6 @@
     "suggestions_few": "{{count}} sugestie",
     "suggestions_many": "{{count}} sugestii",
     "suggestions_other": "{{count}} sugestii",
-    "stat": {
-      "done": "zakończone uruchomienia",
-      "stuck": "utknęło",
-      "waiting": "czeka na ciebie",
-      "budget": "z {{budget}} w tym miesiącu"
-    },
-    "worked": "Zadziałało",
-    "workedRuns_one": "{{name}}: {{count}} praca w #{{channel}}",
-    "workedRuns_few": "{{name}}: {{count}} prace w #{{channel}}",
-    "workedRuns_many": "{{name}}: {{count}} prac w #{{channel}}",
-    "workedRuns_other": "{{name}}: {{count}} prac w #{{channel}}",
-    "workedTasks_one": "{{name}}: {{count}} zamknięte zadanie",
-    "workedTasks_few": "{{name}}: {{count}} zamknięte zadania",
-    "workedTasks_many": "{{name}}: {{count}} zamkniętych zadań",
-    "workedTasks_other": "{{name}}: {{count}} zamkniętych zadań",
     "improve": "Do poprawy",
     "needsYou": "Potrzebuje ciebie",
     "approvals": {
@@ -4811,7 +4796,6 @@
   "teamChecks": {
     "group": "Czego agent nie powtórzył",
     "teammate": "Bez powtórki: już zrobione przez <b>{{who}}</b> z {{target}} {{when}}",
-    "self": "Bez powtórki: to już zostało zrobione z {{target}} {{when}}",
     "someone": "Bez powtórki: ktoś z zespołu już to zrobił z {{target}} {{when}}",
     "someonePersonal": "Bez powtórki: to już było zrobione z {{target}} {{when}}",
     "inChannel": "na #{{channel}}",
@@ -6126,6 +6110,9 @@
     "askPlain": "Potrzebuję twojej zgody, żeby kontynuować:",
     "askPlainOther": "Potrzebuję zgody, żeby kontynuować:",
     "seeDetails": "Zobacz szczegóły",
+    "hideDetails": "Ukryj szczegóły",
+    "command": "Polecenie",
+    "commandIn": "Polecenie w {{language}}",
     "notNow": "Nie teraz",
     "askMany_one": "Potrzebuję twojej zgody, żeby to kontynuować:",
     "askMany_few": "Potrzebuję twojej zgody na te {{count}}, żeby kontynuować:",
@@ -6248,7 +6235,8 @@
       "leavesPersonal": "Trafia do innej osoby · nie da się cofnąć",
       "noUndo": "Nie da się cofnąć",
       "revert": "Można cofnąć przez revert",
-      "unsent": "Zostaje w wersjach roboczych: nic nie zostanie wysłane"
+      "unsent": "Zostaje w wersjach roboczych: nic nie zostanie wysłane",
+      "computer": "Może zmieniać pliki na komputerze, na którym pracuje"
     },
     "seeWholeText": "Zobacz cały tekst",
     "requestDetails": "Szczegóły prośby",
@@ -6268,9 +6256,9 @@
       "unapproved": "Nikt nie zatwierdził tego na czas, więc nic nie zrobiono."
     },
     "titles": {
-      "run_code": "Uruchom kod {{language}}",
+      "run_code": "Uruchomić polecenie",
       "upload_file": "Wyślij {{path}} na Drive",
-      "run_skill_script": "Uruchom skrypt {{path}} umiejętności {{skill}}",
+      "run_skill_script": "Użyć skilla {{skill}}",
       "post_message": "Opublikuj na #{{channel}}",
       "request_permission": "Włącz: {{permission}}",
       "delete_branches_one": "Usuń {{count}} gałąź w {{repo}}",
@@ -6363,7 +6351,8 @@
       "send": "Wyślij"
     },
     "waiting": {
-      "title": "Czeka na ciebie"
+      "title": "Czeka na ciebie",
+      "hint": "Tutaj pojawiają się prośby o zatwierdzenie, pytania i wzmianki."
     },
     "working": {
       "title": "Pracuje teraz",
@@ -6441,13 +6430,33 @@
       "computer_few": "{{names}} są offline, a agenci czekają.",
       "computer_many": "{{names}} są offline, a agenci czekają.",
       "computer_other": "{{names}} są offline, a agenci czekają.",
+      "access_gap_one": "Twoi agenci ciągle dostają tę samą odmowę od {{names}}. Ponowna próba nic nie zmieni, więc daj dostęp albo powiedz im, kto może.",
+      "access_gap_few": "Twoi agenci ciągle dostają te same odmowy od {{names}}. Ponowna próba nic nie zmieni, więc daj dostęp albo powiedz im, kto może.",
+      "access_gap_many": "Twoi agenci ciągle dostają te same odmowy od {{names}}. Ponowna próba nic nie zmieni, więc daj dostęp albo powiedz im, kto może.",
+      "access_gap_other": "Twoi agenci ciągle dostają te same odmowy od {{names}}. Ponowna próba nic nie zmieni, więc daj dostęp albo powiedz im, kto może.",
+      "always_candidate_one": "W tym tygodniu zatwierdziłeś każdą prośbę od {{names}} i żadnej nie odrzuciłeś.",
+      "always_candidate_few": "W tym tygodniu zatwierdziłeś każdą prośbę od {{names}} i żadnej nie odrzuciłeś.",
+      "always_candidate_many": "W tym tygodniu zatwierdziłeś każdą prośbę od {{names}} i żadnej nie odrzuciłeś.",
+      "always_candidate_other": "W tym tygodniu zatwierdziłeś każdą prośbę od {{names}} i żadnej nie odrzuciłeś.",
+      "routines_orphaned_one": "{{names}} został zarchiwizowany i aktualizacje jego pulpitów się zatrzymały. Przekaż je innemu agentowi.",
+      "routines_orphaned_few": "{{names}} zostali zarchiwizowani i aktualizacje ich pulpitów się zatrzymały. Przekaż je innym agentom.",
+      "routines_orphaned_many": "{{names}} zostali zarchiwizowani i aktualizacje ich pulpitów się zatrzymały. Przekaż je innym agentom.",
+      "routines_orphaned_other": "{{names}} zostali zarchiwizowani i aktualizacje ich pulpitów się zatrzymały. Przekaż je innym agentom.",
+      "plan_limit_one": "{{names}} doszło dziś do limitu, a kilku agentów na nie czeka.",
+      "plan_limit_few": "{{names}} doszły dziś do limitów, a kilku agentów na nie czeka.",
+      "plan_limit_many": "{{names}} doszły dziś do limitów, a kilku agentów na nie czeka.",
+      "plan_limit_other": "{{names}} doszły dziś do limitów, a kilku agentów na nie czeka.",
       "ownSignIn": "{{cli}} na {{computer}}",
       "act": {
         "sign_in": "Zaloguj się ponownie",
         "held": "Zobacz konto",
         "reconnect": "Połącz ponownie",
         "budget": "Zwiększ budżet",
-        "computer": "Zmień komputer"
+        "computer": "Zmień komputer",
+        "access": "Zobacz dostęp",
+        "approvals": "Ustaw zatwierdzenia",
+        "routines": "Zobacz rutyny",
+        "plan": "Zobacz konta AI"
       }
     },
     "docTitleUnread": "({{count}}) Skrzynka odbiorcza",
@@ -24674,6 +24683,13 @@
     "stopOnHome": "Usuń ze Startu",
     "onHome": "Na Starcie",
     "onHomeDone": "Start pokazuje teraz ten pulpit",
+    "switch": "Zmień dashboard",
+    "seeAllBoards": "Zobacz wszystkie dashboardy",
+    "workspaceDefault": "Domyślny dla przestrzeni roboczej",
+    "makeDefault": "Ustaw jako domyślny dla wszystkich",
+    "clearDefault": "Usuń ustawienie domyślne dla wszystkich",
+    "defaultHint": "Obecni i nowi członkowie zobaczą ten dashboard na Starcie, chyba że wybiorą inny.",
+    "clearDefaultHint": "Osoby korzystające z domyślnego dashboardu przestrzeni roboczej znów zobaczą Mój Start.",
     "groups": {
       "workspace": "Przestrzeń robocza",
       "roles": "Twoje role",

@@ -3462,15 +3462,6 @@
     "title": "Minggu tim",
     "dayTitle": "Ringkasan harian",
     "suggestions_other": "{{count}} saran",
-    "stat": {
-      "done": "eksekusi selesai",
-      "stuck": "macet",
-      "waiting": "menunggumu",
-      "budget": "dari {{budget}} bulan ini"
-    },
-    "worked": "Berhasil",
-    "workedRuns_other": "{{name}} mengerjakan {{count}} pekerjaan di #{{channel}}",
-    "workedTasks_other": "{{name}} menutup {{count}} tugas",
     "improve": "Untuk diperbaiki",
     "needsYou": "Butuh kamu",
     "approvals": {
@@ -4306,7 +4297,6 @@
   "teamChecks": {
     "group": "Yang tidak diulangi agen",
     "teammate": "Tidak diulangi: <b>{{who}}</b> sudah melakukan ini dengan {{target}} {{when}}",
-    "self": "Tidak diulangi: aku sudah melakukan ini dengan {{target}} {{when}}",
     "someone": "Tidak diulangi: seseorang di tim sudah melakukan ini dengan {{target}} {{when}}",
     "someonePersonal": "Tidak diulangi: ini sudah dilakukan dengan {{target}} {{when}}",
     "inChannel": "di #{{channel}}",
@@ -5519,6 +5509,9 @@
     "askPlain": "Aku perlu persetujuanmu untuk lanjut:",
     "askPlainOther": "Aku perlu persetujuan untuk lanjut:",
     "seeDetails": "Lihat detail",
+    "hideDetails": "Sembunyikan detail",
+    "command": "Perintah",
+    "commandIn": "Perintah {{language}}",
     "notNow": "Jangan sekarang",
     "askMany_other": "Aku perlu persetujuanmu agar {{count}} hal ini bisa lanjut:",
     "askManyOther_other": "Aku perlu persetujuan agar {{count}} hal ini bisa lanjut:",
@@ -5628,7 +5621,8 @@
       "leavesPersonal": "Ke orang lain · tidak bisa dibatalkan",
       "noUndo": "Tidak bisa dibatalkan",
       "revert": "Bisa dibatalkan dengan revert",
-      "unsent": "Tetap di draf: tidak ada yang dikirim"
+      "unsent": "Tetap di draf: tidak ada yang dikirim",
+      "computer": "Bisa mengubah file di komputer tempat ia bekerja"
     },
     "seeWholeText": "Lihat seluruh teks",
     "requestDetails": "Detail permintaan",
@@ -5648,9 +5642,9 @@
       "unapproved": "Tidak ada yang menyetujuinya sebelum waktunya, jadi tidak ada yang dilakukan."
     },
     "titles": {
-      "run_code": "Jalankan kode {{language}}",
+      "run_code": "Menjalankan perintah",
       "upload_file": "Kirim {{path}} ke Drive",
-      "run_skill_script": "Jalankan skrip {{path}} dari skill {{skill}}",
+      "run_skill_script": "Memakai skill {{skill}}",
       "post_message": "Posting di #{{channel}}",
       "request_permission": "Nyalakan: {{permission}}",
       "delete_branches_other": "Hapus {{count}} branch di {{repo}}",
@@ -5730,7 +5724,8 @@
       "send": "Kirim"
     },
     "waiting": {
-      "title": "Menunggumu"
+      "title": "Menunggumu",
+      "hint": "Permintaan persetujuan, pertanyaan, dan sebutan muncul di sini."
     },
     "working": {
       "title": "Sedang bekerja",
@@ -5781,13 +5776,21 @@
       "budget_out_other": "Anggaran {{names}} sudah habis.",
       "budget_low_other": "Anggaran {{names}} hampir habis.",
       "computer_other": "{{names}} offline dan agen menunggu.",
+      "access_gap_other": "Agenmu terus mendapat penolakan yang sama dari {{names}}. Mencoba lagi tidak akan mengubahnya, jadi berikan akses atau beri tahu mereka siapa yang bisa.",
+      "always_candidate_other": "Minggu ini kamu menyetujui semua permintaan dari {{names}} dan tidak menolak satu pun.",
+      "routines_orphaned_other": "{{names}} diarsipkan dan pembaruan dasbornya berhenti. Serahkan ke agen lain.",
+      "plan_limit_other": "{{names}} mencapai batasnya hari ini dengan beberapa agen menunggu.",
       "ownSignIn": "{{cli}} di {{computer}}",
       "act": {
         "sign_in": "Masuk lagi",
         "held": "Lihat akun",
         "reconnect": "Hubungkan ulang",
         "budget": "Naikkan anggaran",
-        "computer": "Ganti komputer"
+        "computer": "Ganti komputer",
+        "access": "Lihat akses",
+        "approvals": "Atur persetujuan",
+        "routines": "Lihat rutinitas",
+        "plan": "Lihat akun AI"
       }
     },
     "docTitleUnread": "({{count}}) Kotak masuk",
@@ -22599,6 +22602,13 @@
     "stopOnHome": "Hapus dari Beranda",
     "onHome": "Di Beranda",
     "onHomeDone": "Beranda kini menampilkan dasbor ini",
+    "switch": "Ganti dasbor",
+    "seeAllBoards": "Lihat semua dasbor",
+    "workspaceDefault": "Default ruang kerja",
+    "makeDefault": "Jadikan default untuk semua orang",
+    "clearDefault": "Hapus default untuk semua orang",
+    "defaultHint": "Anggota lama dan baru akan melihat dasbor ini di Beranda kecuali jika mereka memilih dasbor lain.",
+    "clearDefaultHint": "Anggota yang mengikuti pilihan default ruang kerja akan kembali melihat Berandaku.",
     "groups": {
       "workspace": "Ruang kerja",
       "roles": "Peranmu",

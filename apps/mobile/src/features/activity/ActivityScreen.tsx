@@ -655,14 +655,12 @@ export const ActivityRow = memo(function ActivityRow({
     return tt(w.key, { ...w.values, defaultValue: w.fallback ? tt(w.fallback) : otherwise });
   };
   // An approval whose request is known says what the agent wants to do: "Ada" over "Wants to update …" (ADR 0273),
-  // and under it only who asked while nobody watched (its title is that line now).
+  // and under it who asked while nobody watched, then the agent's why (as the web's row).
   const wants = approval ? approvalDoingLine(t, names, approvalDoing(t, approval, i18n.language), i18n.language) : null;
   const origin = wants ? approvalOriginWords({ origin: n.latest.origin }) : null;
   // A GIF or a sticker with no words says which (ADR 0091).
   const line = wants
-    ? origin
-      ? say(origin)
-      : ""
+    ? [origin ? say(origin) : "", n.latest.text ?? ""].filter(Boolean).join(" · ")
     : subtitleOf(
         n,
         say,

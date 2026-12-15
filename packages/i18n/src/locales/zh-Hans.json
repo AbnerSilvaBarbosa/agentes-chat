@@ -3461,15 +3461,6 @@
     "title": "团队周报",
     "dayTitle": "每日摘要",
     "suggestions_other": "{{count}} 条建议",
-    "stat": {
-      "done": "已完成的运行",
-      "stuck": "卡住了",
-      "waiting": "在等你",
-      "budget": "本月预算 {{budget}}"
-    },
-    "worked": "做得好的",
-    "workedRuns_other": "{{name}} 在 #{{channel}} 完成了 {{count}} 项工作",
-    "workedTasks_other": "{{name}} 关闭了 {{count}} 个任务",
     "improve": "可以改进的",
     "needsYou": "需要你处理",
     "approvals": {
@@ -4288,7 +4279,6 @@
   "teamChecks": {
     "group": "智能体没有重复做的事",
     "teammate": "没有重复：<b>{{who}}</b> 已在{{when}}对 {{target}} 做过这件事",
-    "self": "没有重复：我已在{{when}}对 {{target}} 做过这件事",
     "someone": "没有重复：团队中已有人在{{when}}对 {{target}} 做过这件事",
     "someonePersonal": "没有重复：已在{{when}}对 {{target}} 做过这件事",
     "inChannel": "在 #{{channel}}",
@@ -5500,6 +5490,9 @@
     "askPlain": "需要你同意才能继续：",
     "askPlainOther": "需要有人同意才能继续：",
     "seeDetails": "查看详情",
+    "hideDetails": "隐藏详情",
+    "command": "命令",
+    "commandIn": "{{language}} 命令",
     "notNow": "暂不",
     "askMany_other": "这 {{count}} 项需要你同意才能继续：",
     "askManyOther_other": "这 {{count}} 项需要有人同意才能继续：",
@@ -5610,7 +5603,8 @@
       "leavesPersonal": "会发给其他人 · 无法撤销",
       "noUndo": "无法撤销",
       "revert": "可以用 revert 撤销",
-      "unsent": "留在草稿中：不会发送任何内容"
+      "unsent": "留在草稿中：不会发送任何内容",
+      "computer": "可能会修改它工作所在电脑上的文件"
     },
     "seeWholeText": "查看完整文本",
     "requestDetails": "请求详情",
@@ -5630,9 +5624,9 @@
       "unapproved": "到时间前没有人批准，所以什么都没做。"
     },
     "titles": {
-      "run_code": "运行 {{language}} 代码",
+      "run_code": "运行一条命令",
       "upload_file": "将 {{path}} 发送到 Drive",
-      "run_skill_script": "运行技能 {{skill}} 的脚本 {{path}}",
+      "run_skill_script": "使用技能 {{skill}}",
       "post_message": "在 #{{channel}} 中发布",
       "request_permission": "开启：{{permission}}",
       "delete_branches_other": "删除 {{repo}} 中的 {{count}} 个分支",
@@ -5712,7 +5706,8 @@
       "send": "发送"
     },
     "waiting": {
-      "title": "等你处理"
+      "title": "等你处理",
+      "hint": "审批请求、问题和提及会显示在这里。"
     },
     "working": {
       "title": "正在工作",
@@ -5763,13 +5758,21 @@
       "budget_out_other": "{{names}} 的预算已用完。",
       "budget_low_other": "{{names}} 的预算即将用完。",
       "computer_other": "{{names}} 已离线，有智能体在等待。",
+      "access_gap_other": "你的智能体一直收到 {{names}} 的同一个拒绝。重试不会改变结果，请授予访问权限，或告诉它们谁可以。",
+      "always_candidate_other": "本周你批准了 {{names}} 的每一个请求，一个也没有拒绝。",
+      "routines_orphaned_other": "{{names}} 已归档，其看板的更新已停止。请交给其他智能体。",
+      "plan_limit_other": "{{names}} 今天达到上限，多个智能体在等待。",
       "ownSignIn": "{{computer}} 上的 {{cli}}",
       "act": {
         "sign_in": "重新登录",
         "held": "查看账号",
         "reconnect": "重新连接",
         "budget": "提高预算",
-        "computer": "更换电脑"
+        "computer": "更换电脑",
+        "access": "查看访问权限",
+        "approvals": "设置审批",
+        "routines": "查看例行任务",
+        "plan": "查看 AI 账户"
       }
     },
     "docTitleUnread": "({{count}}) 收件箱",
@@ -22679,6 +22682,13 @@
     "stopOnHome": "从首页移除",
     "onHome": "首页显示中",
     "onHomeDone": "首页现在显示此仪表板",
+    "switch": "切换仪表盘",
+    "seeAllBoards": "查看所有仪表盘",
+    "workspaceDefault": "工作区默认设置",
+    "makeDefault": "设为所有成员的默认仪表盘",
+    "clearDefault": "取消所有成员的默认仪表盘",
+    "defaultHint": "除非自行选择其他仪表盘，否则现有成员和新成员都会在首页看到此仪表盘。",
+    "clearDefaultHint": "使用工作区默认设置的成员将重新看到“我的首页”。",
     "groups": {
       "workspace": "工作区",
       "roles": "你的角色",

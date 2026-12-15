@@ -256,3 +256,26 @@ the request and the other requests on its message. The temporary copy belongs to
 and is discarded when the read finishes, including on failure. A group observes its next deadline and updates
 as each request expires. An explanation can use three lines when Details has the rest. Without Details the
 whole explanation stays visible.
+
+## Addendum (2026-12-15): plain words, the risk on the card, details that close again
+
+1. **A command says what it does, not how.** `run_code` reads "Run a command" ("Ada wants to run a command"), and
+   `run_skill_script` "Use the X skill". Its risk line says "Can change files on the computer it works on": the
+   request doesn't say whether that computer is the agent's own or a person's paired one, so the words never claim whose.
+2. **The one warning is on the card's face**, under the agent's why, on the web and the phone (it was only in the
+   details and on the phone's sheet). A request with nothing to warn of still says nothing: a read gets no line, its
+   details keep "Only reads".
+3. **"See details" closes again.** In a web conversation the chevron stays beside the title. It turns and its
+   accessible label changes to "Hide details" while open. A grouped request or inbox view changes the visible
+   label too. The full reason expands where the summary was, and the values omit it (`approvalSaidKeys`).
+   On the phone the chevron opens the request sheet. A decision replaces the buttons and clears the warning.
+4. **A command is one block of code** under "Command in bash", never "Language" and "Code" rows in body text; the
+   tool's id stays in the technical details. The app's own tools draw no "agentes.chat tool" line over their values.
+5. **Inbox and Activity rows** carry the agent's why under what it wants; the server's title only stands in for one
+   that gave no why.
+6. **"I didn't repeat" lines** (ADR 0064) start where the message's words start, and one where the agent only found
+   its own earlier action is not shown to people.
+
+Code: `packages/client/src/lib/approval-review.ts` (`approvalWarning`, `approvalCommand`, `approvalSaidKeys`),
+`team-checks.ts`; web `ApprovalAsk.tsx`, `ApprovalRead.tsx`, `RequestCard.tsx`, `pages/ApprovalsPage.tsx`
+(`ExactAction`); phone `chat/cards.tsx`, `approvals/RequestScreens.tsx`, `activity/ActivityScreen.tsx`.

@@ -22,6 +22,7 @@ import {
   approvalChange,
   approvalDetail,
   approvalPlace,
+  approvalSaidKeys,
   approvalWarning,
   whereOnCard,
 } from "@agenteschat/client/lib/approval-review";
@@ -68,6 +69,7 @@ const WARNING_ICON: Record<ApprovalWarning, IconName> = {
   noUndo: "alert",
   revert: "undo",
   unsent: "mail",
+  computer: "computer",
 };
 
 /**
@@ -115,6 +117,23 @@ export function useApprovalGlance(approval: Approval) {
   return { title, where, card, warning, risk, change: approvalChange(approval) };
 }
 
+/** A request's one warning (`approvalWarning`): its mark and its words, amber for what can't be taken back. */
+export function ApprovalWarningLine({
+  warning,
+  className,
+}: {
+  warning: ReturnType<typeof useApprovalGlance>["warning"];
+  className?: string;
+}) {
+  if (!warning) return null;
+  return (
+    <p className={cx("rq__warning ac-iconline", className)} data-tone={warning.tone}>
+      <Icon name={warning.icon} size={14} />
+      <span>{warning.text}</span>
+    </p>
+  );
+}
+
 /** The text a request will write, as the conversation draws it, under what it is ("New description"). */
 export function ApprovalChange({ change }: { change: NonNullable<ReturnType<typeof approvalChange>> }) {
   const { t } = useTranslation();
@@ -142,11 +161,9 @@ export function useOwnerName(approval: Approval | undefined, agent: Agent | unde
 }
 
 /**
- * An approval waiting in the conversation, in three rows: what it will do with its service's mark, at most one line of
- * the agent's why, then Aprovar (held for high risk, a production or outside action saying so in its tip), Recusar
- * (which asks why, kept as a lesson) and "Detalhes", opening what it will write, the exact action, the warning, where it
- * came from, "Aprovar sempre" and "Mudar quando perguntar". Who can't decide sees who it waits for. Decided, it is the
- * same card with how it ended in the buttons' place (`ApprovalDecided`).
+ * A pending request shows the action, reason and risk above the decision. The title's chevron opens the full
+ * action, origin and approval settings. Someone who cannot decide sees who can. Once decided, the outcome
+ * takes the buttons' place in the same card (`ApprovalDecided`).
  */
 export function ApprovalAsk({
   approval: row,
@@ -174,7 +191,6 @@ export function ApprovalAsk({
   const approval: Approval = expired && row.status === "pending" ? { ...row, status: "expired" } : row;
   const pending = approval.status === "pending";
   const [refusing, setRefusing] = useState(false);
-  const [open, setOpen] = useState(false);
   const why = approvalWords(approval);
   const ownerName = useOwnerName(approval, agent, members);
   const waits = approvalWaitsFor(approval, ownerName);
@@ -182,7 +198,7 @@ export function ApprovalAsk({
   if (!pending) return <ApprovalDecided approval={approval} agent={agent} members={members} summary={summary} />;
   const details = (
     <>
-      <ApprovalDetails approval={approval} glance={glance} why={why} />
+      <ApprovalDetails approval={approval} glance={glance} why={why} face={!summary} />
       {approval.canDecide && <ApprovalMore approval={approval} agent={agent} inline />}
     </>
   );
@@ -201,12 +217,11 @@ export function ApprovalAsk({
         where: glance.card.card ?? undefined,
         mark: glance.card.marked ? <ConnectorMark approval={approval} /> : undefined,
       }}
-      // At most one line of the agent's why, under what it will do; the whole of it in its details.
+      // The reason expands in place. A pending request keeps its risk visible before opening the details.
       lead={summary ? undefined : (why ?? undefined)}
+      warning={summary ? undefined : glance.warning}
       headless={summary}
       details={details}
-      open={open}
-      onOpenChange={setOpen}
       body={<AheadLine approval={approval} className="ap-ask__ahead" />}
       actions={
         !approval.canDecide ? undefined : refusing ? (
@@ -220,10 +235,7 @@ export function ApprovalAsk({
           </>
         )
       }
-      // "Details" under what it asks, over the decision (ADR 0273, addendum of 2026-12-14). No countdown (ADR 0273):
-      // when it runs out shows in its details.
-      more={t("common.details")}
-      moreName={t("approval.requestDetails")}
+      more={t("approval.seeDetails")}
       end={tail}
       what={glance.title}
       locked={deciding}
@@ -232,37 +244,37 @@ export function ApprovalAsk({
 }
 
 /**
- * What "Detalhes" opens on a waiting request: the agent's whole why, the one warning worth saying, what it will write
+ * What "Ver detalhes" opens on a waiting request: the agent's whole why and the one warning worth saying where the
+ * card's face doesn't already say them (`face`: its lead opens whole and its warning is on it), what it will write
  * (an email as it goes out), the exact action, where it came from and who else may decide.
  */
 function ApprovalDetails({
   approval,
   glance,
   why,
-  decided = false,
+  face = false,
 }: {
   approval: Approval;
   glance: ReturnType<typeof useApprovalGlance>;
   why: string | null;
-  /** Decided: what was asked and done, without what only mattered before deciding (the warning, who else decides). */
-  decided?: boolean;
+  face?: boolean;
 }) {
   const { t } = useTranslation();
   const tt = t as unknown as (key: string, options?: Record<string, unknown>) => string;
   const origin = approvalOriginShort(approval);
+  const decided = approval.status !== "pending";
   const requester = decided ? null : requesterDecidesLine(t, approval);
   return (
     <>
-      {why && <p className="rq__origin rq__why-all">{inlineWords(why, "rq-w")}</p>}
-      {!decided && glance.warning && (
-        <p className="rq__warning ac-iconline" data-tone={glance.warning.tone}>
-          <Icon name={glance.warning.icon} size={14} />
-          <span>{glance.warning.text}</span>
-        </p>
-      )}
+      {why && !face && <p className="rq__origin rq__why-all">{inlineWords(why, "rq-w")}</p>}
+      {!face && !decided && <ApprovalWarningLine warning={glance.warning} />}
       <ApprovalPreview approval={approval} />
       {glance.change && <ApprovalChange change={glance.change} />}
-      <ExactAction approval={approval} why={why} without={[glance.change?.key, ...approvalLetterKeys(approval)]} />
+      <ExactAction
+        approval={approval}
+        why={why}
+        without={[glance.change?.key, ...approvalLetterKeys(approval), ...approvalSaidKeys(approval)]}
+      />
       {origin && <p className="rq__origin">{tt(origin.key, origin.values)}</p>}
       {requester && <p className="rq__origin">{requester}</p>}
     </>
@@ -316,7 +328,7 @@ function ApprovalDecided({
       }}
       lead={summary ? undefined : (why ?? undefined)}
       headless={summary}
-      details={<ApprovalDetails approval={approval} glance={glance} why={why} decided />}
+      details={<ApprovalDetails approval={approval} glance={glance} why={why} face={!summary} />}
       more={t("common.details")}
       moreName={t("approval.requestDetails")}
       what={glance.title}
@@ -596,8 +608,8 @@ function GroupItem({
           )}
         </span>
       </div>
-      <RequestMore open={open} onClick={() => setOpen(!open)} name={t("approval.requestDetails")}>
-        {t("common.details")}
+      <RequestMore open={open} onClick={() => setOpen(!open)}>
+        {t(open ? "approval.hideDetails" : "approval.seeDetails")}
       </RequestMore>
       {open && (
         <div className="rq__details">

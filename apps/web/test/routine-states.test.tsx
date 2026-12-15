@@ -753,7 +753,7 @@ describe("Approval cards: why, and asked while nobody watched", () => {
     await settle(6);
     const group = screen().getByRole("group", { name: "Pedido de aprovação" });
     // Where it came from is with the rest of the action, behind "Detalhes".
-    await act(async () => fireEvent.click(within(group).getByRole("button", { name: "Detalhes do pedido" })));
+    await act(async () => fireEvent.click(within(group).getByRole("button", { name: "Ver detalhes" })));
     const text = group.textContent ?? "";
     // The action it asks for first, then the agent's why, then the routine that asked.
     const action = text.indexOf("Fazer um merge");

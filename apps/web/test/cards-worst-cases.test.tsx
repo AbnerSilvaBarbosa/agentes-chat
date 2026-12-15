@@ -50,14 +50,22 @@ describe("a request card at its worst", () => {
     );
     expect(card.querySelector(".rq__why strong")?.textContent).toBe("aprovação");
     const more = card.querySelector(".rq__top .rq__chev") as HTMLElement;
-    expect(more.getAttribute("aria-label")).toBe("Detalhes do pedido");
+    expect(more.getAttribute("aria-label")).toBe("Ver detalhes");
     await act(async () => fireEvent.click(more));
     await settle(3);
     // The text it will write stands on its own over the decision (ADR 0273); the other values are rows, a long one
     // on a row of its own.
+    expect(more.getAttribute("aria-label")).toBe("Ocultar detalhes");
+    expect(more.getAttribute("aria-expanded")).toBe("true");
+    expect(card.querySelectorAll(".rq__why code.ac-inlinecode")).toHaveLength(2);
+    expect(card.querySelector(".rq__details .rq__why-all")).toBeNull();
     expect(card.querySelector(".rq-change")?.textContent).toContain(LONG_VALUE);
     const rows = [...card.querySelectorAll(".ap-exact__rows > div")] as HTMLElement[];
     expect(rows.find((r) => r.textContent?.includes(LONG_ADDRESS))?.hasAttribute("data-long")).toBe(true);
+    await act(async () => fireEvent.click(more));
+    expect(more.getAttribute("aria-expanded")).toBe("false");
+    expect(more.getAttribute("aria-label")).toBe("Ver detalhes");
+    expect(card.querySelector(".rq__details")).toBeNull();
   });
 
   test("approved ahead: when it runs is a quiet line under who approved, never the card's time", async () => {

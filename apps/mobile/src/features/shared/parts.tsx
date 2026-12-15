@@ -1,6 +1,5 @@
 import { useChannelsPick } from "@agenteschat/client";
 import { groupFaceOf } from "@agenteschat/client/lib/group-conversations";
-import { markTerms } from "@agenteschat/client/lib/search-filters";
 import * as Clipboard from "expo-clipboard";
 import { type NativeStackNavigationOptions, Stack, useIsFocused } from "expo-router";
 import { memo, type ReactNode, useCallback, useContext, useLayoutEffect, useMemo, useRef, useState } from "react";
@@ -36,7 +35,6 @@ import {
   useTheme,
 } from "@/ui";
 import { BAR_SUBTITLE, BAR_TITLE } from "@/ui/cover";
-import { withAlpha } from "@/ui/palette";
 import { usePane, usePaneHeader, useReadableSide } from "@/ui/pane";
 import { usePaneBack } from "@/ui/pane-back";
 import { useToastAnchor } from "@/ui/Toast";
@@ -130,8 +128,6 @@ export interface ActionItem {
    */
   avatar?: boolean;
   label: string;
-  /** Search words lit in the label, as the web's results mark them. */
-  marks?: readonly string[];
   hint?: string;
   /** The label and the hint each on one line, cut with an ellipsis (a pick list of names and roles). */
   oneLine?: boolean;
@@ -252,18 +248,7 @@ const ActionRow = memo(function ActionRow({ item: it }: { item: ActionItem; lead
               }
             : {})}
         >
-          {it.marks
-            ? markTerms(it.label, it.marks).map((part, k) =>
-                part.mark ? (
-                  // biome-ignore lint/suspicious/noArrayIndexKey: segments of one fixed text
-                  <Text key={k} variant="body" style={{ backgroundColor: withAlpha(c.info, 0.22) }}>
-                    {part.text}
-                  </Text>
-                ) : (
-                  part.text
-                ),
-              )
-            : it.label}
+          {it.label}
         </Text>
         {it.hint ? (
           <Text variant={ACTION_HINT.variant} tone={ACTION_HINT.tone} {...(it.oneLine ? { numberOfLines: 1 } : {})}>

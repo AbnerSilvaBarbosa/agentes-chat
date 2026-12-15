@@ -3748,19 +3748,6 @@
     "suggestions_one": "{{count}} suggerimento",
     "suggestions_many": "{{count}} suggerimenti",
     "suggestions_other": "{{count}} suggerimenti",
-    "stat": {
-      "done": "esecuzioni concluse",
-      "stuck": "si sono bloccate",
-      "waiting": "ti aspettano",
-      "budget": "su {{budget}} questo mese"
-    },
-    "worked": "Ha funzionato",
-    "workedRuns_one": "{{name}} ha fatto {{count}} lavoro in #{{channel}}",
-    "workedRuns_many": "{{name}} ha fatto {{count}} lavori in #{{channel}}",
-    "workedRuns_other": "{{name}} ha fatto {{count}} lavori in #{{channel}}",
-    "workedTasks_one": "{{name}} ha chiuso {{count}} attività",
-    "workedTasks_many": "{{name}} ha chiuso {{count}} attività",
-    "workedTasks_other": "{{name}} ha chiuso {{count}} attività",
     "improve": "Da migliorare",
     "needsYou": "Ha bisogno di te",
     "approvals": {
@@ -4649,7 +4636,6 @@
   "teamChecks": {
     "group": "Cosa l'agente non ha ripetuto",
     "teammate": "Non ripetuto: <b>{{who}}</b> l'ha già fatto con {{target}} {{when}}",
-    "self": "Non ripetuto: l'ho già fatto con {{target}} {{when}}",
     "someone": "Non ripetuto: qualcuno del team l'ha già fatto con {{target}} {{when}}",
     "someonePersonal": "Non ripetuto: è già stato fatto con {{target}} {{when}}",
     "inChannel": "in #{{channel}}",
@@ -5912,6 +5898,9 @@
     "askPlain": "Mi serve il tuo OK per andare avanti:",
     "askPlainOther": "Mi serve un OK per andare avanti:",
     "seeDetails": "Vedi i dettagli",
+    "hideDetails": "Nascondi i dettagli",
+    "command": "Comando",
+    "commandIn": "Comando in {{language}}",
     "notNow": "Non ora",
     "askMany_one": "Mi serve il tuo OK per andare avanti con questa:",
     "askMany_many": "Mi serve il tuo OK per andare avanti con queste {{count}}:",
@@ -6030,7 +6019,8 @@
       "leavesPersonal": "Va a un'altra persona · non si può annullare",
       "noUndo": "Non si può annullare",
       "revert": "Si può annullare con un revert",
-      "unsent": "Resta nelle bozze: non viene inviato nulla"
+      "unsent": "Resta nelle bozze: non viene inviato nulla",
+      "computer": "Può modificare file sul computer dove lavora"
     },
     "seeWholeText": "Vedi tutto il testo",
     "requestDetails": "Dettagli della richiesta",
@@ -6050,9 +6040,9 @@
       "unapproved": "Nessuno l'ha approvata in tempo, quindi non è stato fatto nulla."
     },
     "titles": {
-      "run_code": "Esegui codice {{language}}",
+      "run_code": "Eseguire un comando",
       "upload_file": "Invia {{path}} a Drive",
-      "run_skill_script": "Esegui lo script {{path}} della skill {{skill}}",
+      "run_skill_script": "Usare la skill {{skill}}",
       "post_message": "Pubblica in #{{channel}}",
       "request_permission": "Attiva: {{permission}}",
       "delete_branches_one": "Elimina {{count}} branch in {{repo}}",
@@ -6142,7 +6132,8 @@
       "send": "Invia"
     },
     "waiting": {
-      "title": "Ti aspetta"
+      "title": "Ti aspetta",
+      "hint": "Qui trovi le richieste di approvazione, le domande e le menzioni."
     },
     "working": {
       "title": "Al lavoro ora",
@@ -6211,13 +6202,29 @@
       "computer_one": "{{names}} è offline con agenti in attesa.",
       "computer_many": "{{names}} sono offline con agenti in attesa.",
       "computer_other": "{{names}} sono offline con agenti in attesa.",
+      "access_gap_one": "I tuoi agenti continuano a ricevere lo stesso rifiuto da {{names}}. Riprovare non cambia nulla, quindi dai l'accesso o di' loro chi può farlo.",
+      "access_gap_many": "I tuoi agenti continuano a ricevere gli stessi rifiuti da {{names}}. Riprovare non cambia nulla, quindi dai l'accesso o di' loro chi può farlo.",
+      "access_gap_other": "I tuoi agenti continuano a ricevere gli stessi rifiuti da {{names}}. Riprovare non cambia nulla, quindi dai l'accesso o di' loro chi può farlo.",
+      "always_candidate_one": "Questa settimana hai approvato tutte le richieste di {{names}} e non ne hai rifiutata nessuna.",
+      "always_candidate_many": "Questa settimana hai approvato tutte le richieste di {{names}} e non ne hai rifiutata nessuna.",
+      "always_candidate_other": "Questa settimana hai approvato tutte le richieste di {{names}} e non ne hai rifiutata nessuna.",
+      "routines_orphaned_one": "{{names}} è stato archiviato e gli aggiornamenti delle sue dashboard si sono fermati. Passali a un altro agente.",
+      "routines_orphaned_many": "{{names}} sono stati archiviati e gli aggiornamenti delle loro dashboard si sono fermati. Passali ad altri agenti.",
+      "routines_orphaned_other": "{{names}} sono stati archiviati e gli aggiornamenti delle loro dashboard si sono fermati. Passali ad altri agenti.",
+      "plan_limit_one": "{{names}} ha raggiunto il limite oggi con diversi agenti in attesa.",
+      "plan_limit_many": "{{names}} hanno raggiunto i limiti oggi con diversi agenti in attesa.",
+      "plan_limit_other": "{{names}} hanno raggiunto i limiti oggi con diversi agenti in attesa.",
       "ownSignIn": "{{cli}} su {{computer}}",
       "act": {
         "sign_in": "Accedi di nuovo",
         "held": "Vedi l’account",
         "reconnect": "Ricollega",
         "budget": "Aumenta il budget",
-        "computer": "Cambia computer"
+        "computer": "Cambia computer",
+        "access": "Vedi accesso",
+        "approvals": "Imposta approvazioni",
+        "routines": "Vedi routine",
+        "plan": "Vedi account IA"
       }
     },
     "docTitleUnread": "({{count}}) Posta in arrivo",
@@ -24034,6 +24041,13 @@
     "stopOnHome": "Togli dalla Home",
     "onHome": "Nella Home",
     "onHomeDone": "La Home ora mostra questa dashboard",
+    "switch": "Cambia dashboard",
+    "seeAllBoards": "Vedi tutte le dashboard",
+    "workspaceDefault": "Predefinita per lo spazio di lavoro",
+    "makeDefault": "Imposta come predefinita per tutti",
+    "clearDefault": "Rimuovi come predefinita per tutti",
+    "defaultHint": "I membri attuali e futuri vedranno questa dashboard nella Home, a meno che non ne scelgano un’altra.",
+    "clearDefaultHint": "Chi usa la dashboard predefinita dello spazio di lavoro tornerà a vedere La mia Home.",
     "groups": {
       "workspace": "Spazio di lavoro",
       "roles": "I tuoi ruoli",
