@@ -6244,6 +6244,8 @@ export const useArtifact = (orgId: string, id: string | null, version?: number) 
     queryKey: keys.artifact(orgId, id ?? "", version),
     queryFn: () => api.artifacts.get(orgId, id ?? "", version),
     enabled: Boolean(id),
+    // Every chat row can show a file. Rows without one have no updates to watch on the shared empty key.
+    subscribed: Boolean(id),
     // Old versions never change; head artifacts are seeded by `messages?include=cards` and invalidated by realtime.
     staleTime: version ? Number.POSITIVE_INFINITY : 30_000,
   });

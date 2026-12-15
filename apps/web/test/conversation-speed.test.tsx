@@ -88,6 +88,7 @@ describe("conversations load fast", () => {
         keys.people(ORG_ID),
         keys.agentStatus(ORG_ID),
         keys.aiStatus(ORG_ID),
+        keys.artifact(ORG_ID, ""),
       ].map((queryKey) => services.queryClient.getQueryCache().find({ queryKey })?.getObserversCount() ?? 0);
     const observers = sharedObservers();
     const list = screen().getByRole("region", { name: "Mensagens" });
