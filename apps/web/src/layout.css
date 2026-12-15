@@ -6547,6 +6547,7 @@ html:not([data-pointer]) .avatar-builder__swatch:focus-visible {
   box-sizing: border-box;
   padding: 14px 16px;
   border: 1px solid var(--field-line);
+  box-shadow: var(--field-relief);
   border-radius: var(--radius-lg);
   background: var(--field-bg);
   color: var(--ink);
@@ -6562,7 +6563,7 @@ html:not([data-pointer]) .avatar-builder__swatch:focus-visible {
 .wiki-editor__text:focus {
   outline: none;
   background: var(--raised);
-  box-shadow: var(--e2), var(--field-ring);
+  box-shadow: var(--field-focus-lift), var(--field-ring);
 }
 .wiki-editor__preview {
   min-height: 420px;
@@ -9608,7 +9609,7 @@ html:not([data-pointer]) .newag__addrow:focus-visible {
 }
 .newag__money-field .ac-input-affix:focus-within {
   background: var(--raised);
-  box-shadow: var(--e2), var(--field-ring);
+  box-shadow: var(--field-focus-lift), var(--field-ring);
 }
 .newag__money-field .ac-input-affix__prefix {
   padding-inline-end: var(--space-1);
@@ -11763,9 +11764,7 @@ html:not([data-pointer]) .agp-inplace:focus-visible .agp-inplace__pen {
   padding: 4px 8px;
   border-radius: 10px;
   background: var(--field-bg);
-  box-shadow:
-    inset 0 0 0 1px var(--field-line),
-    var(--field-ring);
+  box-shadow: var(--field-inset), var(--field-ring);
 }
 .agp-inplace__field input {
   min-width: 4ch;
@@ -11864,9 +11863,7 @@ html:not([data-pointer]) button.agp-roletag:focus-visible .agp-roletag__pen {
   height: 28px;
   padding-block: 0;
   background: var(--field-bg);
-  box-shadow:
-    inset 0 0 0 1px var(--field-line),
-    var(--field-ring);
+  box-shadow: var(--field-inset), var(--field-ring);
   cursor: text;
 }
 .agp-roletag--edit input {
