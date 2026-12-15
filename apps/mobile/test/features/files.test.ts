@@ -12,6 +12,8 @@ import {
   albumItemHeight,
   albumOffsets,
   albumRoute,
+  BAR_TAP_MS,
+  barsTookTap,
   decodeFileList,
   decodeRatios,
   driveWebUrl,
@@ -418,6 +420,14 @@ describe("viewer", () => {
     expect(viewerControls(viewerControls(temporary, "hide"), "fit")).toEqual(hidden);
     const twice = viewerControls(viewerControls(temporary, "tap"), "tap");
     expect(viewerControls(twice, "fit")).toEqual(hidden);
+  });
+
+  test("a tap right after a touch on the bars is theirs, any later one the page's", () => {
+    expect(barsTookTap(1000, null)).toBe(false);
+    expect(barsTookTap(1000, 900)).toBe(true);
+    expect(barsTookTap(1000 + BAR_TAP_MS, 1000)).toBe(true);
+    expect(barsTookTap(1001 + BAR_TAP_MS, 1000)).toBe(false);
+    expect(barsTookTap(60_000, 1000)).toBe(false);
   });
 
   test("‹ › go one picture at a time and never round past the first or the last", () => {

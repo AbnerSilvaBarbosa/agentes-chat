@@ -446,6 +446,20 @@ export function viewerControls(
   return state.chrome === chrome && !state.restore ? state : { zoomed: state.zoomed, chrome, restore: false };
 }
 
+/**
+ * A tap that started on the bars is theirs: on Android their ⋮ is a native menu the page's own tap still saw, so the
+ * bars went away as it opened. A page tap this soon after a touch on the bars is let go.
+ */
+export const BAR_TAP_MS = 600;
+
+/**
+ * The page's tap was the bars' own (`BAR_TAP_MS`). Both times come from a clock that only runs forward
+ * (`performance.now()`): the wall clock can stand still or jump (the picture builds fix it), and then a touch on the
+ * bars kept every later tap.
+ */
+export const barsTookTap = (now: number, barsTouchedAt: number | null) =>
+  barsTouchedAt !== null && now - barsTouchedAt <= BAR_TAP_MS;
+
 /** Keep the arrow positions stable across digit changes. Leave 72 points for a conversation with an unread
  * badge when possible. The PDF reader already has Send a copy in its native header. */
 export function viewerToolbar(width: number, touch: number, position: string, scale: number, sendCopy = true) {

@@ -57,7 +57,15 @@ import { PicturePins } from "../live-files/talk/PicturePins";
 import { takeReveal, useRevealFor, useTalkAbout } from "../live-files/talk/store";
 import { useMeId, useOrgId } from "../shared/hooks";
 import { goBack } from "../shared/parts";
-import { decodeFileList, fileInfo, initialViewerControls, linkedRef, type MediaView, viewerControls } from "./logic";
+import {
+  barsTookTap,
+  decodeFileList,
+  fileInfo,
+  initialViewerControls,
+  linkedRef,
+  type MediaView,
+  viewerControls,
+} from "./logic";
 import { pictureKey, standInOf, usePicture, useRemoteFile } from "./source";
 import { keptStill, ViewerVideo } from "./VideoPlayer";
 import { Chrome, useViewerBottom, ViewerBars } from "./ViewerBars";
@@ -65,23 +73,17 @@ import type { VideoMoment } from "./video-controls";
 import { PageWait, ZoomPicture } from "./ZoomPicture";
 import { awaySpeed, type PictureTap, pullCloses, pullDirection, pulledPlacement, type Size } from "./zoom";
 
-/**
- * A tap that started on the bars is theirs: on Android their ⋮ is a native menu the page's own tap still saw, so the
- * bars went away as it opened. A page tap this soon after a touch on the bars is let go.
- */
-const BAR_TAP_MS = 600;
-
 /** The viewer pushed by a file link and the one growing out of a chat tile share the same gestures. */
 export function useViewerControls() {
   const [{ chrome, zoomed }, update] = useReducer(viewerControls, initialViewerControls);
-  const barTouchedAt = useRef(0);
+  const barTouchedAt = useRef<number | null>(null);
   const onPage = useCallback(() => update("page"), []);
   const onZoom = useCallback((now: boolean) => update(now ? "zoom" : "fit"), []);
   const onTap = useCallback(() => {
-    if (Date.now() - barTouchedAt.current > BAR_TAP_MS) update("tap");
+    if (!barsTookTap(performance.now(), barTouchedAt.current)) update("tap");
   }, []);
   const onBars = useCallback(() => {
-    barTouchedAt.current = Date.now();
+    barTouchedAt.current = performance.now();
   }, []);
   const setChrome = useCallback((visible: boolean) => update(visible ? "show" : "hide"), []);
   const reader = useScreenReaderOn();
