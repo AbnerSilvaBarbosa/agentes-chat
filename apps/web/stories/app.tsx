@@ -149,6 +149,11 @@ async function startApp(path: string, options: ScreenOptions, globals: StoryCont
 
 type App = Awaited<ReturnType<typeof startApp>>;
 
+/** Query a control by the accessible name the running story gives it, including a locale picked in the catalog. */
+export function storyI18n(context: { loaded: Record<string, unknown> }) {
+  return (context.loaded.app as App).services.i18n;
+}
+
 /** The server sends this tab an event for me or the workspace (a call ringing me), as its socket would. */
 export function serverSays(context: { loaded: Record<string, unknown> }, scope: "user" | "org", event: unknown) {
   const { sockets } = context.loaded.app as App;

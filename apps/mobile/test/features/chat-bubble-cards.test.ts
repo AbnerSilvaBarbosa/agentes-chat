@@ -146,7 +146,6 @@ test("a message that is only a request is the agent's bubble itself: its name ov
   expect(row).toContain("[approvalId, question, secret].filter(Boolean).length === 1;");
   // The request counts as the message's bubble: its face at the foot of a turn's last one, as any bubble's (ADR 0273,
   // addendum of 2026-12-14, the second round), and its name over it, never inside the card.
-  expect(row).toContain("const placement = bubbled && look.faces ? bubbleFaceAt(runAt, inBubble || askOnly) : null;");
   expect([bubbleFaceAt("solo", true), bubbleFaceAt("end", true), bubbleFaceAt("start", true)]).toEqual([
     "base",
     "base",

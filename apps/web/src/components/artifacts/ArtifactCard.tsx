@@ -34,6 +34,7 @@ import { HtmlFrame } from "./HtmlFrame";
 import { MermaidDiagram } from "./Mermaid";
 import { PdfCover } from "./PdfCover";
 import { useFileShare } from "./ShareDialog";
+import { AlbumVideo } from "./VideoCover";
 
 /** What a cover shows of a table, a code change or a text file: the rest is in the viewer. */
 const COVER_ROWS = 5;
@@ -55,7 +56,19 @@ const MAX_PAGE_COVER_BYTES = 2_000_000;
  * has its size before what it holds loads (`LoadingTile`). A picture or a video whose card carries its file's facts
  * (`quickFile`) draws from them at once, while its details load. `alone`: the only one on its message, drawn bigger.
  */
-export function ArtifactCard({ artifact: ref, alone = false }: { artifact: ArtifactRef; alone?: boolean }) {
+export function ArtifactCard({
+  artifact: ref,
+  alone = false,
+  album = false,
+  compact = false,
+  overflow,
+}: {
+  artifact: ArtifactRef;
+  alone?: boolean;
+  album?: boolean;
+  compact?: boolean;
+  overflow?: TileProps["overflow"];
+}) {
   const { t, i18n } = useTranslation();
   const { org } = useOrg();
   const api = useApi();
@@ -80,7 +93,18 @@ export function ArtifactCard({ artifact: ref, alone = false }: { artifact: Artif
       </div>
     );
   }
-  if (query.isError) {
+  if (overflow && (!a || (query.isError && !full)))
+    return (
+      <Button
+        variant="bare"
+        className="artifact-tile artifact-tile--more"
+        onClick={overflow.open}
+        aria-label={overflow.label}
+      >
+        {`+${overflow.count}`}
+      </Button>
+    );
+  if (query.isError && !full) {
     return (
       <div className="artifact-card artifact-card--missing">
         <span className="small muted">{t("artifacts.notFound")}</span>
@@ -145,7 +169,7 @@ export function ArtifactCard({ artifact: ref, alone = false }: { artifact: Artif
   ];
   const tile = (props: Pick<TileProps, "icon" | "meta" | "cover" | "media" | "ratio" | "quick">) => (
     <>
-      <Tile artifact={a} actions={actions} onOpen={open} {...props} />
+      <Tile artifact={a} actions={actions} onOpen={open} overflow={overflow} {...props} />
       {remove.dialog}
       {share.dialog}
     </>
@@ -171,6 +195,14 @@ export function ArtifactCard({ artifact: ref, alone = false }: { artifact: Artif
   const meta = fileMeta(content, formatBytes(i18n.language, content.size));
   const icon = fileIcon(content.name, content.contentType);
   const kind = previewKind(content.contentType);
+  if (kind === "video" && album)
+    return tile({
+      icon,
+      meta,
+      media: true,
+      cover: <AlbumVideo src={api.artifacts.fileUrl(org.id, a.id, { version: a.shownVersion })} />,
+    });
+  if (compact && kind !== "audio") return tile({ icon, meta, cover: null, quick: "menu" });
   if (kind === "video")
     return (
       <>
@@ -337,15 +369,16 @@ interface TileProps {
   cover: ReactNode;
   /** A picture: only the picture, its name and size in its tip; alone on its message it shows whole. */
   media?: boolean;
+  overflow?: { count: number; label: string; open: () => void } | undefined;
   /** A picture's width over its height: alone on its message, its tile takes that shape. */
   ratio?: number;
   /** Its own button beside More: Open, unless the viewer has no preview of it (a zip), when Download is the useful one. */
-  quick?: "open" | "download";
+  quick?: "open" | "download" | "menu";
   actions: () => MenuEntry[];
   onOpen: () => void;
 }
 
-function Tile({ artifact: a, icon, meta, cover, media, ratio, quick = "open", actions, onOpen }: TileProps) {
+function Tile({ artifact: a, icon, meta, cover, media, overflow, ratio, quick = "open", actions, onOpen }: TileProps) {
   const { t } = useTranslation();
   const sizeId = useId();
   // The whole tile opens the viewer; the actions sit above it.
@@ -353,9 +386,9 @@ function Tile({ artifact: a, icon, meta, cover, media, ratio, quick = "open", ac
     <button
       type="button"
       className="artifact-tile__open"
-      aria-label={t("artifacts.open", { title: a.title })}
+      aria-label={overflow?.label ?? t("artifacts.open", { title: a.title })}
       aria-describedby={media ? sizeId : undefined}
-      onClick={onOpen}
+      onClick={overflow?.open ?? onOpen}
     />
   );
   return (
@@ -368,16 +401,21 @@ function Tile({ artifact: a, icon, meta, cover, media, ratio, quick = "open", ac
       onContextMenu={contextMenuHandler(() => [{ kind: "header", label: a.title }, ...actions()])}
     >
       {media ? (
-        <Tip className="artifact-tile__tip" tip={`${a.title} · ${meta}`} look="ac-msg__tip">
+        <Tip className="artifact-tile__tip" tip={overflow?.label ?? `${a.title} · ${meta}`} look="ac-msg__tip">
           {open}
           <span id={sizeId} hidden>
-            {meta}
+            {overflow ? t("artifacts.moreFiles", { count: overflow.count }) : meta}
           </span>
         </Tip>
       ) : (
         open
       )}
-      <div className="artifact-tile__cover">{cover}</div>
+      {cover != null && (
+        <div className="artifact-tile__cover">
+          {cover}
+          {overflow && <span className="artifact-tile__count" aria-hidden="true">{`+${overflow.count}`}</span>}
+        </div>
+      )}
       {!media && (
         <div className="artifact-tile__foot ac-iconline" aria-hidden="true">
           <Icon name={icon} size={16} />
@@ -465,7 +503,7 @@ function TileActions({
 }: {
   title: string;
   actions: () => MenuEntry[];
-  quick: "open" | "download";
+  quick: NonNullable<TileProps["quick"]>;
 }) {
   const { t } = useTranslation();
   const label = t("artifacts.more", { title });

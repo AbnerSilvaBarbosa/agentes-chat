@@ -2,6 +2,7 @@ import type { ArtifactDetail, ArtifactKind } from "@agenteschat/client";
 import {
   extensionOf,
   fileIcon,
+  formatBytes,
   hasThumbnail,
   isMarkdownFile,
   previewKind,
@@ -73,6 +74,48 @@ const VIDEO_TYPES = new Set(["video/mp4", "video/quicktime", "video/x-m4v", "vid
 export const VIDEO_EXT = new Set(["mp4", "mov", "m4v", "webm"]);
 /** Names that say "picture": while the details load, and when the stored type doesn't (an upload typed as bytes). */
 export const IMAGE_EXT = new Set(["png", "jpg", "jpeg", "gif", "webp", "heic", "heif"]);
+
+/** Use the upload type first, then the name on older messages. Details arriving cannot move the caption. */
+interface PhotoRef {
+  title?: string | undefined;
+  deleted?: boolean;
+  name?: string;
+  contentType?: string;
+}
+
+export function photoRef(file: PhotoRef) {
+  if (file.deleted) return false;
+  const mime = previewType(file.contentType ?? "");
+  return mime && mime !== "application/octet-stream"
+    ? IMAGE_TYPES.has(mime)
+    : IMAGE_EXT.has(extensionOf(file.name || file.title || ""));
+}
+
+/** A standalone photo or an album can carry a caption. A single video keeps the inline player. */
+export function photoCaption(files: readonly PhotoRef[], local: readonly { type: string }[] = []): boolean {
+  if (files.length) {
+    if (local.length) return false;
+    return files.every((file) => photoRef(file) || (files.length > 1 && videoRef(file)));
+  }
+  return (
+    local.length > 0 &&
+    local.every((f) => f.type.startsWith("image/") || (local.length > 1 && f.type.startsWith("video/")))
+  );
+}
+
+export function videoRef(file: PhotoRef) {
+  if (file.deleted) return false;
+  const mime = previewType(file.contentType ?? "");
+  return mime && mime !== "application/octet-stream"
+    ? VIDEO_TYPES.has(mime)
+    : VIDEO_EXT.has(extensionOf(file.name || file.title || ""));
+}
+
+/** The same quiet line before and after an upload. A missing size or extension leaves no dangling separator. */
+export function fileFacts(name: string, size: number | undefined, locale: string): string {
+  const ext = extensionOf(name).toUpperCase();
+  return [ext, size === undefined ? "" : formatBytes(locale, size)].filter(Boolean).join(" · ");
+}
 const TEXT_EXT = new Set(["txt", "log", "csv", "tsv", "json", "yml", "yaml", "toml", "xml", "ini", "env"]);
 
 /** Non-file artifacts: the extension their download gets (as the server names them). */
@@ -207,7 +250,13 @@ export const MAX_PICTURE_HEIGHT = 400;
  * A lone picture's box at most `width` wide: in its own proportions when its size is known (`ratio`, as the web's
  * `[data-ratio]` tile), no taller than `MAX_PICTURE_HEIGHT`; else the one 4:3 box.
  */
-export function singleImageBox(width: number, ratio: number | undefined): { width: number; height: number } {
+export function singleImageBox(
+  width: number,
+  ratio: number | undefined,
+  bubbled = false,
+): { width: number; height: number } {
+  // Leave room around a picture in the stream, with the same proportions on the way up and once sent.
+  if (bubbled) width = Math.min(width, 240);
   if (!ratio) return { width, height: singleImageHeight(width) };
   const height = Math.round(width / ratio);
   return height <= MAX_PICTURE_HEIGHT
@@ -424,8 +473,7 @@ export function mediaViewOf(ref: FileRef): MediaView | undefined {
     const view = fileInfo(ref.detail).view;
     return view === "image" || view === "video" ? view : undefined;
   }
-  const ext = extensionOf(ref.title ?? "");
-  return IMAGE_EXT.has(ext) ? "image" : VIDEO_EXT.has(ext) ? "video" : undefined;
+  return photoRef(ref) ? "image" : videoRef(ref) ? "video" : undefined;
 }
 
 /** A file as it's opened from where it shows: what's known of it before (or once) its details load. */
@@ -435,6 +483,8 @@ export interface FileRef {
   version?: number | undefined;
   /** Its name: "print.png" already says it's a picture while its details load. */
   title?: string | undefined;
+  name?: string;
+  contentType?: string;
   kind?: ArtifactKind | undefined;
   /** Its details, once loaded: what it is for sure. */
   detail?: Pick<ArtifactDetail, "kind" | "title" | "content" | "shownVersion" | "version"> | undefined;
@@ -445,13 +495,8 @@ export interface FileRef {
  * its name, as `fileInfo` reads an upload stored without a type.
  */
 export function isMediaFile(ref: FileRef): boolean {
-  if (ref.detail) {
-    const view = fileInfo(ref.detail).view;
-    return view === "image" || view === "video";
-  }
-  if (ref.kind !== undefined && ref.kind !== "file") return false;
-  const ext = extensionOf(ref.title ?? "");
-  return IMAGE_EXT.has(ext) || VIDEO_EXT.has(ext);
+  if (!ref.detail && ref.kind !== undefined && ref.kind !== "file") return false;
+  return mediaViewOf(ref) !== undefined;
 }
 
 export type FileRoute =

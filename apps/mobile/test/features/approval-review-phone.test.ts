@@ -64,7 +64,7 @@ describe("the phone's request, read in the order it is decided (ADR 0273)", () =
     expect(row).toContain("approvalDoingLine(t, name, approvalDoing(t, request, i18n.language), i18n.language)");
   });
 
-  test("the card: what it asks for, its why in one quiet line, Approve, Refuse and Details; the rest on its sheet, no fuse", () => {
+  test("the card: what it asks for, its why under the title, Approve, Refuse and Details; the rest on its sheet, no fuse", () => {
     const cards = read("chat/cards.tsx");
     const ask = fn(cards, "ApprovalAsk");
     expect(cards).not.toContain("ExpiryLine");
@@ -88,7 +88,6 @@ describe("the phone's request, read in the order it is decided (ADR 0273)", () =
     const top = between(card, "<View style={styles.heading}>\n        {titleLine}", "</View>");
     expect(top.indexOf("{titleLine}")).toBeLessThan(top.indexOf("{whereLine}"));
     expect(top.indexOf("{whereLine}")).toBeLessThan(top.indexOf("{why}"));
-    expect(card).toContain('<Text variant="footnote" tone="muted" numberOfLines={2} style={quietSize} {...sized}>');
     expect(between(card, "const titleLine =", "const whereLine =")).toContain("{chevron}");
     expect(card.indexOf("{top}")).toBeLessThan(card.indexOf("{last}"));
     // The text is the app's markdown at the card's size, never the conversation's.

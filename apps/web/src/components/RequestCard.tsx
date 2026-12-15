@@ -409,8 +409,7 @@ export function RequestCard({
     if (openProp === undefined) setOpenSelf(next);
     onOpenChange?.(next);
   };
-  // Someone else decides: who, in a chip at the first line's end (ADR 0273, addendum of 2026-12-14). Nothing stands in
-  // the buttons' place.
+  // Someone else decides. In chat, their names have undivided space below the request.
   const waitsOnOther = !mine && !ended && Boolean(waitingFor);
   // Decided, how it ended takes the buttons' place: one line in its state's color.
   const foot = answer ? (
@@ -466,21 +465,12 @@ export function RequestCard({
     ) : null;
   // "Ver …": in a conversation a chevron at the title line's end (named by its words), elsewhere its words.
   const opens = Boolean(more && !object && (details || onOpenChange));
-  // Who else decides, in the kit's neutral chip, since the card then has no buttons (ADR 0273, addendum of
-  // 2026-12-14). Waiting for the viewer it says nothing: its buttons ask.
-  const chip = waitsOnOther && waitingFor && (
-    <Chip className="rq__chip rq__chip--other ac-tail">{leading(waitingFor, i18n.language)}</Chip>
-  );
-  // In a conversation (ADR 0273, addendum of 2026-12-14, second round): the first line is the title, in four steps
-  // down the card. What it asks for in the card's one strong type (its title, else the agent's words when they are what
-  // it asks, else what it is), with no mark before it, so it, what is under it and the decision share one edge;
-  // "Details" as a chevron at its end, and who else decides ending the words' first line while both fit there, else on
-  // a line of its own under them, at their edge; under it, muted, where it acts and why; then the decision, its one
-  // strong button. No time.
+  const waiting = waitsOnOther && waitingFor ? leading(waitingFor, i18n.language) : null;
+  // In a conversation the title and the chevron share the first line. Names never narrow the title.
   const titleWords = heading ? heading.title : leadTitles ? inlineWords(lead, "rq") : topLine ? kindWords : null;
-  const titleLine = inChat && (titleWords != null || chip || close || opens) && (
+  const titleLine = inChat && (titleWords != null || close || opens) && (
     <div className="rq__top">
-      <div className="rq__top-main ac-tailrow">
+      <div className="rq__top-main">
         <span className="rq__top-words">
           {/* Another agent than the conversation's own asks here: who, before what it asks. */}
           {asker && !ended && (
@@ -497,7 +487,6 @@ export function RequestCard({
             </span>
           )}
         </span>
-        {chip && <span className="rq__top-tail ac-tail">{chip}</span>}
       </div>
       {(close || opens) && (
         // On the first line, centred on it without making it taller, whatever the words below it (request-card.css).
@@ -551,7 +540,7 @@ export function RequestCard({
           )}
         </span>
       )}
-      {chip}
+      {waiting && <Chip className="rq__chip rq__chip--other ac-tail">{waiting}</Chip>}
       {close && <span className="rq__close ac-acts">{close}</span>}
     </div>
   ) : null;
@@ -572,6 +561,7 @@ export function RequestCard({
         </div>
       )}
       {heading && why}
+      {inChat && waiting && <div className="rq__waits">{waiting}</div>}
       {!folded && warning && (
         <p className="rq__warning ac-iconline" data-tone={warning.tone}>
           <Icon name={warning.icon} size={14} />

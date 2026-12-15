@@ -9,12 +9,12 @@ import {
   type Message,
   type SecretRequest,
   useApproval,
+  useApprovals,
   useBrowserHandoff,
 } from "@agenteschat/client";
 import { agentProposalOf, proposalStatus } from "@agenteschat/client/lib/action-cards";
 import { questionWaitsOn } from "@agenteschat/client/lib/agent-questions";
 import { askKindWords } from "@agenteschat/client/lib/approval-words";
-import { capitalize } from "@agenteschat/client/lib/format";
 import { can } from "@agenteschat/client/lib/permissions";
 import { secretLabel } from "@agenteschat/client/lib/secret-requests";
 import { LinearGradient } from "expo-linear-gradient";
@@ -50,7 +50,6 @@ import { Dither } from "@/sky/Dither";
 import { fromSurface } from "@/sky/math";
 import {
   CHROME_MAX_SCALE,
-  Chip,
   DECISION_CLEAR,
   DecisionEdges,
   DecisionKeys,
@@ -71,7 +70,7 @@ import {
   useReducedMotion,
   useTheme,
 } from "@/ui";
-import { SPACE } from "@/ui/rhythm";
+import { BUBBLE_X, SPACE } from "@/ui/rhythm";
 import { rippleOf } from "@/ui/ripple";
 import { SparkCheck } from "@/ui/SparkCheck";
 import { os } from "@/ui/Text";
@@ -99,6 +98,7 @@ import {
   approvalIdOf,
   askKey,
   askTitleOf,
+  askWaitingLine,
   CHAT_TEXT_MAX_SCALE,
   chatQuietOf,
   chatTitleOf,
@@ -259,10 +259,21 @@ function Report({ id, ask }: { id: string; ask: PendingAsk | null }) {
   return null;
 }
 
+/**
+ * The inline request and the line above the composer must agree on who can act. Use the list's copy immediately,
+ * including optimistic decisions. A request outside that list (or a failed list read) has its own fetch.
+ */
+export function useChatApproval(orgId: string, id: string) {
+  const list = useApprovals(orgId);
+  const listed = list.data?.find((a) => a.id === id);
+  const one = useApproval(orgId, id, !listed && !list.isPending);
+  return { approval: listed ?? one.data, list: list.data, outside: !listed && list.isSuccess };
+}
+
 function ApprovalProbe({ id, messageId, order }: { id: string; messageId: string; order: number }) {
   const { t } = useTranslation();
   const orgId = useOrgId();
-  const a = useApproval(orgId, id).data;
+  const { approval: a } = useChatApproval(orgId, id);
   const expired = useExpired(a?.expiresAt);
   const ask =
     a && a.status === "pending" && a.canDecide && !expired
@@ -519,7 +530,7 @@ export interface AskAnswer {
  * card's edges whatever these are (`DecisionEdges`).
  */
 const ASK_EDGES = {
-  bubbles: { x: SPACE[3] + SPACE[1] / 2, y: 10 },
+  bubbles: { x: BUBBLE_X, y: 10 },
   lines: { x: MESSAGE_CARD_X, y: SPACE[3] },
 } as const;
 
@@ -528,7 +539,7 @@ const ASK_EDGES = {
  * conversation, in four steps down the card. Its title first, the card's one strong type: what it asks for (`heading`:
  * an action, a secret's label), else the agent's words when they are what it asks (a question), else what it is
  * ("Change proposal"), with no mark before it, so it, what is under it and the decision share one edge; at its end on
- * the first line who else decides (a neutral chip) and "Details" (`see`) as a chevron. Under it, muted, where it acts
+ * the first line "Details" (`see`) as a chevron. Other approvers have their own line. Under the title, muted, where it acts
  * and the agent's why (two lines; the whole of it in its details), or the agent's words in ink for a card that offers a
  * change. Then what to read or fill in (`notice`, `preview`, `well`, `body`), and the decision last, its main action
  * the one strong button (`DecisionRow`, through `AskButtons`' `request`), 8 from the card's edges. Nothing counts
@@ -690,7 +701,7 @@ export function AskCard({
       </Animated.View>
     ) : null;
   const mine = forMe ?? waitsFor === "you";
-  const waits = waitsFor && waitsFor !== "you" && !ended ? waitsFor : null;
+  const waits = askWaitingLine(waitsFor, ended);
   // In a conversation, the person's text size for the words, as its bubbles; elsewhere the body's.
   const said = look.text;
   const sized = said ? { maxFontSizeMultiplier: CHAT_TEXT_MAX_SCALE } : {};
@@ -713,23 +724,17 @@ export function AskCard({
 
   // ── In a conversation: the title line, then what is under it ──
   const quiet = [styles.quietWords, { color: c.muted }];
-  const chip = waits ? <Chip label={capitalize(waits)} /> : null;
   const chevron = see ? <IconButton icon="right" small label={see.label} onPress={see.onPress} /> : null;
   const shut = close ? <IconButton icon="x" small label={close.label} onPress={close.onPress} /> : null;
   const titleLine =
-    inRow && (titleWords || leadTitles || chip || chevron || shut) ? (
+    inRow && (titleWords || leadTitles || chevron || shut) ? (
       <View style={styles.titleLine}>
-        {/* Who else decides ends the words' first line while both fit there, else stands on a line of its own under
-            them, at their edge: never squeezing them into a column. */}
-        <View style={styles.titleMain}>
-          <Text variant="cardTitle" style={[styles.shrink, titleSize]} {...sized}>
-            {/* Another agent than the conversation's own asks here: who, before what it asks. */}
-            {asker && !ended ? <RNText style={quiet}>{`${asker} · `}</RNText> : null}
-            {leadTitles ? <Spans inline={parseInline(lead)} /> : titleWords}
-            {kindNote ? <RNText style={quiet}>{` · ${kindNote}`}</RNText> : null}
-          </Text>
-          {chip ? <View style={[styles.ends, { height: titleLineHeight }]}>{chip}</View> : null}
-        </View>
+        <Text variant="cardTitle" style={[styles.grow, titleSize]} {...sized}>
+          {/* Another agent than the conversation's own asks here: who, before what it asks. */}
+          {asker && !ended ? <RNText style={quiet}>{`${asker} · `}</RNText> : null}
+          {leadTitles ? <Spans inline={parseInline(lead)} /> : titleWords}
+          {kindNote ? <RNText style={quiet}>{` · ${kindNote}`}</RNText> : null}
+        </Text>
         {chevron || shut ? (
           // On the first line, centred on it without making it taller, whatever the words below it; the last button 8
           // from the card's edge, so its glyph ends near the words' edge.
@@ -742,13 +747,12 @@ export function AskCard({
         ) : null}
       </View>
     ) : null;
-  // Under the title, muted and close to it: where it acts, then the agent's why (two lines at most, the whole of it in
-  // its details).
+  // Keep the why readable here, in full when there is no details sheet.
   const whereLine =
     inRow && heading?.where ? <WhereLine where={heading.where} mark={heading.mark} text={quietSize} /> : null;
   const why =
     inRow && lead && heading ? (
-      <Text variant="footnote" tone="muted" numberOfLines={2} style={quietSize} {...sized}>
+      <Text variant="footnote" tone="muted" numberOfLines={see ? 3 : undefined} style={quietSize} {...sized}>
         <Spans inline={parseInline(lead)} />
       </Text>
     ) : null;
@@ -836,7 +840,7 @@ export function AskCard({
   ) : waits && !foot && !inRow ? (
     // Someone else decides: who, where the buttons would be, at the card's left as the rest of its words.
     <Text variant="footnote" tone="muted" numberOfLines={2}>
-      {capitalize(waits)}
+      {waits}
     </Text>
   ) : ended || !foot ? null : (
     // The decision right under what it decides, as far under the words as the title line stands from the top: the
@@ -895,6 +899,12 @@ export function AskCard({
                 ) : null}
                 {preview ? null : opened}
                 {body ? <View style={[styles.body, part]}>{body}</View> : null}
+                {/* A list of names can arrive after the title. It never changes the width the title was given. */}
+                {inRow && waits ? (
+                  <Text variant="footnote" tone="muted" style={styles.result8} {...sized}>
+                    {waits}
+                  </Text>
+                ) : null}
                 {awaySee}
                 {last}
               </View>
@@ -1290,9 +1300,9 @@ export function AskBar({
   // "See" scrolls to the card: no haptic.
   const see = onSee;
   const label = `${plain}. ${t("ask.bar.see")}`;
-  // The name in ink, what it waits for in amber: the one state the app colors, "espera você".
+  // The name leads. The rest reads like the waiting line in the card.
   const words = (
-    <Text variant="caption" numberOfLines={1} maxFontSizeMultiplier={CHROME_MAX_SCALE} style={{ color: c.amber }}>
+    <Text variant="caption" numberOfLines={1} maxFontSizeMultiplier={CHROME_MAX_SCALE} tone="muted">
       {parts.map((p, i) =>
         p.bold ? (
           // biome-ignore lint/suspicious/noArrayIndexKey: the pieces of one sentence, in order
@@ -1310,7 +1320,6 @@ export function AskBar({
       <View style={[styles.tok, { backgroundColor: c.bg }]}>
         <AgentFace agentId={ask.agentId} size={18} mode="idle" />
       </View>
-      <WaitMark />
       {ANDROID ? (
         <View style={styles.words}>{words}</View>
       ) : (
@@ -1435,7 +1444,6 @@ export function WaitingHereBar({
           <AgentFace agentId={agent.id} size={18} mode="idle" />
         </View>
       ) : null}
-      <WaitMark />
       {ANDROID ? (
         <View style={styles.words}>{wordsText}</View>
       ) : (
@@ -1509,19 +1517,8 @@ const styles = StyleSheet.create({
     rowGap: 4,
     minHeight: ASK_FACE,
   },
-  // In a conversation, the title line: the title, its one strong type, wrapping by words, then at its end on its first
-  // line who else decides and "Details".
+  // Only the fixed controls share the title's width, even when the list of approvers is long.
   titleLine: { flexDirection: "row", alignItems: "flex-start", gap: SPACE[2] },
-  // What it asks, then who else decides: at the first line's end while it fits, else first on a line under it.
-  titleMain: {
-    flex: 1,
-    minWidth: 0,
-    flexDirection: "row",
-    flexWrap: "wrap",
-    justifyContent: "space-between",
-    columnGap: SPACE[2],
-    rowGap: SPACE[1],
-  },
   // What ends the title line: centred on its first line, never making it taller.
   ends: { flexDirection: "row", alignItems: "center", gap: SPACE[2] },
   // Away from a conversation, the × at the first line's end.

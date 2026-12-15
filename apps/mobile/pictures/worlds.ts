@@ -46,6 +46,7 @@ import {
 } from "../../web/test/fake-api";
 import type { FakeSocket } from "../../web/test/fake-socket";
 import { notification } from "../../web/test/fakes/notifications";
+import { bubbleAlbum, bubbleFiles, bubbleRequests } from "./bubbles";
 
 /**
  * A made-up workspace a shot opens in (`screens.ts`), on the web tests' fake server seeded in English, as the web's
@@ -54,6 +55,8 @@ import { notification } from "../../web/test/fakes/notifications";
  */
 export type World = {
   signedIn: boolean;
+  /** Offline gallery images for this screenshot, keyed by fixed attachment id. */
+  gallery?: { pictures: Record<string, string>; note?: { id: string; name: string; text: string } };
   /** The fake's own sample files, wiki pages, skills and routines; off: none. */
   samples?: boolean;
   /** Changes the seeded (English) state; its return value replaces it. */
@@ -1600,6 +1603,9 @@ const statusWorld: World = {
 };
 
 export const WORLDS: Record<string, World> = {
+  "bubble-requests": bubbleRequests,
+  "bubble-files": bubbleFiles,
+  "bubble-album": bubbleAlbum,
   calls: callsWorld,
   "agent-status": statusWorld,
   grouped: { signedIn: true, state: groupedMessages },

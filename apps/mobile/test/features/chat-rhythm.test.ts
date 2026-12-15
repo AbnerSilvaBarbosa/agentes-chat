@@ -69,8 +69,7 @@ describe("one rhythm, the web's numbers (chat-rhythm-css.test.ts holds them to t
     expect(row).toContain('const cardGap = look.style === "bubbles" ? rhythm.part : rhythm.card;');
     expect(row).toContain("cardRow ? cardGap : rhythm.part");
     expect(row).toContain("const cardTop = body || media ? cardGap - rhythm.part : 0;");
-    // My row's parts, and someone else's.
-    expect(row.match(/<RowPartContext.Provider value=\{cardTop\}>/g)).toHaveLength(1);
+    // Both sides share the same frame for their parts.
     expect(row).toContain("<RowParts top={cardTop} part={bubblePart}>");
     for (const file of [
       "chat/asks.tsx",

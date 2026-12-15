@@ -130,6 +130,7 @@ import { DeviceWait } from "../devices/DeviceWait";
 import { deviceWaitOf } from "../devices/logic";
 import { WaitToolOffAction } from "../devices/ToolOneClick";
 import { localFilesOf } from "../files/local-files";
+import { photoCaption } from "../files/logic";
 import { LocalFiles, MessageFiles } from "../files/MessageFiles";
 import { consultationHref, routineHref } from "../links/logic";
 import { MessageAbout, ResolvedLine } from "../live-files/talk/AboutLine";
@@ -606,11 +607,11 @@ function RowBody({
   // My own message. In the styles that keep it apart, a bubble on the right with no face or name; in the others, a row
   // like anyone's.
   const mine = m.author.type === "person" && Boolean(meId) && m.author.id === meId;
-  // The name over the words and its time follow the person's Tamanho do texto, as the words do.
-  const nameSize = look.text ? chatNameOf(look.text) : undefined;
-  const timeSize = look.text ? chatTimeOf(look.text) : undefined;
   const onRight = mine && mineOnRight(look.style);
   const bubbled = look.style === "bubbles";
+  // The name over the words and its time follow the person's Tamanho do texto, as the words do.
+  const nameSize = look.text ? chatNameOf(look.text, bubbled) : undefined;
+  const timeSize = look.text ? chatTimeOf(look.text) : undefined;
   const compact = look.style === "compact";
   const { scheme } = useTheme();
   // Over a background: someone else's bubble lifted off it, every bubble with the cards' light edge (`liftedEdge`).
@@ -622,8 +623,32 @@ function RowBody({
   const nameColor = roleColor ? nameInk(roleColor as AgentColorName, scheme === "dark") : undefined;
   const voiceColor = bubbled && isAgent ? nameInk(color, scheme === "dark") : nameColor;
   const solidInk = bubbled ? bubbleInk(look.tone, c) : undefined;
-  const shape = bubbled ? bubbleCorners(run, onRight) : MY_BUBBLE_CORNERS;
   const quote = replyOf(meta);
+  // The picture and caption meet at the speaker's side. Replies still lead with what they answer.
+  const captioned =
+    bubbled &&
+    Boolean(body) &&
+    !media &&
+    !choiceReply &&
+    !quote &&
+    !voiceOf(meta) &&
+    !brainWait &&
+    !deviceWait &&
+    photoCaption(files, localFiles);
+  const shape = bubbled ? bubbleCorners(captioned ? "end" : run, onRight) : MY_BUBBLE_CORNERS;
+  const align = onRight ? "end" : "start";
+  const attachments =
+    files.length || localFiles.length ? (
+      <>
+        {files.length > 0 ? <MessageFiles files={files} align={align} captioned={captioned} /> : null}
+        {localFiles.length > 0 ? (
+          <LocalFiles files={localFiles} align={align} captioned={captioned} sending={m.local === "pending"} />
+        ) : null}
+      </>
+    ) : null;
+  // A card on either side has the same neutral face, even when the words carry a mention's tint.
+  const otherFill = incomingFill(c, scheme, lifted);
+  const bubblePart = bubbled ? { fill: otherFill, edge: bubbleEdge } : null;
   // About part of a live file (ADR 0199): its line over the message, a tap shows that part in the file.
   const liveRef = messageLiveRef(m);
   // A comment with a pin on a picture, a video or a PDF, resolved (ADR 0208): who did it, under it.
@@ -755,8 +780,7 @@ function RowBody({
         own={solidInk ? { ink: solidInk, fill: myFill } : undefined}
       />
     ) : null;
-    // A choice's answer, the bubble (the words typed, a voice message's player and its words under them), or the GIF or
-    // sticker or the files of a message with no words, leads.
+    // A choice's answer or my bubble. Media and files keep their own place even when there are no typed words.
     const lead = choiceReply ? (
       <View style={styles.meFiles}>{choiceReply}</View>
     ) : body || player ? (
@@ -791,18 +815,6 @@ function RowBody({
         ) : null}
         {player}
       </View>
-    ) : media ? (
-      <View style={styles.meFiles}>
-        <ChatMedia media={media} align="end" liveId={m.id} />
-      </View>
-    ) : files.length > 0 ? (
-      <View style={styles.meFiles}>
-        <MessageFiles files={files} align="end" />
-      </View>
-    ) : localFiles.length > 0 ? (
-      <View style={styles.meFiles}>
-        <LocalFiles files={localFiles} align="end" sending={m.local === "pending"} />
-      </View>
     ) : null;
     return shaking(
       <Pressable
@@ -820,7 +832,7 @@ function RowBody({
         ]}
       >
         <SwipeSlide on={bubbled} style={styles.meSlide}>
-          <RowPartContext.Provider value={cardTop}>
+          <RowParts top={cardTop} part={bubblePart}>
             <View style={[styles.meParts, { gap: rhythm.part }]}>
               {viaTag ? <View style={styles.meEnd}>{viaTag}</View> : null}
               {m.pinned ? (
@@ -838,30 +850,22 @@ function RowBody({
                   <QuotePlate reply={quote} onJump={onQuote} />
                 </View>
               ) : null}
+              {captioned ? attachments : null}
               {lead}
               {body && !m.local && HTTPS_LINK_RE.test(body) ? (
                 <LinkPreviews body={body} messageId={m.id} align="end" />
               ) : null}
-              {body && media ? (
+              {media ? (
                 <View style={styles.meFiles}>
                   <ChatMedia media={media} align="end" liveId={m.id} />
                 </View>
               ) : null}
-              {(body || media) && files.length > 0 ? (
-                <View style={styles.meFiles}>
-                  <MessageFiles files={files} align="end" />
-                </View>
-              ) : null}
-              {(body || media) && localFiles.length > 0 ? (
-                <View style={styles.meFiles}>
-                  <LocalFiles files={localFiles} align="end" sending={m.local === "pending"} />
-                </View>
-              ) : null}
+              {captioned ? null : attachments}
               {cards}
               {missionDecision}
               {foot}
             </View>
-          </RowPartContext.Provider>
+          </RowParts>
           {/* One time per run of my rows (they group a few minutes apart), under its last, the receipt's mark ending
             its line; a send in flight has it too (its own clock), so nothing moves when the server's copy lands. In
             bubbles a pull to the left shows it instead. */}
@@ -887,7 +891,7 @@ function RowBody({
     <Text
       variant="footnote"
       tone={bubbled ? "muted" : "ink2"}
-      style={[styles.name, nameSize, bubbled && lookRows.bubbleName, nameColor ? { color: nameColor } : undefined]}
+      style={[styles.name, nameSize, nameColor ? { color: nameColor } : undefined]}
       numberOfLines={1}
       accessibilityLabel={name}
       maxFontSizeMultiplier={nameSize ? CHAT_TEXT_MAX_SCALE : undefined}
@@ -1010,7 +1014,6 @@ function RowBody({
       </View>
     ) : null;
   // Someone else's bubble: the gray, lifted off a background; a mention of me tints it amber.
-  const otherFill = incomingFill(c, scheme, lifted);
   const otherBubble = tintsMe ? mixHex(otherFill, c.amber, AMBER_TINT) : otherFill;
   // A fold's fade, a table's fixed column and the text all sit on the same surface.
   const behindWords = bubbled ? [otherBubble] : tintsMe ? [c.bg, `${c.amber}17`] : [c.bg];
@@ -1049,7 +1052,7 @@ function RowBody({
       behind={behindWords}
       lead={talk && !selecting ? saying(talk.lead) : undefined}
       // In a bubble, where its words end keeps the bubble no taller than them (`useBubbleCap`).
-      onEnd={bubbled ? bubbleCap.onEnd : undefined}
+      onEnd={bubbled && !voiceOf(meta) ? bubbleCap.onEnd : undefined}
     >
       {selecting ? <SelectingWords id={m.id} body={body} /> : saying(body)}
     </ClippedMessage>
@@ -1120,7 +1123,8 @@ function RowBody({
   // bubble's.
   const askOnly =
     !body && !media && !words && !voiceOf(meta) && [approvalId, question, secret].filter(Boolean).length === 1;
-  const placement = bubbled && look.faces ? bubbleFaceAt(runAt, inBubble || askOnly) : null;
+  const placement =
+    bubbled && look.faces ? bubbleFaceAt(runAt, inBubble || askOnly || Boolean(attachments || media)) : null;
   const faceLane = placement === "base" || placement === "space";
   const face = (size: number) =>
     app ? <AppMark color={app.color} name={app.name} size={size} /> : <Face who={m.author} size={size} live={false} />;
@@ -1133,9 +1137,6 @@ function RowBody({
       </View>
     ) : null;
   const nameOrWords = Boolean(inBubble || (nameLine && !bubbled) || pinLine || reportOpened || opener || words);
-  // In bubbles, the cards under these words are parts of the same message (`BubblePartContext`): the one gap under it
-  // (`cardTop`), its edge over a background, and the bubbles' own gray (never a mention's amber, which is the words').
-  const bubblePart = bubbled ? { fill: otherFill, edge: bubbleEdge } : null;
   return (
     <>
       {pairRow && m.author.id ? (
@@ -1220,6 +1221,7 @@ function RowBody({
                   ) : null}
                   {workAt === "line" || workAt === "name" ? workFold : null}
                   {!inBubble && endFace}
+                  {captioned ? attachments : null}
                   {nameOrWords ? (
                     <View onLayout={inBubble ? lane.onArea : undefined}>
                       {inBubble ? (
@@ -1240,7 +1242,7 @@ function RowBody({
                               shape,
                               { backgroundColor: otherBubble },
                               bubbleEdge,
-                              bubbleCap.capStyle,
+                              !voiced && bubbleCap.capStyle,
                             ]}
                           >
                             <ThreadBubbleVeil corners={shape} />
@@ -1321,8 +1323,7 @@ function RowBody({
                   {isAgent && m.longWork ? <MessageWorkLine message={m} threaded={Boolean(thread)} /> : null}
                   {isAgent && !m.local && routineRunsOf(meta).length > 0 ? <RoutineRunLines message={m} /> : null}
                   {!m.local && works?.length ? <HandedWorkLines message={m} works={works} before={before} /> : null}
-                  {files.length > 0 ? <MessageFiles files={files} /> : null}
-                  {localFiles.length > 0 ? <LocalFiles files={localFiles} sending={m.local === "pending"} /> : null}
+                  {captioned ? null : attachments}
                   {trails && m.author.id && trails.browser.length > 0 ? (
                     <TrailCard
                       agentId={m.author.id}

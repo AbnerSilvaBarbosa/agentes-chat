@@ -2,7 +2,7 @@
  * A request in the conversation (RequestCard), the same for every kind, in the one frame of a message's cards
  * (`.ac-msgcard`). One anatomy for every kind (ADR 0273, addendum of 2026-12-14, second round), in four steps down the
  * card: its title line (what it asks for, the card's one strong type, with no mark before it; "Details" as a chevron
- * at its end, who else decides before it when it isn't the viewer); under it, muted, where it acts and why; what to
+ * at its end); under it, muted, where it acts, why and who else decides; what to
  * fill in or pick; the decision last, its main action the one strong button, 8 from the card's edges. `--rq-x` is the
  * room at its sides, `--rq-y` over its first line and under its last. Away from a conversation the agent's face and
  * what the request is lead instead.
@@ -50,8 +50,7 @@
 /*
  * The title line, in a conversation: what it asks for, the card's one strong type, wrapping by words, on the same edge
  * as what is under it (no mark before it); at its end, on the first line, "Details" as a chevron, the kit's small icon
- * button. Who else decides ends the words' first line while both fit there, else stands on a line of its own under
- * them, at their edge (`.ac-tailrow`): never squeezing them into a column.
+ * button. Who else decides reads under the words, aligned to the same edge.
  */
 .rq__top {
   display: flex;
@@ -63,7 +62,6 @@
 .rq__top-main {
   flex: 1;
   min-width: 0;
-  row-gap: var(--space-1);
 }
 .rq__top-words {
   min-width: 0;
@@ -77,9 +75,7 @@
   font-weight: 400;
   color: var(--muted);
 }
-/* What ends the line stands on its first line, centred on it, never making it taller: a 32 plate over a 20 line, a
-   22 chip. */
-.rq__top-tail,
+/* The Details button stays centred on the first line, including on a multiline title. */
 .rq__ends {
   flex: none;
   display: flex;
@@ -187,6 +183,8 @@
 }
 /* Someone else decides: who, in the decision's place, at the card's left. */
 .rq__waits {
+  margin-top: var(--space-1);
+  overflow-wrap: anywhere;
   font-size: var(--text-sm);
   line-height: 18px;
   color: var(--muted);
@@ -671,6 +669,13 @@ html:not([data-pointer]) .rq__more:focus-visible {
 @media (min-width: 641px) {
   .rq--titled:not(.rq--bubble).rq--ask :is(.rq__foot, .rq__end) > * {
     flex: none;
+  }
+}
+/* In the inbox a time can follow the only action. It needs no half-button column. */
+@media (max-width: 640px) {
+  .rq--ask .rq__foot > .rq__end:not(:has(button, a, input)) {
+    flex-basis: 100%;
+    justify-content: flex-end;
   }
 }
 /* What ends the decision (a question's Skip) is one more of its buttons, as wide as the others. */

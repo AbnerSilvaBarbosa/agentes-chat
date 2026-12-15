@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import type { ArtifactDetail } from "@agenteschat/client";
-import { filesShown, MESSAGE_VIDEOS_SHOWN } from "@agenteschat/client/lib/artifacts";
+import { filesShown, messageAlbum } from "@agenteschat/client/lib/artifacts";
 import { pictureRatio } from "@agenteschat/client/lib/files";
 import { tileWidth } from "../../src/features/chat/attachment-size";
 import {
@@ -11,12 +11,14 @@ import {
   encodeFileList,
   extensionOf,
   extLabel,
+  fileFacts,
   fileInfo,
   fileRoute,
   isMediaFile,
   mediaViewOf,
   pagerLabelRoom,
   pageStep,
+  photoCaption,
   resolveDownloadUrl,
   safeFileName,
   shareSource,
@@ -182,6 +184,42 @@ describe("file kind, tile and size", () => {
 });
 
 describe("pictures in a message", () => {
+  test("a bubble keeps the caption below a photo or album from the phone through delivery", () => {
+    const image = { title: "photo.JPG", deleted: false };
+    const local = { type: "image/jpeg" };
+    expect(photoCaption([], [local])).toBe(true);
+    expect(photoCaption([image], [])).toBe(true);
+    expect(photoCaption([{ ...image, deleted: true }], [])).toBe(false);
+    expect(photoCaption([image, image], [])).toBe(true);
+    expect(photoCaption([], [local, local])).toBe(true);
+    expect(photoCaption([{ title: "Desk", contentType: "image/heic" }, image])).toBe(true);
+    expect(photoCaption([{ title: "Patio", name: "patio.webp" }, image])).toBe(true);
+    expect(photoCaption([{ ...image, contentType: "application/pdf" }, image])).toBe(false);
+    expect(photoCaption([{ ...image, deleted: true }, image])).toBe(false);
+    expect(photoCaption([], [local, { type: "video/mp4" }])).toBe(true);
+    expect(photoCaption([image, { title: "Clip", contentType: "video/mp4" }])).toBe(true);
+    expect(photoCaption([image, { title: "Brief.pdf" }])).toBe(false);
+    expect(photoCaption([image], [local])).toBe(false);
+    expect(photoCaption([{ title: "brief.pdf", deleted: false }], [])).toBe(false);
+    expect(photoCaption([], [{ type: "video/mp4" }])).toBe(false);
+    expect(photoCaption([], [])).toBe(false);
+  });
+
+  test("the bubble picture fits the column and keeps its shape at both limits", () => {
+    expect(singleImageBox(298, 1.6, true)).toEqual({ width: 240, height: 150 });
+    expect(singleImageBox(192, 1.6, true)).toEqual({ width: 192, height: 120 });
+    expect(singleImageBox(298, 0.25, true)).toEqual({ width: 100, height: 400 });
+    expect(singleImageBox(298, undefined, true)).toEqual({ width: 240, height: 180 });
+  });
+
+  test("the file's second line keeps only the facts it has and respects the person's locale", () => {
+    const size = 240 * 1024;
+    expect(fileFacts("report.pdf", size, "en")).toMatch(/^PDF · 240\s*kB$/i);
+    expect(fileFacts("report.PDF", undefined, "en")).toBe("PDF");
+    expect(fileFacts("notes", undefined, "en")).toBe("");
+    expect(fileFacts("notes", 1536, "pt-BR")).toMatch(/^1,5\s*kB$/i);
+  });
+
   test("a lone picture of unknown size has one box whatever its shape, so nothing moves once it loads", () => {
     expect(singleImageHeight(300)).toBe(225);
     expect(singleImageBox(300, undefined)).toEqual({ width: 300, height: 225 });
@@ -300,7 +338,6 @@ describe("viewer", () => {
 
   test("a message's picture or video opens in the lightbox, growing out of its tile, with no route and no system zoom", () => {
     const message = src("features/files/MessageFiles.tsx");
-    expect(message).toContain("onPress={() => openMedia(opens, siblings)}");
     expect(message).toContain("<Animated.View ref={tileRef} style={StyleSheet.absoluteFill} collapsable={false}>");
     const player = src("features/files/VideoPlayer.tsx");
     // A video plays in place on a tap; its corner opens it in the lightbox, handing over its moment.
@@ -438,8 +475,6 @@ describe("viewer", () => {
     expect(chat).toContain("behindFiles(() => deliverFilesRef.current(m));");
     // No more waiting in the field while they upload.
     expect(chat).not.toContain("sendingFiles.current");
-    const row = src("features/chat/MessageRow.tsx");
-    expect(row).toContain('<LocalFiles files={localFiles} align="end" sending={m.local === "pending"} />');
   });
 
   test("a file whose name doesn't say what it is gets its details before it opens: a video never flashes the file screen", () => {
@@ -506,7 +541,6 @@ describe("viewer", () => {
       "features/drive/DriveCard.tsx",
       "features/files/AttachmentTile.tsx",
       "features/files/MessageFiles.tsx",
-      "features/files/ImageStack.tsx",
       "features/search/SearchResults.tsx",
       "features/chat/FileRefText.tsx",
       "features/issues/IssueScreen.tsx",
@@ -521,14 +555,6 @@ describe("viewer", () => {
     }
     // The Drive's grid and a message's pictures and videos are the viewer's pages, in the order they show.
     expect(src("features/drive/DriveScreen.tsx")).toContain("siblings={shownRefs}");
-    expect(src("features/files/MessageFiles.tsx")).toContain(
-      "(tiles.length > 0 ? [...videos, ...images] : [...pictures, ...videos])",
-    );
-    // The lightbox tells a deck the file the person paged to; a video beside its pictures leaves it as it was.
-    expect(src("features/files/ImageStack.tsx")).toContain(
-      "if (tapped) openMedia(tapped, siblings ?? deck, bringOnTop);",
-    );
-    expect(src("features/files/ImageStack.tsx")).toContain("if (at < 0) return;");
   });
 
   test("the pictures page on the system's pager and zoom with the system's own zoom on iOS", () => {
@@ -926,7 +952,7 @@ describe("a document's head", () => {
     expect(card).toContain("<ActivityIndicator color={c.faint} />");
   });
 
-  test("among files a picture is only the picture, two to a row; a file takes the row, its name whole", () => {
+  test("among files a picture is only the picture, a file keeps its name whole", () => {
     const tile = src("features/files/AttachmentTile.tsx");
     // The foot (icon, name, kind and size) only under a file; a picture's name and size are what VoiceOver says.
     expect(tile).toMatch(/\{picture \? null : \(\s*<View style=\{styles\.foot\}>/);
@@ -936,9 +962,6 @@ describe("a document's head", () => {
     const foot = tile.slice(tile.indexOf("<View style={styles.foot}>"), tile.indexOf("function fileIconOf("));
     expect(foot).not.toContain("numberOfLines");
     expect(foot).toContain('<LineIcon name={icon} size={14} color={c.faint} variant="footnote" />');
-    const files = src("features/files/MessageFiles.tsx");
-    expect(files).toContain("width={picture ? halfWidth : blockWidth}");
-    expect(files).toContain("...images.map((i) => ({ ...i, failed: false, picture: true }))");
   });
 
   test("the line under a file's name breaks between its facts, never inside one", () => {
@@ -987,16 +1010,12 @@ describe("a document's head", () => {
 });
 
 describe("a message with many files", () => {
-  test("folds as the web does: five and '+ N', and past three videos (full width) two", () => {
+  test("folds long document batches and puts four videos in the same space as four photos", () => {
     expect([1, 5, 6, 7, 97].map((n) => filesShown(n))).toEqual([1, 5, 6, 5, 5]);
-    expect([3, 4, 97].map((n) => filesShown(n, MESSAGE_VIDEOS_SHOWN))).toEqual([3, 2, 2]);
-    const message = src("features/files/MessageFiles.tsx");
-    expect(message).toContain("videoNames > MESSAGE_VIDEOS_SHOWN + 1 ? MESSAGE_VIDEOS_SHOWN : MESSAGE_FILES_SHOWN");
-    // Only the shown files mount (and read their details, a video its first frame); "+ N" opens the viewer on the rest.
-    expect(message).toContain("const live = files.filter((f) => !f.deleted);");
-    expect(message).toMatch(/label=\{t\("artifacts\.moreFiles", \{ count: hidden \}\)\} onPress=\{openRest\}/);
-    // The phone's viewer pages through pictures and videos only: a rest holding anything else shows in place.
-    expect(message).toContain("!rest.every((f) => isMediaFile({ id: f.id, title: f.title }))");
-    expect(message).toContain("const files = whole\n    ? all");
+    const files = Array.from({ length: 97 }, (_, i) => ({ id: String(i), title: `${i}.mp4` }));
+    const album = messageAlbum(files, isMediaFile);
+    expect(album?.tiles).toEqual(files.slice(0, 4));
+    expect(album?.moreMedia).toBe(93);
+    expect(album?.media).toEqual(files);
   });
 });

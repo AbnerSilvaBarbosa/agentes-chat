@@ -1017,7 +1017,7 @@ describe("an agent's event proposal", () => {
     state.messages.push(proposalCard("pending", "u-joao"));
     await open(state);
     const row = cardRow("Revisão do PR");
-    expect(row.querySelector(".rq__chip--other")?.textContent).toBe("Esperando João");
+    expect(row.textContent).toContain("Esperando João");
     expect(within(row).queryByRole("button", { name: "Confirmar e convidar" })).toBeNull();
   });
 });

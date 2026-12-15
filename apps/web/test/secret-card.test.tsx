@@ -143,7 +143,7 @@ describe("secret requests (ADR 0027)", () => {
     await withRequest("u-joao", pair.publicKey);
     const card = screen().getByRole("group", { name: "Pedido de segredo de Ada" });
     // Who else decides is the chip on the card's first line, and no buttons (ADR 0273, addendum of 2026-12-14).
-    expect(card.querySelector(".rq__chip--other")?.textContent).toBe("Esperando João");
+    expect(card.textContent).toContain("Esperando João");
     expect(card.textContent?.toLowerCase()).not.toContain("esperando você");
     expect(within(card).queryByLabelText(KEY_LABEL)).toBeNull();
     expect(within(card).queryByRole("button", { name: "Enviar" })).toBeNull();

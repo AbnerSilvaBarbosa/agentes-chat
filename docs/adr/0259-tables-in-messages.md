@@ -85,3 +85,24 @@ Code: `packages/ui/src/styles/tokens.css` (`--msg-bubble`), `components.css` (`.
 `packages/tokens`; phone `features/chat/look.ts` (`useMessageCardFrame`), `logic.ts` (`cardMaterial`),
 `shared/parts.tsx`, `blocks/SpecBlock.tsx`, `blocks/PollCard.tsx`, `files/MessageFiles.tsx`; tests
 `apps/mobile/test/features/card-material.test.ts`, `chat-bubble-cards.test.ts`.
+
+## Addendum (2026-12-14) on albums and captions
+
+In a bubble the photo comes first and its caption sits below it on the same side, with a short join between the two.
+A quote, another kind of attachment or a separate voice message keeps the ordinary reading order. A voice message
+keeps its transcript under the player. On the phone an uploaded document in a bubble shows its name, type and size
+in one row. The person can open the file for the full preview.
+
+Two or more photos or videos in one message share a frame. A pair splits it down the middle. In a group of three
+the first takes the left column. Four fill two rows. The other files keep up to two rows below the frame. The layout
+uses the attachment references, so the phone can draw the same slots while uploading and once the message arrives.
+A video has a still, a play mark and its duration when known. A single video keeps the inline player.
+
+A tap opens the chosen photo or video. Paging visits just the media in send order. When the message has more media
+than fit, the last tile shows how many more there are. That count and the extra files button open one list of all
+available attachments in send order, including documents between photos. On the phone the list is a sheet. On the
+web it is a dialog. Choosing a photo or video there starts the same viewer at that item. The conversation loads only
+the visible previews and the list bounds its thumbnail requests.
+
+The shared split lives in `packages/client/src/lib/artifacts.ts` (`messageAlbum`). The phone lays out the cells in
+`features/files/mosaic.ts`. On the web `MessageFileCards` and `ImageSet` share the viewer order.

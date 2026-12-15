@@ -8594,6 +8594,13 @@ article.ac-msg[data-look="bubbles"] {
       border-radius 180ms var(--out);
   }
 }
+/* In a narrow conversation the face already sets the side. Give cards and events with actions enough room for
+   a decision or a title beside its disclosure. Keep the ordinary gutter on text bubbles. */
+@container ac-bubble (max-width: 359px) {
+  .ac-msg__body > :is(.ac-msgcard, .ac-eventpill:has(.ac-eventpill__actions)) {
+    --bubble-w: calc(100% - var(--space-2));
+  }
+}
 .ac-msg[data-look="bubbles"]:not(.ac-msg--own) .ac-msg__text {
   width: fit-content;
   max-width: var(--bubble-w);

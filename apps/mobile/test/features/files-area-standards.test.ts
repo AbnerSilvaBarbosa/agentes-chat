@@ -56,12 +56,6 @@ describe("presses in the files, the blocks and the Drive are the kit's", () => {
     expect(spec).toContain("<TextArea");
     expect(spec).not.toContain("<TextInput");
   });
-
-  test("a deck of pictures let go of settles on the app's snap", () => {
-    const stack = src("features/files/ImageStack.tsx");
-    expect(stack).toContain("const SETTLE = { ...motion.snap };");
-    expect(stack).not.toContain("stiffness: 190");
-  });
 });
 
 describe("the Vault's screens", () => {

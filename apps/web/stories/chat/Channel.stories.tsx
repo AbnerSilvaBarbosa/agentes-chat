@@ -1,7 +1,8 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, within } from "storybook/test";
+import { expect, waitFor, within } from "storybook/test";
 import type { FakeState } from "../../test/fake-api";
-import { ADA_ID, ENG_ID, ORG_ID, screen } from "../app";
+import { ADA_ID, ENG_ID, ORG_ID, screen, storyI18n } from "../app";
+import { albumConversation, coverNotes, views } from "./album";
 import { groupedMessages } from "./grouped";
 import { said } from "./said";
 
@@ -256,8 +257,9 @@ export const MessagesFromARoutineComfortable: StoryObj = {
       }
       return withRoutine(state);
     },
-    play: async () => {
-      const open = await within(document.body).findByRole("button", { name: "Ver relatório" }, { timeout: 5000 });
+    play: async (context) => {
+      const name = storyI18n(context).t("channel.routineReport");
+      const open = await within(document.body).findByRole("button", { name }, { timeout: 5000 });
       open.click();
       await expect(await within(document.body).findByText(/the oldest from Monday/)).toBeVisible();
     },
@@ -327,3 +329,64 @@ export const GroupedMessages: StoryObj = {
   }),
   tags: ["mid-width", "long-text"],
 };
+
+function photoAlbum(list: boolean) {
+  return screen(`/org/${ORG_ID}/c/${ENG_ID}`, {
+    state: albumConversation,
+    prepare: async (api) => {
+      const urls = new Map<string, string>();
+      const ids = new Map<string, string>();
+      for (const [key, svg] of Object.entries(views)) {
+        const picture = new Image();
+        picture.src = `data:image/svg+xml;base64,${btoa(svg)}`;
+        await picture.decode();
+        const canvas = document.createElement("canvas");
+        canvas.width = picture.naturalWidth;
+        canvas.height = picture.naturalHeight;
+        canvas.getContext("2d")?.drawImage(picture, 0, 0);
+        const url = canvas.toDataURL();
+        const bytes = await (await fetch(url)).blob();
+        const file = new File([bytes], `${key}.png`, { type: "image/png" });
+        const uploaded = await api.artifacts.upload(ORG_ID, file, { channelId: ENG_ID });
+        ids.set(key, uploaded.id);
+        urls.set(key, url);
+        urls.set(uploaded.id, url);
+      }
+      const notes = new File([coverNotes.text], coverNotes.name, { type: "text/plain" });
+      const note = await api.artifacts.upload(ORG_ID, notes, { channelId: ENG_ID });
+      ids.set(coverNotes.id, note.id);
+      const get = api.artifacts.get;
+      api.artifacts.get = async (org, key, version) => ({ ...(await get(org, ids.get(key) ?? key, version)), id: key });
+      const thumb = api.artifacts.thumbUrl;
+      api.artifacts.thumbUrl = (org, key, opts) => urls.get(key) ?? thumb(org, key, opts);
+      const fileUrl = api.artifacts.fileUrl;
+      api.artifacts.fileUrl = (org, key, opts) => urls.get(key) ?? fileUrl(org, key, opts);
+      const fileBlob = api.artifacts.fileBlob;
+      api.artifacts.fileBlob = (org, key, version) => fileBlob(org, ids.get(key) ?? key, version);
+    },
+    play: async (context) => {
+      const count = await within(document.body).findByText("+3");
+      await expect(count).toBeVisible();
+      const message = count.closest("article");
+      if (!message) throw new Error("Missing the photo album");
+      await waitFor(() => expect(message.querySelectorAll(".artifact-tile__picture img")).toHaveLength(4), {
+        timeout: 5000,
+      });
+      for (const photo of message.querySelectorAll<HTMLImageElement>(".artifact-tile__picture img"))
+        await photo.decode();
+      if (list) {
+        const { t } = storyI18n(context);
+        const title = t("artifacts.files", { count: 8 });
+        within(message)
+          .getByRole("button", { name: t("artifacts.open", { title }) })
+          .click();
+        const dialog = await within(document.body).findByRole("dialog", { name: title });
+        await expect(within(dialog).getByText(coverNotes.name)).toBeVisible();
+        await expect(await within(dialog).findByText("evening.png")).toBeVisible();
+      }
+    },
+  });
+}
+
+export const PhotoAlbums: StoryObj = photoAlbum(false);
+export const AlbumContents: StoryObj = photoAlbum(true);

@@ -23,6 +23,8 @@ export const CARD_PAD = 16;
  * do, whatever the card (a request, its tools, what it changed, a poll, the work it handed).
  */
 export const MESSAGE_CARD_X = 16;
+/** Words, names, captions and request titles share a left edge in a bubble. */
+export const BUBBLE_X = SPACE[3] + SPACE[1] / 2;
 export const TOOL_H = 32;
 /**
  * A finger's target, the least a control answers to, per system: Apple's 44 points; Android's 48dp, the minimum its
