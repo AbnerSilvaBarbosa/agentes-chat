@@ -27,13 +27,16 @@ import { useLightboxTile } from "../lightbox/store";
 import { useColors, useOrgId } from "../shared/hooks";
 import { DECK_DRAG, DECK_RISE, deckCard, deckIndex, deckTarget, wrapPlace } from "./deck";
 import { FileHold } from "./FileHold";
-import { type FileRef, makesSmall } from "./logic";
+import type { FileRef } from "./logic";
 import type { MessageFile } from "./MessageFiles";
-import { pictureFade, useTilePicture } from "./source";
+import { messagePicture } from "./message-picture";
+import { pictureFade, pictureKey, useTilePicture } from "./source";
 
 export interface StackImage {
   file: MessageFile;
   detail: ArtifactDetail | undefined;
+  /** An upload in progress has no server id. Draw its local URI directly. */
+  localUri?: string;
 }
 
 /** The cards keep inside the block when they lean out from behind. */
@@ -162,7 +165,7 @@ export function ImageStack({
     >
       {images.map((item, i) => (
         <StackCard
-          key={item.file.id}
+          key={pictureKey(item.file.id, item.detail?.shownVersion)}
           item={item}
           index={i}
           count={count}
@@ -227,7 +230,7 @@ function HoldDeck({
 }
 
 function StackCard({
-  item: { file, detail },
+  item: { file, detail, localUri },
   index,
   count,
   size,
@@ -245,19 +248,14 @@ function StackCard({
   const orgId = useOrgId();
   const c = useColors();
   const { shadows } = useTheme();
-  // The newest version, from the first frame (see `MessageFiles`' `InlineImage`), at the card's pixels: the
-  // server's small copy, read only for the cards in sight or next to come into it.
-  const picture = useTilePicture(orgId, near ? file.id : null, undefined, {
-    points: size,
-    small: makesSmall(detail, file.title),
-  });
-  const { key, failed } = picture;
+  const tile = messagePicture(file, detail, near);
+  const picture = useTilePicture(orgId, tile.id, tile.version, { points: size, small: tile.small });
+  const { failed } = picture;
   // The picture's own shape once drawn: it covers the card, cropped to its square.
   const [aspect, setAspect] = useState<number | null>(null);
-  const source = failed ? null : picture.source;
-  // The card the lightbox opens from (`Lightbox`): the picture grows out of it and lands back on top of the deck.
-  // Under the key the deck opens it with (`open`): the same file and details.
-  const tileRef = useLightboxTile(lightboxKey({ id: file.id, title: file.title, detail }), {
+  const source = failed || !near ? null : localUri ? { uri: localUri } : picture.source;
+  // Register the thumbnail under the same latest-file key the deck opens, independent of its cache key.
+  const tileRef = useLightboxTile(localUri ? null : lightboxKey({ id: file.id, title: file.title, detail }), {
     image: source,
     aspect,
     radius: 20,
@@ -285,12 +283,12 @@ function StackCard({
         {source ? (
           <Image
             source={source}
-            recyclingKey={key}
+            recyclingKey={localUri ?? picture.key}
             cachePolicy="memory-disk"
             contentFit="cover"
-            transition={pictureFade(key)}
+            transition={localUri ? 0 : pictureFade(picture.key)}
             onLoad={(e) => {
-              picture.drawn();
+              if (!localUri) picture.drawn();
               if (e.source.width > 0 && e.source.height > 0) setAspect(e.source.width / e.source.height);
             }}
             style={StyleSheet.absoluteFill}

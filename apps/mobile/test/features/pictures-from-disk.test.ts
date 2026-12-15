@@ -1,6 +1,7 @@
 import { expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
-import { makesSmall, tileKey, tileWidthFor } from "../../src/features/files/logic";
+import { makesSmall, tileKey, tileWidthFor, viewerVersion } from "../../src/features/files/logic";
+import { messagePicture } from "../../src/features/files/message-picture";
 import { sentMedia } from "../../src/features/files/sent-media";
 
 test("the local original is only for the uploading account, workspace and version", () => {
@@ -23,6 +24,25 @@ test("the local original is only for the uploading account, workspace and versio
   expect(sent.get("team", "file", 1)).toBeUndefined();
   sent.forget("team", "next", "next", 1);
   expect(sent.get("team", "next", 1)).toBeUndefined();
+});
+
+test("message images wait for current details and version only their tile bytes", () => {
+  const file = { id: "a", title: "photo.jpg" };
+  const detail = {
+    kind: "file" as const,
+    title: file.title,
+    content: { kind: "file" as const, name: file.title, contentType: "image/jpeg", size: 10, sha256: "x" },
+    version: 3,
+    shownVersion: 3,
+  };
+  expect(messagePicture(file, undefined).id).toBeNull();
+  expect(messagePicture({ id: "local-photo", title: file.title }, undefined).id).toBeNull();
+  expect(messagePicture(file, detail, false).id).toBeNull();
+  expect(messagePicture(file, detail)).toEqual({ id: file.id, version: 3, small: true });
+  expect(viewerVersion({ ...file, detail })).toBeUndefined();
+  const changed = { ...detail, version: 4, shownVersion: 4, content: { ...detail.content, contentType: "image/gif" } };
+  expect(messagePicture(file, changed)).toEqual({ id: file.id, version: 4, small: false });
+  expect(viewerVersion({ ...file, detail: changed })).toBeUndefined();
 });
 
 const src = (f: string) => readFileSync(new URL(`../../src/${f}`, import.meta.url), "utf8").replace(/\s+/g, " ");

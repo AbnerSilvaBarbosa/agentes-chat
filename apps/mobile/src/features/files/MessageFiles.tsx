@@ -33,15 +33,15 @@ import {
   IMAGE_EXT,
   isLocalPdf,
   isMediaFile,
-  makesSmall,
   singleImageBox,
   VIDEO_EXT,
   videoBox,
   videoClock,
 } from "./logic";
+import { messagePicture } from "./message-picture";
 import { openFile, useOpenFile } from "./open";
 import { LocalPdfPage } from "./pdf-preview";
-import { pictureFade, pictureKey, rememberLocalCopy, useArtifacts, useRemoteFile, useTilePicture } from "./source";
+import { pictureFade, pictureKey, useArtifacts, useRemoteFile, useTilePicture } from "./source";
 import { VideoFirstFrame, VideoPlayer } from "./VideoPlayer";
 
 /**
@@ -180,6 +180,7 @@ export function MessageFiles({ files: all, align = "start" }: { files: MessageFi
           >
             {(onHold) => (
               <InlineImage
+                key={pictureKey(only.file.id, only.detail?.shownVersion)}
                 file={only.file}
                 box={onlyBox}
                 label={only.detail?.title || only.file.title}
@@ -336,12 +337,10 @@ function InlineImage({
   const { t } = useTranslation();
   const orgId = useOrgId();
   const c = useColors();
-  // The newest version from the first frame, never switched to the details' once they came: the address and the cache
-  // key would change, and the picture go blank and fade in again. The server's small copy at the box's pixels
-  // (`useTilePicture`); the lightbox opens on it and draws the whole picture over it.
-  const picture = useTilePicture(orgId, file.id, undefined, {
+  const tile = messagePicture(file, opens.detail);
+  const picture = useTilePicture(orgId, tile.id, tile.version, {
     points: Math.max(width, height),
-    small: makesSmall(opens.detail, file.title),
+    small: tile.small,
   });
   const { key, source, failed } = picture;
   // The picture's own shape once drawn (the tile's is close to it, the picture drawn whole in it).
@@ -469,7 +468,6 @@ export function LocalFiles({
   sending: boolean;
 }) {
   const c = useColors();
-  const orgId = useOrgId();
   // The same room as the sent ones' (`MessageFiles`), kept the same way.
   const [width, onWidth] = useKeptWidth(`files:${align}`);
   const blockWidth = Math.min(width || MAX_WIDTH, MAX_WIDTH);
@@ -484,8 +482,8 @@ export function LocalFiles({
     () =>
       pictures.map((f): StackImage => {
         const id = `local-${hashUri(f.uri)}`;
-        rememberLocalCopy(orgId, id, f.uri);
         return {
+          localUri: f.uri,
           file: {
             id,
             title: f.name,
@@ -495,7 +493,7 @@ export function LocalFiles({
           detail: undefined,
         };
       }),
-    [orgId, pictures],
+    [pictures],
   );
   return (
     <View onLayout={onWidth} style={[styles.wrap, align === "end" && styles.end]}>
@@ -529,7 +527,7 @@ export function LocalFiles({
   );
 }
 
-/** A short, stable id for a file on the phone (an id in the link cache, never sent anywhere). */
+/** A short, stable key for a card in an upload deck. It is never sent to the server. */
 function hashUri(uri: string): string {
   let h = 0;
   for (let i = 0; i < uri.length; i++) h = (Math.imul(31, h) + uri.charCodeAt(i)) | 0;
