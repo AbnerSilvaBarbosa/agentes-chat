@@ -7,6 +7,8 @@
   <string name="home_widget_brand" translatable="false">agentes.chat</string>
   <color name="home_widget_surface">#FFFFFF</color>
   <color name="home_widget_ink">#101010</color>
-  <color name="home_widget_muted">#595959</color>
-  <dimen name="home_widget_radius">24dp</dimen>
+  <color name="home_widget_muted">#48484D</color>
+  <color name="home_widget_up">#1F7A45</color>
+  <color name="home_widget_down">#B42A20</color>
+  <dimen name="home_widget_radius">20dp</dimen>
 </resources>

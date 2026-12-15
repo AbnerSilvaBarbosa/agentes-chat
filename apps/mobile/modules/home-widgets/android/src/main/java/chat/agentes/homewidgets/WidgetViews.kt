@@ -3,101 +3,106 @@ package chat.agentes.homewidgets
 import android.appwidget.AppWidgetManager
 import android.content.Context
 import android.content.res.Configuration
-import android.graphics.Bitmap
-import android.graphics.Canvas
+import android.graphics.BitmapFactory
 import android.graphics.Color
-import android.graphics.Paint
-import android.graphics.Path
 import android.os.Bundle
+import android.util.Base64
 import android.view.View
 import android.widget.RemoteViews
 import org.json.JSONObject
 import kotlin.math.max
-import kotlin.math.min
+import kotlin.math.roundToInt
 
 /** One full RemoteViews update, including the empty state after sign-out or removal (ADR 0307). */
 internal fun widgetViews(context: Context, card: JSONObject?, options: Bundle): RemoteViews {
   val views = RemoteViews(context.packageName, R.layout.home_widget)
   val config = context.resources.configuration
   val dark = config.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES
-  val height = if (config.orientation == Configuration.ORIENTATION_LANDSCAPE)
-    options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 110)
-  else options.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, 110)
-  val value = card?.optString("value").orEmpty()
-  val status = card?.optString("status").orEmpty()
+  val landscape = config.orientation == Configuration.ORIENTATION_LANDSCAPE
+  val width = options.getInt(if (landscape) AppWidgetManager.OPTION_APPWIDGET_MAX_WIDTH
+    else AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 330).coerceAtLeast(96)
+  val height = options.getInt(if (landscape) AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT
+    else AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, 190).coerceAtLeast(80)
+  val scale = config.fontScale
+  val compact = width < 264 * scale
   val stamp = card?.optString("stamp").orEmpty()
-  val lines = card?.optJSONArray("lines")
-  val detail = if (lines == null) context.getString(R.string.home_widget_empty)
-    else (0 until lines.length()).joinToString("\n") { lines.optString(it) }
-  val accent = card?.optString(if (dark) "dark" else "light")
-  val color = runCatching { Color.parseColor(accent) }.getOrDefault(context.getColor(R.color.home_widget_ink))
+  val status = card?.optString("status").orEmpty()
+  val delta = card?.optJSONObject("delta")
+  val chart = card?.optJSONObject("chart")
+  val agent = card?.optString("agent").orEmpty()
+  val face = card?.optString("face")?.let {
+    runCatching {
+      val bytes = Base64.decode(it, Base64.DEFAULT)
+      BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
+    }.getOrNull()
+  }
 
+  fun visible(id: Int, show: Boolean) = views.setViewVisibility(id, if (show) View.VISIBLE else View.GONE)
   fun text(id: Int, label: String) {
     views.setTextViewText(id, label)
-    views.setViewVisibility(id, if (label.isEmpty()) View.GONE else View.VISIBLE)
+    visible(id, label.isNotEmpty())
   }
 
-  views.setInt(R.id.home_widget_mark, "setColorFilter", color)
   text(R.id.home_widget_title, card?.optString("title") ?: context.getString(R.string.home_widget_brand))
-  text(R.id.home_widget_value, value)
+  text(R.id.home_widget_stamp, if (compact) "" else stamp)
+  text(R.id.home_widget_small_stamp, if (compact) stamp else "")
   text(R.id.home_widget_status, status)
-  text(R.id.home_widget_stamp, stamp)
-  // The date and status take precedence over extra lines. RemoteViews uses the system text size.
-  val room = (height - 24) / config.fontScale - 18 - (if (value.isNotEmpty()) 36 else 0) -
-    (if (stamp.isNotEmpty()) 18 else 0) - (if (status.isNotEmpty()) 18 else 0)
-  val count = (room / 20).toInt().coerceIn(if (value.isEmpty() && status.isEmpty()) 1 else 0, 4)
-  views.setInt(R.id.home_widget_lines, "setMaxLines", max(1, count))
-  text(R.id.home_widget_lines, if (count == 0) "" else detail)
-  val chart = card?.optJSONObject("chart")?.let { drawChart(it, color) }
-  views.setImageViewBitmap(R.id.home_widget_chart, chart)
-  views.setViewVisibility(R.id.home_widget_chart, if (chart != null) View.VISIBLE else View.INVISIBLE)
-  return views
-}
 
-/** Only the small chart is a bitmap. The title, readings and date stay native, scalable and readable by TalkBack. */
-private fun drawChart(chart: JSONObject, color: Int): Bitmap? {
-  val points = chart.optJSONArray("points") ?: return null
-  val n = points.length()
-  if (n == 0) return null
-  fun at(i: Int) = points.optDouble(i, 0.0).toFloat().coerceIn(0f, 1f)
-  val bitmap = Bitmap.createBitmap(480, 96, Bitmap.Config.ARGB_8888)
-  val w = bitmap.width.toFloat()
-  val h = bitmap.height.toFloat()
-  val canvas = Canvas(bitmap)
-  val ink = Paint(Paint.ANTI_ALIAS_FLAG).apply { this.color = color }
-  when (chart.optString("style")) {
-    "line" -> {
-      val path = Path()
-      val y = { i: Int -> 5 + (h - 10) * (1 - at(i)) }
-      path.moveTo(0f, y(0))
-      for (i in 1 until n) path.lineTo((w - 5) * i / (n - 1), y(i))
-      ink.style = Paint.Style.STROKE
-      ink.strokeWidth = 4f
-      ink.strokeJoin = Paint.Join.ROUND
-      canvas.drawPath(path, ink)
-      ink.style = Paint.Style.FILL
-      canvas.drawRect(w - 10, y(n - 1) - 5, w, y(n - 1) + 5, ink)
-    }
-    "bars" -> {
-      val step = w / n
-      val zero = chart.optDouble("zero", 0.0).toFloat()
-      for (i in 0 until n) {
-        val top = (1 - max(zero, at(i))) * h
-        val bottom = (1 - min(zero, at(i))) * h
-        canvas.drawRoundRect(i * step, top, (i + 0.8f) * step, bottom, 4f, 4f, ink)
-      }
-    }
-    else -> {
-      ink.alpha = 32
-      canvas.drawRoundRect(0f, 38f, w, 58f, 10f, 10f, ink)
-      var x = 0f
-      for (i in 0 until n) {
-        ink.alpha = max(64, 255 - i * 50)
-        val end = x + at(i) * w
-        canvas.drawRoundRect(x, 38f, end, 58f, 6f, 6f, ink)
-        x = end
-      }
-    }
+  // Budget in dp, leaving the date and any failure visible even at large system text sizes.
+  var room = height - 16 - 17 * scale
+  if (compact && stamp.isNotEmpty()) room -= 4 + 14 * scale
+  if (status.isNotEmpty()) room -= 4 + 15 * scale
+  val labeled = chart != null && room >= 64 * scale + 24 && canLabelBars(chart, width - 32, scale)
+  val value = if (labeled) "" else card?.optString("value").orEmpty()
+  text(R.id.home_widget_value, value)
+  if (value.isNotEmpty()) room -= 8 + 36 * scale
+  val change = if (room >= 4 + 17 * scale) delta?.optString("text").orEmpty() else ""
+  text(R.id.home_widget_delta, change)
+  val tone = if (delta?.optBoolean("up") == true) R.color.home_widget_up else R.color.home_widget_down
+  views.setTextColor(R.id.home_widget_delta, context.getColor(tone))
+  if (change.isNotEmpty()) room -= 4 + 17 * scale
+
+  val lines = card?.optJSONArray("lines")
+  val detail = when {
+    labeled -> ""
+    lines == null -> context.getString(R.string.home_widget_empty)
+    else -> (0 until lines.length()).joinToString("\n") { lines.optString(it) }
   }
-  return bitmap
+  val count = ((room - 12) / (17 * scale)).toInt().coerceIn(0, 4)
+  val showDetail = detail.isNotEmpty() && count > 0
+  val withFace = showDetail && value.isNotEmpty() && face != null
+  visible(R.id.home_widget_detail, showDetail)
+  views.setInt(R.id.home_widget_lines, "setMaxLines", if (value.isEmpty()) max(1, count) else 1)
+  text(R.id.home_widget_lines, if (showDetail) detail else "")
+  views.setImageViewBitmap(R.id.home_widget_face, if (withFace) face else null)
+  visible(R.id.home_widget_face, withFace)
+  if (showDetail) room -= 8 + 17 * scale * minOf(count, lines?.length() ?: count)
+
+  val byline = when {
+    labeled -> listOf(chart?.optString("unit").orEmpty(), chart?.optString("note").orEmpty().ifEmpty { agent })
+      .filter { it.isNotEmpty() }.joinToString(" · ")
+    chart == null && room > 24 + 17 * scale && !withFace -> agent
+    else -> ""
+  }
+  val footer = byline.isNotEmpty() && room >= 40 + 76 * scale
+  visible(R.id.home_widget_byline, footer)
+  text(R.id.home_widget_agent, if (footer) byline else "")
+  views.setImageViewBitmap(R.id.home_widget_agent_face, if (footer) face else null)
+  visible(R.id.home_widget_agent_face, footer && face != null)
+  if (footer) room -= 24 + 17 * scale
+
+  // The trend runs to the edges of the surface. Other charts follow the text insets.
+  val inset = if (chart?.optString("style") == "line") 0 else 16
+  val bottom = if (footer) 0 else inset
+  fun px(dp: Int) = (dp * context.resources.displayMetrics.density).roundToInt()
+  views.setViewPadding(R.id.home_widget_chart, px(inset), 0, px(inset), px(bottom))
+  val accent = card?.optString(if (dark) "dark" else "light")
+  val color = runCatching { Color.parseColor(accent) }.getOrDefault(context.getColor(R.color.home_widget_ink))
+  val plotHeight = (room - 8 - bottom).roundToInt()
+  val plot = if (chart == null || plotHeight < 8) null else
+    drawChart(context, chart, color, width - 2 * inset, plotHeight, labeled)
+  views.setImageViewBitmap(R.id.home_widget_chart, plot)
+  views.setContentDescription(R.id.home_widget_chart, chart?.let { barDescription(it) })
+  visible(R.id.home_widget_chart, plot != null)
+  return views
 }
