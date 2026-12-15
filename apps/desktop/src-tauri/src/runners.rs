@@ -116,10 +116,22 @@ fn make_private_dir(dir: &PathBuf) -> Result<(), String> {
     Ok(())
 }
 
+/// Local web views that consume runner control events (never broadcast to the remote site `main` or `main-cover`).
+const RUNNER_LISTENERS: &[&str] = &["popover", crate::app_layer::LABEL, crate::notch::LABEL];
+
+fn emit_to_listeners<S: Serialize + Clone>(app: &AppHandle, event: &str, payload: &S) {
+    for label in RUNNER_LISTENERS {
+        if app.get_webview(label).is_some() {
+            let _ = app.emit_to(*label, event, payload);
+        }
+    }
+}
+
 fn emit_state(app: &AppHandle, home_id: &str, running: bool, removed: bool) {
-    let _ = app.emit(
+    emit_to_listeners(
+        app,
         STATE_EVENT,
-        StatePayload {
+        &StatePayload {
             home_id: home_id.to_string(),
             running,
             removed,
@@ -131,6 +143,11 @@ impl Runners {
     fn lock(&self) -> std::sync::MutexGuard<'_, BTreeMap<String, Runner>> {
         // A panic while holding the lock must not take the whole app down with it.
         self.inner.lock().unwrap_or_else(|poisoned| poisoned.into_inner())
+    }
+
+    /// Fast in-memory check: whether any runner home exists at all (zero disk I/O).
+    pub fn has_any(&self) -> bool {
+        !self.lock().is_empty()
     }
 
     /// Whether any home is signed in to an organization (its config holds a token).
@@ -452,9 +469,11 @@ struct LineSplitter {
 }
 
 /// A whole protocol line: every message is one JSON object (a bare number or string could be the
-/// tail of a line cut in two).
+/// tail of a line cut in two). Checks both `{` and `}` endpoints in O(1) before invoking `serde_json`
+/// so multi-chunk payloads never re-parse partial buffers quadratically.
 fn is_json(bytes: &[u8]) -> bool {
     bytes.iter().find(|b| !b.is_ascii_whitespace()) == Some(&b'{')
+        && bytes.iter().rev().find(|b| !b.is_ascii_whitespace()) == Some(&b'}')
         && matches!(serde_json::from_slice::<serde_json::Value>(bytes), Ok(serde_json::Value::Object(_)))
 }
 
@@ -508,9 +527,10 @@ fn handle_line(app: &AppHandle, home_id: &str, generation: u64, raw: &[u8]) {
             }
         }
     }
-    let _ = app.emit(
+    emit_to_listeners(
+        app,
         LINE_EVENT,
-        LinePayload {
+        &LinePayload {
             home_id: home_id.to_string(),
             line: line.to_string(),
         },

@@ -10,7 +10,7 @@ use std::sync::Mutex;
 use std::time::{Duration, Instant};
 
 use serde::Serialize;
-use tauri::{AppHandle, Emitter};
+use tauri::{AppHandle, Emitter, Manager};
 use tauri_plugin_autostart::ManagerExt as _;
 
 /// Every read made when the app came to the front, to the web views that keep the essentials.
@@ -53,14 +53,16 @@ pub struct Health {
 }
 
 /// Reads them all now, blocking (processes and files): never on the main thread.
+/// Skips `defaults` / `pmset` subprocesses when no server runs on this computer.
 fn read(app: &AppHandle) -> Health {
+    let runs_here = crate::local_server::runs(app);
     Health {
         autostart: app.autolaunch().is_enabled().unwrap_or(false),
         screen: crate::prepare::screen_access(),
         disk: crate::prepare::disk_allowed(app),
         notifications: notify_status(),
-        keep_running: crate::local_server::keep_running_now(),
-        awake: cfg!(target_os = "macos").then(|| crate::local_server::awake(app)),
+        keep_running: if runs_here { crate::local_server::keep_running_now() } else { Default::default() },
+        awake: cfg!(target_os = "macos").then(|| runs_here && crate::local_server::awake(app)),
     }
 }
 
@@ -106,6 +108,10 @@ fn wait_for(last: Option<Instant>, now: Instant) -> Option<Duration> {
 /// readers. Within 15 s of the last read, one read is made when the gap ends (the person may have just turned a
 /// permission on in System Settings and come back), never more.
 pub fn on_front(app: &AppHandle) {
+    // Cloud-only users with neither a local server nor paired runners have no always-on essentials to poll on focus.
+    if !crate::local_server::runs(app) && !app.state::<crate::runners::Runners>().has_any() {
+        return;
+    }
     let wait = {
         let mut at = READ_AT.lock().unwrap_or_else(|e| e.into_inner());
         let now = Instant::now();

@@ -3468,7 +3468,7 @@ pub async fn local_server_restore(app: AppHandle, webview: tauri::Webview, file:
 
 /// What keeps the server here up after a restart or a power cut (macOS; None where the app can't tell): automatic
 /// login, and starting up again after a power failure (`pmset`; None on a Mac without that setting, a laptop).
-#[derive(Serialize, Clone, Debug, PartialEq, Eq)]
+#[derive(Serialize, Clone, Debug, Default, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct KeepRunning {
     auto_login: Option<bool>,
