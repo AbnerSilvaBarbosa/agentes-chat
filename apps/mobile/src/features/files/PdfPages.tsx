@@ -2,34 +2,23 @@ import type { ArtifactDetail } from "@agenteschat/client";
 import { useQuery } from "@tanstack/react-query";
 import { memo, useCallback, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { FlatList, StyleSheet, useWindowDimensions, View } from "react-native";
+import { FlatList, StyleSheet, View } from "react-native";
 import { PdfUtil, PdfView } from "react-native-pdf-light";
 import { type SharedValue, useSharedValue } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import {
-  IconButton,
-  PressScale,
-  SCREEN_X,
-  sidesPastFold,
-  Text,
-  TOUCH,
-  useFoldRoom,
-  useReducedMotion,
-  useTheme,
-} from "@/ui";
+import { PressScale, SCREEN_X, sidesPastFold, useFoldRoom, useReducedMotion } from "@/ui";
 import { useContentWidth } from "@/ui/pane";
-import { CHROME_MAX_SCALE } from "@/ui/type-scale";
 import { useMediaPins, useOpenFileTalk, useRevealHere } from "../live-files/talk/hooks";
 import { commentSelection, draftPin, type MediaPin, pagePins, pinUnder, pointMark } from "../live-files/talk/logic";
 import { PicturePins } from "../live-files/talk/PicturePins";
 import { useTalkAbout } from "../live-files/talk/store";
-import { FileTalkLine } from "../live-files/talk/TalkLine";
 import { LoadFailed } from "../shared/FirstUse";
 import { useColors, useMeId, useOrgId } from "../shared/hooks";
-import { pdfCopyKey, viewerToolbar } from "./logic";
+import { pdfCopyKey } from "./logic";
 import { PageBones } from "./PageBones";
 import { PDF_GAP, type PdfLanding, type PdfSheet, pageTarget, pdfLayout, readablePages, readingPage } from "./pdf";
 import { usePdfCopy } from "./pdf-preview";
+import { ViewerToolbar } from "./ViewerToolbar";
 
 /**
  * A PDF on its screen (ADR 0208): its pages one under the other on the grouped gray, each a white page as wide as the
@@ -45,6 +34,10 @@ export function PdfPages({ detail, talkFile }: { detail: ArtifactDetail; talkFil
   const c = useColors();
   const width = useContentWidth();
   const reduced = useReducedMotion();
+  const insets = useSafeAreaInsets();
+  const sides = sidesPastFold(insets, useFoldRoom());
+  const paddingLeft = SCREEN_X + sides.left;
+  const paddingRight = SCREEN_X + sides.right;
   // The copy its cards' first page was drawn from, when one was (`usePdfCopy`): one download for both.
   const copy = usePdfCopy(detail);
   const orgId = useOrgId();
@@ -165,91 +158,22 @@ export function PdfPages({ detail, talkFile }: { detail: ArtifactDetail; talkFil
   return (
     <View style={styles.fill}>
       <View style={styles.fill}>{reader()}</View>
-      <PdfToolbar file={talkFile} index={index} count={failed ? 0 : count} turn={turn} />
-    </View>
-  );
-}
-
-/** One row for the page position and conversation. Keep the conversation available while loading or on error. */
-function PdfToolbar({
-  file,
-  index,
-  count,
-  turn,
-}: {
-  file: ArtifactDetail | undefined;
-  index: number;
-  count: number;
-  turn: (index: number) => void;
-}) {
-  const { t } = useTranslation();
-  const { colors: c, shadows } = useTheme();
-  const width = useContentWidth();
-  const { fontScale } = useWindowDimensions();
-  const insets = useSafeAreaInsets();
-  const sides = sidesPastFold(insets, useFoldRoom());
-  const paddingLeft = SCREEN_X + sides.left;
-  const paddingRight = SCREEN_X + sides.right;
-  const paging = count > 1;
-  const label = (at: number) => t("mobile.files.talk.pdfPage", { page: at + 1, count });
-  const place = (page: number) => t("mobile.files.place", { index: page, count });
-  const { counter, talk } = viewerToolbar(
-    Math.min(560, width - paddingLeft - paddingRight),
-    TOUCH,
-    paging ? place(count) : "",
-    Math.min(fontScale, CHROME_MAX_SCALE),
-    false,
-  );
-  const plate = { backgroundColor: c.glassSolid, boxShadow: shadows.e1 };
-  return (
-    <View
-      style={{
-        backgroundColor: c.grouped,
-        paddingLeft,
-        paddingRight,
-        paddingTop: paging || file ? 8 : 0,
-        paddingBottom: Math.max(insets.bottom, 12),
-      }}
-    >
-      <View style={styles.nav}>
-        {paging ? (
-          <View style={[styles.group, plate]}>
-            <View style={styles.step}>
-              <IconButton
-                small
-                icon="up"
-                label={label(Math.max(0, index - 1))}
-                disabled={index === 0}
-                onPress={() => turn(index - 1)}
-              />
-            </View>
-            <Text
-              variant="footnote"
-              tone="ink"
-              numberOfLines={1}
-              adjustsFontSizeToFit
-              accessibilityLabel={label(index)}
-              maxFontSizeMultiplier={CHROME_MAX_SCALE}
-              style={[styles.place, { width: counter }]}
-            >
-              {place(index + 1)}
-            </Text>
-            <View style={styles.step}>
-              <IconButton
-                small
-                icon="down"
-                label={label(Math.min(count - 1, index + 1))}
-                disabled={index === count - 1}
-                onPress={() => turn(index + 1)}
-              />
-            </View>
-          </View>
-        ) : null}
-        {file ? (
-          <View style={[styles.conversation, { boxShadow: shadows.e1 }]}>
-            <FileTalkLine file={file} viewer={talk} />
-          </View>
-        ) : null}
+      <View
+        style={{
+          backgroundColor: c.grouped,
+          paddingLeft,
+          paddingRight,
+          paddingTop: (!failed && count > 1) || talkFile ? 8 : 0,
+          paddingBottom: Math.max(insets.bottom, 12),
+        }}
+      >
+        <ViewerToolbar
+          width={width - paddingLeft - paddingRight}
+          file={talkFile}
+          index={index}
+          count={failed ? 0 : count}
+          onTurn={turn}
+        />
       </View>
     </View>
   );
@@ -333,19 +257,6 @@ const PdfPage = memo(function PdfPage({
 const styles = StyleSheet.create({
   fill: { flex: 1 },
   pages: { paddingTop: PDF_GAP },
-  nav: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 8,
-    maxWidth: 560,
-    width: "100%",
-    alignSelf: "center",
-  },
-  group: { flexDirection: "row", alignItems: "center", borderRadius: TOUCH / 2 },
-  step: { width: TOUCH, height: TOUCH, alignItems: "center", justifyContent: "center" },
-  conversation: { flex: 1, minWidth: TOUCH, borderRadius: TOUCH / 2 },
-  place: { textAlign: "center", fontWeight: "600", fontVariant: ["tabular-nums"] },
   middle: { flex: 1, alignItems: "center", justifyContent: "center", paddingHorizontal: SCREEN_X },
   // A page as paper reads: white whatever the theme, on the gray between pages.
   page: { alignSelf: "center", marginBottom: PDF_GAP, backgroundColor: "#fff" },

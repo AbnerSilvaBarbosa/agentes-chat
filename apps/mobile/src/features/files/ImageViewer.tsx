@@ -46,14 +46,11 @@ import {
   haptics,
   Icon,
   IconButton,
-  PressScale,
-  padPastFold,
   SCREEN_X,
   sidesPastFold,
   Text,
   TOUCH,
   useFoldRoom,
-  useFontScale,
   useTheme,
 } from "@/ui";
 import { ThemeSchemeOverride } from "@/ui/theme";
@@ -70,7 +67,6 @@ import {
 } from "../live-files/talk/logic";
 import { PicturePins } from "../live-files/talk/PicturePins";
 import { takeReveal, useRevealFor, useTalkAbout } from "../live-files/talk/store";
-import { FileTalkLine } from "../live-files/talk/TalkLine";
 import { useDirectory, useMeId, useOrgId } from "../shared/hooks";
 import { showActionSheet } from "../shared/PickerSheet";
 import { goBack } from "../shared/parts";
@@ -80,14 +76,13 @@ import {
   fileInfo,
   initialViewerControls,
   type MediaView,
-  pageStep,
   viewerControls,
   viewerHeading,
   viewerMenu,
-  viewerToolbar,
 } from "./logic";
 import { pictureKey, standInOf, usePicture, useRemoteFile } from "./source";
 import { keptStill, ViewerVideo } from "./VideoPlayer";
+import { ViewerToolbar } from "./ViewerToolbar";
 import type { VideoMoment } from "./video-controls";
 import { PageWait, ZoomPicture } from "./ZoomPicture";
 import { awaySpeed, type PictureTap, pullCloses, pullDirection, pulledPlacement, type Size } from "./zoom";
@@ -806,26 +801,15 @@ function BarContent({
   const meId = useMeId() ?? "";
   const savedWhen = useSavedWhen();
   const insets = useSafeAreaInsets();
-  const fontScale = useFontScale();
-  const { colors } = useTheme();
-  const foldSide = useFoldRoom();
-  const fold: { paddingLeft?: number; paddingRight?: number } = foldSide ? padPastFold(foldSide, 0) : {};
-  const paddingLeft = SCREEN_X + Math.max(insets.left, fold.paddingLeft ?? 0);
-  const paddingRight = SCREEN_X + Math.max(insets.right, fold.paddingRight ?? 0);
+  const sides = sidesPastFold(insets, useFoldRoom());
+  const paddingLeft = SCREEN_X + sides.left;
+  const paddingRight = SCREEN_X + sides.right;
   const actions = useFileActions(detail);
   const media = mediaKindOfArtifact(detail);
   const info = detail ? fileInfo(detail) : null;
   const who = detail ? whoSees(t, detail, dir.nameOf, meId) : null;
   const heading =
     detail && info ? viewerHeading(dir.nameOf(detail.createdBy), info.name, savedWhen(savedAt(detail)), who) : null;
-  const paging = !zoomed && count > 1;
-  const place = (n: number) => t("mobile.files.place", { index: n, count });
-  const { counter, talk } = viewerToolbar(
-    width - paddingLeft - paddingRight,
-    TOUCH,
-    paging ? place(count) : "",
-    Math.min(fontScale, CHROME_MAX_SCALE),
-  );
   const more = () => {
     if (!detail || !info || actions.busy) return;
     const type = t(`mobile.files.type.${info.type}`);
@@ -892,35 +876,25 @@ function BarContent({
         style={[styles.bottom, { paddingBottom: Math.max(12, insets.bottom), paddingLeft, paddingRight }]}
       >
         <LinearGradient pointerEvents="none" colors={SHADE_UP} locations={SHADE_STOPS} style={styles.shadeBottom} />
-        <View style={styles.tools}>
-          {paging ? (
-            <View style={[styles.group, { backgroundColor: colors.glassSolid }]}>
-              <Step icon="left" label={t("mobile.files.previous")} page={pageStep(index, -1, count)} onTurn={onTurn} />
-              <Text
-                variant="footnote"
-                tone="ink"
-                accessibilityLiveRegion="polite"
-                numberOfLines={1}
-                adjustsFontSizeToFit
-                maxFontSizeMultiplier={CHROME_MAX_SCALE}
-                style={[styles.counter, { width: counter }]}
-              >
-                {place(index + 1)}
-              </Text>
-              <Step icon="right" label={t("mobile.files.next")} page={pageStep(index, 1, count)} onTurn={onTurn} />
-            </View>
-          ) : null}
-          <View style={styles.conversation}>
-            {media ? <FileTalkLine file={detail} viewer={talk} onOpen={onLine} /> : null}
-          </View>
-          <Tool
-            icon="share"
-            label={t("mobile.files.sendCopy")}
-            busy={actions.busy === "share"}
-            disabled={!detail || actions.busy !== null}
-            onPress={actions.share}
-          />
-        </View>
+        <ViewerToolbar
+          width={width - paddingLeft - paddingRight}
+          file={media ? detail : undefined}
+          index={index}
+          count={zoomed ? 0 : count}
+          onTurn={onTurn}
+          media={{
+            onLine,
+            share: (
+              <Tool
+                icon="share"
+                label={t("mobile.files.sendCopy")}
+                busy={actions.busy === "share"}
+                disabled={!detail || actions.busy !== null}
+                onPress={actions.share}
+              />
+            ),
+          }}
+        />
       </Chrome>
     </>
   );
@@ -948,7 +922,13 @@ export function Chrome({
     opacity: shown.value * (1 - Math.min(Math.abs(drag.value) / 80, 1)),
   }));
   return (
-    <Animated.View pointerEvents={visible ? "box-none" : "none"} style={[...style, anim]} onTouchStart={onTouch}>
+    <Animated.View
+      pointerEvents={visible ? "box-none" : "none"}
+      accessibilityElementsHidden={!visible}
+      importantForAccessibility={visible ? "auto" : "no-hide-descendants"}
+      style={[...style, anim]}
+      onTouchStart={onTouch}
+    >
       {children}
     </Animated.View>
   );
@@ -1015,37 +995,6 @@ function Tool({
   return <IconButton bar icon={icon} label={label} disabled={disabled} onPress={onPress} />;
 }
 
-/** Keep both hit targets in place when the first or last page is reached. */
-function Step({
-  icon,
-  label,
-  page,
-  onTurn,
-}: {
-  icon: "left" | "right";
-  label: string;
-  page: number | null;
-  onTurn: (page: number) => void;
-}) {
-  const { colors } = useTheme();
-  return (
-    <PressScale
-      to={0.88}
-      accessibilityRole="button"
-      accessibilityLabel={label}
-      accessibilityState={{ disabled: page === null }}
-      disabled={page === null}
-      onPress={() => {
-        if (page !== null) onTurn(page);
-      }}
-      style={[styles.round, page === null && styles.dimmed]}
-      contentStyle={styles.center}
-    >
-      <Icon name={icon} size={18} color={colors.ink} weight="semibold" />
-    </PressScale>
-  );
-}
-
 /** The bars' shade: dark under their words, gone past them (it fades with the bars). */
 export const SHADE_DOWN = ["rgba(0,0,0,0.84)", "rgba(0,0,0,0.66)", "rgba(0,0,0,0)"] as const;
 export const SHADE_UP = ["rgba(0,0,0,0)", "rgba(0,0,0,0.66)", "rgba(0,0,0,0.78)"] as const;
@@ -1085,11 +1034,6 @@ export const viewerStyles = StyleSheet.create({
   round: { width: TOUCH, height: TOUCH, borderRadius: TOUCH / 2 },
   center: { alignItems: "center", justifyContent: "center" },
   bottom: { position: "absolute", left: 0, right: 0, bottom: 0, paddingTop: 8 },
-  tools: { flexDirection: "row", alignItems: "center", gap: 8, maxWidth: 560, width: "100%", alignSelf: "center" },
-  group: { flexDirection: "row", alignItems: "center", height: TOUCH, borderRadius: TOUCH / 2 },
-  conversation: { flex: 1, minWidth: TOUCH },
-  counter: { textAlign: "center", fontWeight: "600", fontVariant: ["tabular-nums"] },
-  dimmed: { opacity: 0.36 },
 });
 
 const styles = viewerStyles;

@@ -129,7 +129,7 @@ export function FileTalkLine({
         accessibilityLabel={label}
         accessibilityHint={t("mobile.live.talk.openHint")}
         style={[styles.viewer, { backgroundColor: c.glassSolid }]}
-        contentStyle={styles.viewerContent}
+        contentStyle={[styles.viewerContent, viewer === "icon" && styles.iconContent]}
       >
         {worker && viewer !== "icon" ? (
           <Face who={{ type: "agent", id: worker }} size={FACE} live={false} mode="run" />
@@ -235,6 +235,7 @@ const styles = StyleSheet.create({
   // On the page's own sides, as the slides, pages and cells over it.
   viewer: { height: TOUCH, borderRadius: TOUCH / 2 },
   viewerContent: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, paddingHorizontal: 8 },
+  iconContent: { paddingHorizontal: 4, gap: 4 },
   viewerText: { flexShrink: 1, fontWeight: "600" },
   at: { paddingHorizontal: SCREEN_X, paddingTop: 8 },
   floating: { position: "absolute", left: 0, right: 0, bottom: 0 },
