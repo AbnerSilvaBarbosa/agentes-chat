@@ -2614,10 +2614,7 @@ async function executeRunInner(
   // Started by a routine: its answer carries the routine (the app shows a small tag on the
   // agent's message, since the routine's own call isn't shown), and it may end in silence.
   const triggerMessage = trigger ?? topTrigger ?? (await getMessage(db, run.orgId, run.triggerMessageId));
-  const notice = triggerMessage?.meta?.notice as
-    | { kind?: unknown; refs?: { runId?: string; home?: string } }
-    | undefined;
-  const triggerNotice = notice?.kind;
+  const triggerNotice = (triggerMessage?.meta?.notice as { kind?: unknown } | undefined)?.kind;
   const wokenByResult = triggerNotice === "proposal_result" || triggerNotice === "wait_result";
   /** Woken by a person's first delivery (`first-delivery.ts`): its replies carry `meta.firstDelivery`. */
   const firstDelivery = triggerNotice === "first_delivery";
@@ -4303,6 +4300,18 @@ async function executeRunInner(
     }
   }
 
+  // The final reply, the run's state and any result returned from a hand-off commit together. The coordinator
+  // may also leave the delegate's report as its answer by passing or ending with a receipt alone.
+  const finishReply = async (tx: Executor, t: Transcript, reply: Message | null) => {
+    const done = await transitionRun(tx, run.id, "running", "done", {
+      ...(reply ? { replyMessageId: reply.id } : {}),
+      error: null,
+      transcript: storedTranscript(t),
+    });
+    if (!done) throw new PermanentJobError("run changed state while executing");
+    return postHandOffResult(tx, done, { reply });
+  };
+
   /**
    * Ends the run with a closing line the server writes (`code`), with what it changed (its receipts) and its cards. A
    * reply it held back (`held`) goes out first: it is still what it has to say. No `code`: `text` is its own words.
@@ -4336,13 +4345,7 @@ async function executeRunInner(
       t.postedUpTo = t.messages.length;
       t.postedCount++;
       await addRunStep(tx, run, "message", { messageId: m.id, ...step });
-      const done = await transitionRun(tx, run.id, "running", "done", {
-        replyMessageId: m.id,
-        error: null,
-        transcript: storedTranscript(t),
-      });
-      if (!done) throw new PermanentJobError("run changed state while executing");
-      return [lead, m];
+      return [lead, m, await finishReply(tx, t, m)];
     });
     for (const m of posted) {
       const [view] = m ? await withWikiLinks(db, run.orgId, [messageView(m)]) : [];
@@ -4430,21 +4433,9 @@ async function executeRunInner(
     await addRunStep(db, run, "context", {
       passed: { how, ...(reason ? { reason } : {}), ...(silent ? { silent } : {}) },
     });
-    // A coordinator woken only to check a delegate's work may have nothing to add. Its pass leaves the
-    // delegate's report as the final result, just as if the coordinator had never been woken.
-    const reportsFor =
-      run.replyInThread &&
-      triggerNotice === "consult_reply" &&
-      notice?.refs?.home &&
-      triggerMessage?.authorAgentId === run.agentId
-        ? notice.refs.runId
-        : null;
-    const finish = async (tx: Executor) => {
-      const done = await transitionRun(tx, run.id, "running", "done", { error: null, transcript: storedTranscript(t) });
-      if (!done) throw new PermanentJobError("run changed state while executing");
-      return reportsFor ? postHandOffResult(tx, done, { reportsFor }) : null;
-    };
-    const result = reportsFor ? await db.transaction(finish) : await finish(db);
+    const result = run.replyInThread
+      ? await db.transaction((tx) => finishReply(tx, t, null))
+      : await finishReply(db, t, null);
     if (result) await publishMessageCreated(deps.pubsub, messageView(result));
     // Said nothing at all: the apps drop its "thinking" and show nobody is answering.
     if (silent) await publishChannelEvent(deps.pubsub, { type: "agent.passed", ...where });
@@ -8052,23 +8043,12 @@ async function executeRunInner(
             truncated: result.stopReason === "max_tokens",
           });
         }
-        // State, reply and transcript in one statement.
-        const done = await transitionRun(tx, run.id, "running", "done", {
-          ...(message ? { replyMessageId: message.id } : {}),
-          error: null,
-          transcript: storedTranscript(t),
-        });
-        if (!done) throw new PermanentJobError("run changed state while executing");
-        return {
-          reply: message,
-          handOffResult: message ? await postHandOffResult(tx, done, { reply: message }) : null,
-        };
+        return { reply: message, handOffResult: await finishReply(tx, t, message) };
       });
       prof.mark("persist");
-      if (reply) {
-        const posted = handOffResult ? [reply, handOffResult] : [reply];
-        for (const view of await withWikiLinks(db, run.orgId, posted.map(messageView)))
-          await publishMessageCreated(deps.pubsub, view);
+      const posted = [reply, handOffResult].flatMap((m) => (m ? [messageView(m)] : []));
+      if (posted.length) {
+        for (const view of await withWikiLinks(db, run.orgId, posted)) await publishMessageCreated(deps.pubsub, view);
       }
       if (reply && typeof issueId === "string" && !isConfidential(reply.meta)) {
         await mirrorReplyToIssue({ db, pubsub: deps.pubsub }, run, issueId, reply.body).catch(() => {});

@@ -101,16 +101,17 @@ async function reportsOf(tx: Executor, run: AgentRun, askerRunId: string) {
 export async function postHandOffResult(
   tx: Executor,
   run: AgentRun,
-  source: { reply: PostedMessage } | { reportsFor: string },
+  source: { reply: PostedMessage | null } | { reportsFor: string },
 ) {
   if (!run.replyInThread || run.background || run.workId) return null;
-  const answer = "reply" in source ? source.reply : null;
+  const reply = "reply" in source ? source.reply : null;
+  const answer = reply?.meta.bodyCode === "no_reply" || reply?.meta.bodyCode === "no_reply_limit" ? null : reply;
   if (
-    answer &&
-    (answer.threadId !== run.threadRootId ||
-      answer.channelId !== run.channelId ||
-      isConfidential(answer.meta) ||
-      answer.meta.stepLimit)
+    reply &&
+    (reply.threadId !== run.threadRootId ||
+      reply.channelId !== run.channelId ||
+      isConfidential(reply.meta) ||
+      reply.meta.stepLimit)
   )
     return null;
   const replyTo = await handOffRequest(tx, run.orgId, run.channelId, run.threadRootId);
@@ -118,28 +119,36 @@ export async function postHandOffResult(
 
   // The first "I asked" is also a run's closing message. Only a turn that actually read the return counts, whether
   // that return started the turn or joined it while it worked (including before an approval or a restart).
-  const readReturn = sql`exists (select 1 from messages n where n.org_id = ${run.orgId}::uuid and n.channel_id = ${run.channelId}::uuid
-    and n.thread_id = ${run.threadRootId}::uuid and n.author_agent_id = ${run.agentId}::uuid
-    and n.meta->'notice'->>'kind' = 'consult_reply'
-    and (n.id = ${run.triggerMessageId}::uuid or n.id in (
-      select jsonb_array_elements_text(s.data->'steeredMessageIds')::uuid from agent_run_steps s
-      where s.run_id = ${run.id}::uuid and s.kind = 'context' and s.data ? 'steeredMessageIds')))`;
-  const [ready] = rowsOf<{ ready: boolean }>(
+  // On a pass, only a notice with a report already posted in the person's thread (refs.home) can stand in.
+  const returned =
+    "reportsFor" in source
+      ? sql`select ${source.reportsFor}::uuid as asker_run_id`
+      : sql`select (n.meta->'notice'->'refs'->>'runId')::uuid as asker_run_id from messages n
+        where n.org_id = ${run.orgId}::uuid and n.channel_id = ${run.channelId}::uuid
+          and n.thread_id = ${run.threadRootId}::uuid and n.author_agent_id = ${run.agentId}::uuid
+          and n.deleted_at is null and n.meta->'notice'->>'kind' = 'consult_reply'
+          ${answer ? sql`` : sql`and n.meta->'notice'->'refs'->>'home' = '1'`}
+          and (n.id = ${run.triggerMessageId}::uuid or n.id in (
+            select jsonb_array_elements_text(s.data->'steeredMessageIds')::uuid from agent_run_steps s
+            where s.org_id = ${run.orgId}::uuid and s.run_id = ${run.id}::uuid and s.kind = 'context'
+              and s.data ? 'steeredMessageIds'))
+        order by n.created_at desc, n.id desc limit 1`;
+  const [ready] = rowsOf<{ asker_run_id: string }>(
     await tx.execute(sql`
-    select true as ready
-    where not ${confidentialThreadSql(sql`${run.orgId}::uuid`, sql`${run.threadRootId}::uuid`)}
-      and ${answer ? readReturn : sql`true`}
-      and not exists (select 1 from agent_runs r join agent_consultations c on c.asker_run_id = r.id
-        where r.org_id = ${run.orgId}::uuid and r.channel_id = ${run.channelId}::uuid
-          and r.thread_root_id = ${run.threadRootId}::uuid and r.agent_id = ${run.agentId}::uuid
-          and (c.status = 'open' or c.reported_at is null))`),
+      select h.asker_run_id from (${returned}) h
+      where not ${confidentialThreadSql(sql`${run.orgId}::uuid`, sql`${run.threadRootId}::uuid`)}
+        and not exists (select 1 from agent_runs r join agent_consultations c on c.org_id = r.org_id and c.asker_run_id = r.id
+          where r.org_id = ${run.orgId}::uuid and r.channel_id = ${run.channelId}::uuid
+            and r.thread_root_id = ${run.threadRootId}::uuid and r.agent_id = ${run.agentId}::uuid
+            and (c.status = 'open' or c.reported_at is null))`),
   );
   if (!ready) return null;
 
   // The original holds the actions and other interactive cards. One final report keeps its author. Several come
   // back together, each credited, in one reply from the coordinator without asking any agent to rewrite them.
-  const parts: { message: PostedMessage; handle: string }[] =
-    "reply" in source ? [{ message: source.reply, handle: "" }] : await reportsOf(tx, run, source.reportsFor);
+  const parts: { message: PostedMessage; handle: string }[] = answer
+    ? [{ message: answer, handle: "" }]
+    : await reportsOf(tx, run, ready.asker_run_id);
   const first = parts[0]?.message;
   if (!first || parts.some(({ message }) => isConfidential(message.meta))) return null;
   const single = parts.length === 1;
