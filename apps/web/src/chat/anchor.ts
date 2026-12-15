@@ -60,7 +60,10 @@ export function markNewest(list: HTMLElement) {
 export function markDrawn(list: HTMLElement) {
   if (typeof ContentVisibilityAutoStateChangeEvent === "undefined") return undefined;
   const drawn = (e: Event) => {
-    if (!(e as ContentVisibilityAutoStateChangeEvent).skipped) (e.target as HTMLElement).dataset.sized = "";
+    if ((e as ContentVisibilityAutoStateChangeEvent).skipped) return;
+    const row = e.target as HTMLElement;
+    // A row can cross the viewport many times. Rewriting the same attribute still invalidates styles in WebKit.
+    if (row.dataset.sized === undefined) row.dataset.sized = "";
   };
   list.dataset.anchorDrawn = "";
   // Captured: the event doesn't bubble.
