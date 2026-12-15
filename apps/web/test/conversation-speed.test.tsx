@@ -324,6 +324,13 @@ describe("conversations load fast", () => {
     // Something above grew and the browser moved the scroll: not the person, so it stays pinned.
     list.scrollTop = 1200;
     await act(async () => fireEvent.scroll(list));
+    // A new row changes both the page's timestamp and its last key in one commit.
+    const pins: number[] = [];
+    Object.defineProperty(list, "scrollTop", {
+      configurable: true,
+      get: () => pins.at(-1) ?? 1200,
+      set: (top: number) => pins.push(top),
+    });
     await act(async () =>
       socket.push({
         type: "event",
@@ -347,6 +354,7 @@ describe("conversations load fast", () => {
     );
     await settle(4);
     expect(list.scrollTop).toBe(3000);
+    expect(pins).toEqual([3000]);
   });
 
   test("?m= (a copied link): pages back to the message, scrolls to it, centres it again once the rows around it are drawn, and highlights it", async () => {

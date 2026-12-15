@@ -288,7 +288,7 @@ import { LinkPreviews } from "@/chat/LinkPreviews";
 import { LongDraftNotice } from "@/chat/LongDraftNotice";
 import { useConversationLook, useConversationWallpaper } from "@/chat/look";
 import { MessageBody } from "@/chat/MessageBody";
-import { readingLanding } from "@/chat/reading";
+import { READING_TOP_PAD, readingLanding } from "@/chat/reading";
 import {
   blockRowByRun,
   nextSlots,
@@ -1825,7 +1825,13 @@ function ChannelView({
       setFar(!farPinned.current && screenAboveEnd(el.scrollHeight - el.scrollTop - el.clientHeight, el.clientHeight));
     });
   };
-  useEffect(() => () => cancelAnimationFrame(farFrame.current), []);
+  useLayoutEffect(
+    () => () => {
+      cancelAnimationFrame(farFrame.current);
+      farFrame.current = 0;
+    },
+    [],
+  );
   const datePill = useRef<DatePillHandle>(null);
   // "Última mensagem lida" with something unread: it opens at the "Novas" line, kept as it was on opening because
   // reading moves it. Threads open at their end. Re-evaluated when a pooled `<Activity>` conversation re-activates.
@@ -2018,7 +2024,9 @@ function ChannelView({
     // Rows there while the conversation opens were already read: it opens at the end.
     const opening = !readyAt.current || Date.now() - readyAt.current < 1500;
     if (row && id && opening) landed.current.add(id);
-    else if (row && id && !landed.current.has(id)) {
+    // Short replies always land at the end. Only a tall one needs its position in the list. Include
+    // the boundary since offsetHeight rounds a fractional line height to the nearest pixel.
+    else if (row && id && !landed.current.has(id) && row.offsetHeight + READING_TOP_PAD >= el.clientHeight) {
       const box = el.getBoundingClientRect();
       const rect = row.getBoundingClientRect();
       const land = readingLanding({
@@ -2054,13 +2062,11 @@ function ChannelView({
   const savedActivityScroll = useRef<number | null>(null);
   useLayoutEffect(() => {
     const el = scroller.current;
-    if (el) {
-      if (stick.current) el.scrollTop = el.scrollHeight;
-      else if (savedActivityScroll.current !== null) el.scrollTop = savedActivityScroll.current;
-    }
+    // The rows' layout effect below already pins the end on every reveal.
+    if (el && !stick.current && savedActivityScroll.current !== null) el.scrollTop = savedActivityScroll.current;
     return () => {
-      const node = scroller.current;
-      savedActivityScroll.current = node && !stick.current ? node.scrollTop : null;
+      savedActivityScroll.current = el && !stick.current ? el.scrollTop : null;
+      autoScrollUntil.current = 0;
     };
   }, []);
   // Listening before the first paint: it draws the rows then on screen.
@@ -2120,22 +2126,22 @@ function ChannelView({
           resized.push({ top: target.getBoundingClientRect().top - listTop, before, after });
       }
       // Marking a row enables content-visibility on WebKit. Finish measuring the batch before any style changes.
-      for (const row of first) row.dataset.sized = "";
+      for (const row of first) if (row.dataset.sized === undefined) row.dataset.sized = "";
       if (resized.length) move.by(anchorShift(resized, scrollTop));
     };
     // What stands above the list folding away (the day's greeting, a bar) moves its top edge up: read further up, the
     // words on screen stay where they are. Only up: what appears above it as the conversation opens is where the
     // opening lands it. Pinned to the end, `pin` keeps the newest message in place.
     // In the page's own terms: the window moving (Safari pushing the page up for the keyboard) folds nothing.
-    const edge = () => el.getBoundingClientRect().top + window.scrollY;
-    let top = edge();
+    let top: number | undefined;
     const keep = () => {
-      const now = edge();
-      if (now < top && !stick.current && Date.now() >= autoScrollUntil.current) move.by(now - top);
+      const now = el.getBoundingClientRect().top + window.scrollY;
+      if (top !== undefined && now < top && !stick.current && Date.now() >= autoScrollUntil.current) move.by(now - top);
       top = now;
     };
     const ro = new ResizeObserver((entries) => {
-      keep();
+      // The first delivery includes the list. A message growing inside it does not move its top edge.
+      if (!entries.length || entries.some((entry) => entry.target === el)) keep();
       hold(entries);
       pin();
     });
@@ -2201,7 +2207,11 @@ function ChannelView({
     );
     previousSlots.current = slotsKey;
     if (scroller.current) measureFar(scroller.current);
-    if (stick.current) follow((newRow || newBlock) && settled);
+    if (stick.current) {
+      if ((newRow || newBlock) && settled) follow(true);
+      // A cache refresh or a page arriving also needs to pin, but only once per commit, and never mid-glide.
+      else if (Date.now() >= autoScrollUntil.current) follow();
+    }
     // Holding a long answer at its start: "Fim da resposta" already leads to what comes after it.
     else if (!holdingRef.current) {
       const landed = gone.size > 0 ? landedKey(timeline, blockRowByRun(timeline, new Set()), gone, keysBefore) : null;
@@ -2220,7 +2230,7 @@ function ChannelView({
       }
       if (newBlock) setUnseenRun(true);
     }
-  }, [lastKey, slotsKey]);
+  }, [lastKey, slotsKey, messages.dataUpdatedAt, timeline.length]);
 
   // A block's row draws only once it has something to show (`RunBlock`, `rowShows`): then what is on screen is measured
   // again.
@@ -2435,13 +2445,6 @@ function ChannelView({
     );
     return true;
   }
-
-  // Any new page of data (first load, refetch, cache → server) re-pins while at the bottom,
-  // without waiting for observers (some environments have none).
-  // biome-ignore lint/correctness/useExhaustiveDependencies: runs when the data changes
-  useLayoutEffect(() => {
-    if (stick.current && Date.now() >= autoScrollUntil.current) follow();
-  }, [messages.dataUpdatedAt, timeline.length]);
 
   // `?m=` (or a quote clicked): the message on screen, or the page around it read from the server at any distance;
   // scrolled to and lit once.
@@ -3201,8 +3204,11 @@ function ChannelView({
   // The column needs `page`, so it comes one commit after the mount: re-pin in the commit that narrows the list, not a
   // resize later.
   const columnShown = columnDocked && Boolean(page);
-  // biome-ignore lint/correctness/useExhaustiveDependencies: re-pins when the column beside the list comes or goes
+  const lastColumnShown = useRef(columnShown);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: re-pins only when the column beside the list changes
   useLayoutEffect(() => {
+    if (lastColumnShown.current === columnShown) return;
+    lastColumnShown.current = columnShown;
     if (stick.current && Date.now() >= autoScrollUntil.current) follow();
   }, [columnShown]);
   const sideColumn =
