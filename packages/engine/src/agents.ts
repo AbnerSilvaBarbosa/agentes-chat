@@ -754,7 +754,16 @@ export async function updateAgent(
   try {
     [agent] = await db
       .update(agents)
-      .set({ ...stored, ...(next ?? {}), ...level, ...handover, ...previous, ...editors, updatedAt: new Date() })
+      .set({
+        ...stored,
+        ...(stored.voiceId === undefined ? {} : { voiceSource: stored.voiceId ? ("chosen" as const) : null }),
+        ...(next ?? {}),
+        ...level,
+        ...handover,
+        ...previous,
+        ...editors,
+        updatedAt: new Date(),
+      })
       .where(and(eq(agents.id, agentId), eq(agents.orgId, orgId), isNull(agents.deletedAt)))
       .returning();
   } catch (error) {
