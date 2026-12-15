@@ -1905,6 +1905,7 @@ describe("the stopped notice in the conversation", () => {
     state.messages.push(notice({ byUserId: "u-walter", byName: "Walter" }));
     await open(state, `dm/agent/${ADA_ID}`);
     const line = document.querySelector(".cn-stopped") as HTMLElement;
+    expect(line.matches('.channel__messages > .cn-pill[data-message-id="m-stopped"]')).toBe(true);
     expect(line.textContent).toContain("Você parou a Ada");
     expect(line.textContent).not.toContain("Motivo");
     expect(within(line).queryByRole("button")).toBeNull();

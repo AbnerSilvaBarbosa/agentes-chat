@@ -41,7 +41,7 @@ describe("a done reply's work says itself on its name's line, its lines before t
           '{workAt === "line" || workAt === "name" ? workFold : null}',
           "{foldUnderName ? (",
           "{openerPart}\n                          {words}\n                        </>\n                      )}",
-          "<Receipts message={m} onTap={onTap} onLongPress={press} />",
+          "<Receipts ",
           "{cards}\n                  {/* Compact's work",
           '{workAt === "after" ? workLine : null}',
           '{workAt === "after" ? workFold : null}',
