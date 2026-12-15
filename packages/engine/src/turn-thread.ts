@@ -103,7 +103,9 @@ export async function postHandOffResult(
   run: AgentRun,
   source: { reply: PostedMessage | null } | { reportsFor: string },
 ) {
-  if (!run.replyInThread || run.background || run.workId) return null;
+  // A coordinator can move to long work after handing off. Its report still belongs to the original
+  // request. A routine or a work's own thread never has that marked request as its destination.
+  if (!run.replyInThread || run.background) return null;
   const reply = "reply" in source ? source.reply : null;
   const answer = reply?.meta.bodyCode === "no_reply" || reply?.meta.bodyCode === "no_reply_limit" ? null : reply;
   if (
