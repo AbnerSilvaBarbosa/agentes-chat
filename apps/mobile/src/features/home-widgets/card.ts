@@ -1,4 +1,5 @@
 import { type Widget, type WidgetSpec, widgetWaiting } from "@agenteschat/client";
+import { curvePieces } from "@agenteschat/ui/sky/chart";
 import { clipText, kpiText } from "@agenteschat/ui/widgets/spec";
 import { parseDay, shareParts } from "../dashboards/kinds";
 import { formatWidgetNumber, formatWithUnit, goalShare, shownWidgetTitle, widgetTones } from "../dashboards/logic";
@@ -17,13 +18,25 @@ export interface HomeCard {
   status: string;
   light: string;
   dark: string;
+  agent?: string;
+  face?: string;
+  delta?: { text: string; up: boolean };
   chart?: Chart;
 }
+
+export type CardLook = Pick<HomeCard, "agent" | "face" | "light" | "dark">;
 
 /** Fractions in drawing order. Both native views can draw at their own size, in the agent's own ink. */
 interface Chart {
   style: "line" | "bars" | "goal" | "share";
   points: number[];
+  /** The two control heights per segment of the dashboard's smooth line. The x positions are thirds. */
+  controls?: number[];
+  labels?: string[];
+  readings?: string[];
+  unit?: string;
+  note?: string;
+  focus?: number;
   /** Height of zero for bars that go below it. */
   zero?: number;
 }
@@ -37,10 +50,14 @@ function series(style: "line" | "bars", values?: number[]): Chart | undefined {
   const low = style === "bars" ? Math.min(0, ...values) : Math.min(...values);
   const high = style === "bars" ? Math.max(0, ...values) : Math.max(...values);
   const points = values.map((n) => (low === high ? (style === "line" ? 0.5 : 0) : (n - low) / (high - low)));
+  if (style === "line" && points.length > 2) {
+    const curve = curvePieces(points.map((p, i) => [i, p]));
+    return { style, points, controls: curve.flatMap(({ c1, c2 }) => (c1 && c2 ? [c1[1], c2[1]] : [])) };
+  }
   return { style, points, ...(style === "bars" && low < 0 ? { zero: -low / (high - low) } : {}) };
 }
 
-type Content = Pick<HomeCard, "value" | "lines" | "chart">;
+type Content = Pick<HomeCard, "value" | "lines" | "chart" | "delta">;
 
 /** A single reading with its context, or the first few rows for a list. The whole card opens on tap. */
 function content(spec: WidgetSpec, locale: string): Content {
@@ -50,7 +67,8 @@ function content(spec: WidgetSpec, locale: string): Content {
     case "kpi":
       return {
         value: kpiText(spec, number(spec.value)),
-        lines: [pair(spec.delta?.text ?? "", spec.note)],
+        lines: [spec.note ?? ""],
+        ...(spec.delta ? { delta: { text: line(spec.delta.text), up: spec.delta.up } } : {}),
         chart: series("line", spec.spark),
       };
     case "goal":
@@ -62,10 +80,19 @@ function content(spec: WidgetSpec, locale: string): Content {
     case "line":
     case "bars": {
       const i = (spec.kind === "bars" ? spec.alertIndex : undefined) ?? spec.values.length - 1;
+      const chart = series(spec.kind, spec.values);
+      // Keep the actual labels and readings for a full bar chart, and a single reading for a narrow placement.
+      if (chart && spec.kind === "bars") {
+        chart.labels = spec.labels.map((label) => clipText(line(label), 32));
+        chart.readings = spec.values.map(number);
+        if (spec.unit) chart.unit = line(spec.unit);
+        if (spec.note) chart.note = line(spec.note);
+        if (spec.alertIndex !== undefined) chart.focus = spec.alertIndex;
+      }
       return {
         value: formatWithUnit(spec.values[i] ?? 0, spec.unit, locale),
         lines: [pair(spec.labels[i] ?? "", spec.note)],
-        chart: series(spec.kind, spec.values),
+        chart,
       };
     }
     case "days": {
@@ -117,7 +144,7 @@ export type CardSource = Pick<Widget, "kind" | "title" | "spec" | "refreshedAt" 
 export function homeCard(
   key: string,
   w: CardSource,
-  color: AgentColor | Pick<HomeCard, "light" | "dark">,
+  color: AgentColor | CardLook,
   locale: string,
   say: (key: string) => string,
 ): HomeCard {
@@ -143,6 +170,9 @@ export function homeCard(
     status,
     light: typeof color === "string" ? widgetTones(color, false).stroke : color.light,
     dark: typeof color === "string" ? widgetTones(color, true).stroke : color.dark,
+    ...(typeof color !== "string" && color.agent ? { agent: line(color.agent) } : {}),
+    ...(typeof color !== "string" && color.face ? { face: color.face } : {}),
+    ...(data.delta ? { delta: data.delta } : {}),
     ...(data.chart ? { chart: data.chart } : {}),
   };
 }

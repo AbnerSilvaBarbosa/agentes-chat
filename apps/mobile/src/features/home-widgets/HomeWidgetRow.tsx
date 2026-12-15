@@ -4,8 +4,9 @@ import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useTranslation } from "react-i18next";
 import { Platform } from "react-native";
 import { Button, GroupedRow, Sheet, SheetBar, Text } from "@/ui";
-import type { AgentColor } from "../shared/logic";
+import { useDirectory } from "../shared/hooks";
 import { successHaptic } from "../shared/parts";
+import { cardLook } from "./appearance";
 import { homeCard } from "./card";
 import { useWidgetScope } from "./HomeWidgetWork";
 import { type HomeStore, inScope } from "./logic";
@@ -14,9 +15,10 @@ const android = Platform.OS === "android";
 const canChoose = !android && Number.parseInt(String(Platform.Version), 10) >= 17;
 
 /** Available to readers too. Opting in shares a reading with the system, independently of placing a widget. */
-export function HomeWidgetRow({ store, widget, color }: { store: HomeStore; widget: WidgetDetail; color: AgentColor }) {
+export function HomeWidgetRow({ store, widget }: { store: HomeStore; widget: WidgetDetail }) {
   const { t, i18n } = useTranslation();
   const api = useApi();
+  const dir = useDirectory();
   const qc = useQueryClient();
   const scope = useWidgetScope();
   const choices = useSyncExternalStore(store.subscribe, store.choices);
@@ -52,7 +54,9 @@ export function HomeWidgetRow({ store, widget, color }: { store: HomeStore; widg
       });
       if (current !== attempt.current) return;
       if (w.id !== widget.id) return setFailed(true);
-      const key = store.choose(scope, w, (key) => homeCard(key, w, color, i18n.language, (k) => t(k)));
+      const key = store.choose(scope, w, (key) =>
+        homeCard(key, w, cardLook(dir, w.agentId), i18n.language, (k) => t(k)),
+      );
       if (!key) return setFailed(true);
       successHaptic();
       if (android && store.requestPin(key)) close();

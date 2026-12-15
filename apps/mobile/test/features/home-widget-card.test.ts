@@ -44,7 +44,7 @@ describe("the dashboard data on the Home Screen", () => {
     expect(show({ kind: "bars", labels: ["Mon", "Tue"], values: [8, 10], alertIndex: 0 })).toMatchObject({
       value: "8",
       lines: ["Mon"],
-      chart: { style: "bars", points: [0.8, 1] },
+      chart: { style: "bars", points: [0.8, 1], labels: ["Mon", "Tue"], readings: ["8", "10"], focus: 0 },
     });
     expect(show({ kind: "goal", line: "12 of 10", pct: 120 })).toMatchObject({
       value: "120%",
@@ -52,14 +52,34 @@ describe("the dashboard data on the Home Screen", () => {
       chart: { style: "goal", points: [1] },
     });
     expect(show({ kind: "kpi", value: 0, spark: [0, 0] }).chart?.points).toEqual([0.5, 0.5]);
+    // The chart kit's monotone curve reaches the peak without overshooting it.
+    expect(show({ kind: "kpi", value: 2, spark: [1, 3, 1] }).chart?.controls).toEqual([0.5, 1, 1, 0.5]);
     expect(show({ kind: "bars", labels: ["A", "B"], values: [-3, 1] }).chart).toEqual({
       style: "bars",
       points: [0, 1],
       zero: 0.75,
+      labels: ["A", "B"],
+      readings: ["-3", "1"],
     });
     expect(show({ kind: "days", end: "2026-01-01", values: Array(182).fill(0) }).chart?.points).toEqual(
       Array(14).fill(0),
     );
+  });
+
+  test("preserves comparison, agent and chart labels for native rendering and later background reads", () => {
+    const look = { agent: "Atlas", face: "png", dark: "#ffffff", light: "#000000", internal: "PRIVATE" };
+    const spec = { kind: "kpi", value: 42, delta: { text: "+8%", up: true }, note: "vs. yesterday" } as const;
+    const card = homeCard("pick", { ...source, spec }, look, "en", name);
+    expect(card).toMatchObject({ agent: "Atlas", face: "png", value: "42", lines: [spec.note], delta: spec.delta });
+    expect(JSON.stringify(card)).not.toContain("PRIVATE");
+    const bars = { kind: "bars" as const, labels: ["Seg", "Ter"], values: [1.5, 2], unit: "kg" };
+    const next = homeCard("pick", { ...source, kind: "bars", spec: bars }, card, "pt-BR", name);
+    expect(next).toMatchObject({
+      agent: "Atlas",
+      face: "png",
+      chart: { labels: bars.labels, readings: ["1,5", "2"], unit: "kg" },
+    });
+    expect(next.delta).toBeUndefined();
   });
 
   test("puts the most urgent check first, caps long summaries and keeps shares adding up to 100", () => {

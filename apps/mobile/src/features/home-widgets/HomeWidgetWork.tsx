@@ -6,7 +6,7 @@ import { usePlace } from "@/lib/server";
 import { useOrgGate } from "@/providers/org";
 import { useSession } from "@/providers/session";
 import { useConnection, useDirectory } from "../shared/hooks";
-import { agentLook } from "../shared/logic";
+import { cardLook } from "./appearance";
 import { homeCard } from "./card";
 import { type Change, type Choice, type HomeStore, inScope, onWidgetError, type WidgetScope } from "./logic";
 import { homeWidgets } from "./store";
@@ -80,8 +80,8 @@ function Follow({ store, scope, selected }: { store: HomeStore; scope: WidgetSco
             changes.push({ key, action: "forget" });
             continue;
           }
-          const color = agentLook(dir.anyAgent(w.agentId)).color;
-          changes.push({ key, dashboardId: w.dashboardId, card: homeCard(key, w, color, i18n.language, (k) => t(k)) });
+          const look = cardLook(dir, w.agentId);
+          changes.push({ key, dashboardId: w.dashboardId, card: homeCard(key, w, look, i18n.language, (k) => t(k)) });
         }
       }
       return changes;

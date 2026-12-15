@@ -299,7 +299,7 @@ function Detail({ widget: w, refetch }: { widget: WidgetDetail; refetch: () => P
               <>
                 <View style={styles.gap} />
                 <GroupedList>
-                  {screen ? <HomeWidgetRow store={screen} widget={w} color={look.color} /> : null}
+                  {screen ? <HomeWidgetRow store={screen} widget={w} /> : null}
                   {w.canEdit ? (
                     <GroupedRow
                       icon="pen"
