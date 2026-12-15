@@ -22,9 +22,10 @@
  * In Bolhas the request is the agent's bubble itself, everything it holds on the bubble's gray, with a bubble's room
  * at its sides (`--bubble-x`) and 10 over its title line (ADR 0273, addendum of 2026-12-14, second round). What it
  * holds (its second button, its options, what "Details" opens) stands on keys: white with a lift over the gray in
- * light, a lighter plate in dark (`--msg-key`).
+ * light, a lighter plate in dark (`--msg-key`). A panel opened from the conversation inherits its React look,
+ * but only a message supplies the bubble's padding and surface.
  */
-.rq--bubble {
+:where(article[data-look="bubbles"]) .rq--bubble {
   --rq-x: var(--bubble-x);
   --rq-y: var(--bubble-card-y);
   --sunken: var(--msg-key);
