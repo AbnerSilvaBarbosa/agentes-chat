@@ -697,9 +697,11 @@ async function brakeOne(
     else await db.delete(autonomySignals).where(eq(autonomySignals.id, claim));
     claim = null;
   };
-  // §5: noise goes to the next digest, not to work; news is recorded as done, never counted as an alert there.
+  // §5: noise goes to the next digest, not to work; news is recorded as done, never counted as an alert there. A
+  // first line that reports a failure is never news, whatever the judge says: it reaches a person in the digest at
+  // least, instead of vanishing.
   const verdict = await triage().catch(() => "work" as const);
-  if (verdict === "noise") {
+  if (verdict === "noise" || (verdict === "news" && sig && FAILURE_LINE.test(sig.title))) {
     if (claim) await unclaim("digest");
     else await record(db, "digest");
     return "digest";

@@ -676,6 +676,20 @@ describe("one item is worked once, noise waits for a digest, repeats stop (ยง4โ€
     );
   });
 
+  test("a failure report the judge calls news still reaches the digest", async () => {
+    f = await setup();
+    const ada = await agentOf("Ada", "ada");
+    const allNews: Judge = {
+      name: "fake",
+      ask: async () => ({ verdict: { choice: "news", probabilities: { news: 0.9 } } }),
+    };
+    const m = await alert(f.agent.id, "Sentry: TypeError in checkout https://sentry.example.com/issues/77/ @ada");
+    expect((await brakeWakes({ db: f.db, judge: allNews }, m, [ada.id])).held.get(ada.id)).toBe("digest");
+    expect(await signalsOf("news")).toHaveLength(0);
+    expect(await signalsOf("wake")).toHaveLength(0);
+    expect(await postAutonomyDigests(f, new Date(Date.now() + DIGEST_AFTER_MS + 1000))).toBe(1);
+  });
+
   test("the digest and the loop stop are written in the language of the agent's owner", async () => {
     f = await setup();
     await f.db.update(schema.users).set({ locale: "pt-BR" }).where(eq(schema.users.id, f.owner.id));
