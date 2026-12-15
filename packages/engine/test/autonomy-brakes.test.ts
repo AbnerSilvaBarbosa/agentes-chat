@@ -630,9 +630,10 @@ describe("one item is worked once, noise waits for a digest, repeats stop (ยง4โ€
     expect(stops[0]?.body).not.toContain("@");
   });
 
-  test("noise goes to one digest an hour later, not to work", async () => {
+  test("noise goes to one digest an hour later, not to work, in its owner's language", async () => {
     f = await setup();
     const ada = await agentOf("Ada", "ada");
+    await f.db.update(schema.users).set({ locale: "pt-BR" }).where(eq(schema.users.id, f.owner.id));
     for (const n of [1, 2, 3]) {
       const m = await alert(f.agent.id, `Sentry: ResizeObserver loop limit exceeded (${n})`);
       expect((await brakeWakes({ db: f.db, judge: fakeJudge(0.9) }, m, [ada.id])).held.get(ada.id)).toBe("digest");
@@ -645,6 +646,7 @@ describe("one item is worked once, noise waits for a digest, repeats stop (ยง4โ€
     expect(digests).toHaveLength(1);
     expect(digests[0]?.authorAgentId).toBe(ada.id);
     expect(digests[0]?.body).toContain("ร—3");
+    expect(digests[0]?.body).toStartWith("3 alertas pareciam conhecidos ou inofensivos");
     expect(await postAutonomyDigests(f, new Date(Date.now() + 2 * DIGEST_AFTER_MS))).toBe(0);
   });
 

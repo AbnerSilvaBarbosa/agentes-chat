@@ -2160,7 +2160,8 @@ export async function onConsultedRunStopped(
 }
 
 /**
- * A note sent before notes were rows (ADR 0095): its reply goes back to the conversation of the run that sent it,
+ * A note sent before notes were rows (ADR 0095), or a follow-up that woke a run in an agents' DM (`wakeFollowUp`):
+ * its reply goes back to the conversation of the run that sent it,
  * as an `agent_note` notice, when the judge reads it as asking the sender something or giving it something to act
  * on, in any language; a bare acknowledgement ("Got it.") doesn't. With no judge, or when it fails, it goes back
  * (the stretch's limits bound what that wakes). A note with a row (`meta.consultation`) never comes here. Returns the
@@ -2180,7 +2181,11 @@ async function noteReply(
     .from(agentRuns)
     .innerJoin(messages, and(eq(messages.orgId, agentRuns.orgId), eq(messages.id, agentRuns.triggerMessageId)))
     .where(and(eq(agentRuns.id, run.id), eq(agentRuns.orgId, run.orgId)));
-  const senderRunId = (row?.noteMeta.agentNote as { runId?: unknown } | undefined)?.runId;
+  // A follow-up that woke it in an agents' DM (`wakeFollowUp`) names the agent that handed it the work.
+  const wake = row?.noteMeta.notice as { kind?: unknown; refs?: { askerRunId?: unknown } } | undefined;
+  const senderRunId =
+    (row?.noteMeta.agentNote as { runId?: unknown } | undefined)?.runId ??
+    (wake?.kind === "follow_up" ? wake.refs?.askerRunId : undefined);
   if (!row?.replyMessageId || typeof senderRunId !== "string" || row.noteMeta.consultation) return null;
   const reply = (await getMessage(deps.db, run.orgId, row.replyMessageId))?.body.trim() ?? "";
   if (!reply) return null;

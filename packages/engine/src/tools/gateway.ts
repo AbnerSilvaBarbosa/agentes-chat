@@ -8,7 +8,14 @@ import {
 } from "@agenteschat/adapters";
 import { startInFlight } from "@agenteschat/adapters/in-flight";
 import { and, desc, eq, inArray, isNotNull, isNull, ne, or, schema, sql } from "@agenteschat/db";
-import { auditsCall, callSubject, callTitle, recordToolCall, type ToolCallSubject } from "../agent-audit";
+import {
+  auditsCall,
+  callSubject,
+  callTitle,
+  recordToolCall,
+  repeatedFailureNote,
+  type ToolCallSubject,
+} from "../agent-audit";
 import { getAgentCached } from "../agents";
 import {
   COMMAND_RULE_TOOL,
@@ -1629,7 +1636,26 @@ export function createToolGateway(deps: {
       const finish = async (answer: ToolOutput, outcome?: AuditOutcome, ran = false) => {
         // A confidential answer (ADR 0190): read, it marks the step and the run's thread; else the stub stands in.
         const confidential = ran && answer.confidential === true && readsConfidential(ctx, sealed);
-        const output = answer.confidential && !confidential ? stubbed(answer) : answer;
+        const given = answer.confidential && !confidential ? stubbed(answer) : answer;
+        // A wall the team keeps hitting (a connected app refusing or failing the same way in other runs today): said
+        // once here, so the agent stops retrying and stops asking teammates, who would only meet it too. The gateway's
+        // own refusals say their way out already.
+        const wall =
+          ran &&
+          tool?.connectionId &&
+          !tool.ownerUserId &&
+          ctx.confidential !== true &&
+          !confidential &&
+          (outcome === "refused" || outcome === "failed")
+            ? await repeatedFailureNote(ctx.db, {
+                orgId: ctx.orgId,
+                runId: ctx.runId || null,
+                tool: tool.name,
+                input: call.input,
+                reason: shown(given.content),
+              }).catch(() => null)
+            : null;
+        const output = wall ? { ...given, content: `${given.content}\n\n${wall}` } : given;
         // A result read from outside marks the run (`runReadOutside`, ADR 0117), an error too: its text came from there.
         const outside = ran && tool && readsOutsideText(tool, output) ? { outside: true } : null;
         const data =
@@ -1664,7 +1690,7 @@ export function createToolGateway(deps: {
         if (outcome)
           await audit(
             outcome,
-            outcome === "done" ? { about: callSubject(output) } : { reason: shown(output.content), refusal },
+            outcome === "done" ? { about: callSubject(output) } : { reason: shown(given.content), refusal },
           );
         return {
           type: "result" as const,
