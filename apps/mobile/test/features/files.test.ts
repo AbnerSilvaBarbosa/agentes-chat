@@ -91,6 +91,14 @@ test("a preview's line is cut at its box's edge, never at a whole word or with a
   }
 });
 
+test("JSON media types and untyped source code reach the text viewer after richer previews", () => {
+  expect(fileInfo(upload("response", "application/json")).view).toBe("text");
+  expect(fileInfo(upload("catalog", "application/ld+json; charset=utf-8")).view).toBe("text");
+  expect(fileInfo(upload("index.tsx", "application/octet-stream")).view).toBe("text");
+  expect(fileInfo(upload("index.html", "text/html")).view).toBe("html");
+  expect(fileInfo(upload("archive.py", "application/zip")).view).toBe("other");
+});
+
 describe("videos", () => {
   test("MP4 and MOV play in the app, as a video; other video types stay a card", () => {
     expect(fileInfo(upload("abertura.mp4", "video/mp4"))).toMatchObject({ view: "video", type: "video", ext: "MP4" });

@@ -3,6 +3,8 @@ import {
   extensionOf,
   fileIcon,
   hasThumbnail,
+  isCodeName,
+  isJsonFile,
   isMarkdownFile,
   previewKind,
   previewType,
@@ -151,7 +153,8 @@ export function fileInfo(a: Pick<ArtifactDetail, "kind" | "title" | "content">):
     // A page is shown as a page (its source isn't the point), before the text types it is one of.
     else if (mime === "text/html" || ext === "html" || ext === "htm") view = "html";
     else if (isMarkdownFile(name, mime)) view = "markdown";
-    else if (TEXT_EXT.has(ext) || mime.startsWith("text/")) view = "text";
+    else if (TEXT_EXT.has(ext) || mime.startsWith("text/") || isJsonFile(name, mime) || (untyped && isCodeName(name)))
+      view = "text";
     return { name, view, type: fileType(name, mime, view), ext: extLabel(ext), size: c.size, mime };
   }
   const ext = KIND_EXT[c.kind];
