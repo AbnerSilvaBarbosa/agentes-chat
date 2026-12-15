@@ -54,17 +54,19 @@ export const PanelWithProposal: StoryObj = screen(`${path}?day=2026-10-15&view=w
   },
 });
 
-async function openCreate() {
-  await userEvent.click(await page().findByRole("button", { name: "Create" }, { timeout: 5000 }));
-  await expect(await page().findByRole("menuitem", { name: "New routine" })).toBeVisible();
+async function openCreate(context: { loaded: Record<string, unknown> }) {
+  const { t } = storyI18n(context);
+  await userEvent.click(await page().findByRole("button", { name: t("calendar.create") }, { timeout: 5000 }));
+  await expect(await page().findByRole("menuitem", { name: t("routines.new") })).toBeVisible();
 }
 
 export const Create: StoryObj = screen(path, { play: openCreate });
 
 export const NewEventDialog: StoryObj = screen(path, {
-  play: async () => {
-    await openCreate();
-    await userEvent.click(await page().findByRole("menuitem", { name: /New event/ }));
+  play: async (context) => {
+    await openCreate(context);
+    const { t } = storyI18n(context);
+    await userEvent.click(await page().findByRole("menuitem", { name: (name) => name.startsWith(t("calendar.new")) }));
     await expect(await page().findByRole("dialog", {}, { timeout: 5000 })).toBeVisible();
   },
 });
@@ -218,7 +220,10 @@ async function openStandup() {
   await expect(await page().findByRole("dialog", {}, { timeout: 5000 })).toBeVisible();
 }
 
-export const EventResponse: StoryObj = screen(onWednesday, { prepare: standup, play: openStandup });
+export const EventResponse: StoryObj = {
+  ...screen(onWednesday, { prepare: standup, play: openStandup }),
+  tags: ["narrow", "long-text"],
+};
 
 async function editStandup(context: { loaded: Record<string, unknown> }) {
   const { t } = storyI18n(context);
@@ -227,7 +232,10 @@ async function editStandup(context: { loaded: Record<string, unknown> }) {
   await expect(await page().findByRole("dialog", { name: t("calendar.form.editTitle") })).toBeVisible();
 }
 
-export const EditEvent: StoryObj = screen(onWednesday, { prepare: standup, play: editStandup });
+export const EditEvent: StoryObj = {
+  ...screen(onWednesday, { prepare: standup, play: editStandup }),
+  tags: ["narrow", "long-text"],
+};
 
 async function openRepeats(context: { loaded: Record<string, unknown> }) {
   await editStandup(context);
@@ -240,16 +248,19 @@ async function openRepeats(context: { loaded: Record<string, unknown> }) {
 
 export const RepeatOptions: StoryObj = screen(onWednesday, { prepare: standup, play: openRepeats });
 
-export const CustomRepeat: StoryObj = screen(onWednesday, {
-  prepare: standup,
-  play: async (context) => {
-    await openRepeats(context);
-    const { t } = storyI18n(context);
-    await userEvent.click(await page().findByRole("menuitem", { name: t("calendar.form.customRepeat") }));
-    await userEvent.click(await page().findByRole("radio", { name: t("recurrence.mode.weekly") }));
-    await expect(await page().findByRole("dialog", { name: t("calendar.form.customRepeat") })).toBeVisible();
-  },
-});
+export const CustomRepeat: StoryObj = {
+  ...screen(onWednesday, {
+    prepare: standup,
+    play: async (context) => {
+      await openRepeats(context);
+      const { t } = storyI18n(context);
+      await userEvent.click(await page().findByRole("menuitem", { name: t("calendar.form.customRepeat") }));
+      await userEvent.click(await page().findByRole("radio", { name: t("recurrence.mode.weekly") }));
+      await expect(await page().findByRole("dialog", { name: t("calendar.form.customRepeat") })).toBeVisible();
+    },
+  }),
+  tags: ["narrow", "long-text"],
+};
 
 export const EventGuests: StoryObj = screen(onWednesday, {
   prepare: standup,

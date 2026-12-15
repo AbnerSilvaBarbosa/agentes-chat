@@ -180,6 +180,7 @@ export function upcomingLabels(locale: string, rule: RecurrenceRule, from = new 
       weekday: "short",
       day: "numeric",
       month: "short",
+      year: rule.freq === "yearly" ? "numeric" : undefined,
       timeZone: rule.timezone,
     })
       .format(d)

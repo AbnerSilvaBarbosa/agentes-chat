@@ -304,12 +304,7 @@ export function CalendarPage({ day, zone, view: requested }: CalendarLocation & 
         }}
         onDelete={() => remove(event)}
         responding={action.isPending && action.variables?.type === "respond" && action.variables.id === event.id}
-        onRespond={(status) =>
-          action.mutate(
-            { type: "respond", id: event.id, status },
-            { onError: (error) => toast.show(errorText(t, error, i18n.language), "error") },
-          )
-        }
+        onRespond={(status) => action.mutate({ type: "respond", id: event.id, status })}
       />
     );
   };
