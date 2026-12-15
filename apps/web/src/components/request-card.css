@@ -26,7 +26,7 @@
  */
 .rq--bubble {
   --rq-x: var(--bubble-x);
-  --rq-y: var(--space-2h);
+  --rq-y: var(--bubble-card-y);
   --sunken: var(--msg-key);
   --surface-sunken: var(--msg-key);
   --card-well: var(--msg-key);

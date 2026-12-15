@@ -628,7 +628,7 @@ export function RequestCard({
         alone && "rq--alone",
         // It ended with a time of its own: the message's leaves (in the other looks, its name line's).
         dated && "rq--dated",
-        bubbled && "rq--bubble",
+        bubbled && "rq--bubble ac-msgcard--bubble",
         // In a conversation: its title line (above).
         inChat && "rq--titled",
       )}

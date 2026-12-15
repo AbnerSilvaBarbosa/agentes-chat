@@ -17,7 +17,7 @@ import { AgentFace, Face } from "../shared/Face";
 import { GroupFace } from "../shared/GroupFace";
 import { useColors, useOrgId } from "../shared/hooks";
 import { ChannelTile, PickMark } from "../shared/parts";
-import { StatusWord } from "../shared/StatusBadge";
+import { StatusWord } from "../shared/StatusWord";
 import type { ConversationRow } from "./logic";
 import type { AgentRowState } from "./now";
 import { chatPress, openChatRow, startChatPush } from "./push";

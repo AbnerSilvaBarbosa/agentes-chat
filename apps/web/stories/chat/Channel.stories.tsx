@@ -3,7 +3,9 @@ import { expect, waitFor, within } from "storybook/test";
 import type { FakeState } from "../../test/fake-api";
 import { ADA_ID, ENG_ID, ORG_ID, screen, storyI18n } from "../app";
 import { albumConversation, coverNotes, report, tallPhotoConversation, views } from "./album";
+import { workConversation } from "./background-work";
 import { groupedMessages } from "./grouped";
+import { requestConversation } from "./request-sequence";
 import { said } from "./said";
 
 const meta = {
@@ -11,7 +13,7 @@ const meta = {
   parameters: {
     covers: {
       route: "/org/$orgId/c/$channelId",
-      files: ["pages/ChannelPage.tsx", "components/artifacts/MessageFileCards.tsx"],
+      files: ["pages/ChannelPage.tsx", "components/artifacts/MessageFileCards.tsx", "components/BackgroundWork.tsx"],
     },
   },
 } satisfies Meta;
@@ -402,16 +404,25 @@ function photoAlbum(view: "small" | "mixed" | "list" | "tall") {
         );
         return;
       }
-      const count = await within(document.body).findByText("+3");
-      await expect(count).toBeVisible();
-      const message = count.closest("article");
-      if (!message) throw new Error("Missing the photo album");
-      await waitFor(() => expect(message.querySelectorAll(".artifact-tile__picture img")).toHaveLength(4), {
-        timeout: 5000,
-      });
-      for (const photo of message.querySelectorAll<HTMLImageElement>(".artifact-tile__picture img"))
-        await photo.decode();
+      // Resolving files can replace the placeholder row. Measure the current album, including its last tile.
+      const album = () => {
+        const count = within(document.body).getByText("+3");
+        const message = count.closest("article");
+        if (!message) throw new Error("Missing the photo album");
+        return { count, message };
+      };
+      await waitFor(
+        async () => {
+          const { count, message } = album();
+          const photos = message.querySelectorAll<HTMLImageElement>(".artifact-tile__picture img");
+          await expect(photos).toHaveLength(4);
+          await Promise.all([...photos].map((photo) => photo.decode()));
+          await expect(count).toBeVisible();
+        },
+        { timeout: 5000 },
+      );
       if (view === "list") {
+        const { message } = album();
         const { t } = storyI18n(context);
         const title = t("artifacts.files", { count: 8 });
         within(message)
@@ -429,3 +440,94 @@ export const PhotoAlbums: StoryObj = photoAlbum("small");
 export const MixedAlbum: StoryObj = photoAlbum("mixed");
 export const AlbumContents: StoryObj = photoAlbum("list");
 export const TallPhoto: StoryObj = photoAlbum("tall");
+
+/** The radii at each join, the gap and the common left edge, measured on the actual bubbles. */
+function checkTurn(ids: string[], count: number) {
+  const rows = ids.map((id) => document.querySelector(`article[data-message-id="${id}"]`));
+  const parts = rows.flatMap((row) =>
+    Array.from(row?.querySelectorAll(".ac-msg__body > :is(.ac-msg__text, .ac-msgcard--bubble)") ?? []),
+  );
+  if (parts.length !== count) throw new Error(`Expected ${count} bubbles in ${ids}, got ${parts.length}`);
+  const first = parts[0];
+  if (!first) throw new Error("Missing the first bubble");
+  const left = first.getBoundingClientRect().left;
+  let bottom: number | undefined;
+  for (const [index, part] of parts.entries()) {
+    const rect = part.getBoundingClientRect();
+    const css = getComputedStyle(part);
+    const big = css.getPropertyValue("--bubble-r").trim();
+    const small = css.getPropertyValue("--bubble-r-joined").trim();
+    const top = index === 0 ? big : small;
+    const foot = index === count - 1 ? big : small;
+    const corners = [
+      css.borderTopLeftRadius,
+      css.borderBottomLeftRadius,
+      css.borderTopRightRadius,
+      css.borderBottomRightRadius,
+    ];
+    if (corners.join() !== [top, foot, big, big].join())
+      throw new Error(`Bubble ${index + 1} of ${ids}: corners ${corners} instead of ${[top, foot, big, big]}`);
+    if (Math.abs(rect.left - left) > 1) throw new Error(`Uneven left edge in ${ids}`);
+    const gap = Number.parseFloat(css.getPropertyValue("--msg-part-gap"));
+    if (bottom !== undefined && Math.abs(rect.top - bottom - gap) > 1)
+      throw new Error(`Gap of ${rect.top - bottom} instead of ${gap} before bubble ${index + 1} of ${ids}`);
+    bottom = rect.bottom;
+  }
+  const names = rows.flatMap((row) => Array.from(row?.querySelectorAll(".ac-msg__bubble-head") ?? []));
+  const faces = rows.flatMap((row) => Array.from(row?.querySelectorAll(".ac-msg__bubble-face") ?? []));
+  const face = faces[0]?.getBoundingClientRect();
+  if (
+    names.length !== 1 ||
+    !rows[0]?.contains(names[0] ?? null) ||
+    faces.length !== 1 ||
+    !face ||
+    !bottom ||
+    Math.abs(face.bottom - bottom) > 1
+  )
+    throw new Error(
+      `Expected one name and one face at the end of ${ids}, got ${names.length} names and ${faces.length} faces, bottom ${face?.bottom} vs ${bottom}`,
+    );
+}
+
+export const ConsecutiveRequests: StoryObj = screen(`/org/${ORG_ID}/c/${ENG_ID}`, {
+  state: requestConversation,
+  play: async () => {
+    await waitFor(() => checkTurn(["card-12", "card-8", "card-4", "card-1"], 4), { timeout: 5000 });
+  },
+});
+
+export const BackgroundWork: StoryObj = screen(`/org/${ORG_ID}/c/${ENG_ID}`, {
+  state: workConversation,
+  play: async () => {
+    await waitFor(
+      () => {
+        checkTurn(["import"], 2);
+        checkTurn(["covers", "covers-ready"], 3);
+        checkTurn(["export"], 2);
+      },
+      { timeout: 5000 },
+    );
+    for (const card of document.querySelectorAll<HTMLElement>(".work-card")) {
+      const reply = card.closest("article")?.querySelector(".ac-msg__text");
+      if (!reply) throw new Error("Missing the message that started the job");
+      const words = document.createRange();
+      words.selectNodeContents(reply.querySelector("p") ?? reply);
+      const textLeft = words.getBoundingClientRect().left;
+      const stop = card.querySelector(".work-card__stop button")?.getBoundingClientRect();
+      if (card.dataset.tone === "working") {
+        const title = card.querySelector(".work-card__title");
+        if (!title || !stop) throw new Error("A running job needs a title and Stop");
+        const firstLine = title.getBoundingClientRect().top + Number.parseFloat(getComputedStyle(title).lineHeight) / 2;
+        await expect(Math.abs(stop.top + stop.height / 2 - firstLine)).toBeLessThanOrEqual(1);
+        const edge = Number.parseFloat(getComputedStyle(card).getPropertyValue("--space-2"));
+        await expect(Math.abs(card.getBoundingClientRect().right - stop.right - edge)).toBeLessThanOrEqual(1);
+      }
+      for (const part of card.querySelectorAll<HTMLElement>(
+        ".work-card__title, .work-card__state, .work-card__update",
+      )) {
+        await expect(Math.abs(part.getBoundingClientRect().left - textLeft)).toBeLessThanOrEqual(1);
+        await expect(part.scrollWidth).toBeLessThanOrEqual(part.clientWidth + 1);
+      }
+    }
+  },
+});

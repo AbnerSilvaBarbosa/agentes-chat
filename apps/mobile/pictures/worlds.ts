@@ -48,7 +48,7 @@ import {
 } from "../../web/test/fake-api";
 import type { FakeSocket } from "../../web/test/fake-socket";
 import { notification } from "../../web/test/fakes/notifications";
-import { bubbleAlbum, bubbleFiles, bubbleRequests, bubbleTallPhoto } from "./bubbles";
+import { bubbleAlbum, bubbleFiles, bubbleRequests, bubbleTallPhoto, bubbleWork } from "./bubbles";
 
 /**
  * A made-up workspace a shot opens in (`screens.ts`), on the web tests' fake server seeded in English, as the web's
@@ -1623,6 +1623,7 @@ const dayGreetingWorld: World = {
 
 export const WORLDS: Record<string, World> = {
   "bubble-requests": bubbleRequests,
+  "bubble-work": bubbleWork,
   "bubble-files": bubbleFiles,
   "bubble-album": bubbleAlbum,
   "bubble-tall-photo": bubbleTallPhoto,

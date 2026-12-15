@@ -8649,6 +8649,7 @@ article.ac-msg[data-look="bubbles"] {
   --bubble-w: min(var(--msg-card-w), max(76%, min(460px, 100% - var(--bubble-clear))));
   container: ac-bubble / inline-size;
   --bubble-x: calc(var(--space-3) + var(--space-1) / 2);
+  --bubble-card-y: var(--space-2h);
   --name-face: calc(var(--space-6) - var(--space-1) / 2);
   padding-inline: var(--msg-inline);
   gap: var(--space-2);
@@ -8720,25 +8721,47 @@ article.ac-msg[data-look="bubbles"] {
   background: color-mix(in srgb, var(--attention) 13%, var(--msg-bubble));
 }
 
-/* Mirror the right-hand joins. A file, reaction or thread between two bubbles leaves both corners round. */
-.ac-msg[data-look="bubbles"]:not(.ac-msg--own):is([data-run="start"], [data-run="mid"]) .ac-msg__text {
+/* Words, requests and work updates are bubbles in one turn. Their facing corners meet whether they
+   share a message or are consecutive messages. A file, reaction or thread interrupts both joins. */
+.ac-msg[data-look="bubbles"]:not(.ac-msg--own) > .ac-msg__body > .ac-msgcard--bubble {
+  border-radius: var(--bubble-r);
+}
+.ac-msg[data-look="bubbles"]:not(.ac-msg--own):is([data-run="start"], [data-run="mid"])
+  > .ac-msg__body
+  > :is(.ac-msg__text, .ac-msgcard--bubble),
+.ac-msg[data-look="bubbles"]:not(.ac-msg--own)
+  > .ac-msg__body
+  > :is(.ac-msg__text, .ac-msgcard--bubble):has(+ .ac-msgcard--bubble) {
   border-bottom-left-radius: var(--bubble-r-joined);
 }
-.ac-msg[data-look="bubbles"]:not(.ac-msg--own):is([data-run="mid"], [data-run="end"]) .ac-msg__text {
+.ac-msg[data-look="bubbles"]:not(.ac-msg--own):is([data-run="mid"], [data-run="end"])
+  > .ac-msg__body
+  > :is(.ac-msg__text, .ac-msgcard--bubble),
+.ac-msg[data-look="bubbles"]:not(.ac-msg--own)
+  > .ac-msg__body
+  > :is(.ac-msg__text, .ac-msgcard--bubble)
+  + .ac-msgcard--bubble {
   border-top-left-radius: var(--bubble-r-joined);
 }
-.ac-msg[data-look="bubbles"]:not(.ac-msg--own):has(
-    > .ac-msg__body > .ac-msg__text ~ :not(.ac-msg__actions, .ac-msg__stamp, :empty)
-  )
-  .ac-msg__text {
+.ac-msg[data-look="bubbles"]:not(.ac-msg--own)
+  > .ac-msg__body
+  > :is(.ac-msg__text, .ac-msgcard--bubble):has(+ :not(.ac-msgcard--bubble, .ac-msg__actions, .ac-msg__stamp, :empty)) {
   border-bottom-left-radius: var(--bubble-r);
 }
-.ac-msg[data-look="bubbles"]:has(> .ac-msg__body > .ac-msg__text ~ :not(.ac-msg__actions, .ac-msg__stamp, :empty))
+.ac-msg[data-look="bubbles"]:has(
+    > .ac-msg__body
+      > :is(.ac-msg__text, .ac-msgcard--bubble)
+      ~ :not(.ac-msgcard--bubble, .ac-msg__actions, .ac-msg__stamp, :empty)
+  )
   + .ac-msg[data-look="bubbles"]:not(.ac-msg--own)
-  .ac-msg__text {
+  > .ac-msg__body
+  > :is(.ac-msg__text, .ac-msgcard--bubble):not(.ac-msg__text + *, .ac-msgcard--bubble + *) {
   border-top-left-radius: var(--bubble-r);
 }
-.ac-msg[data-look="bubbles"]:not(:has(> .ac-msg__body > .ac-msg__text)) + .ac-msg[data-look="bubbles"] .ac-msg__text {
+.ac-msg[data-look="bubbles"]:not(:has(> .ac-msg__body > :is(.ac-msg__text, .ac-msgcard--bubble)))
+  + .ac-msg[data-look="bubbles"]
+  > .ac-msg__body
+  > :is(.ac-msg__text, .ac-msgcard--bubble):not(.ac-msg__text + *, .ac-msgcard--bubble + *) {
   border-top-left-radius: var(--bubble-r);
   border-top-right-radius: var(--bubble-r);
 }
@@ -8808,6 +8831,11 @@ article.ac-msg[data-bubble-face]:not(:has(> .ac-msg__bubble-time)) {
    since a long list skips painting what leaves a row off screen (`content-visibility`), which cut it. */
 article.ac-msg[data-bubble-face]:is([data-run="end"], [data-run="solo"]) {
   --msg-block-end: max(var(--msg-block), var(--space-1));
+}
+/* The face is absolute. Its empty anchor follows the last bubble without adding a gap before the reactions. */
+.ac-msg.ac-msg .ac-msg__body > .ac-msg__bubble-end {
+  position: relative;
+  margin-top: 0;
 }
 .ac-msg > .ac-msg__bubble-face {
   inset-inline-start: var(--msg-inline);

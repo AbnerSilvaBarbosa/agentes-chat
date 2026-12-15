@@ -38,7 +38,7 @@ export const MessageLookContext = createContext<MessageLook | null>(null);
 /** In a bubble the quoted message sits directly above the words. */
 const BubbleQuote = createContext<ReactNode>(null);
 /** Anchor to the bubble itself, even when reactions, a file or a thread follow it. */
-const BubbleEdge = createContext<ReactNode>(null);
+const BubbleEdge = createContext<{ text: ReactNode; card: ReactNode } | null>(null);
 /**
  * Where a done reply's work says itself (`ToolBlock`'s `quiet`, ADR 0273, addendum of 2026-12-14, second round): its
  * name's line, where one shows and holds no words (Compact's does: there the work follows them). Null in a message with
@@ -103,6 +103,8 @@ export interface MessageProps extends Omit<HTMLAttributes<HTMLElement>, "childre
   quote?: ReactNode;
   /** Nothing in a `MessageText` (a card, a picture): in `bubbles` its name and time stay above it, with no bubble. */
   bare?: boolean;
+  /** A request or work update is the last bubble in this message. Keep the face beside it, below any words. */
+  bubbleTail?: boolean;
   /** The name's color in `bubbles`, on a light and on a dark surface. */
   nameColor?: readonly [string, string];
   /** Lays the body out as a column (approval cards). */
@@ -177,6 +179,7 @@ export function Message({
   children,
   quote,
   bare,
+  bubbleTail,
   nameColor,
   stacked,
   aside,
@@ -239,8 +242,9 @@ export function Message({
   };
   const menuOpen = Boolean(menu) && menuAt !== null;
   const last = run === "end" || run === "solo";
-  // A group keeps one column through the turn. A standalone card keeps its own heading.
-  const faceLane = bubbles && !mine && named && look?.faces !== false && !waiting && (inBubble || grouped || !last);
+  // Keep one column through the turn, including a row made up entirely of a request or work update.
+  const faceLane =
+    bubbles && !mine && named && look?.faces !== false && !waiting && (inBubble || bubbleTail || grouped || !last);
   const endFace = faceLane && last && avatar && <span className="ac-msg__avatar ac-msg__bubble-face">{avatar}</span>;
   const footed = mine && !bubbles && last;
   // A grouped row's receipt: in the gutter, or with no faces (so no gutter) on the line under the words.
@@ -442,7 +446,7 @@ export function Message({
       )}
       {peekTime && <span className="ac-msg__bubble-time">{clock}</span>}
       {bubbles && !headAside && !cornerAside && !bodyAside && asideNode}
-      {!inBubble && endFace}
+      {!inBubble && !bubbleTail && endFace}
       {mine || look?.faces === false || (bubbles && !waiting) ? null : grouped ? (
         // Same width as the avatar column; the time shows here on hover (it's also in the hidden header). A grouped
         // row's receipt stands here too, always seen, the time appearing on its left: the row's bar, at its right
@@ -470,16 +474,18 @@ export function Message({
         {mine && !grouped && tags}
         <BubbleQuote.Provider value={quoteInBubble ? quote : null}>
           <BubbleEdge.Provider
-            value={
-              faceLane && inBubble ? (
-                <>
-                  {endFace}
-                  {asideNode}
-                </>
-              ) : cornerAside || wordsAside ? (
-                asideNode
-              ) : null
-            }
+            value={{
+              text:
+                faceLane && inBubble ? (
+                  <>
+                    {!bubbleTail && endFace}
+                    {asideNode}
+                  </>
+                ) : cornerAside || wordsAside ? (
+                  asideNode
+                ) : null,
+              card: bubbleTail && endFace,
+            }}
           >
             <WorkPlace.Provider value={workOnName ? workPlace : null}>{children}</WorkPlace.Provider>
           </BubbleEdge.Provider>
@@ -540,6 +546,12 @@ export function Message({
   );
 }
 
+/** At the end of the last request or work bubble, above any reactions or thread link. */
+export function MessageBubbleEnd() {
+  const face = useContext(BubbleEdge)?.card;
+  return face ? <div className="ac-msg__bubble-end">{face}</div> : null;
+}
+
 export interface MessageTextProps extends HTMLAttributes<HTMLDivElement> {
   /** False when this is a continuation and the first text already carries the quote. */
   opens?: boolean;
@@ -552,7 +564,7 @@ export function MessageText({ className, opens = true, children, ...rest }: Mess
     <div className={cx("ac-msg__text", className)} {...rest}>
       {opens && quote && <div className="ac-msg__reply">{quote}</div>}
       {children}
-      {opens && edge}
+      {opens && edge?.text}
     </div>
   );
 }

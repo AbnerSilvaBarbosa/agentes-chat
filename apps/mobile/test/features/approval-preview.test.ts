@@ -11,6 +11,12 @@ import {
   PREVIEW_APPROVALS,
   statesIn,
 } from "../../src/features/preview/approval-states";
+import { previewRows } from "../../src/features/preview/message-rows";
+import {
+  PREVIEW_THREAD_ANSWER,
+  PREVIEW_THREAD_BACKGROUND,
+  PREVIEW_THREAD_QUESTION,
+} from "../../src/features/preview/thread-stand-in";
 import { translator } from "./fixtures";
 
 const app = (path: string) => readFileSync(join(import.meta.dir, "../../app", path), "utf8");
@@ -79,9 +85,14 @@ describe("the approval card's preview (preview/kit/approval)", () => {
 
   test("drawn by the conversation's own rows, on a cache of its own, walking a step per card", () => {
     const screen = app("preview/kit/approval.tsx");
-    expect(screen).toContain(
-      "<MessageRow message={messageOf(s.approval)} grouped={false} meId={PREVIEW_ME} readOnly />",
+    const rows = previewRows(
+      statesIn("4-6").map((s) => messageOf(s.approval)),
+      "bubbles",
     );
+    expect(rows.map((row) => row.run)).toEqual(["start", "mid", "end"]);
+    const answers = previewRows([PREVIEW_THREAD_QUESTION, PREVIEW_THREAD_BACKGROUND, PREVIEW_THREAD_ANSWER], "bubbles");
+    expect(answers.map((row) => row.run)).toEqual(["solo", "start", "end"]);
+    expect(answers.at(-1)?.above?.id).toBe(PREVIEW_THREAD_BACKGROUND.id);
     expect(screen).toContain("const look = useConversationLook(false, undefined, PREVIEW_CHANNEL);");
     // Every request in its cache, those joining a card too, and both agents and the people they wait on.
     expect(screen).toContain("const approvals = PREVIEW_APPROVALS;");

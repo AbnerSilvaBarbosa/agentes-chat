@@ -69,7 +69,7 @@ import {
   useReducedMotion,
   useTheme,
 } from "@/ui";
-import { BUBBLE_X, SPACE } from "@/ui/rhythm";
+import { CHAT_CARD_EDGES, SPACE } from "@/ui/rhythm";
 import { rippleOf } from "@/ui/ripple";
 import { SparkCheck } from "@/ui/SparkCheck";
 import { os } from "@/ui/Text";
@@ -513,16 +513,6 @@ export interface AskAnswer {
 }
 
 /**
- * A request's room in a conversation (the web's `--rq-x` and `--rq-y`): in Bolhas the bubble's own sides and 10 over
- * its title line, its words where the bubbles' words are; on a white card 16 and 12. Its decision stands 8 from the
- * card's edges whatever these are (`DecisionEdges`).
- */
-const ASK_EDGES = {
-  bubbles: { x: BUBBLE_X, y: 10 },
-  lines: { x: MESSAGE_CARD_X, y: SPACE[3] },
-} as const;
-
-/**
  * The request card, read like one of the agent's messages (ADR 0273, addendum of 2026-12-14, the second round): in a
  * conversation, in four steps down the card. Its title first, the card's one strong type: what it asks for (`heading`:
  * an action, a secret's label), else the agent's words when they are what it asks (a question), else what it is
@@ -639,9 +629,9 @@ export function AskCard({
     if (!store || !card || ended) return;
     return store.register(id, card);
   }, [store, id, ended]);
-  // What its other buttons stand on, and its room: a bubble's or a white card's in a conversation (`ASK_EDGES`).
+  // What its other buttons stand on, and its room: a bubble's or a white card's in a conversation (`CHAT_CARD_EDGES`).
   const keys = useMemo(() => askKey(place, c, scheme, os), [place, c, scheme]);
-  const edges = inRow ? ASK_EDGES[place === "bubbles" ? "bubbles" : "lines"] : null;
+  const edges = inRow ? CHAT_CARD_EDGES[place === "bubbles" ? "bubbles" : "lines"] : null;
   // Edge to edge across the card: its own sides in a conversation.
   const edgeX = edges ? { marginHorizontal: -edges.x, paddingHorizontal: edges.x } : null;
   const more = well?.more;
@@ -843,6 +833,7 @@ export function AskCard({
   return (
     // A plain view the conversation measures (never flattened away), around the card.
     <View ref={slot} collapsable={false} style={ownTop}>
+      {frame.face}
       <Animated.View entering={entering} style={[styles.card, frame.style]}>
         {/* What the card holds when it mounts just shows (a row scrolled back into view, its answer already there);
             what comes later fades in. */}
@@ -1039,6 +1030,7 @@ export function AskNote({
   const heading = title ? <Text variant="cardTitle">{title}</Text> : null;
   return (
     <View style={ownTop}>
+      {frame.face}
       <Animated.View entering={entering} style={[styles.card, frame.style]}>
         <View style={[styles.clip, cardCorners]}>
           {heading && hint ? (
@@ -1072,7 +1064,7 @@ export function AskNote({
 
 /**
  * The card's decision, under what it asks: its buttons (and a hint under them). In a conversation the card sets where
- * it stands (`ASK_EDGES`): its parts as far apart as it stands from the words over it.
+ * it stands (`CHAT_CARD_EDGES`): its parts as far apart as it stands from the words over it.
  */
 export function AskFoot({ children }: { children?: ReactNode }) {
   const edges = useContext(DecisionEdges);

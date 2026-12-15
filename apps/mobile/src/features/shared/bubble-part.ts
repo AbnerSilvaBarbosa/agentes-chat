@@ -1,7 +1,7 @@
 import type { RunPosition } from "@agenteschat/client/lib/chat";
-import { createContext, useContext } from "react";
+import { createContext, type ReactNode, useContext } from "react";
 import type { ViewStyle } from "react-native";
-import { corners, RADIUS } from "@/ui/radius";
+import { type Corners, corners, RADIUS } from "@/ui/radius";
 
 /**
  * A card under a message's words in a conversation of bubbles: a part of the same message, the one gap under the part
@@ -13,6 +13,9 @@ export interface BubblePart {
   /** The card's face: someone else's bubble's gray, what fades into it or rings a face on it. */
   fill: string;
   edge: ViewStyle | null;
+  /** A request or work update in the speaker's turn takes the same corners and final avatar as words. */
+  corners?: Corners;
+  face?: ReactNode;
 }
 export const BubblePartContext = createContext<BubblePart | null>(null);
 export const useBubblePart = () => useContext(BubblePartContext);

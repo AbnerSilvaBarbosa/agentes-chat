@@ -1,10 +1,10 @@
-import type { Approval } from "@agenteschat/client";
 import { albumConversation, coverNotes, report, tallPhotoConversation, views } from "../../web/stories/chat/album";
+import { workConversation } from "../../web/stories/chat/background-work";
 import { lineOf } from "../../web/stories/chat/open-page";
-import { ADA_ID, ENG_ID, type FakeState, withChatPrefs } from "../../web/test/fake-api";
+import { requestConversation } from "../../web/stories/chat/request-sequence";
+import { ENG_ID, type FakeState, withChatPrefs } from "../../web/test/fake-api";
 import type { World } from "./worlds";
 
-const ada = { type: "agent", id: ADA_ID } as const;
 const me = { type: "person", id: "u-walter" } as const;
 const member = { type: "person", id: "u-joao" } as const;
 
@@ -15,45 +15,9 @@ function channel(state: FakeState) {
   return state;
 }
 
-/** The whole request stays in the conversation, including when other people have the decision. */
-export const bubbleRequests: World = {
-  signedIn: true,
-  state(state) {
-    const base = state.approvals.find((a) => a.id === "ap-merge");
-    if (!base) throw new Error("Missing sample approval");
-    channel(state);
-    const request = (minutes: number, summary: string, fields: Partial<Approval>) => {
-      const id = `request-${minutes}`;
-      const message = lineOf(`card-${minutes}`, ENG_ID, ada, "", minutes, { meta: { approvalId: id } });
-      state.messages.push(message);
-      state.approvals.push({
-        ...base,
-        id,
-        messageId: message.id,
-        createdAt: message.createdAt,
-        title: summary,
-        tool: "request_approval",
-        scope: "",
-        detail: summary,
-        params: { summary, details: summary },
-        canDecide: false,
-        ...fields,
-      });
-    };
-    request(12, "Send the weekly report to the support team", {
-      approvers: { label: "Rui Almeida, Jo Castro and Marina Lima", requestedByUserId: null, requesterDecides: false },
-    });
-    request(8, "Publish the price list", {
-      status: "refused",
-      reason: "Please check the annual plan first.",
-      decidedByUserId: me.id,
-      decidedAt: base.createdAt,
-    });
-    request(4, "Update the annual plan", { status: "approved", decidedByUserId: me.id, decidedAt: base.createdAt });
-    request(1, "Publish the revised price list", { canDecide: true });
-    return state;
-  },
-};
+export const bubbleWork: World = { signedIn: true, state: workConversation };
+
+export const bubbleRequests: World = { signedIn: true, state: requestConversation };
 
 /** A local image is enough to measure the caption without reaching a file server from the picture build. */
 const chart = `<svg xmlns="http://www.w3.org/2000/svg" width="720" height="450" viewBox="0 0 240 150">

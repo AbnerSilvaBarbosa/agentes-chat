@@ -273,6 +273,7 @@ export {
 export {
   DayDivider,
   Message,
+  MessageBubbleEnd,
   type MessageLook,
   MessageLookContext,
   type MessageProps,

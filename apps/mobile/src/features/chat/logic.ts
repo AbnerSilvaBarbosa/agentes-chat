@@ -15,7 +15,7 @@ import type {
 import { actionCardOf, agentProposalOf, costlyProposalOf, stretchCardOf } from "@agenteschat/client/lib/action-cards";
 import { type ActivityEntry, barEntries, type barWords, markedPieces, markInk } from "@agenteschat/client/lib/activity";
 import { splitChannelRefs } from "@agenteschat/client/lib/channel-refs";
-import type { RunPosition } from "@agenteschat/client/lib/chat";
+import { type RunPosition, runPosition } from "@agenteschat/client/lib/chat";
 import type { ChatStyle, ChatTextSize, ChatTone } from "@agenteschat/client/lib/chat-look";
 import type { ConsultPairItem } from "@agenteschat/client/lib/consult-group";
 import { agentsByAnyHandle } from "@agenteschat/client/lib/directory";
@@ -72,6 +72,14 @@ export const MSG_TEXT = MSG_INSET + MSG_AVATAR + MSG_GAP;
 export const BUBBLES_EDGE = 16;
 export const BUBBLE_FACE_SIZE = 28;
 export const BUBBLE_LEAD = BUBBLE_FACE_SIZE + space[2];
+/** A message may draw several bubbles. Only its first and last can touch the neighbouring messages. */
+export function bubbleAt(run: RunPosition, index: number, count: number): RunPosition {
+  return runPosition(
+    index > 0 || run === "mid" || run === "end",
+    index + 1 < count || run === "start" || run === "mid",
+  );
+}
+
 /** Use the speaker's turn, not the joined corners: a reaction can break the join without changing speakers. */
 export function bubbleFaceAt(run: RunPosition, hasBubble: boolean) {
   if (!hasBubble && run === "solo") return "heading";
@@ -155,6 +163,12 @@ export const chatTimeOf = (text: ChatText) => ({
  * two points tighter (16 on 21 at the default), its one strong type.
  */
 export const chatTitleOf = (text: ChatText) => ({ fontSize: text.fontSize, lineHeight: text.lineHeight - 2 });
+/** Keep the Stop target inside the card and centre it on the first line, even when the title wraps. */
+export function workCardTop(lineHeight: number, pad: number, target: number) {
+  const middle = Math.max(target / 2, pad + lineHeight / 2);
+  return { title: middle - lineHeight / 2, stop: middle - target / 2 };
+}
+
 /** What a request says quietly under its title (where it acts, the agent's why): a point under the words (15 on 20). */
 export const chatQuietOf = (text: ChatText) => ({
   fontSize: text.fontSize - 1,
@@ -414,11 +428,18 @@ export type ChatRow =
 /** A row's key: an optimistic message keeps it when the server copy (same `clientId`) replaces it. */
 export const messageKey = (m: Pick<Message, "id" | "clientId">) => (m.clientId ? `c:${m.clientId}` : m.id);
 
-/** A message that stands on its own (cards, consultations): nothing groups under it and it never groups. */
-export function standsAlone(m: Message) {
+/**
+ * The looks whose messages hold no time of their own (bubbles, and compact, whose column of times took a line's
+ * width on a phone): a pull to the left shows each message's time at the screen's edge, and a line says when the
+ * conversation picks up after a pause.
+ */
+export const timesOnPull = (style: ChatStyle) => style === "bubbles" || style === "compact";
+
+/** In bubbles a request is the speaker's message. Other looks give each request its own header. */
+export function standsAlone(m: Message, style: ChatStyle = "left") {
   const meta = m.meta ?? {};
   return Boolean(
-    meta.approvalId ||
+    (style !== "bubbles" && (meta.approvalId || questionOf(meta) || secretRequestOf(meta))) ||
       meta.missionPlan ||
       meta.missionReview ||
       meta.missionDecision ||
@@ -428,8 +449,6 @@ export function standsAlone(m: Message) {
       meta.threadStart ||
       meta.issueWork ||
       meta.issueTaken ||
-      questionOf(meta) ||
-      secretRequestOf(meta) ||
       consultationsOf(meta).length > 0 ||
       routineReplyOf(m) ||
       isEventLine(meta),
@@ -441,14 +460,15 @@ export function standsAlone(m: Message) {
  * found, told by its agent, stands alone with its own header; the report it answers folds into it, and a
  * routine's call written as its creator is left out, like the web's `buildTimeline`. The sticker or GIF an agent
  * adds right after its own reply (ADR 0091) always groups under that reply, whatever the reply carries.
- * `times` (bubbles, whose messages show no time): each day's line says the time too, and a message after a pause
+ * Where a pull shows the times (bubbles and compact), each day's line says the time too, and a message after a pause
  * (`PAUSE_MS`) gets a line of its own ("Today 15:35").
  */
 export function buildRows(
   messages: Message[],
   hidden: (m: Message) => boolean = () => false,
-  times = false,
+  style: ChatStyle = "left",
 ): ChatRow[] {
+  const times = timesOnPull(style);
   const rows: ChatRow[] = [];
   let lastDay = "";
   let lastAt = 0;
@@ -479,7 +499,7 @@ export function buildRows(
     }
     // A fast reply while its task works keeps its header ("enquanto trabalha"), and a reply to a message starts its
     // own block under its quote, as on the web.
-    const alone = standsAlone(m);
+    const alone = standsAlone(m, style);
     const grouped =
       !replyOf(m.meta) &&
       (continuesReply(prev, m) ||

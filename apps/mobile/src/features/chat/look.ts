@@ -15,7 +15,7 @@ import {
 } from "@agenteschat/client/lib/wallpaper";
 import type { AgentColorName } from "@agenteschat/ui/agent/engine";
 import { wallpaperStrength } from "@agenteschat/ui/sky/wallpaper";
-import { createContext, useCallback, useContext, useMemo, useState } from "react";
+import { createContext, type ReactNode, useCallback, useContext, useMemo, useState } from "react";
 import { type LayoutChangeEvent, type StyleProp, StyleSheet, type ViewStyle } from "react-native";
 import { useOrg } from "@/providers/org";
 import { useTheme } from "@/ui";
@@ -174,14 +174,14 @@ export const useOwnTop = (marginTop: number) => (useContext(RowPartContext) === 
 export const useCardTop = (marginTop = 0) => ({ marginTop: useContext(RowPartContext) ?? marginTop });
 
 /**
- * A card's corners in a message's body, the same for every card there: a bubble part's in a conversation of bubbles
- * (`BUBBLE_PART_CORNERS`), the white card's in the other looks (`MESSAGE_CARD_CORNERS`, every corner round: no bubble
- * to join). Null outside a body (a mission's screen, the inbox): the card's own. Spread last, over the card's own radius.
+ * A request or work update follows the speaker's run. Other parts of the message and white cards in the
+ * other looks stand apart. Outside a body (a mission's screen, the inbox) the card keeps its own corners.
  */
 export function useMessageCardCorners(): Corners | null {
   const part = useBubblePart();
   const inBody = useContext(RowPartContext) !== null;
-  return part ? BUBBLE_PART_CORNERS : inBody ? MESSAGE_CARD_CORNERS : null;
+  if (part) return part.corners ?? BUBBLE_PART_CORNERS;
+  return inBody ? MESSAGE_CARD_CORNERS : null;
 }
 
 /** Where a card stands (`cardMaterial`): a bubble of a message, a message's card in the other looks, or away. */
@@ -200,7 +200,13 @@ export function useCardPlace(): CardPlace {
  * behind its content, for what fades into it or rings a face on it; `well`: what a part inside it stands on (a detail,
  * an option, a field, a tile); `bubble`: whether it is a bubble part.
  */
-export function useMessageCardFrame(): { style: StyleProp<ViewStyle>; fill: string; well: string; bubble: boolean } {
+export function useMessageCardFrame(): {
+  style: StyleProp<ViewStyle>;
+  fill: string;
+  well: string;
+  bubble: boolean;
+  face?: ReactNode;
+} {
   const { colors, shadows, scheme } = useTheme();
   const part = useBubblePart();
   const place = useCardPlace();
@@ -208,8 +214,15 @@ export function useMessageCardFrame(): { style: StyleProp<ViewStyle>; fill: stri
   const lifted = useRowLook().wallpaper === true;
   return useMemo(() => {
     const { fill, well } = cardMaterial(place, colors, scheme, lifted);
+    // Some standalone cards have their own hairline. Clear it here before applying a wallpaper's edge.
     if (part)
-      return { style: [{ backgroundColor: part.fill }, cardCorners, part.edge], fill: part.fill, well, bubble: true };
+      return {
+        style: [{ backgroundColor: part.fill, borderWidth: 0 }, cardCorners, part.edge],
+        fill: part.fill,
+        well,
+        bubble: true,
+        face: part.face,
+      };
     // The block's hairline in the edge's color: unset, it was drawn black (a request's "How it got here").
     const style =
       place === "lines"
@@ -217,7 +230,7 @@ export function useMessageCardFrame(): { style: StyleProp<ViewStyle>; fill: stri
             backgroundColor: fill,
             borderColor: colors.line2,
             boxShadow: shadows.e1,
-            ...(os === "android" ? { borderWidth: StyleSheet.hairlineWidth } : null),
+            borderWidth: os === "android" ? StyleSheet.hairlineWidth : 0,
           }
         : { backgroundColor: fill, borderColor: colors.line2, boxShadow: `${shadows.e1}, ${shadows.top}` };
     return { style: [style, cardCorners], fill, well, bubble: false };
@@ -281,13 +294,6 @@ export const useQuietInset = () => quietInset(useRowLook());
 export function liftedEdge(scheme: Scheme): ViewStyle | null {
   return cardEdge(scheme, os);
 }
-
-/**
- * The looks whose messages hold no time of their own (bubbles, and compact, whose column of times took a line's
- * width on a phone): a pull to the left shows each message's time at the screen's edge, and a line says when the
- * conversation picks up after a pause.
- */
-export const timesOnPull = (style: ChatStyle) => style === "bubbles" || style === "compact";
 
 /** The rows' frames per style. */
 export const lookRows = StyleSheet.create({
