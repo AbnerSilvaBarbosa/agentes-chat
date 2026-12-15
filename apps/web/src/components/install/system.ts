@@ -1,6 +1,6 @@
 import type { Platform } from "@agenteschat/client/lib/machines";
 
-// The router imports search validators at startup. Keep them independent of the illustrated guide and its styles.
+// The router validates URLs at startup. Keep the guide and its styles in the download page's chunk.
 export type InstallSystem = Platform;
 export const INSTALL_SYSTEMS: InstallSystem[] = ["mac", "windows", "linux"];
 

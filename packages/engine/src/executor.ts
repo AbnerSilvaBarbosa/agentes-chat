@@ -32,7 +32,6 @@ import {
 import {
   agentOutputTokens,
   type ContentBlock,
-  contextWindowOf,
   ensureOpenRouterModels,
   isAutoModel,
   type ModelMessage,
@@ -236,6 +235,7 @@ import {
   type WorkspaceComputer,
   zoneOf,
 } from "./context";
+import { RunCompaction } from "./context/compaction";
 import { recordContextUse } from "./context/feedback";
 import { afterTurnDone, learnTags, reportLearnFailure } from "./context/learn";
 import { rulesForRun } from "./context/rules";
@@ -246,24 +246,10 @@ import {
   currentPeriodSummary,
   currentThreadSummary,
   ensureThreadSummary,
-  resolveSummaryModel,
 } from "./context/summaries";
+import type { SavedTool } from "./context/tool-history";
 import { EXPAND_TOOL, GET_SUMMARY_TOOL, itemLabel, retrieveForRun } from "./context/tools";
-import {
-  type ContextBudgetReport,
-  compactToolResults,
-  cutOldToolSteps,
-  cutResultIds,
-  dropOldImages,
-  estimateRequestTokens,
-  fitContextWindow,
-  SUMMARIZE_ABOVE,
-  SUMMARY_MAX_TOKENS,
-  SUMMARY_TIMEOUT_MS,
-  sentToolSteps,
-  shiftAfterSummary,
-  summarizeOlderSteps,
-} from "./context-budget";
+import { cutOldToolSteps, dropOldImages } from "./context-budget";
 import {
   advance as advanceContinuation,
   type ContinuationState,
@@ -581,7 +567,6 @@ import {
   liveWorksHere,
   moveToBackground,
   pauseWorkTimer,
-  progressNoteOf,
   resumeWorkTimer,
   takeLocalMove,
   WORK_AUTO_AFTER_CALLS,
@@ -749,6 +734,10 @@ export type RunExecutorDeps = EngineDeps;
  * and prompt caches stay valid.
  */
 export interface Transcript {
+  /** Results that expand can reopen after a summary, outside the provider conversation. */
+  savedTools?: SavedTool[];
+  /** The approval card refused these calls. A tool returning error text cannot supply this mark. */
+  refusedToolIds?: string[];
   system: SystemBlock[];
   messages: ModelMessage[];
   /** Tools on demand (ADR 0043): the tool groups this run listed up front; absent = every tool. */
@@ -2411,8 +2400,7 @@ async function executeRunInner(
   // Tools on demand (ADR 0043): a new run lists the core tools and the groups the judge expects it to need.
   let toolChoice = null as ToolGroupChoice | null;
   const judge = deps.context?.judge;
-  /** A summary of the run's older steps failed (ADR 0051): the run goes on with placeholders and doesn't ask again. */
-  let summaryFailed = false;
+  const compaction = new RunCompaction(deps.context, run, signal);
   /** A turn end's checks timed out once: the run's later ones take their default at once (`withJudgeBudget`). */
   const slowChecks = { timedOut: false };
   const turnEndJudge = () => (judge ? withJudgeBudget(judge, TURN_END_CHECK_BUDGET_MS, slowChecks) : undefined);
@@ -3226,7 +3214,10 @@ async function executeRunInner(
       // Without such a version, an agent that can't call it waits for the new one: it would otherwise not know what
       // was said before.
       const asks = granted.some((t) => t.name === GET_SUMMARY_TOOL);
-      const writing = ensureThreadSummary(contextDeps, run.orgId, run.threadRootId, { force: true }).catch(() => null);
+      const writing = ensureThreadSummary(contextDeps, run.orgId, run.threadRootId, {
+        force: true,
+        selectedModel: brainOf(agent.brain) === "model" ? agent.model : undefined,
+      }).catch(() => null);
       const latest = await currentThreadSummary(db, run.orgId, run.threadRootId).catch(() => null);
       const keptFrom = context.stats.keptFrom;
       const anchored = latest && keptFrom ? await anchoredThreadSummary(db, latest, keptFrom).catch(() => null) : null;
@@ -3615,6 +3606,10 @@ async function executeRunInner(
           result = { isError: false, content: mootText };
         } else {
           result = toolResultFor(approval, approval?.status === "refused" ? decider : undefined);
+          if (approval?.status === "refused" && !call.bridged) {
+            transcript.refusedToolIds ??= [];
+            transcript.refusedToolIds.push(call.toolUseId);
+          }
         }
       }
       const line = `${call.name}${result?.isError ? " (not done)" : ""}: ${result?.content ?? ""}`;
@@ -4114,6 +4109,7 @@ async function executeRunInner(
   const thinksAs = (kind: BrainPlan["kind"]) => {
     transcript.thinksWith = thinksOf(kind);
     ctx.thinksWith = transcript.thinksWith;
+    ctx.summaryFallback = kind === "model" ? thinker.model : undefined;
   };
   thinksAs(brainPlan.kind);
   let plan: BrainPlan = brainPlan;
@@ -6432,96 +6428,24 @@ async function executeRunInner(
       const flushBackground = () => {
         for (const id of [...backgroundCalls.keys()]) endBackground(id);
       };
-      // Context budget: a request that wouldn't fit the model's window sends old tool results as a
-      // placeholder (the judge picks which). Saved on the transcript, so later turns and resumes agree.
+      // A background summary changes the transcript only here, between complete steps (ADR 0051).
       if (turnPlan.kind === "model") {
         const pictured = dropOldImages(transcript.messages);
-        if (pictured !== transcript.messages) {
-          transcript.messages = pictured;
-          await saveTranscript(db, transcript);
-        }
-        const view = sentToolSteps(transcript.messages, turnTools, thinker.model, thinker.contextTokens);
-        const fitted = await fitContextWindow(judge, {
-          orgId: run.orgId,
-          agentId: agent.id,
-          runId: run.id,
+        const dropped = pictured !== transcript.messages;
+        transcript.messages = pictured;
+        const report = await compaction.fit(transcript, {
           model: thinker.model,
+          limitTokens: thinker.contextTokens,
           windowTokens: deps.contextWindowTokens,
-          limitTokens: agent.contextTokens,
           maxOutputTokens:
             deps.maxOutputTokens ?? agentOutputTokens(thinker.model, turnEffort(thinker.model, turnPlan.effort)),
-          system: transcript.system,
-          // Measured as the model reads it: results the view already cuts stay reachable by `expand`.
-          messages: view,
           tools: turnTools,
           task: triggerText,
-        }).catch(() => null);
-        if (fitted) {
-          transcript.messages = compactToolResults(transcript.messages, fitted.removed, cutResultIds(view));
-          let report: ContextBudgetReport = fitted.report;
-          // Still close to the budget after the placeholders: the older steps become a summary (ADR 0051), so the
-          // run stops shaving a result at a time. On any failure the placeholders alone stay, as before, and the run
-          // doesn't ask again. Never in a confidential thread: its words go to its own model only (ADR 0190).
-          const contextDeps = deps.context;
-          if (
-            contextDeps &&
-            !summaryFailed &&
-            !ctx.confidential &&
-            !isConfidentialRun(run.id) &&
-            report.afterTokens > report.budgetTokens * SUMMARIZE_ABOVE
-          ) {
-            try {
-              const model = await resolveSummaryModel(contextDeps, run.orgId);
-              const summed = await summarizeOlderSteps(
-                async (system, prompt) => {
-                  const r = await contextDeps.gateway.complete({
-                    orgId: run.orgId,
-                    agentId: agent.id,
-                    runId: run.id,
-                    kind: "summary",
-                    model,
-                    system,
-                    messages: [{ role: "user", content: prompt }],
-                    maxTokens: SUMMARY_MAX_TOKENS,
-                    effort: "low",
-                    signal: AbortSignal.any([signal, AbortSignal.timeout(SUMMARY_TIMEOUT_MS)]),
-                  });
-                  // Cut short, it may lack what is left to do: the placeholders are safer.
-                  if (r.stopReason === "max_tokens") throw new Error("summary cut at its token cap");
-                  return r.text;
-                },
-                {
-                  messages: transcript.messages,
-                  notesAt: transcript.notesAt,
-                  task: triggerText,
-                  note: await progressNoteOf(db, run).catch(() => null),
-                  summaryWindowTokens: contextWindowOf(model),
-                },
-              );
-              if (summed) {
-                const t = transcript;
-                t.messages = summed.messages;
-                shiftAfterSummary(t, summed.start, summed.end);
-                report = {
-                  ...report,
-                  summary: {
-                    messages: summed.end - summed.start,
-                    summaryChars: summed.summaryChars,
-                    afterTokens: estimateRequestTokens({ system: t.system, messages: t.messages, tools: turnTools }),
-                  },
-                };
-              }
-            } catch (error) {
-              summaryFailed = true;
-              report = { ...report, summary: { error: error instanceof Error ? error.message : String(error) } };
-            }
-          }
-          if (fitted.removed.size > 0 || report.summary) {
-            await saveTranscript(db, transcript);
-            later(() => addRunStep(db, run, "context", { contextBudget: report }));
-          }
-        }
-      }
+          confidential: Boolean(ctx.confidential),
+        });
+        if (dropped || report?.removed || report?.summary) await saveTranscript(db, transcript);
+        if (report) later(() => addRunStep(db, run, "context", { contextBudget: report }));
+      } else compaction.close();
       let result: BrainStep;
       /** The successful turn counted its own calls; a later failure must add only bridged calls the result didn't see. */
       let callsCounted = false;
@@ -8077,6 +8001,7 @@ async function executeRunInner(
     }
     throw error;
   } finally {
+    compaction.close();
     live.close();
     offWork?.();
     if (autoTick) clearInterval(autoTick);
@@ -8183,6 +8108,7 @@ function createBrain(
     gateway: deps.gateway,
     agent,
     maxOutputTokens: deps.maxOutputTokens,
+    windowTokens: deps.contextWindowTokens,
     conversation: () => {
       const t = transcript();
       return { system: t.system, messages: t.messages, notesAt: t.notesAt };
@@ -9092,6 +9018,8 @@ export function continuedTranscript(stopped: Transcript, line: string): Transcri
   const t: Transcript = {
     system: stopped.system,
     messages: structuredClone(stopped.messages),
+    ...(stopped.savedTools ? { savedTools: structuredClone(stopped.savedTools) } : {}),
+    ...(stopped.refusedToolIds ? { refusedToolIds: [...stopped.refusedToolIds] } : {}),
     postedUpTo: 0,
     postedCount: 0,
     ...(stopped.repo ? { repo: stopped.repo } : {}),

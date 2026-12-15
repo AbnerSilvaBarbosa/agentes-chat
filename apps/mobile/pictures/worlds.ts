@@ -23,6 +23,7 @@ import { renameSheet, SYSTEM, setValues, sheetIds, sheetLocale, writeDocument } 
 import { type ExampleWords, exampleWidgetSpec } from "@agenteschat/ui/widgets/spec";
 import { macWith, planAccount, used } from "../../web/stories/agents/limits";
 import { bundle, installedStudio, packageStory, studioApps } from "../../web/stories/chat/agent-package";
+import { views as landscapes, report } from "../../web/stories/chat/album";
 import { groupedMessages } from "../../web/stories/chat/grouped";
 import { lineOf, lodiOffers, OPEN_PAGE_WHY, openPageOffer } from "../../web/stories/chat/open-page";
 import { OVERNIGHT, VISITED_YESTERDAY } from "../../web/stories/chat/overnight";
@@ -59,7 +60,7 @@ import { bubbleAlbum, bubbleFiles, bubbleRequests, bubbleTallPhoto, bubbleWork }
 export type World = {
   signedIn: boolean;
   /** Offline gallery images for this screenshot, keyed by fixed attachment id. */
-  gallery?: { pictures: Record<string, string>; note?: { id: string; name: string; text: string } };
+  gallery?: { pictures: Record<string, string>; channelId?: string; note?: { id: string; name: string; text: string } };
   /** The fake's own sample files, wiki pages, skills and routines; off: none. */
   samples?: boolean;
   /** Changes the seeded (English) state; its return value replaces it. */
@@ -140,6 +141,21 @@ export function timingDm(state: FakeState) {
       createdAt: ago((32 - i) / 3),
     });
   }
+}
+
+/** The first picture has a generated filename. The last, a tall screenshot, is past the mosaic's visible tiles. */
+const { sunrise, ...otherViews } = landscapes;
+export const GALLERY = { "image-20261204172356-847206": sunrise, ...otherViews, ...report };
+
+function galleryConversation(state: FakeState) {
+  const channelId = seedDm(state, { type: "agent", id: ADA_ID }, { body: "Pode mandar as capas e o relatório?" });
+  const artifacts = Object.keys(GALLERY).map((id) => ({ id, title: `${id}.png`, version: 1 }));
+  state.messages.push(
+    lineOf("gallery", channelId, { type: "person", id: "u-walter" }, "Qual capa você prefere?", 1, {
+      meta: { artifacts },
+    }),
+  );
+  return state;
 }
 
 /** A file whose bytes are local, so holding, exporting and cancelling work with no real server or account. */
@@ -1674,6 +1690,12 @@ export const WORLDS: Record<string, World> = {
   },
   "agent-status": statusWorld,
   grouped: { signedIn: true, state: groupedMessages },
+  gallery: {
+    signedIn: true,
+    state: galleryConversation,
+    locale: "pt-BR",
+    gallery: { pictures: GALLERY, channelId: DM_ADA_ID },
+  },
   stopped: { signedIn: true, state: stoppedReplies },
   team: { signedIn: true, state: team, prepare: teamApi, made: firstFile },
   "package-review": { signedIn: true, ...packageStory(bundle) },

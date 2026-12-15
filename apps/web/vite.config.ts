@@ -49,6 +49,8 @@ export default defineConfig({
   build: {
     outDir: "dist",
     sourcemap: true,
+    // Keep small font subsets out of the initial CSS so unicode-range can defer them until their glyphs are used.
+    assetsInlineLimit: (file) => (file.endsWith(".woff2") ? false : undefined),
     rollupOptions: {
       input: { main: page("./index.html"), ...standalone },
       output: {

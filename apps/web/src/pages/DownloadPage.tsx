@@ -7,7 +7,7 @@ import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useBuildName } from "@/components/devices/parts";
 import { buildTarget, InstallSteps } from "@/components/install/guide";
-import { INSTALL_SYSTEMS, type InstallSystem } from "@/components/install/systems";
+import { INSTALL_SYSTEMS, type InstallSystem } from "@/components/install/system";
 import { LanguageSelect } from "@/components/LanguageSelect";
 import { DownloadSky } from "@/components/Sky";
 import { useDesktopHere } from "@/hooks/useDesktopHere";
