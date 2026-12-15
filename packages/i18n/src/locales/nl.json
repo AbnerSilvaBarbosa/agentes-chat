@@ -16687,6 +16687,10 @@
     "done": {
       "title": "{{name}} gekoppeld",
       "everyone": "Elke agent kan het gebruiken.",
+      "some_one": "{{names}} kan het gebruiken.",
+      "some_other": "{{names}} kunnen het gebruiken.",
+      "someMore": "{{names}} en nog {{count}} kunnen het gebruiken.",
+      "nobody": "Nog geen agent kan het gebruiken.",
       "asks_one": "{{count}} actie vraagt om goedkeuring in de chat.",
       "asks_other": "{{count}} acties vragen om goedkeuring in de chat.",
       "adjust": "Aanpassen",

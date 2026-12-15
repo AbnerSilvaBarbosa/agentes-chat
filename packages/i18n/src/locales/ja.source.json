@@ -40599,6 +40599,18 @@
   "connectFlow.done.everyone": {
     "value": "Every agent can use it."
   },
+  "connectFlow.done.some": {
+    "value": {
+      "one": "{{names}} can use it.",
+      "other": "{{names}} can use it."
+    }
+  },
+  "connectFlow.done.someMore": {
+    "value": "{{names}} and {{count}} more can use it."
+  },
+  "connectFlow.done.nobody": {
+    "value": "No agent can use it yet."
+  },
   "connectFlow.done.asks": {
     "value": {
       "one": "{{count}} action asks for approval in the chat.",

@@ -17768,6 +17768,12 @@
     "done": {
       "title": "Połączono z {{name}}",
       "everyone": "Każdy agent może z niego korzystać.",
+      "some_one": "{{names}} może z niego korzystać.",
+      "some_few": "{{names}} mogą z niego korzystać.",
+      "some_many": "{{names}} mogą z niego korzystać.",
+      "some_other": "{{names}} mogą z niego korzystać.",
+      "someMore": "{{names}} i jeszcze {{count}} mogą z niego korzystać.",
+      "nobody": "Żaden agent nie może jeszcze z niego korzystać.",
       "asks_one": "{{count}} akcja prosi o zatwierdzenie na czacie.",
       "asks_few": "{{count}} akcje proszą o zatwierdzenie na czacie.",
       "asks_many": "{{count}} akcji prosi o zatwierdzenie na czacie.",

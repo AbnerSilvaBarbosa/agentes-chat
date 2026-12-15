@@ -16076,6 +16076,9 @@
     "done": {
       "title": "{{name}} 已连接",
       "everyone": "所有智能体都可以使用。",
+      "some_other": "{{names}} 可以使用。",
+      "someMore": "{{names}} 和另外 {{count}} 个智能体可以使用。",
+      "nobody": "还没有智能体可以使用。",
       "asks_other": "{{count}} 项操作会在聊天中请求审批。",
       "adjust": "调整",
       "ok": "完成"

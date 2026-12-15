@@ -17107,6 +17107,11 @@
     "done": {
       "title": "{{name}} conectado",
       "everyone": "Todos los agentes pueden usarlo.",
+      "some_one": "{{names}} puede usarlo.",
+      "some_many": "{{names}} pueden usarlo.",
+      "some_other": "{{names}} pueden usarlo.",
+      "someMore": "{{names}} y {{count}} más pueden usarlo.",
+      "nobody": "Ningún agente puede usarlo todavía.",
       "asks_one": "{{count}} acción pide aprobación en el chat.",
       "asks_many": "{{count}} acciones piden aprobación en el chat.",
       "asks_other": "{{count}} acciones piden aprobación en el chat.",

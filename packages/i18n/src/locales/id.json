@@ -16065,6 +16065,9 @@
     "done": {
       "title": "{{name}} terhubung",
       "everyone": "Semua agen bisa memakainya.",
+      "some_other": "{{names}} bisa memakainya.",
+      "someMore": "{{names}} dan {{count}} lainnya bisa memakainya.",
+      "nobody": "Belum ada agen yang bisa memakainya.",
       "asks_other": "{{count}} tindakan meminta persetujuan di chat.",
       "adjust": "Sesuaikan",
       "ok": "Selesai"

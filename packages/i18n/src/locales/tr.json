@@ -16550,6 +16550,10 @@
     "done": {
       "title": "{{name}} bağlandı",
       "everyone": "Her ajan kullanabilir.",
+      "some_one": "{{names}} kullanabilir.",
+      "some_other": "{{names}} kullanabilir.",
+      "someMore": "{{names}} ve {{count}} kişi daha kullanabilir.",
+      "nobody": "Henüz hiçbir ajan kullanamıyor.",
       "asks_one": "{{count}} işlem sohbette onay ister.",
       "asks_other": "{{count}} işlem sohbette onay ister.",
       "adjust": "Ayarla",

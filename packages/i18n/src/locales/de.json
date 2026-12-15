@@ -16623,6 +16623,10 @@
     "done": {
       "title": "{{name}} verbunden",
       "everyone": "Jeder Agent kann ihn nutzen.",
+      "some_one": "{{names}} kann ihn nutzen.",
+      "some_other": "{{names}} können ihn nutzen.",
+      "someMore": "{{names}} und {{count}} weitere können ihn nutzen.",
+      "nobody": "Noch kann ihn kein Agent nutzen.",
       "asks_one": "{{count}} Aktion fragt im Chat nach Freigabe.",
       "asks_other": "{{count}} Aktionen fragen im Chat nach Freigabe.",
       "adjust": "Anpassen",

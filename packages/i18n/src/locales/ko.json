@@ -16002,6 +16002,9 @@
     "done": {
       "title": "{{name}} 연결됨",
       "everyone": "모든 에이전트가 사용할 수 있어요.",
+      "some_other": "{{names}}이(가) 사용할 수 있어요.",
+      "someMore": "{{names}} 외 {{count}}명이 사용할 수 있어요.",
+      "nobody": "아직 사용할 수 있는 에이전트가 없어요.",
       "asks_other": "작업 {{count}}개는 채팅에서 승인을 요청해요.",
       "adjust": "조정",
       "ok": "완료"
