@@ -22760,7 +22760,7 @@
     },
     "request_public_link": {
       "label": "Poproś o publiczny link",
-      "description": "Prosi o potwierdzenie utworzenia linku publicznego do pliku w Drive, folderu lub wspólnego Drive."
+      "description": "Prosi o potwierdzenie utworzenia publicznego linku do jednego pliku w Drive."
     },
     "list_issues": {
       "label": "Zobacz zadania",
@@ -25062,14 +25062,9 @@
     "never": "Bez terminu ważności",
     "day": "24 godziny",
     "file": "Każdy, kto ma link, może wyświetlić i pobrać tę wersję bez logowania.",
-    "files": "Każdy, kto ma link, może wyświetlić i pobrać zapisane wersje bez logowania. Nie obejmuje to prywatnych plików, rozmów ani plików dodanych później.",
-    "countLabel": "Pliki do udostępnienia · {{total}}",
-    "empty": "Nie ma tu plików udostępnionych całemu obszarowi roboczemu.",
-    "tooMany": "Aby udostępnić pliki przez link, wybierz folder z maksymalnie {{limit}} plikami.",
     "loading": "Sprawdzanie linku",
     "failed": "Nie udało się sprawdzić linku. Spróbuj ponownie.",
-    "review": "Wybór się zmienił. Sprawdź pliki przed utworzeniem nowego linku.",
-    "shared": "Wspólny Drive",
+    "review": "Plik lub link do niego się zmienił. Sprawdź plik przed utworzeniem nowego linku.",
     "unavailable": "Ten link jest niedostępny",
     "unavailableText": "Mógł wygasnąć lub zostać unieważniony. Poproś o nowy link.",
     "noPreview": "Pobierz plik, aby otworzyć go na urządzeniu.",

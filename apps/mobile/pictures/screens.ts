@@ -1365,6 +1365,8 @@ export const SHOTS: Shot[] = [
   ...CALLS,
   ...STATUS,
   ...DAY_GREETING,
+  inWorld("notice")("Shell", "Notice island", "Mention", main("chat/[channelId].tsx"), `/chat/${ENG_ID}`),
+  inWorld("notice-question")("Shell", "Notice island", "Question", main("chat/[channelId].tsx"), `/chat/${ENG_ID}`),
 ];
 
 const WELCOME_SHEET =
@@ -1380,6 +1382,7 @@ export const NOT_PICTURED: Record<string, string> = {
     "opens from its recap card with the card in hand, never from a link alone",
   "(app)/(main,sheet)/settings/computers/index.tsx": "sends on to Devices (an old link)",
   "(app)/(main,sheet)/handoff/[id].tsx": "sends on to the conversation of a browser request",
+  "(app)/(main,sheet)/home-widget/[key].tsx": "opens the widget chosen on this phone or the dashboards list",
   "(app)/(main,sheet)/link.tsx": "sends on to the screen a web link names",
   "(app)/(main,sheet)/connectors/oauth.tsx": "sends on to the connector once its sign-in returns",
   "(app)/(main,sheet)/connectors/plugin-return.tsx": "sends on to the plugin once its sign-in returns",

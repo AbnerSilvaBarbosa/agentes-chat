@@ -20815,7 +20815,7 @@
     },
     "request_public_link": {
       "label": "Minta tautan publik",
-      "description": "Meminta konfirmasi Anda untuk tautan publik ke file Drive, folder, atau Drive bersama."
+      "description": "Meminta konfirmasi Anda untuk membuat tautan publik ke satu file Drive."
     },
     "list_issues": {
       "label": "Lihat tugas",
@@ -22963,14 +22963,9 @@
     "never": "Tanpa kedaluwarsa",
     "day": "24 jam",
     "file": "Siapa pun yang memiliki tautan bisa melihat dan mengunduh versi ini tanpa masuk.",
-    "files": "Siapa pun yang memiliki tautan bisa melihat dan mengunduh versi tersimpan tanpa masuk. File pribadi, percakapan, dan unggahan berikutnya tidak disertakan.",
-    "countLabel": "File untuk dibagikan · {{total}}",
-    "empty": "Tidak ada file di sini yang dibagikan ke seluruh ruang kerja.",
-    "tooMany": "Untuk berbagi lewat tautan, pilih folder yang berisi maksimal {{limit}} file.",
     "loading": "Memeriksa tautan",
     "failed": "Tautan tidak dapat diperiksa. Coba lagi.",
-    "review": "Pilihan berubah. Periksa file sebelum membuat tautan baru.",
-    "shared": "Drive bersama",
+    "review": "File atau tautannya berubah. Periksa kembali sebelum membuat tautan baru.",
     "unavailable": "Tautan ini tidak tersedia",
     "unavailableText": "Tautan mungkin kedaluwarsa atau dicabut. Minta tautan baru.",
     "noPreview": "Unduh file untuk membukanya di perangkat Anda.",
