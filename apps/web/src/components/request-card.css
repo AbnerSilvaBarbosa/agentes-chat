@@ -910,6 +910,10 @@ html:not([data-pointer]) .rq__choice:focus-visible {
   row-gap: var(--space-2);
   margin-top: var(--space-1);
 }
+/* Keep action text on the bubble's text edge and leave room on both sides of the hover background. */
+.rq--bubble .rq__result-acts {
+  --ghost-plate: calc(var(--rq-x) - var(--action-clear));
+}
 /* A ghost at the card's end reads as a line of text: its button's air stands in for the room over and under it. */
 :not(.rq__item) > .rq__result > .rq__result-acts:has(.ac-btn--ghost) {
   margin-top: 0;

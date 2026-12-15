@@ -430,8 +430,10 @@ export function RoutineVia({
         className="msg-reminder msg-reminder--link"
         title={t("channel.routineTagTip")}
       >
-        <Icon name="routines" size={14} />
-        {routine.name}
+        <span className="ac-iconline">
+          <Icon name="routines" size={14} />
+          <span>{routine.name}</span>
+        </span>
       </DetailsLink>
       {report && (
         <Button
