@@ -256,7 +256,14 @@ export async function startOrJoinRun(
   // Agents started it (its trigger is an agent's, hop 1 or more): within its stretch's limits. A routine's background
   // run keeps its own.
   if (!options.granted && !options.background && message.hop >= 1) {
-    const stop = await stretchStop(tx, message.orgId, stretchOf(message), agentId, message.id);
+    const stop = await stretchStop(
+      tx,
+      message.orgId,
+      stretchOf(message),
+      agentId,
+      message.id,
+      isSelfWake(message, agentId),
+    );
     if (stop) {
       await pauseStretch(tx, message.orgId, await holdOf(tx, message, agentId, trigger, stop, options.after));
       return null;

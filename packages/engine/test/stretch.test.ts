@@ -450,6 +450,66 @@ test("an agent's own follow-ups in work nobody asked for: past 10 wakes it keeps
   expect(await cardsOf(f)).toEqual([]);
 });
 
+test("an agent's own follow-ups: 50 wakes run, then one card in its own inbox row, and Continuar goes on", async () => {
+  const lastText = (req: ModelRequest) => JSON.stringify(req.messages.at(-1)?.content);
+  f = await setup({
+    followUps: true,
+    reply: (req) =>
+      lastText(req).includes("tool_result")
+        ? { chunks: ["PR #7 ainda aberto, volto a olhar."] }
+        : {
+            chunks: [],
+            toolUses: [{ name: FOLLOW_UP_TOOL, input: { minutes: 5, note: "Check PR #7.", about: "ver o PR" } }],
+          },
+  });
+  const nudge = async () => {
+    await f.db
+      .update(schema.outbox)
+      .set({ nextAttemptAt: new Date() })
+      .where(and(eq(schema.outbox.kind, FOLLOW_UP_JOB), eq(schema.outbox.status, "pending")));
+    await drain(f);
+  };
+  const asked = await ask(f, "@dev acompanha o PR #7 até o merge");
+  await drain(f);
+  for (let i = 0; i < STRETCH.selfWakes + 2; i++) await nudge();
+
+  const runs = await runsOf(f);
+  expect(runs.map((r) => r.hop)).toEqual([1, ...Array(STRETCH.selfWakes).fill(2)]);
+  expect(runs.every((r) => r.status === "done" && r.stretchId === asked.id)).toBe(true);
+  expect(f.provider.calls.some((c) => lastText(c.request).includes(STRETCH_REFUSAL))).toBe(true);
+  const [card, ...more] = await cardsOf(f);
+  expect(more).toEqual([]);
+  if (!card) throw new Error("no card");
+  expect(card.meta).toMatchObject({
+    bodyCode: "stretch_paused_runs",
+    actionCard: {
+      stretchId: asked.id,
+      state: "paused",
+      reason: "runs",
+      limit: STRETCH.selfWakes,
+      forUserId: f.owner.id,
+      agentIds: [f.agent.id],
+      held: [{ agentId: f.agent.id, messageId: null }],
+    },
+  });
+  const told = await f.db.select().from(schema.notifications);
+  const pause = told.find((n) => n.userId === f.owner.id && n.source.messageId === card.id);
+  expect(pause).toMatchObject({ groupKey: `stretch_paused:${asked.id}`, count: 1 });
+  // Only its own timer is capped: another agent may still wake it in this stretch.
+  expect(await stretchStop(f.db, f.org.id, asked.id, f.agent.id)).toBeNull();
+
+  const go = await answerNow({ db: f.db, pubsub: f.pubsub, gateway: f.gateway }, f.owner.id, f.org.id, card.id);
+  expect(go.runs.map((r) => r.agentId)).toEqual([f.agent.id]);
+  await drain(f);
+  await nudge();
+  const fresh = (await runsOf(f)).slice(STRETCH.selfWakes + 1);
+  expect(fresh.map((r) => r.hop)).toEqual([1, 2]);
+  expect(fresh.every((r) => r.status === "done")).toBe(true);
+  expect(new Set(fresh.map((r) => r.stretchId)).size).toBe(1);
+  expect(fresh[0]?.stretchId).not.toBe(asked.id);
+  expect(await cardsOf(f)).toHaveLength(1);
+}, 180_000);
+
 test("an agent's own follow-ups don't count, but another agent's wake-ups in that stretch still stop at the limit", async () => {
   f = await setup();
   const { theo, ada } = await team(f);

@@ -29,11 +29,12 @@ const { agentConsultations, agentRuns, agents, channels, messages, usageRecords 
  * their stretch next to their hop, so every way agents wake each other is counted.
  *
  * No limit reads words. Agents start at most `runs` runs on their own in one stretch (`unattendedRuns` when nobody
- * asked for the work), and each agent spends at most `budgetShare` of its monthly budget there. Past either, the
+ * asked for the work), an agent's own follow-ups wake it at most `selfWakes` times there (a plan's agent has no
+ * budget share to stop it), and each agent spends at most `budgetShare` of its monthly budget there. Past either, the
  * wake-up is held and one card in the conversation says why, with Continuar. Waiting costs nothing: only runs and
  * API spend count. A crowded computer never lowers these: its line orders and parks turns (ADR 0032 "Calm wakes").
  */
-export const STRETCH = { runs: 50, unattendedRuns: 10, budgetShare: 0.2 } as const;
+export const STRETCH = { runs: 50, unattendedRuns: 10, selfWakes: 50, budgetShare: 0.2 } as const;
 
 /**
  * How long work a person asked for (a stretch they opened) goes before agents' own in a computer's line
@@ -84,8 +85,9 @@ export type StretchStop = { reason: "runs" | "spend"; limit: number };
  * 2 or more (the ones agents or their events started; a person's message starts hop 1), but for those an agent's own
  * timer started (`SELF_WAKE_NOTICES`: no other agent in that loop, only its spend counts), against `STRETCH.runs`, or
  * `STRETCH.unattendedRuns` when nobody asked for the work (an agent wrote the stretch's first message, or it is a
- * routine's brief: what a routine's run starts counts like its report's); and this agent's spend on its own such
- * runs, billed to the workspace (a plan costs it nothing), against `STRETCH.budgetShare` of its monthly budget.
+ * routine's brief: what a routine's run starts counts like its report's); for a `selfWake` (the wake-up is its
+ * own timer), this agent's timer runs in the stretch against `STRETCH.selfWakes`; and this agent's spend on its own
+ * such runs, billed to the workspace (a plan costs it nothing), against `STRETCH.budgetShare` of its monthly budget.
  * A wake-up on `triggerId` that already has its run (a redelivered event) is never held.
  */
 export async function stretchStop(
@@ -94,10 +96,12 @@ export async function stretchStop(
   stretchId: string,
   agentId: string,
   triggerId: string | null = null,
+  selfWake = false,
 ): Promise<StretchStop | null> {
   const [row] = rowsOf<{
     started: boolean;
     runs: number;
+    self_wakes: number;
     unattended: boolean;
     spent: string | number | null;
   }>(
@@ -110,6 +114,7 @@ export async function stretchStop(
       select exists (select 1 from ${agentRuns} s where ${triggerId}::uuid is not null
           and s.trigger_message_id = ${triggerId}::uuid and s.agent_id = ${agentId}::uuid) as started,
         (select count(*) from runs where not own)::int as runs,
+        (select count(*) from runs where own and agent_id = ${agentId}::uuid)::int as self_wakes,
         ${unattendedSql(orgId, stretchId)} as unattended,
         (select sum(u.cost_nano_usd) from ${usageRecords} u
           where u.org_id = ${orgId}::uuid and u.agent_id = ${agentId}::uuid and u.billed_to = 'org'
@@ -119,6 +124,7 @@ export async function stretchStop(
   const yes = (v: unknown) => v === true || v === "t";
   const limit = yes(row.unattended) ? STRETCH.unattendedRuns : STRETCH.runs;
   if (Number(row.runs) >= limit) return { reason: "runs", limit };
+  if (selfWake && Number(row.self_wakes) >= STRETCH.selfWakes) return { reason: "runs", limit: STRETCH.selfWakes };
   const spent = Number(row.spent ?? 0);
   if (spent <= 0) return null;
   const agent = await getAgentCached(db, orgId, agentId);
@@ -237,7 +243,7 @@ type ToolRun = Pick<
  */
 export async function refusedAtLimit(db: Database, run: ToolRun, wakes: string): Promise<ToolOutput | null> {
   const stretchId = runStretchOf(run);
-  const stop = await stretchStop(db, run.orgId, stretchId, wakes);
+  const stop = await stretchStop(db, run.orgId, stretchId, wakes, null, wakes === run.agentId);
   if (!stop) return null;
   const at = await peopleRun(db, run);
   const report = at.background ? (await routineBriefOfRun(db, at))?.deliverTo : undefined;
