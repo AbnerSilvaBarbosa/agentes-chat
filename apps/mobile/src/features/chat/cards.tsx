@@ -5,7 +5,7 @@ import {
   type ThreadInfo,
   useApi,
   useApprovals,
-  useCardApprovals,
+  useChatApprovalCard,
   useDecideApprovals,
   usePrefetchConversation,
   useRoutineZone,
@@ -19,7 +19,6 @@ import {
   workTime,
 } from "@agenteschat/client/lib/agent-work";
 import {
-  approvalCardItems,
   approvalLine,
   approveAllScope,
   asOfNow,
@@ -82,7 +81,6 @@ import {
   AskFoot,
   AskResult,
   useAskStore,
-  useChatApproval,
   useExpired,
   WHERE_MARK,
   WhereLine,
@@ -106,11 +104,7 @@ import { WaitMark } from "./WaitMark";
  */
 export function ApprovalInline({ approvalId, messageId }: { approvalId: string; messageId: string }) {
   const orgId = useOrgId();
-  const { approval, list, outside } = useChatApproval(orgId, approvalId);
-  // Older than the list reaches: its card's requests by the card (the list holds everything newer than the first).
-  const card = useCardApprovals(orgId, messageId, outside);
-  const a = approval ?? card.data?.find((item) => item.id === approvalId);
-  const items = approvalCardItems([...(list ?? []), ...(card.data ?? [])], messageId, a);
+  const { approval: a, items } = useChatApprovalCard(orgId, approvalId, messageId);
   // When the earliest request expires, set the next deadline from the ones still open.
   const current = items.map((item) => asOfNow(item));
   useExpired(cardDeadline(current));

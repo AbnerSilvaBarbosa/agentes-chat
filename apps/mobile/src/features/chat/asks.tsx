@@ -8,9 +8,8 @@ import {
   type LiveRun,
   type Message,
   type SecretRequest,
-  useApproval,
-  useApprovals,
   useBrowserHandoff,
+  useChatApproval,
 } from "@agenteschat/client";
 import { agentProposalOf, proposalStatus } from "@agenteschat/client/lib/action-cards";
 import { questionWaitsOn } from "@agenteschat/client/lib/agent-questions";
@@ -258,17 +257,6 @@ function Report({ id, ask }: { id: string; ask: PendingAsk | null }) {
   }, [store, id, key]);
   useEffect(() => () => store?.drop(id), [store, id]);
   return null;
-}
-
-/**
- * The inline request and the line above the composer must agree on who can act. Use the list's copy immediately,
- * including optimistic decisions. A request outside that list (or a failed list read) has its own fetch.
- */
-export function useChatApproval(orgId: string, id: string) {
-  const list = useApprovals(orgId);
-  const listed = list.data?.find((a) => a.id === id);
-  const one = useApproval(orgId, id, !listed && !list.isPending);
-  return { approval: listed ?? one.data, list: list.data, outside: !listed && list.isSuccess };
 }
 
 function ApprovalProbe({ id, messageId, order }: { id: string; messageId: string; order: number }) {

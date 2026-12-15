@@ -251,6 +251,8 @@ quiet line under the explanation gives their names in full. The buttons already 
 decide. The outcome stays in that same bubble. This replaces the previous placement of the waiting chip in chat.
 
 On the phone the jump bars use the same neutral text. The card and the bar read the same approval from the
-workspace list, falling back to the request's own data for older cards. A group observes its next deadline and
-updates as each request expires. An explanation can use three lines when Details has the rest. Without Details
-the whole explanation stays visible.
+workspace list. When a request leaves that list, the phone and web keep the visible card in place while fetching
+the request and the other requests on its message. The temporary copy belongs to that workspace and request
+and is discarded when the read finishes, including on failure. A group observes its next deadline and updates
+as each request expires. An explanation can use three lines when Details has the rest. Without Details the
+whole explanation stays visible.

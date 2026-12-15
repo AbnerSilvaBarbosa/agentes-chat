@@ -801,6 +801,22 @@ describe("viewer", () => {
     }
   });
 
+  test("a slow video gets time to draw its cover and the album count stays clear while tiles load", () => {
+    const player = src("features/files/VideoPlayer.tsx");
+    const loaded = player.slice(
+      player.indexOf('player.addListener("sourceLoad"'),
+      player.indexOf("player.generateThumbnailsAsync"),
+    );
+    expect(loaded).toContain("if (done || loaded) return;");
+    expect(loaded).toContain("clearTimeout(timer);");
+    expect(loaded).toContain("timer = timeout(duration);");
+    const tiles = src("features/files/MessageFiles.tsx");
+    // The last tile already has the album count at its center.
+    expect(tiles).toContain("!showList && (failed || !detail)");
+    expect(tiles).toContain("centered={!frame && !showList}");
+    expect(tiles).toContain("onError={() => setFailedFrame(key)}");
+  });
+
   test("a video's length pill grows with the text size, never letting the time spill out", () => {
     for (const file of ["features/files/VideoPlayer.tsx", "features/files/MessageFiles.tsx"]) {
       const s = src(file);

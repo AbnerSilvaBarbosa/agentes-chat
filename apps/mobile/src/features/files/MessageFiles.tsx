@@ -413,7 +413,7 @@ function InlineImage({
                 accessible={false}
               />
             ) : null}
-            {failed || !detail ? (
+            {!showList && (failed || !detail) ? (
               <View style={styles.center}>
                 <Icon name="image" size={22} color={c.faint} />
               </View>
@@ -433,7 +433,8 @@ function AlbumVideo({ file, detail, box: { width, height }, opens, siblings, pos
   const link = useRemoteFile(orgId, detail ? file.id : null, opens.version, { once: true });
   const key = lightboxKey(opens);
   const still = useStill(key, link.data ?? null);
-  const frame = still?.frame;
+  const [failedFrame, setFailedFrame] = useState<string>();
+  const frame = failedFrame === key ? null : still?.frame;
   const ref = useLightboxTile(key, {
     image: frame ?? null,
     aspect: pictureRatio(file) ?? null,
@@ -461,10 +462,11 @@ function AlbumVideo({ file, detail, box: { width, height }, opens, siblings, pos
                 contentFit="cover"
                 transition={0}
                 accessible={false}
+                onError={() => setFailedFrame(key)}
                 style={StyleSheet.absoluteFill}
               />
             ) : null}
-            <VideoLength duration={still?.duration} />
+            <VideoLength duration={still?.duration} centered={!frame && !showList} />
           </Animated.View>
         </PressScale>
       )}
@@ -472,16 +474,24 @@ function AlbumVideo({ file, detail, box: { width, height }, opens, siblings, pos
   );
 }
 
-function VideoLength({ duration }: { duration: number | undefined }) {
-  return (
-    <View style={styles.length} pointerEvents="none">
-      <Icon name="play" size={9} color="#fff" />
+/** Give the play action the center of a bare tile. On a cover or under a +N count it stays in the corner. */
+function VideoLength({ duration, centered = false }: { duration: number | undefined; centered?: boolean }) {
+  const badge = (
+    <View style={[styles.length, centered ? styles.play : styles.lengthCorner]} pointerEvents="none">
+      <Icon name="play" size={centered ? 16 : 9} color="#fff" />
       {duration ? (
         <RNText maxFontSizeMultiplier={CHROME_MAX_SCALE} style={styles.lengthText}>
           {videoClock(duration)}
         </RNText>
       ) : null}
     </View>
+  );
+  return centered ? (
+    <View style={styles.center} pointerEvents="none">
+      {badge}
+    </View>
+  ) : (
+    badge
   );
 }
 
@@ -774,10 +784,9 @@ const styles = StyleSheet.create({
   },
   // A file on its way up dims under a spinner; a video's length sits in its corner, as on a sent one.
   veil: { backgroundColor: "rgba(0,0,0,0.3)", alignItems: "center", justifyContent: "center" },
+  lengthCorner: { position: "absolute", left: 8, bottom: 8 },
+  play: { minWidth: 36, minHeight: 36, borderRadius: 18, justifyContent: "center", paddingHorizontal: 8 },
   length: {
-    position: "absolute",
-    left: 8,
-    bottom: 8,
     flexDirection: "row",
     alignItems: "center",
     gap: 4,

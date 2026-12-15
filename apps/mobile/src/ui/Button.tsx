@@ -41,6 +41,8 @@ export interface ButtonProps {
   wrap?: boolean;
   /** A destructive action said as words (`text`): in the danger color, as the system's destructive buttons. */
   danger?: boolean;
+  /** A notification's primary action can use its agent's accessible action tone under white text. */
+  tint?: string | undefined;
   /** A quiet action said as words (`ghost`, `text`), in the muted color: a request's Decline beside its main one. */
   muted?: boolean;
 }
@@ -154,7 +156,7 @@ export function primaryLook(theme: Pick<Theme, "colors">) {
   };
 }
 
-/** The words on a fill of an agent's color (the composer's send in its conversation): white, as on its faces. */
+/** White text on an agent's action color in a notification or in the composer. */
 export const TINT_TEXT = "#ffffff";
 
 /** The ripple's strength, the theme's own (`colors.ripple` is the ink at it), for words in another color. */
@@ -185,6 +187,7 @@ export function Button({
   hint,
   wrap = false,
   danger = false,
+  tint,
   muted = false,
 }: ButtonProps) {
   const theme = useTheme();
@@ -202,7 +205,9 @@ export function Button({
       ? off.text
       : colors.faint
     : primary
-      ? look.text
+      ? tint
+        ? TINT_TEXT
+        : look.text
       : key
         ? colors.ink
         : danger
@@ -210,7 +215,7 @@ export function Button({
           : muted
             ? colors.muted
             : colors.ink;
-  const fill = primary ? colors.ink : key ? key.fill : variant === "secondary" ? colors.tonal : null;
+  const fill = primary ? (tint ?? colors.ink) : key ? key.fill : variant === "secondary" ? colors.tonal : null;
   // `text`'s words start where the text above does: no side room on iOS; Material's, pulled back outside, on Android.
   const pullBack = ANDROID && variant === "text";
   const sides = variant === "text" ? (pullBack ? TEXT_PAD : 0) : s.padding;
