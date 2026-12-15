@@ -262,9 +262,9 @@ export function RequestDockHost({ dock }: { dock: RequestDock }) {
     watch.observe(el);
     return () => watch.disconnect();
   }, []);
-  // The tray folds or opens: its height glides from the last one to the new one. Another request coming to the front
-  // only swaps: the new card fades in where the last one was, the tray taking its height at once (a glide there read as
-  // the card closing and opening).
+  // The tray folds or opens, or another request comes to the front: its height glides from the last one to the new
+  // one, never shut and open again. Coming to the front, the new card's words fade in over the tray's surface, which
+  // stays (the whole card fading took the tray with it, a blink over the composer).
   const shown = useRef<{ front: string | null; folded: boolean }>({ front: null, folded: false });
   useLayoutEffect(() => {
     const el = root.current;
@@ -274,12 +274,17 @@ export function RequestDockHost({ dock }: { dock: RequestDock }) {
     if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches || typeof el.animate !== "function") return;
     if (was.front !== state.front) {
       const card = el.querySelector<HTMLElement>(".rq-dock__slot:not([hidden]) > .rq");
-      card?.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 160, easing: "ease-out" });
-      return;
+      for (const part of Array.from(card?.children ?? []))
+        part.animate([{ opacity: 0 }, { opacity: 1 }], {
+          duration: 200,
+          delay: 60,
+          easing: "ease-out",
+          fill: "backwards",
+        });
     }
     const from = height.current;
     const to = el.offsetHeight;
-    if (from && from !== to)
+    if (from && Math.abs(from - to) >= 0.5)
       el.animate(
         [
           { height: `${from}px`, overflow: "clip" },

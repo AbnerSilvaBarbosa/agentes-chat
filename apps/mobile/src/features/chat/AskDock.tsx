@@ -2,8 +2,8 @@ import { browserHandoffOf, type Message } from "@agenteschat/client";
 import { agentProposalOf } from "@agenteschat/client/lib/action-cards";
 import { useMemo } from "react";
 import { ScrollView, StyleSheet, useWindowDimensions, View, type ViewStyle } from "react-native";
-import Animated, { FadeIn, FadeOut } from "react-native-reanimated";
-import { useReducedMotion, useTheme } from "@/ui";
+import Animated, { FadeIn, FadeOut, LinearTransition } from "react-native-reanimated";
+import { motion, useReducedMotion, useTheme } from "@/ui";
 import { COMPOSER_FIELD } from "@/ui/Composer";
 import { composerSurface, type FieldEdges } from "@/ui/field-surface";
 import type { AppColors } from "@/ui/palette";
@@ -22,6 +22,11 @@ import { SecretItemsCard } from "./SecretItemsCard";
 
 /** The dock's corner: the composer's capsule's, so the two read as one place to answer in. */
 const DOCK_R = COMPOSER_FIELD / 2;
+/**
+ * Another request in front, or the front one folded: the tray's height glides from the last one to the new one, the dock
+ * and its tray together so its foot stays on the field, never shut and open again.
+ */
+const TRAY_GLIDE = LinearTransition.duration(260).easing(motion.easeOut);
 /** Each card stacked behind the front one shows this much of its top edge. */
 const PEEK = SPACE[2];
 
@@ -55,13 +60,14 @@ export function AskDock({ messages }: { messages: readonly Message[] }) {
     <Animated.View
       entering={reduced ? undefined : FadeIn.duration(220)}
       exiting={reduced ? undefined : FadeOut.duration(160)}
+      layout={reduced ? undefined : TRAY_GLIDE}
       style={[styles.dock, { paddingTop: behind * PEEK }]}
     >
       {behind > 1 ? <View style={[styles.peek, styles.far, traySurface(colors, fieldEdges)]} /> : null}
       {behind > 0 ? (
         <View style={[styles.peek, { top: (behind - 1) * PEEK }, traySurface(colors, fieldEdges)]} />
       ) : null}
-      <View style={[styles.box, traySurface(colors, fieldEdges)]}>
+      <Animated.View layout={reduced ? undefined : TRAY_GLIDE} style={[styles.box, traySurface(colors, fieldEdges)]}>
         {/* One header across the tray's top: the agent's pixel sky behind the steps and the card's first line alike,
             the card's words on the tray's own surface under it, no line between. */}
         {front.author.id ? (
@@ -80,13 +86,13 @@ export function AskDock({ messages }: { messages: readonly Message[] }) {
           keyboardShouldPersistTaps="handled"
         >
           <InDockContext.Provider value>
-            {/* Another request in front only swaps: the new card fades in where the last one was. */}
+            {/* Another request in front: its words fade in on the tray's surface, which stays. */}
             <Animated.View key={front.id} entering={reduced ? undefined : FadeIn.duration(160)}>
               <DockedAsks message={front} />
             </Animated.View>
           </InDockContext.Provider>
         </ScrollView>
-      </View>
+      </Animated.View>
     </Animated.View>
   );
 }
