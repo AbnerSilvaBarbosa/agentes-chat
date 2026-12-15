@@ -1,8 +1,9 @@
 import { expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { CAMERA, islandSize } from "../src/features/island/logic";
+import { CAMERA, islandSize, islandTop } from "../src/features/island/logic";
 import { TOAST_SIDE } from "../src/ui/fold-room";
+import { paneBarHeight } from "../src/ui/pane-bar";
 
 const source = (file: string) => readFileSync(join(import.meta.dir, "../src", file), "utf8");
 
@@ -18,6 +19,17 @@ test("opening a notice preserves both edges on a phone, a folded pane or a table
     expect((width - islandSize("small", room).w) / 2).toBeGreaterThanOrEqual(phone.touch);
   }
   expect(islandSize("pill", { ...phone, width: 1024 }).w).toBe(islandSize("pill", { ...phone, width: 768 }).w);
+});
+
+test("a persistent request clears the bar, a new one starts at the same height it opens at", () => {
+  for (const os of ["ios", "android"] as const) {
+    const inset = os === "ios" ? 44 : 24;
+    expect(islandTop("small", inset, false, os)).toBe(inset + paneBarHeight(os));
+    expect(islandTop("pill", inset, false, os)).toBe(islandTop("open", inset, false, os));
+    expect(islandTop("open", inset, false, os)).toBeGreaterThanOrEqual(inset);
+  }
+  expect(islandTop("small", 59, true, "ios") + CAMERA.height).toBeLessThanOrEqual(59);
+  expect(islandTop("pill", 59, true, "ios")).toBeGreaterThanOrEqual(59);
 });
 
 test("the camera has room above the text and the waiting reminder leaves it clear", () => {

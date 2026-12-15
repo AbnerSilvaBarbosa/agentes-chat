@@ -10,7 +10,6 @@ import { useTranslation } from "react-i18next";
 import {
   AccessibilityInfo,
   type LayoutChangeEvent,
-  Platform,
   ScrollView,
   type ScrollViewInstance,
   StyleSheet,
@@ -52,6 +51,7 @@ import {
 } from "@/ui";
 import { router } from "@/ui/navigation";
 import { withAlpha } from "@/ui/palette";
+import { os } from "@/ui/Text";
 import { useNoticeTitle } from "../activity/noticeTitle";
 import { useRowDirectory } from "../chat/row-data";
 import { isDashboardNotice } from "../dashboards/logic";
@@ -62,7 +62,7 @@ import { useOrgId } from "../shared/hooks";
 import { agentLook } from "../shared/logic";
 import { TextArea } from "../shared/TextArea";
 import { island } from "./island";
-import { CAMERA, type IslandShape, islandSize, PILL_HEIGHT } from "./logic";
+import { CAMERA, type IslandShape, islandSize, islandTop, PILL_HEIGHT } from "./logic";
 
 /** From this top inset an iPhone has the camera's island (14 Pro and later); below it, a notch or nothing. */
 const CAMERA_INSET = 59;
@@ -140,13 +140,13 @@ export function NoticeIsland() {
     if (snap.items.length) haptics.medium();
   }, [snap.seq, snap.items.length]);
 
-  const camera = Platform.OS === "ios" && insets.top >= CAMERA_INSET;
+  const camera = os === "ios" && insets.top >= CAMERA_INSET;
   // A folded phone keeps the whole overlay on one side of the hinge (ADR 0212). Only a waiting reminder
   // shares a line with the camera. The preview and actions always start below the safe area.
   const room = camera ? null : foldRoom;
   const width = windowWidth - (room ? room.left + room.right : 0);
   const shape: IslandShape = open ? "open" : small ? "small" : "pill";
-  const top = camera && shape === "small" ? CAMERA.top : insets.top + 4;
+  const top = islandTop(shape, insets.top, camera, os);
   // Open, it stops above the bottom edge, or above the keyboard while one is up, and scrolls inside: long choices and
   // a reply's field never run off the screen or under the keys.
   const openMax = screenHeight - top - (keyboardHeight > 0 ? keyboardHeight + 12 : insets.bottom + 16);
@@ -226,7 +226,7 @@ export function NoticeIsland() {
         <GestureDetector gesture={pan}>
           <Animated.View style={[styles.frame, { width: size.w, height: size.h }, frame]}>
             {shape === "small" ? (
-              <ReminderBackdrop />
+              <ReminderBackdrop camera={camera} width={width} />
             ) : (
               <NoticeBackdrop n={lead.n} width={width} top={top} height={h} />
             )}
@@ -312,18 +312,16 @@ function NoticeBackdrop({
   );
 }
 
-/** A request may wait for hours. Keep navigation visible on both sides of its reminder. */
-function ReminderBackdrop() {
+/** Extend the toolbar's colour into the reminder and fade it into the conversation below. */
+function ReminderBackdrop({ camera, width }: { camera: boolean; width: number }) {
   const { colors } = useTheme();
-  const clear = withAlpha(colors.chrome, 0);
+  if (camera) return null;
   return (
     <LinearGradient
       pointerEvents="none"
-      start={{ x: 0, y: 0.5 }}
-      end={{ x: 1, y: 0.5 }}
-      colors={[clear, colors.chrome, colors.chrome, clear]}
-      locations={[0, 0.16, 0.84, 1]}
-      style={styles.reminder}
+      colors={[colors.chrome, colors.glassSolid, withAlpha(colors.glassSolid, 0)]}
+      locations={[0, 0.6, 1]}
+      style={[styles.reminder, { width }]}
     />
   );
 }
@@ -744,7 +742,7 @@ const styles = StyleSheet.create({
   small: { flex: 1, flexDirection: "row", alignItems: "center" },
   smallSplit: { justifyContent: "space-between", paddingLeft: (CAMERA.height - SMALL_FACE) / 2, paddingRight: 16 },
   smallTogether: { gap: 8, justifyContent: "center", paddingHorizontal: 16 },
-  reminder: { position: "absolute", left: -24, right: -24, top: 0, bottom: 0 },
+  reminder: { position: "absolute", top: 0, bottom: -32 },
   smallLabel: { flexShrink: 1, fontWeight: "600" },
   row: { paddingHorizontal: 8, paddingVertical: 16, gap: 12 },
   choice: { minHeight: TOUCH, flexDirection: "row", alignItems: "center", gap: 8, paddingVertical: 8 },
