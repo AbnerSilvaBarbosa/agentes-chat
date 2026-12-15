@@ -233,6 +233,7 @@ import {
   MenuRadioGroup,
   MenuSeparator,
   Message,
+  MessageBubbleEnd,
   MessageLookContext,
   MessageText,
   MoreMenu,
@@ -5646,6 +5647,7 @@ export const TimelineMessage = memo(function TimelineMessage({
         own={own}
         run={run}
         bare={waiting || (!bodyShown && !voiceInBubble)}
+        bubbleTail={Boolean(!live && (approvalId || question || secretRequest || m.longWork || m.meta?.routineRuns))}
         quote={
           quoted || liveRef ? (
             <>
@@ -5968,8 +5970,6 @@ export const TimelineMessage = memo(function TimelineMessage({
               {missionSuggestion && <MissionSuggestionBar message={m} suggestion={missionSuggestion} />}
               {!workFirst && keptWork}
               {!workFirst && savedWork}
-              {/* Everyone's reactions (👍/👎 on an agent's reply are its feedback, in the same pills). */}
-              {!m.local && !readOnly && <MessageReactions reactions={reactions} />}
               {/* Long work (ADR 0121): how it stands, under the agent's "Vou cuidar disso". */}
               {m.longWork && !m.local && (
                 <MessageWorkLine
@@ -5980,6 +5980,9 @@ export const TimelineMessage = memo(function TimelineMessage({
               )}
               {/* A routine the agent started from here (`meta.routineRuns`): it works in its own room, its card here. */}
               {m.author.type === "agent" && !m.local && m.meta?.routineRuns ? <RoutineRunLines message={m} /> : null}
+              <MessageBubbleEnd />
+              {/* Everyone's reactions (👍/👎 on an agent's reply are its feedback, in the same pills). */}
+              {!m.local && !readOnly && <MessageReactions reactions={reactions} />}
               {/* A "Responder" thread went on from here: its line (opens the panel). */}
               {threadLine && !talkFile && <ThreadReplyLine thread={threadLine.thread} count={threadLine.count} />}
               {/* Its agents answer in its thread (ADR 0214) and no reply is there yet: who is replying. */}

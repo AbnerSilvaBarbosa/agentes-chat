@@ -27,6 +27,35 @@ const click = async (el: Element) => {
 };
 
 describe("an approval's preview: what will happen, in what Detalhes opens", () => {
+  test("a command keeps its risk and reason visible once as its details open and close", async () => {
+    const why = "Vou conferir os arquivos do relatório antes de montar o resumo.";
+    const code = "ls -l ./relatorios";
+    const card = await openCard((a) => {
+      Object.assign(a, {
+        tool: "run_code",
+        scope: "computer:run_code",
+        title: "run_code",
+        detail: code,
+        why,
+        params: { code, language: "bash", why },
+      });
+    });
+    const request = within(card);
+    const warning = "Pode mudar arquivos no computador em que ele trabalha";
+    const notice = request.getByText(warning).closest("p");
+    expect(notice).toBeTruthy();
+    expect(notice?.querySelector("svg")).toBeNull();
+    expect(request.queryByText(code)).toBeNull();
+    await click(request.getByRole("button", { name: "Ver detalhes" }));
+    expect(request.getAllByText(warning)).toHaveLength(1);
+    expect(request.getAllByText(why)).toHaveLength(1);
+    expect(request.getByText("Comando em bash")).toBeTruthy();
+    expect(request.getByText(code).closest("pre")).toBeTruthy();
+    await click(request.getByRole("button", { name: "Ocultar detalhes" }));
+    expect(request.queryByText(code)).toBeNull();
+    expect(request.getByText(warning)).toBeTruthy();
+  });
+
   test("an email as it will go out: not on the card's face; Detalhes opens it whole", async () => {
     const card = await openCard((a) => {
       a.email = {
@@ -45,7 +74,7 @@ describe("an approval's preview: what will happen, in what Detalhes opens", () =
     // The face says what it does; the email waits behind Detalhes, once.
     expect(card.querySelector(".rq__preview")).toBeNull();
     expect(card.textContent).not.toContain("Olá! O reembolso");
-    await click(within(card).getByRole("button", { name: "Detalhes do pedido" }));
+    await click(within(card).getByRole("button", { name: "Ver detalhes" }));
     expect(card.querySelectorAll(".rq__details .email-letter")).toHaveLength(1);
     expect(card.querySelector(".rq__details")?.textContent).toContain("Seu reembolso foi aprovado");
   });

@@ -91,7 +91,7 @@ describe("the rows follow the same choice as the web", () => {
   test("compact holds no column of times: a pull shows them, its face at the rows' edge", async () => {
     const row = await read("chat/MessageRow.tsx");
     expect(row).not.toContain("compactClock");
-    expect(row).toContain("{inBubble || compact ? (");
+    expect(row).toContain("{hasBubble || compact ? (");
     expect(row).toContain('move={bubbled ? "giveWay" : compact ? "slide" : null}');
     expect(await read("chat/swipe-time.tsx")).toContain("const slide = useContext(PullStyles)?.slide;");
     expect(await read("chat/look.ts")).toContain(

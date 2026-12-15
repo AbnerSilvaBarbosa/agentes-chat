@@ -108,3 +108,15 @@ the visible previews and the list bounds its thumbnail requests.
 
 The shared split lives in `packages/client/src/lib/artifacts.ts` (`messageAlbum`). The phone lays out the cells in
 `features/files/mosaic.ts`. On the web `MessageFileCards` and `ImageSet` share the viewer order.
+
+## Addendum (2026-12-15) on requests and background work
+
+A request or a background job can be the speaker's entire message, or follow a sentence in the same message.
+In Bubbles the web and phone count each of those parts when joining the turn. The middle card of a three-part
+reply has both corners on the speaker's side tightened. A card that ends the turn keeps its bottom corner round.
+The same four-point gap separates the parts in either case.
+
+The first bubble carries the name and the last carries the avatar, above any reactions or thread link.
+Each decision remains a separate action. Its outcome keeps the same place. The time of each message is still
+available on a pull or on hover or focus. A job shows its title, status and optional update. Stop stays at the
+trailing edge of the first line, even if the update wraps.

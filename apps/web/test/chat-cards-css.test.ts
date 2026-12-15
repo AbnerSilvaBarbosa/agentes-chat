@@ -5,6 +5,7 @@ const css = await builtCss(
   "src/styles.css",
   "src/components/agent-actions.css",
   "src/components/artifacts/attachment-tiles.css",
+  "src/components/background-work.css",
   "src/chat/agent-talk.css",
   "src/components/issue-work.css",
   "src/components/missions/missions.css",

@@ -52,7 +52,8 @@ test("only adjacent corners on the speaker's side tighten", () => {
 
 test("every card in a message takes the message card's corners, last over its own", () => {
   const look = src("features/chat/look.ts");
-  expect(look).toContain("return part ? BUBBLE_PART_CORNERS : inBody ? MESSAGE_CARD_CORNERS : null;");
+  expect(look).toContain("if (part) return part.corners ?? BUBBLE_PART_CORNERS;");
+  expect(look).toContain("return inBody ? MESSAGE_CARD_CORNERS : null;");
   const cards = [
     "features/chat/Receipts.tsx",
     "features/chat/asks.tsx",

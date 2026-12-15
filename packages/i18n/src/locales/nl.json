@@ -3606,17 +3606,6 @@
     "dayTitle": "Dagoverzicht",
     "suggestions_one": "{{count}} suggestie",
     "suggestions_other": "{{count}} suggesties",
-    "stat": {
-      "done": "runs voltooid",
-      "stuck": "liepen vast",
-      "waiting": "wachten op jou",
-      "budget": "van {{budget}} deze maand"
-    },
-    "worked": "Werkte",
-    "workedRuns_one": "{{name}} deed {{count}} klus in #{{channel}}",
-    "workedRuns_other": "{{name}} deed {{count}} klussen in #{{channel}}",
-    "workedTasks_one": "{{name}} sloot {{count}} taak",
-    "workedTasks_other": "{{name}} sloot {{count}} taken",
     "improve": "Te verbeteren",
     "needsYou": "Heeft jou nodig",
     "approvals": {
@@ -4478,7 +4467,6 @@
   "teamChecks": {
     "group": "Wat de agent niet herhaalde",
     "teammate": "Niet herhaald: <b>{{who}}</b> deed dit al {{when}} met {{target}}",
-    "self": "Niet herhaald: ik deed dit al {{when}} met {{target}}",
     "someone": "Niet herhaald: iemand in het team deed dit al {{when}} met {{target}}",
     "someonePersonal": "Niet herhaald: dit was al {{when}} gedaan met {{target}}",
     "inChannel": "in #{{channel}}",
@@ -4892,6 +4880,9 @@
     "working": "Bezig",
     "waiting": "Wacht op jou",
     "idle": "Inactief",
+    "inCall": "In een gesprek",
+    "inCallAt": "In een gesprek in #{{channel}}",
+    "inThisCall": "In het gesprek",
     "lower": {
       "online": "online",
       "away": "afwezig",
@@ -5735,6 +5726,9 @@
     "askPlain": "Ik heb je akkoord nodig om door te gaan:",
     "askPlainOther": "Ik heb een akkoord nodig om door te gaan:",
     "seeDetails": "Details bekijken",
+    "hideDetails": "Details verbergen",
+    "command": "Opdracht",
+    "commandIn": "Opdracht in {{language}}",
     "notNow": "Niet nu",
     "askMany_one": "Ik heb je akkoord nodig om hiermee door te gaan:",
     "askMany_other": "Ik heb je akkoord nodig om met deze {{count}} door te gaan:",
@@ -5849,7 +5843,8 @@
       "leavesPersonal": "Gaat naar iemand anders · kan niet ongedaan worden gemaakt",
       "noUndo": "Kan niet ongedaan worden gemaakt",
       "revert": "Kan ongedaan worden gemaakt met een revert",
-      "unsent": "Blijft bij de concepten: er wordt niets verstuurd"
+      "unsent": "Blijft bij de concepten: er wordt niets verstuurd",
+      "computer": "Kan bestanden wijzigen op de computer waarop hij werkt"
     },
     "seeWholeText": "Hele tekst bekijken",
     "requestDetails": "Details van het verzoek",
@@ -5869,9 +5864,9 @@
       "unapproved": "Niemand keurde het op tijd goed, dus er is niets gedaan."
     },
     "titles": {
-      "run_code": "{{language}}-code uitvoeren",
+      "run_code": "Een opdracht uitvoeren",
       "upload_file": "{{path}} naar Drive sturen",
-      "run_skill_script": "Script {{path}} van de skill {{skill}} uitvoeren",
+      "run_skill_script": "De skill {{skill}} gebruiken",
       "post_message": "Posten in #{{channel}}",
       "request_permission": "Aanzetten: {{permission}}",
       "delete_branches_one": "{{count}} branch verwijderen in {{repo}}",
@@ -5956,7 +5951,8 @@
       "send": "Versturen"
     },
     "waiting": {
-      "title": "Wacht op jou"
+      "title": "Wacht op jou",
+      "hint": "Hier verschijnen goedkeuringsverzoeken, vragen en vermeldingen."
     },
     "working": {
       "title": "Nu bezig",
@@ -6016,13 +6012,25 @@
       "budget_low_other": "De budgetten van {{names}} zijn bijna op.",
       "computer_one": "{{names}} is offline terwijl agents wachten.",
       "computer_other": "{{names}} zijn offline terwijl agents wachten.",
+      "access_gap_one": "Je agents krijgen steeds dezelfde weigering van {{names}}. Opnieuw proberen verandert niets, dus geef toegang of zeg wie dat kan.",
+      "access_gap_other": "Je agents krijgen steeds dezelfde weigeringen van {{names}}. Opnieuw proberen verandert niets, dus geef toegang of zeg wie dat kan.",
+      "always_candidate_one": "Deze week heb je elk verzoek van {{names}} goedgekeurd en er geen geweigerd.",
+      "always_candidate_other": "Deze week heb je elk verzoek van {{names}} goedgekeurd en er geen geweigerd.",
+      "routines_orphaned_one": "{{names}} is gearchiveerd en de updates van zijn dashboards zijn gestopt. Geef ze aan een andere agent.",
+      "routines_orphaned_other": "{{names}} zijn gearchiveerd en de updates van hun dashboards zijn gestopt. Geef ze aan andere agents.",
+      "plan_limit_one": "{{names}} zat vandaag aan zijn limiet terwijl meerdere agents erop wachtten.",
+      "plan_limit_other": "{{names}} zaten vandaag aan hun limieten terwijl meerdere agents erop wachtten.",
       "ownSignIn": "{{cli}} op {{computer}}",
       "act": {
         "sign_in": "Opnieuw aanmelden",
         "held": "Account bekijken",
         "reconnect": "Opnieuw verbinden",
         "budget": "Budget verhogen",
-        "computer": "Van computer wisselen"
+        "computer": "Van computer wisselen",
+        "access": "Toegang bekijken",
+        "approvals": "Goedkeuringen instellen",
+        "routines": "Routines bekijken",
+        "plan": "AI-accounts bekijken"
       }
     },
     "docTitleUnread": "({{count}}) Postvak IN",
@@ -11176,6 +11184,13 @@
   },
   "calendar": {
     "title": "Agenda",
+    "create": "Maken",
+    "dayRoutines": "Routines voor deze dag",
+    "todayRoutines": "Routines van vandaag",
+    "allRoutines": "Alle routines bekijken",
+    "seeDayRoutines": "Alle {{total}} routines voor deze dag bekijken",
+    "next30": "Komende 30 dagen",
+    "emptyDay": "Niets gepland voor deze dag.",
     "prev": {
       "day": "Vorige dag",
       "week": "Vorige week",
@@ -16709,6 +16724,10 @@
     "done": {
       "title": "{{name}} gekoppeld",
       "everyone": "Elke agent kan het gebruiken.",
+      "some_one": "{{names}} kan het gebruiken.",
+      "some_other": "{{names}} kunnen het gebruiken.",
+      "someMore": "{{names}} en nog {{count}} kunnen het gebruiken.",
+      "nobody": "Nog geen agent kan het gebruiken.",
       "asks_one": "{{count}} actie vraagt om goedkeuring in de chat.",
       "asks_other": "{{count}} acties vragen om goedkeuring in de chat.",
       "adjust": "Aanpassen",
@@ -19638,6 +19657,21 @@
   "settings": {
     "notOpen": "Je rol in deze werkruimte opent {{section}} niet. Wie de rollen beheert, kan het voor je openzetten.",
     "nav": "Onderdelen van de instellingen",
+    "sounds": {
+      "title": "Geluiden",
+      "style": "Stijl",
+      "volume": "Volume",
+      "volumeQuiet": "Zacht",
+      "volumeNormal": "Normaal",
+      "volumeLoud": "Hard",
+      "group": {
+        "messages": "Berichten en meldingen",
+        "ringing": "Overgaan",
+        "calls": "Begin en einde van een gesprek",
+        "people": "Iemand komt in of verlaat een gesprek",
+        "mic": "Dempen en weer aanzetten"
+      }
+    },
     "thisDevice": {
       "title": "Deze {{device}}",
       "section": {
@@ -23415,6 +23449,13 @@
     "stopOnHome": "Van Start halen",
     "onHome": "Op Start",
     "onHomeDone": "Start toont nu dit dashboard",
+    "switch": "Van dashboard wisselen",
+    "seeAllBoards": "Alle dashboards bekijken",
+    "workspaceDefault": "Standaard van de werkruimte",
+    "makeDefault": "Instellen als standaard voor iedereen",
+    "clearDefault": "Standaard voor iedereen verwijderen",
+    "defaultHint": "Huidige en nieuwe leden zien dit dashboard op Start, tenzij ze een ander dashboard kiezen.",
+    "clearDefaultHint": "Leden die de standaard van de werkruimte volgen, zien weer Mijn start.",
     "groups": {
       "workspace": "Werkruimte",
       "roles": "Jouw rollen",
@@ -26212,6 +26253,7 @@
     "invite": "Agent uitnodigen",
     "inviteNone": "Alle agents die je kunt bellen zijn er al.",
     "inProgress": "Gesprek bezig",
+    "nobody": "Niemand zit in het gesprek",
     "withName": "Gesprek met {{name}}",
     "people_one": "{{count}} in het gesprek",
     "people_other": "{{count}} in het gesprek",
@@ -26230,6 +26272,7 @@
     "ring": {
       "title": "{{name}} belt",
       "place": "Spraakgesprek in {{place}}",
+      "dm": "Spraakoproep",
       "decline": "Weigeren",
       "reply": "Antwoorden",
       "answer": "Opnemen"

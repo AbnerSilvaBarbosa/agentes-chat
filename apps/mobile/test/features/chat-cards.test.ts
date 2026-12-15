@@ -436,7 +436,7 @@ describe("an approval card's layout", () => {
       expect([file, source(file).includes("<ApprovalDecision")]).toEqual([file, true]);
       expect([file, source(file).includes("<HoldButton")]).toEqual([file, false]);
     }
-    expect(fn("ApprovalAsk")).toContain('see={{ label: t("common.details"),');
+    expect(fn("ApprovalAsk")).toContain('see={{ label: t("approval.seeDetails"),');
     // A grouped request is one line, its words whole: its own decision is on its sheet.
     const item = fn("ApprovalGroupItem");
     expect(item).not.toContain("<ApprovalDecision");

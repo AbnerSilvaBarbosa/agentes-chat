@@ -10,7 +10,9 @@ import { MessageLookContext, MessageText, Message as Row } from "@agenteschat/ui
 import { act, cleanup, fireEvent, render, within } from "@testing-library/react";
 import { useLayoutEffect } from "react";
 import { usePageTextSize } from "@/chat/look";
+import { workConversation } from "../stories/chat/background-work";
 import { groupedMessages } from "../stories/chat/grouped";
+import { requestConversation } from "../stories/chat/request-sequence";
 import {
   ADA_ID,
   createFakeApi,
@@ -589,27 +591,39 @@ test("a request keeps its actions without repeating the group byline or adding a
   expect(request?.querySelector("button")).toBeTruthy();
 });
 
-test("in bubbles, the cards under someone else's words keep the one frame of a message's cards, a request's corners joined in its turn", () => {
-  // Unlayered, as the cards' own sheets are. No card takes the bubble's fill there: `.ac-msgcard` (the kit) is every
-  // card's frame.
+test("a sequence of requests has one visible author, one last face and all four independent decisions", async () => {
+  await renderApp(`/org/${ORG_ID}/c/${ENG_ID}`, { api: createFakeApi(requestConversation(seedState())) });
+  await settle(10);
+  const turns = ["card-12", "card-8", "card-4", "card-1"].map(row);
+  expect(turns.map((r) => r.dataset.run)).toEqual(["start", "mid", "mid", "end"]);
+  expect(turns.map((r) => Boolean(r.querySelector(".ac-msg__bubble-head")))).toEqual([true, false, false, false]);
+  expect(turns.map((r) => Boolean(r.querySelector(".ac-msg__bubble-face")))).toEqual([false, false, false, true]);
+  for (const turn of turns) expect(turn.querySelectorAll(".rq.ac-msgcard--bubble")).toHaveLength(1);
+  expect(turns.at(-1)?.querySelectorAll(".rq__foot button").length).toBeGreaterThanOrEqual(2);
+});
+
+test("a work card under words keeps the face at the end of the whole turn", async () => {
+  await renderApp(`/org/${ORG_ID}/c/${ENG_ID}`, { api: createFakeApi(workConversation(seedState())) });
+  await settle(10);
+  for (const id of ["import", "export"]) {
+    const turn = row(id);
+    expect(turn.querySelector(".ac-msg__text + .work-card.ac-msgcard--bubble")).toBeTruthy();
+    expect(turn.querySelector(".ac-msg__text .ac-msg__bubble-face")).toBeNull();
+    expect(turn.querySelectorAll(".ac-msg__bubble-face")).toHaveLength(1);
+  }
+  expect(row("import").querySelector(".work-card + .ac-msg__bubble-end + .ac-reacts")).toBeTruthy();
+  expect(row("covers").dataset.run).toBe("start");
+  expect(row("covers").querySelector(".ac-msg__bubble-face")).toBeNull();
+  expect(row("covers-ready").dataset.run).toBe("end");
+  expect(row("covers-ready").querySelector(".ac-msg__bubble-face")).toBeTruthy();
+});
+
+test("the kit sets the shared bubble corners and a request draws no sky", () => {
   const looks = readFileSync(new URL("../src/over-pages.css", import.meta.url), "utf8");
   expect(looks).not.toMatch(/--msg-bubble/);
-  // A request in a conversation draws no sky (ADR 0273, addendum of 2026-12-13), so no rule here places one.
   expect(looks).not.toContain(".rq > .ac-approval__sky");
-  expect(looks).toMatch(
-    /\.ac-msg__body > \.ac-msg__text ~ :is\(\.ag-rcs, \.rq, \.ag-chgs\) \{\s*margin-top: var\(--msg-card-gap\);/,
-  );
-  // A request joins its turn as a bubble does: a bubble's corners, squared off toward the words over it and the turn's
-  // message before it. Its foot stays round: the decision ends the run.
-  expect(looks).toMatch(/:not\(\.ac-msg--own\) \.ac-msg__body > \.rq \{[^}]*border-radius: var\(--bubble-r\);/);
-  expect(looks).toMatch(
-    /\.ac-msg__body > \.ac-msg__text:has\(~ \.rq\) \{\s*border-bottom-left-radius: var\(--bubble-r-joined\);/,
-  );
-  expect(looks).toMatch(
-    /"end"\]\):not\(\.ac-msg--own\) \.ac-msg__body > \.rq \{\s*border-top-left-radius: var\(--bubble-r-joined\);/,
-  );
-  expect(looks).not.toMatch(/\.ac-msg__body > \.rq \{\s*border-bottom-left-radius/);
-  expect(looks).not.toContain("rq--alone");
+  expect(looks).not.toContain("border-top-left-radius");
+  expect(looks).not.toContain("border-bottom-left-radius");
   const base = readFileSync(new URL("../src/chat/looks.css", import.meta.url), "utf8");
   expect(base).not.toContain(".ag-rcg, .rq) {");
   // A handed work's line is no card: a quiet line on the bubble's text, so it never runs past the bubble's edge.

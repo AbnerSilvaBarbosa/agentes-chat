@@ -166,6 +166,7 @@ import {
   artifactsOf,
   BUBBLE_FACE_SIZE,
   BUBBLES_EDGE,
+  bubbleAt,
   bubbleFaceAt,
   bubbleInk,
   CHAT_TEXT_MAX_SCALE,
@@ -223,7 +224,7 @@ import { TeamChecks } from "./TeamChecks";
 import { keptWorkVia, SavedTools, savedWorkVia, TurnTools, WorkViaLine } from "./ToolCalls";
 import { ThreadBubbleVeil, ThreadRootMark, useLandingEntrance } from "./thread-open";
 import { keptTurn, stepLimitOf, stoppedOf, turnOpener } from "./turn";
-import { HandedWorkLines, MessageWorkLine, RoutineRunLines } from "./WorkLine";
+import { HandedWorkLines, MessageWorkLine, RoutineRunBubble } from "./WorkLine";
 
 /** A run's message asks whether a take over still holds its browser only this recently (older: events only). */
 const TRAIL_RECENT_MS = 12 * 60 * 60_000;
@@ -574,7 +575,7 @@ function RowBody({
   // In bubbles every part of a message (a bubble, a card, its thread, its reactions) stands the one gap off the part
   // above it, as consecutive bubbles do, and so does a card in a row of its own: nothing joins closer, nothing stands
   // further. The other looks give a card more room under loose words (`CHAT_RHYTHM.card`).
-  const cardGap = look.style === "bubbles" ? rhythm.part : rhythm.card;
+  const cardGap = rhythm.card;
   const rowGap = !grouped ? rhythm.turn : cardRow ? cardGap : rhythm.part;
   const plateGap = rowGap < rhythm.turn || runAt === "start" || runAt === "mid" ? rhythm.part : rhythm.turn;
   const cardTop = body || media ? cardGap - rhythm.part : 0;
@@ -1126,17 +1127,36 @@ function RowBody({
   // Opened under the name's line in the looks without bubbles: the name stands as far over its lines as they stand
   // over the words.
   const foldUnderName = workAt === "time" && workFold !== null;
-  // A message that is only a request (an approval, a question, a secret): in bubbles the request is the agent's bubble
-  // itself (ADR 0273, addendum of 2026-12-14, the second round), its name over it and its face at its foot as any
-  // bubble's.
-  const askOnly =
-    !body && !media && !words && !voiceOf(meta) && [approvalId, question, secret].filter(Boolean).length === 1;
-  const placement =
-    bubbled && look.faces ? bubbleFaceAt(runAt, inBubble || askOnly || Boolean(attachments || media)) : null;
+  // The words, work updates and requests can occupy several bubbles in this one row. They share a turn
+  // with the neighbouring rows. Keep file tiles and reaction pills outside that run.
+  const work = isAgent && m.longWork;
+  const routines = isAgent && !m.local && meta?.routineRuns ? routineRunsOf(meta) : [];
+  const workCount = Number(Boolean(work)) + routines.length;
+  const requests = Number(Boolean(approvalId)) + Number(Boolean(question)) + Number(Boolean(secret));
+  const cardCount = workCount + requests;
+  const hasBubble = inBubble || (bubbled && cardCount > 0);
+  const count = Number(inBubble) + cardCount;
+  const textShape = inBubble && cardCount ? bubbleCorners(bubbleAt(run, 0, count), false) : shape;
+  const placement = bubbled && look.faces ? bubbleFaceAt(runAt, hasBubble || Boolean(attachments || media)) : null;
   const faceLane = placement === "base" || placement === "space";
   const face = (size: number) =>
     app ? <AppMark color={app.color} name={app.name} size={size} /> : <Face who={m.author} size={size} live={false} />;
   const endFace = placement === "base" ? <View style={lookRows.bubbleFace}>{face(BUBBLE_FACE_SIZE)}</View> : null;
+  // Only the card gets these corners. A file, receipt or the work log in the same row keeps its own frame.
+  const cardAt = (node: ReactNode, index: number, key?: string) => (
+    <BubblePartContext.Provider
+      key={key}
+      value={
+        bubblePart && {
+          ...bubblePart,
+          corners: bubbleCorners(bubbleAt(run, Number(inBubble) + index, count), false),
+          face: index === cardCount - 1 ? endFace : null,
+        }
+      }
+    >
+      {node}
+    </BubblePartContext.Provider>
+  );
   const speaker =
     bubbled && nameLine ? (
       <View style={[lookRows.bubbleHead, faceLane && lookRows.bubbleLabel]}>
@@ -1197,7 +1217,7 @@ function RowBody({
             edge, and its face and words slide over, for its time. The other looks hold still, with nothing to move. */}
         <RowLanes
           move={bubbled ? "giveWay" : compact ? "slide" : null}
-          on={inBubble}
+          bubble={cardCount ? "card" : inBubble ? "text" : null}
           spare={ROW_BODY_INSET.bubbles.right - BUBBLES_EDGE}
           slot={
             look.faces && !bubbled
@@ -1228,13 +1248,13 @@ function RowBody({
                     <View style={bubbled ? styles.workOnBubble : null}>{workLine}</View>
                   ) : null}
                   {workAt === "line" || workAt === "name" ? workFold : null}
-                  {!inBubble && endFace}
+                  {!hasBubble && endFace}
                   {captioned ? attachments : null}
                   {nameOrWords ? (
                     <View onLayout={inBubble ? lane.onArea : undefined}>
                       {inBubble ? (
                         <>
-                          {endFace}
+                          {cardCount === 0 && endFace}
                           {pinLine}
                           {reportOpened}
                           <View
@@ -1247,13 +1267,13 @@ function RowBody({
                               lookRows.bubble,
                               wide && styles.wideBubble,
                               voiced && styles.voicedBubble,
-                              shape,
+                              textShape,
                               { backgroundColor: otherBubble },
                               bubbleEdge,
                               !voiced && bubbleCap.capStyle,
                             ]}
                           >
-                            <ThreadBubbleVeil corners={shape} />
+                            <ThreadBubbleVeil corners={textShape} />
                             {quote ? <QuotePlate reply={quote} onJump={onQuote} /> : null}
                             {opener}
                             {words}
@@ -1325,12 +1345,14 @@ function RowBody({
                   {isAgent && m.actions?.length ? <Receipts message={m} onTap={onTap} onLongPress={press} /> : null}
                   {isAgent && handedTasksOf(meta).length > 0 ? <HandedTaskChips message={m} /> : null}
                   {isAgent && viewRefsOf(meta).length > 0 ? <ViewChips message={m} /> : null}
-                  {isAgent && teamChecksOf(meta).length > 0 ? <TeamChecks message={m} /> : null}
+                  {isAgent && teamChecksOf(meta, m.author.id).length > 0 ? <TeamChecks message={m} /> : null}
                   {isAgent && reachOf(meta).length > 0 ? <ReachLines message={m} /> : null}
                   {m.author.type === "person" && m.mentionedAgentIds.length > 0 ? <TalkAskLines message={m} /> : null}
                   {isAgent && feedbackOfferOf(meta) ? <FeedbackOfferRow message={m} /> : null}
-                  {isAgent && m.longWork ? <MessageWorkLine message={m} threaded={Boolean(thread)} /> : null}
-                  {isAgent && !m.local && routineRunsOf(meta).length > 0 ? <RoutineRunLines message={m} /> : null}
+                  {work ? cardAt(<MessageWorkLine message={m} threaded={Boolean(thread)} />, 0) : null}
+                  {routines.map((ref, i) =>
+                    cardAt(<RoutineRunBubble routineRef={ref} />, i + (work ? 1 : 0), ref.runId),
+                  )}
                   {!m.local && works?.length ? <HandedWorkLines message={m} works={works} before={before} /> : null}
                   {captioned ? null : attachments}
                   {trails && m.author.id && trails.browser.length > 0 ? (
@@ -1374,22 +1396,32 @@ function RowBody({
                   {isAgent && settingsCard ? <SettingsProposals message={m} /> : null}
                   {isAgent && teamWeekCardOf(meta) ? <TeamWeek message={m} /> : null}
                   {isAgent && callRecapOf(meta) ? <RecapCard message={m} /> : null}
-                  {approvalId ? <ApprovalInline approvalId={approvalId} messageId={m.id} /> : null}
+                  {approvalId ? cardAt(<ApprovalInline approvalId={approvalId} messageId={m.id} />, workCount) : null}
                   {handoff ? <HandoffCard handoff={handoff} /> : null}
-                  {question?.kind === "location" ? (
-                    <LocationCard key={`${question.id}:${question.status}`} question={question} />
-                  ) : question ? (
-                    <QuestionCard
-                      key={`${question.id}:${question.status}`}
-                      question={question}
-                      asker={helping ? (agent?.name ?? name) : undefined}
-                    />
-                  ) : null}
-                  {secret?.items ? (
-                    <SecretItemsCard key={`${secret.id}:${secret.status}`} request={secret} />
-                  ) : secret ? (
-                    <SecretCard key={`${secret.id}:${secret.status}`} request={secret} />
-                  ) : null}
+                  {question
+                    ? cardAt(
+                        question.kind === "location" ? (
+                          <LocationCard key={`${question.id}:${question.status}`} question={question} />
+                        ) : (
+                          <QuestionCard
+                            key={`${question.id}:${question.status}`}
+                            question={question}
+                            asker={helping ? (agent?.name ?? name) : undefined}
+                          />
+                        ),
+                        workCount + (approvalId ? 1 : 0),
+                      )
+                    : null}
+                  {secret
+                    ? cardAt(
+                        secret.items ? (
+                          <SecretItemsCard key={`${secret.id}:${secret.status}`} request={secret} />
+                        ) : (
+                          <SecretCard key={`${secret.id}:${secret.status}`} request={secret} />
+                        ),
+                        cardCount - 1,
+                      )
+                    : null}
                   {missionDecision}
                   {foot}
                 </RowParts>
@@ -1400,7 +1432,7 @@ function RowBody({
         </RowLanes>
         {/* A bubble holds no time (its words alone set its width), nor does a compact row: a pull to the left shows it,
             in the row's gutter (a compact row's mark stays on its first line). */}
-        {inBubble || compact ? (
+        {hasBubble || compact ? (
           <SwipeTime>
             <Text variant="caption" tone="muted">
               {when.time(m.createdAt)}

@@ -5,12 +5,15 @@ import { Mention } from "../src/components/Mention";
 import {
   DayDivider,
   Message,
+  MessageBubbleEnd,
   type MessageLook,
   MessageLookContext,
   type MessageProps,
   MessageText,
 } from "../src/components/Message";
+import { Card } from "../src/components/Surfaces";
 import { VoicePlayer, type VoicePlayerLabels } from "../src/components/VoicePlayer";
+import { Reaction, Reactions } from "../src/components/Work";
 import { Icon } from "../src/icons/Icon";
 
 const walter = <Avatar name="Walter" />;
@@ -38,7 +41,7 @@ const inLook = (value: MessageLook) => (Story: () => ReactNode) => (
 const meta = {
   title: "Kit/Chat/Message",
   component: Message,
-  subcomponents: { MessageText, DayDivider, MessageLookContext },
+  subcomponents: { MessageText, MessageBubbleEnd, DayDivider, MessageLookContext },
   parameters: { layout: "padded" },
   decorators: [
     (Story) => (
@@ -240,6 +243,29 @@ export const GroupedBubbles: Story = {
     </>
   ),
 };
+export const CardInBubbles: Story = {
+  name: "A work update above reactions",
+  decorators: [inLook(look("bubbles", { tone: "ink" }))],
+  render: (args) => (
+    <Message {...args} agent avatar={ada} author="Ada" bubbleTail>
+      <MessageText>I’ll check the renewal numbers.</MessageText>
+      <Card
+        className="ac-msgcard--bubble"
+        style={{ padding: "var(--bubble-card-y) var(--bubble-x)", width: "var(--bubble-w)" }}
+      >
+        <strong>In the background</strong>
+        <div style={{ color: "var(--muted)" }}>Working · 2 min</div>
+      </Card>
+      <MessageBubbleEnd />
+      <Reactions label="Reactions">
+        <Reaction label="Eyes, one person" count={1}>
+          👀
+        </Reaction>
+      </Reactions>
+    </Message>
+  ),
+};
+
 export const LookBubblesStrong: Story = {
   name: "Look: bubbles, strong tone, no names or faces",
   decorators: [inLook(look("bubbles", { tone: "strong", names: false, faces: false }))],

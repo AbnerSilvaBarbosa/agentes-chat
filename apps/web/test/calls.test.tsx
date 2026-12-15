@@ -4,8 +4,9 @@ import { setupDom } from "@agenteschat/ui/testing/dom";
 setupDom();
 
 import type { CallRecapCard, Message } from "@agenteschat/client";
+import { type SoundName, setSoundPlayer } from "@agenteschat/client/lib/sounds";
 import { act, cleanup, fireEvent, within } from "@testing-library/react";
-import { ADA_ID, ATLAS_ID, createFakeApi, ENG_ID, NOW, ORG_ID, seedState } from "./fake-api";
+import { ADA_ID, ATLAS_ID, createFakeApi, ENG_ID, GENERAL_ID, NOW, ORG_ID, seedState } from "./fake-api";
 import { type FakeRoom, fakeVoiceCalls } from "./fakes/calls";
 import { renderApp, screen, settle } from "./render";
 
@@ -74,10 +75,43 @@ describe("calls in a conversation", () => {
     expect(room.textContent).toContain("Ada");
     expect(room.textContent).not.toContain("Ouvindo");
     expect(room.textContent).toContain("Você");
-    expect(within(room).getByRole("region", { name: "Legendas" }).textContent).toContain("falhou na migração");
+    const captions = within(room).getByRole("region", { name: "Legendas" });
+    expect(captions.textContent).toContain("falhou na migração");
+    // Each line leads with its speaker's face, beside the name that says who it is.
+    expect(captions.querySelector(".call-captions__line > .ac-avatar")).not.toBeNull();
     await click(within(room).getByRole("button", { name: "Sair" }));
     expect(screen().getByText("Você saiu da chamada.")).toBeTruthy();
     expect(state.calls.some((c) => c.method === "calls.leave")).toBe(true);
+  });
+
+  test("captions turned off and back on open on the newest line", async () => {
+    const lines = Array.from({ length: 12 }, (_, i) => ({
+      id: `k${i}`,
+      speaker: `a:${ADA_ID}`,
+      text: `Linha ${i}`,
+      final: true,
+      lang: "pt",
+    }));
+    const tall = Object.getOwnPropertyDescriptor(HTMLElement.prototype, "scrollHeight");
+    Object.defineProperty(HTMLElement.prototype, "scrollHeight", {
+      configurable: true,
+      get(this: HTMLElement) {
+        return this.classList.contains("call-captions") ? 600 : 0;
+      },
+    });
+    try {
+      await open(withCall(seedState(), { captions: lines }));
+      await click(screen().getByRole("button", { name: "Entrar" }));
+      const toggle = within(stage()).getByRole("button", { name: "Legendas" });
+      await click(toggle);
+      expect(within(stage()).queryByRole("region", { name: "Legendas" })).toBeNull();
+      await click(toggle);
+      const box = within(stage()).getByRole("region", { name: "Legendas" });
+      expect(box.scrollTop).toBe(600);
+    } finally {
+      if (tall) Object.defineProperty(HTMLElement.prototype, "scrollHeight", tall);
+      else delete (HTMLElement.prototype as { scrollHeight?: number }).scrollHeight;
+    }
   });
 
   test("at the month's voice cap: the muted mark tells why and when voice comes back", async () => {
@@ -101,12 +135,64 @@ describe("calls in a conversation", () => {
     const state = voiceChannel(seedState());
     state.voiceCalls = fakeVoiceCalls();
     await open(state);
+    // The voice channel's card says who is in the call, never the channel's name again under its header.
+    const idle = document.querySelector<HTMLElement>(".call-strip");
+    expect(idle?.textContent).toContain("Ninguém está na chamada");
+    expect(idle?.textContent).not.toContain("eng");
     await click(screen().getAllByRole("button", { name: "Iniciar chamada" })[0] as HTMLElement);
     expect(state.calls.some((c) => c.method === "calls.start" && c.args[0] === ENG_ID)).toBe(true);
     await click(within(stage()).getByRole("button", { name: "Convidar um agente" }));
     const dialog = screen().getByRole("dialog", { name: "Convidar um agente" });
     await click(within(dialog).getByRole("button", { name: /Atlas/ }));
     expect(state.calls.some((c) => c.method === "calls.inviteAgent" && c.args[1] === ATLAS_ID)).toBe(true);
+  });
+
+  test("invite an agent: a search over the rows, and the inviting row stays, off, with the loader after its words", async () => {
+    const state = voiceChannel(seedState());
+    // The worst case the rows must hold: a long name and a long role, whole.
+    const like = state.agents.find((a) => a.id === ADA_ID);
+    if (like)
+      state.agents.push({
+        ...like,
+        id: "00000000-0000-4000-8000-0000000000d9",
+        name: "Maximiliano Bartholomew Fitzgerald",
+        handle: "maximiliano",
+        role: "Suporte para as contas corporativas na Europa e na Ásia",
+      });
+    state.voiceCalls = fakeVoiceCalls();
+    const api = createFakeApi(state);
+    let answer = () => {};
+    const invited = api.calls.inviteAgent;
+    api.calls.inviteAgent = (...args) =>
+      new Promise((ok) => {
+        answer = () => ok(invited(...args));
+      });
+    await renderApp(`/org/${ORG_ID}/c/${ENG_ID}`, { api });
+    await settle(6);
+    await click(screen().getAllByRole("button", { name: "Iniciar chamada" })[0] as HTMLElement);
+    await click(within(stage()).getByRole("button", { name: "Convidar um agente" }));
+    const dialog = screen().getByRole("dialog", { name: "Convidar um agente" });
+    const search = within(dialog).getByRole("searchbox", { name: "Buscar agente" });
+    await act(async () => fireEvent.change(search, { target: { value: "atl" } }));
+    expect(within(dialog).queryByRole("button", { name: /Ada/ })).toBeNull();
+    await act(async () => fireEvent.change(search, { target: { value: "" } }));
+    const atlas = within(dialog).getByRole("button", { name: /Atlas/ });
+    const ada = within(dialog).getByRole("button", { name: /Ada/ });
+    const slot = atlas.querySelector(".ac-mediarow__busy");
+    // The row's own end column, not an item in the wrapping head, so a long role can't push it onto a line of its own.
+    expect(slot?.parentElement).toBe(atlas);
+    expect(slot?.childElementCount).toBe(0);
+    await click(atlas);
+    // The same row, off, its loader in the room it kept; the other rows off with it.
+    expect(within(dialog).getByRole("button", { name: /Atlas/ })).toBe(atlas);
+    expect(atlas.getAttribute("aria-busy")).toBe("true");
+    expect(atlas.querySelector(".ac-mediarow__busy")).toBe(slot);
+    expect(slot?.childElementCount).toBe(1);
+    expect(atlas.closest("fieldset")?.disabled).toBe(true);
+    expect(ada.getAttribute("aria-busy")).toBeNull();
+    await act(async () => answer());
+    await settle(6);
+    expect(screen().queryByRole("dialog", { name: "Convidar um agente" })).toBeNull();
   });
 
   test("outside a voice channel: a bar with who is in the call, and its controls and Open in one row", async () => {
@@ -119,6 +205,7 @@ describe("calls in a conversation", () => {
     if (!bar) throw new Error("no call bar");
     const faces = [...bar.querySelectorAll<HTMLElement>(".call-strip__faces .call-face")];
     expect(faces).toHaveLength(2);
+    expect(bar.querySelector(".call-strip__who b")?.textContent).toBe("2 na chamada");
     const speaking = faces.filter((f) => f.querySelector<HTMLElement>(".ac-avatar")?.dataset.speaking !== undefined);
     expect(speaking.map((f) => f.getAttribute("aria-label"))).toEqual(["Ada"]);
     // The kit lays out its controls and what sits after leave in one row, icons only.
@@ -128,6 +215,18 @@ describe("calls in a conversation", () => {
     expect(bar.querySelector(".ac-btn__label")).toBeNull();
     await click(within(bar).getByRole("button", { name: "Abrir a chamada" }));
     expect(stage().textContent).toContain("Ada");
+  });
+
+  test("while the call connects, the bar says Connecting alone, never 0 in the call", async () => {
+    const state = seedState();
+    state.voiceCalls = fakeVoiceCalls({ room: { hang: true } });
+    await open(state);
+    await click(screen().getAllByRole("button", { name: "Iniciar chamada" })[0] as HTMLElement);
+    const bar = document.querySelector<HTMLElement>(".call-strip[data-channel]");
+    if (!bar) throw new Error("no call bar");
+    expect(bar.textContent).toContain("Conectando");
+    expect(bar.textContent).not.toContain("0 na chamada");
+    expect(bar.querySelector(".call-strip__who b")).toBeNull();
   });
 
   test("away from its conversation: the small window keeps the controls and Back in one row", async () => {
@@ -230,6 +329,35 @@ describe("the call's recap", () => {
   });
 });
 
+describe("the call's sounds", () => {
+  test("joining, muting and unmuting, then leaving each play their sound; a ring plays the ring", async () => {
+    const played: SoundName[] = [];
+    setSoundPlayer((name) => played.push(name));
+    try {
+      const state = withCall(seedState());
+      const r = await renderApp(`/org/${ORG_ID}/c/${ENG_ID}`, { api: createFakeApi(state) });
+      await settle(6);
+      await click(screen().getByRole("button", { name: "Entrar" }));
+      expect(played).toContain("callStart");
+      expect(played).not.toContain("agentJoin");
+      await click(within(stage()).getByRole("button", { name: "Silenciar" }));
+      expect(played.at(-1)).toBe("mute");
+      await click(within(stage()).getByRole("button", { name: "Silenciar" }));
+      expect(played.at(-1)).toBe("unmute");
+      await click(within(stage()).getByRole("button", { name: "Sair" }));
+      expect(played.at(-1)).toBe("callEnd");
+      const socket = r.sockets.sockets.find((s) => s.url.includes("/api/ws")) ?? r.sockets.last();
+      await act(async () => socket.open());
+      const ring = { type: "call.ringing", callId: "call-x", channelId: ENG_ID, from: { kind: "agent", id: ATLAS_ID } };
+      await act(async () => socket.push({ type: "event", scope: "user", event: ring }));
+      await settle(6);
+      expect(played.at(-1)).toBe("ring");
+    } finally {
+      setSoundPlayer(null);
+    }
+  });
+});
+
 describe("a call ringing me", () => {
   test("the ring names who calls; Answer joins that conversation's call, Decline tells the server", async () => {
     const state = withCall(seedState());
@@ -241,6 +369,10 @@ describe("a call ringing me", () => {
     await act(async () => socket.push({ type: "event", scope: "user", event: ring }));
     await settle(6);
     const dialog = screen().getByRole("dialog", { name: "Atlas está ligando" });
+    const order = within(dialog)
+      .getAllByRole("button")
+      .map((b) => b.textContent);
+    expect(order.indexOf("Recusar")).toBeLessThan(order.indexOf("Atender"));
     await click(within(dialog).getByRole("button", { name: "Recusar" }));
     expect(state.calls.some((c) => c.method === "calls.decline" && c.args[0] === "call-eng")).toBe(true);
     await act(async () => socket.push({ type: "event", scope: "user", event: ring }));
@@ -269,7 +401,28 @@ describe("a call ringing me from a DM I don't have yet", () => {
     await act(async () => socket.push({ type: "event", scope: "user", event: ring }));
     await settle(6);
     const dialog = screen().getByRole("dialog", { name: "Atlas está ligando" });
-    expect(dialog.textContent).not.toContain("Chamada de voz");
+    expect(dialog.textContent).not.toContain("Chamada de voz em");
+    expect(dialog.textContent).toContain("Chamada de voz");
+  });
+});
+
+describe("a ring with worst-case data", () => {
+  test("a long name from a long channel wraps, and Decline, Reply and Answer stay on one row", async () => {
+    const state = withCall(seedState());
+    for (const a of state.agents) if (a.id === ATLAS_ID) a.name = "Aleksandra Wiśniewska-Kowalczyk";
+    const eng = state.channels.find((c) => c.id === ENG_ID);
+    if (eng) eng.name = "quarterly-reconciliation-northwind-industries-holdings";
+    const r = await renderApp(`/org/${ORG_ID}/c/${ENG_ID}`, { api: createFakeApi(state) });
+    await settle(6);
+    const ring = { type: "call.ringing", callId: "call-eng", channelId: ENG_ID, from: { kind: "agent", id: ATLAS_ID } };
+    const socket = r.sockets.sockets.find((s) => s.url.includes("/api/ws")) ?? r.sockets.last();
+    await act(async () => socket.open());
+    await act(async () => socket.push({ type: "event", scope: "user", event: ring }));
+    await settle(6);
+    const dialog = screen().getByRole("dialog", { name: "Aleksandra Wiśniewska-Kowalczyk está ligando" });
+    expect(dialog.textContent).toContain("quarterly-reconciliation-northwind-industries-holdings");
+    for (const name of ["Recusar", "Responder", "Atender"])
+      expect(within(dialog).getByRole("button", { name })).toBeTruthy();
   });
 });
 
@@ -365,5 +518,49 @@ describe("worst-case data", () => {
     expect(bar.querySelectorAll(".call-face")).toHaveLength(5);
     for (const name of ["Silenciar", "Legendas", "Sair", "Abrir a chamada"])
       expect(within(bar).getByRole("button", { name })).toBeTruthy();
+  });
+});
+
+describe("who is in a call", () => {
+  /** Ada in #eng's call, Atlas in a DM's call between others. */
+  const inCalls = () => {
+    const state = withCall(seedState());
+    state.voiceCalls?.live.push({
+      id: "call-dm",
+      channelId: "dm-others",
+      kind: "dm",
+      state: "live",
+      startedAt: NOW.toISOString(),
+      endedAt: null,
+      endReason: null,
+      participants: [{ kind: "agent", id: ATLAS_ID, state: "in", voice: "on" }],
+    });
+    state.channelMembers[GENERAL_ID] = [
+      { type: "person", id: "u-walter" },
+      { type: "agent", id: ADA_ID },
+      { type: "agent", id: ATLAS_ID },
+    ];
+    return state;
+  };
+
+  test("another channel's members name the call's channel, never a DM", async () => {
+    await renderApp(`/org/${ORG_ID}/c/${GENERAL_ID}`, { api: createFakeApi(inCalls()) });
+    await settle(8);
+    const column = document.querySelector(".members-side") as HTMLElement;
+    expect(within(column).getByText("Em chamada em #eng")).toBeTruthy();
+    expect(within(column).getByText("Em chamada")).toBeTruthy();
+  });
+
+  test("an agent's sidebar row says its call over its work", async () => {
+    await renderApp(`/org/${ORG_ID}/c/${GENERAL_ID}`, { api: createFakeApi(inCalls()) });
+    await settle(8);
+    const row = (id: string) => document.querySelector(`[data-agent-row="${id}"] .sidebar__preview`)?.textContent;
+    expect(row(ADA_ID)).toBe("Em chamada em #eng");
+    expect(row(ATLAS_ID)).toBe("Em chamada");
+  });
+
+  test("the call's own channel says the call", async () => {
+    await open(inCalls());
+    expect(screen().getAllByText("Na chamada").length).toBeGreaterThan(0);
   });
 });

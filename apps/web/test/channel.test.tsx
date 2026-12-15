@@ -236,7 +236,7 @@ describe("Canal", () => {
     const card = screen().getByRole("group", { name: "Pedido de aprovação" });
     // Its values in words are a step away, under "Detalhes" (ADR 0273); the raw call never shows as `key=value`.
     expect(card.textContent).not.toContain("2026-10");
-    await act(async () => fireEvent.click(within(card).getByRole("button", { name: "Detalhes do pedido" })));
+    await act(async () => fireEvent.click(within(card).getByRole("button", { name: "Ver detalhes" })));
     await settle(2);
     expect(card.textContent).toContain("2026-10");
     expect(card.textContent).not.toContain("role=seller");
@@ -285,7 +285,7 @@ describe("Canal", () => {
     ]);
     const details = async (li: HTMLElement | undefined) => {
       if (!li) throw new Error("no request");
-      await act(async () => fireEvent.click(within(li).getByRole("button", { name: "Detalhes do pedido" })));
+      await act(async () => fireEvent.click(within(li).getByRole("button", { name: "Ver detalhes" })));
       await settle(2);
       return li.querySelector(".ap-exact__rows")?.textContent ?? "";
     };
@@ -348,7 +348,7 @@ describe("Canal", () => {
     expect(foot.querySelector(".ap-more")).toBeNull();
     const [first] = [...card.querySelectorAll(".rq__items > .rq__item")] as HTMLElement[];
     if (!first) throw new Error("no request");
-    await act(async () => fireEvent.click(within(first).getByRole("button", { name: "Detalhes do pedido" })));
+    await act(async () => fireEvent.click(within(first).getByRole("button", { name: "Ver detalhes" })));
     await settle(2);
     const always = within(first).getByRole("button", { name: "Aprovar sempre" });
     expect(always.getAttribute("aria-description")).toContain("de agora em diante");

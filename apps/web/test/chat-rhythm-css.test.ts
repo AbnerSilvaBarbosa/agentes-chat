@@ -6,6 +6,7 @@ const SHEETS = [
   "src/styles.css",
   "src/components/agent-actions.css",
   "src/components/artifacts/attachment-tiles.css",
+  "src/components/background-work.css",
   "src/components/blocks/blocks.css",
   "src/components/browser/browser.css",
   "src/components/chat-notices.css",
@@ -80,8 +81,9 @@ test("one token pair per look, the same numbers the phone reads", () => {
 });
 
 test("a card under a message stands the card gap off it, in its row or in one of its own, in every look", () => {
-  for (const { card } of Object.values(CHAT_RHYTHM))
-    expect(`${card}px`).toBe(last(":root", "--msg-card-gap") as string);
+  expect(CHAT_RHYTHM.bubbles.card).toBe(CHAT_RHYTHM.bubbles.part);
+  for (const style of ["left", "comfortable", "compact"] as const)
+    expect(`${CHAT_RHYTHM[style].card}px`).toBe(last(":root", "--msg-card-gap") as string);
   const gapped = (s: string, p: string, v: string) =>
     rules(css).some(
       (r) => r.selectors.some((x) => x.includes(s)) && r.declarations.some(([k, w]) => k === p && w === v),

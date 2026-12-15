@@ -5,7 +5,9 @@ import { join, relative } from "node:path";
 import "./app-state";
 
 const {
+  BUBBLE_X,
   CARD_PAD,
+  CHAT_CARD_EDGES,
   GROUPED_ROW,
   GROUPED_ROW_OF,
   SCREEN_X,
@@ -32,6 +34,8 @@ const files = (dir: string): string[] =>
 test("the phone's page rhythm: sides 16, cards 16 inside, a toolbar's controls 32 with a finger's target, grouped rows 52", () => {
   expect(SCREEN_X).toBe(16);
   expect(CARD_PAD).toBe(16);
+  expect(CHAT_CARD_EDGES.bubbles.x).toBe(BUBBLE_X);
+  expect(CHAT_CARD_EDGES.lines.x).toBe(CARD_PAD);
   expect(TOOL_H).toBe(32);
   // A finger's target: Apple's 44 points, Android's 48dp (its accessibility minimum, Material's interactive size).
   expect(TOUCH_OF).toEqual({ ios: 44, android: 48 });
