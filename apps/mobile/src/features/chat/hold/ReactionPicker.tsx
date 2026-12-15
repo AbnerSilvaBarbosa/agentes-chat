@@ -1,7 +1,7 @@
 import { type Message, useToggleReaction } from "@agenteschat/client";
 import { EMOJI_CATEGORIES, EMOJIS, type EmojiEntry, searchEmoji } from "@agenteschat/ui/emoji-data";
 import { useQueryClient } from "@tanstack/react-query";
-import { useMemo, useState } from "react";
+import { useDeferredValue, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
 import { CHROME_MAX_SCALE, EmptyState, GroupedHeader, PressScale, SearchField, Text } from "@/ui";
@@ -32,6 +32,8 @@ export function ReactionPicker({ message: m }: { message: Message }) {
     () => EMOJI_CATEGORIES.map((category) => ({ category, list: EMOJIS.filter((e) => e.category === category) })),
     [],
   );
+  // The faces come with the sheet, the other groups right after it: four hundred buttons at once held its opening.
+  const whole = useDeferredValue(true, false);
   const pick = (emoji: string) => {
     tapHaptic();
     toggle(reactionToggleOf(qc, orgId, m, meId, emoji));
@@ -68,7 +70,7 @@ export function ReactionPicker({ message: m }: { message: Message }) {
           <EmptyState size="inline" title={t("emoji.noResults")} />
         )
       ) : (
-        groups.map(({ category, list }) => (
+        (whole ? groups : groups.slice(0, 1)).map(({ category, list }) => (
           <View key={category}>
             <GroupedHeader>{t(`emoji.categories.${category}`)}</GroupedHeader>
             {grid(list)}
