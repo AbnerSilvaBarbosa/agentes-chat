@@ -1131,8 +1131,8 @@ export async function buildRunContext(
   const agentsDm = !background && isAgentOnlyDm(channel) && !isRoutineRoomKey(channel.dmKey);
   const samePerson = agentsDm ? await forSamePerson(db, run, fullHistory, trigger.id) : null;
   const scoped = samePerson ? samePerson.history : fullHistory;
-  // The final answer brought back to the main timeline already covers its thread up to that point. Reading
-  // both would repeat the result and bring back superseded progress. A later reply can still explain a follow-up.
+  // The final answer already covers the agents' progress up to that point. Keep what people said in the
+  // thread and any later replies as background for a follow-up.
   const shown = new Map<string, Date>();
   for (const m of scoped) {
     const rootId = m.meta.handOffResult && (m.meta.replyTo as ReplyRef | undefined)?.messageId;
@@ -1142,7 +1142,7 @@ export async function buildRunContext(
   const history = scoped.filter((m) => {
     if (!m.threadId || ownThread(m) || m.id === trigger.id) return true;
     const through = shown.get(m.threadId);
-    if ((through && m.createdAt <= through) || m.meta.notice || taskNotice(m)) return false;
+    if (m.meta.notice || taskNotice(m) || (m.authorType === "agent" && through && m.createdAt <= through)) return false;
     otherThreadMessages.add(m.id);
     return true;
   });
@@ -1483,8 +1483,8 @@ export async function buildRunContext(
 
   // A routine's background run: its routine block, time line and where it reports (ADR 0053 §4).
   const routine = background ? await routineContext(db, run, agent, trigger, zone, personal) : null;
-  const currentIndex = history.findIndex((m) => m.id === trigger.id);
-  const previous = history.findLast((m, i) => i < currentIndex && !otherThreadMessages.has(m.id));
+  const visibleHistory = otherThreadMessages.size ? history.filter((m) => !otherThreadMessages.has(m.id)) : history;
+  const previous = visibleHistory[visibleHistory.findIndex((m) => m.id === trigger.id) - 1];
   // The people here who live in another zone than the one "Now" is in (theirs, else the workspace's).
   const orgZone = routine ? null : await zoneOf(db, run.orgId, null);
   const elsewhere = orgZone ? zonesElsewhere(members, zone, orgZone, trigger.authorUserId) : [];

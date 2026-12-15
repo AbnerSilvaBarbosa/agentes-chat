@@ -299,6 +299,13 @@ test("the main timeline reads a hand-off result once and still sees later replie
     body: "Check staging.",
   });
   await write("I asked for a check.", root.id);
+  const detail = await insertMessage(f.db, {
+    orgId: f.org.id,
+    channelId: f.general.id,
+    threadId: root.id,
+    author: { type: "person", userId: f.owner.id },
+    body: "Use the beta build.",
+  });
   const reply = await write("All checks passed.", root.id);
   await write(reply.body, undefined, { handOffResult: { fromMessageId: reply.id }, replyTo: { messageId: root.id } });
   const later = await write("There is a new build.", root.id);
@@ -310,6 +317,7 @@ test("the main timeline reads a hand-off result once and still sees later replie
   const context = await buildRunContext(f.db, run, f.agent, { maxMessages: 10 });
   const history = context.messages.map((m) => m.content).join("\n");
   expect(history).not.toContain("I asked for a check.");
+  expect(history).toContain(`[ana, in another thread (${messageLink(f.org.id, detail)})]: ${detail.body}`);
   expect(history.split(reply.body)).toHaveLength(2);
   expect(context.messages.filter((m) => m.role === "assistant")).toHaveLength(1);
   expect(context.messages.at(-1)?.content).toContain(messageLink(f.org.id, later));
