@@ -106,7 +106,9 @@ test("live_insights asks for the days and dimensions with the token, and the sam
   expect(read.reused).toBeUndefined();
   expect(clarity.calls).toHaveLength(1);
   const [sent] = clarity.calls;
-  expect(sent?.url.origin + sent?.url.pathname).toBe("https://www.clarity.ms/export-data/api/v1/project-live-insights");
+  expect(`${sent?.url.origin}${sent?.url.pathname}`).toBe(
+    "https://www.clarity.ms/export-data/api/v1/project-live-insights",
+  );
   expect(Object.fromEntries(sent?.url.searchParams ?? [])).toEqual({
     numOfDays: "2",
     dimension1: "OS",
