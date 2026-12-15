@@ -417,10 +417,6 @@ export const Sidebar = memo(function Sidebar() {
   // The agents' presence and lines (ADR 0084): the one place that polls them; every face reads the same list. Their
   // work for me, workspace-wide (the addendum of 2026-11-13): who works and who waits, wherever it runs.
   const agentStatuses = useAgentStatuses(orgId).data;
-  const workKey = (agentStatuses ?? [])
-    .flatMap((s) => (s.work && s.work.state !== "later" ? [`${s.agentId}:${s.work.state}`] : []))
-    .sort()
-    .join();
   // The tab's title: "(3) agentes.chat", what the sidebar's numbers add up to (agents it doesn't list left out).
   const hiddenAgents = useMemo(() => hiddenAgentIds(org, dir.agents), [org, dir.agents]);
   useUnreadTitle(orgId, hiddenAgents);
@@ -450,17 +446,17 @@ export const Sidebar = memo(function Sidebar() {
 
   // Who works now: a run this tab hears, or the agents' list (work handed off in two agents' DM too). Who waits on
   // someone or is in line.
-  const busyKey = useStreams((st) => [...runningAgents(st)].sort().join());
+  const running = useStreams((st) => [...runningAgents(st)]);
   const { busy, waits } = useMemo(() => {
-    const work = workKey ? workKey.split(",").map((w) => w.split(":") as [string, string]) : [];
-    return {
-      busy: new Set([
-        ...(busyKey ? busyKey.split(",") : []),
-        ...work.flatMap(([id, s]) => (s === "working" ? [id] : [])),
-      ]),
-      waits: new Set(work.flatMap(([id, s]) => (s === "working" ? [] : [id]))),
-    };
-  }, [busyKey, workKey]);
+    const busy = new Set(running);
+    const waits = new Set<string>();
+    for (const { agentId, work } of agentStatuses ?? []) {
+      if (!work || work.state === "later") continue;
+      if (work.state === "working") busy.add(agentId);
+      else waits.add(agentId);
+    }
+    return { busy, waits };
+  }, [running, agentStatuses]);
   // How many of the workspace's agents are working now: the sky at the bottom rises with it.
   const working = dir.agents.filter((a) => busy.has(a.id)).length;
   // Narrow screens: the sidebar is a drawer (id, open state, close on link / swipe).
@@ -1950,10 +1946,7 @@ function AgentRow({
 }) {
   const { t, i18n } = useTranslation();
   const { org, me } = useOrg();
-  const streamKey = useStreams((st) => `${agentStateIn(st, a.id)}\0${agentWorkingIn(st, a.id) ?? ""}`);
-  const sep = streamKey.indexOf("\0");
-  const state = streamKey.slice(0, sep) as ReturnType<typeof agentStateIn>;
-  const workingIn = streamKey.slice(sep + 1) || null;
+  const [state, workingIn] = useStreams((st) => [agentStateIn(st, a.id), agentWorkingIn(st, a.id)] as const);
   // Its presence from its work and its line (ADR 0084): the badge on its face, both in the row's title (no emoji in
   // the list: the line shows where the agent is opened).
   const shown = useAgentPresence(a.id);
