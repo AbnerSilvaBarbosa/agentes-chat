@@ -26,6 +26,7 @@ import {
   updateWidget,
 } from "../src";
 import type { WidgetRecipeRequest } from "../src/dashboards/recipe-field";
+import { HALF_HOUR } from "../src/dashboards/recipe-store";
 import { customerDatabase } from "./database-fixtures";
 import { type Fixture, SECRET, setup } from "./fixtures";
 import { pairMachine, RUNNER } from "./machine-fixtures";
@@ -106,13 +107,14 @@ async function fixture(source: ToolSource, script: Script) {
   };
 }
 
-async function store() {
+async function store(onRead?: () => Promise<void>) {
   const state = { body: "<p>Plano Pro mensal: R$ 100,00</p>", requests: 0 };
   const source = createWebToolSource({
     resolveHost: async () => ["93.184.216.34"],
     fetch: async (address) => {
       if (String(address) !== url) throw new Error("unexpected URL");
       state.requests++;
+      await onRead?.();
       return new Response(state.body, { headers: { "Content-Type": "text/html" } });
     },
   });
@@ -146,6 +148,34 @@ test("a verified read stays private, a manual refresh reviews it, and a new ques
   await updateWidget(s.deps, f.owner.id, f.org.id, s.w.id, { prompt: "Preço anual em reais." });
   expect(await s.recipes()).toEqual([]);
   expect(await s.readings()).toEqual([]);
+});
+
+test("an edit during the agent's read cannot teach the old recipe under a new question", async () => {
+  const s = await store(async () => {
+    await updateWidget(s.deps, f.owner.id, f.org.id, s.w.id, { prompt: "Preço anual em reais." });
+  });
+  const { view } = await s.run("manual");
+  expect(view.prompt).toBe("Preço anual em reais.");
+  expect(await s.recipes()).toEqual([]);
+  expect(await s.readings()).toEqual([]);
+});
+
+test("a due review uses the agent once and renews the source for subsequent reads", async () => {
+  const s = await store();
+  await s.run("manual");
+  const [initial] = await s.recipes();
+  const before = f.provider.calls.length;
+  await f.db.update(recipes).set({ reviewedAt: new Date(Date.now() - 8 * 86_400_000) });
+  await s.run();
+  const after = f.provider.calls.length;
+  expect(after).toBeGreaterThan(before);
+  expect(s.state.requests).toBe(2);
+  const [next] = await s.recipes();
+  expect(next?.stepId).not.toBe(initial?.stepId);
+  expect(next?.fingerprint).toBe(initial?.fingerprint);
+  await s.run();
+  expect(s.state.requests).toBe(3);
+  expect(f.provider.calls.length).toBe(after);
 });
 
 test("a scheduled web KPI uses one GET, no model and the normal widget ledger", async () => {
@@ -339,6 +369,10 @@ test("hard limits notify once per incident without asking a judge, then rearm on
   expect(judge.calls).toHaveLength(0);
   expect(f.provider.calls.length).toBe(before);
   expect(await notificationsOf(f, "widget_alert")).toHaveLength(1);
+  for (const enabled of [false, true])
+    await updateWidget(s.deps, f.owner.id, f.org.id, s.w.id, { alert: { enabled, condition: "< 80" } });
+  expect((await s.run()).update?.alert).toContain("R$ 79");
+  expect(f.provider.calls.length).toBe(before);
 });
 
 test("only a candidate reaches the judge and the judge gets facts, never the page, URL, or instructions", async () => {
@@ -376,11 +410,19 @@ test("a contextual alert goes to the judge, and a missing or inconclusive answer
   await s.run("manual");
   const condition = "Abaixo do preço da semana passada.";
   await updateWidget(s.deps, f.owner.id, f.org.id, s.w.id, { alert: { enabled: true, condition } });
+  const weekAgo = Math.floor(Date.now() / HALF_HOUR) * HALF_HOUR - 7 * 86_400_000;
+  // Cover both sides of a half-hour boundary while the run is being queued.
+  await f.db
+    .insert(samples)
+    .values(
+      [weekAgo, weekAgo + HALF_HOUR].map((at) => ({ orgId: f.org.id, widgetId: s.w.id, at: new Date(at), value: 90 })),
+    );
   const before = f.provider.calls.length;
   const judge = createFakeJudge(() => "normal");
   f.context.judge = judge;
   expect((await s.run()).update?.alert).toBeNull();
   expect(judge.calls[0]?.state).toMatchObject({ condition, current: 100 });
+  expect(judge.calls[0]?.state.weeks).toEqual([90, null, null, null, null, null, null, null]);
   expect(f.provider.calls.length).toBe(before);
   for (const verdict of ["review", undefined]) {
     f.context.judge = createFakeJudge(() => verdict);

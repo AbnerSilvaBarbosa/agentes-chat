@@ -679,6 +679,7 @@ export async function applyWidgetUpdate(
   const alert =
     widget.alertEnabled && !widget.draft && update.alert?.trim() ? update.alert.trim().slice(0, ALERT_MAX) : null;
   const summary = (update.summary ?? "").replace(/\s+/g, " ").trim().slice(0, SUMMARY_MAX);
+  const request = rr.agentRunId === input.agentRunId ? update.recipe : undefined;
   const now = nowOf(deps);
 
   const row = await db.transaction(async (tx) => {
@@ -720,12 +721,12 @@ export async function applyWidgetUpdate(
         and(
           eq(dashboardWidgets.orgId, orgId),
           eq(dashboardWidgets.id, widget.id),
-          replay ? eq(dashboardWidgets.updatedAt, replay.updatedAt) : undefined,
+          replay || request ? eq(dashboardWidgets.updatedAt, widget.updatedAt) : undefined,
         ),
       )
       .returning();
     if (!updated) throw new ConflictError("The widget changed while reading", "widget.read_changed");
-    await saveWidgetReading(tx, updated, spec, input.agentRunId, now, Boolean(alert), update.recipe, replay);
+    await saveWidgetReading(tx, { ...widget, prompt }, spec, input.agentRunId, now, Boolean(alert), request, replay);
     await tx.insert(dashboardWidgetUpdates).values({
       orgId,
       widgetId: widget.id,

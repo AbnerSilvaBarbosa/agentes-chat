@@ -1,4 +1,4 @@
-import { and, type Executor, eq, inArray, lt, schema, sql } from "@agenteschat/db";
+import { and, type Executor, eq, gte, inArray, lt, schema, sql } from "@agenteschat/db";
 import type { KpiWidgetSpec, WidgetSpec } from "@agenteschat/ui/widgets/spec";
 import { sha256 } from "../crypto";
 import { ConflictError } from "../errors";
@@ -8,7 +8,7 @@ import type { ToolContext } from "../tools/types";
 import { type ReadKind, simpleKpi, verifiedField, type WidgetRecipeRequest } from "./recipe-field";
 import type { WidgetRow } from "./types";
 
-const { agentRunSteps: steps, dashboardWidgetRecipes: recipes, dashboardWidgetSamples: samples } = schema;
+const { agentRuns, agentRunSteps: steps, dashboardWidgetRecipes: recipes, dashboardWidgetSamples: samples } = schema;
 type Recipe = typeof recipes.$inferSelect;
 type Replay = NonNullable<ToolContext["widgetReplay"]>;
 export const HALF_HOUR = 30 * 60 * 1000;
@@ -49,8 +49,13 @@ async function prove(
   const recorded = await db
     .select({ id: steps.id, kind: steps.kind, data: steps.data })
     .from(steps)
+    .innerJoin(agentRuns, eq(agentRuns.id, steps.runId))
     .where(
       and(
+        // An edit while the agent worked must not teach the old measurement under the new instructions.
+        eq(agentRuns.orgId, widget.orgId),
+        eq(agentRuns.agentId, widget.agentId),
+        gte(agentRuns.startedAt, widget.updatedAt),
         eq(steps.orgId, widget.orgId),
         eq(steps.runId, runId),
         inArray(steps.kind, ["tool_call", "tool_result"]),
@@ -91,7 +96,7 @@ export async function forgetWidgetRecipe(db: Executor, widget: Pick<WidgetRow, "
   await db.delete(recipes).where(and(eq(recipes.orgId, widget.orgId), eq(recipes.widgetId, widget.id)));
 }
 
-/** Part of the same transaction as the displayed data. Failed readings never enter the series. */
+/** The widget still has its pre-update timestamp. Failed readings never enter the series. */
 export async function saveWidgetReading(
   tx: Executor,
   widget: WidgetRow,

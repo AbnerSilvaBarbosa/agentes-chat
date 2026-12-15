@@ -1204,6 +1204,19 @@ export async function updateWidget(
       .where(and(eq(dashboardWidgets.orgId, orgId), eq(dashboardWidgets.id, widget.id)))
       .returning();
     if (set.prompt !== undefined || set.agentId !== undefined || target) await forgetWidgetRecipe(tx, widget);
+    else if (
+      patch.alert &&
+      (set.alertEnabled !== widget.alertEnabled ||
+        set.alertCondition !== widget.alertCondition ||
+        set.alertUserId !== widget.alertUserId)
+    ) {
+      // Turning a rule off and on between readings starts a new watch, keeping the same measurements.
+      const recipes = schema.dashboardWidgetRecipes;
+      await tx
+        .update(recipes)
+        .set({ activeAlert: null })
+        .where(and(eq(recipes.orgId, orgId), eq(recipes.widgetId, widget.id)));
+    }
     return row;
   });
   let row = updated ?? widget;
