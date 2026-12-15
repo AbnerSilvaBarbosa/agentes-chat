@@ -8644,7 +8644,9 @@ article.ac-msg[data-look="bubbles"] {
   .ac-msg__text {
   border-top-left-radius: var(--bubble-r);
 }
-.ac-msg[data-look="bubbles"]:not(:has(> .ac-msg__body > .ac-msg__text)) + .ac-msg[data-look="bubbles"] .ac-msg__text {
+/* Message knows which rows have no text. Searching each row again when a bubble arrives makes
+   WebKit restyle the whole history on a single append. */
+.ac-msg[data-look="bubbles"][data-bare] + .ac-msg[data-look="bubbles"] .ac-msg__text {
   border-top-left-radius: var(--bubble-r);
   border-top-right-radius: var(--bubble-r);
 }
@@ -8823,7 +8825,7 @@ article.ac-msg[data-bubble-face]:not(:has(> .ac-msg__bubble-time)) {
 .ac-msg--own:is(:hover, :focus-within, [data-menu-open="true"]) .ac-msg__bubble-check,
 .ac-msg:not(.ac-msg--own):is(
     :has(.ac-msg__text:hover),
-    :hover:not(:has(.ac-msg__text)),
+    :hover[data-bare],
     :focus-within,
     [data-menu-open="true"]
   )

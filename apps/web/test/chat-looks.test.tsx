@@ -73,6 +73,23 @@ async function openDm(prefs?: ChatPrefs) {
   await settle(10);
 }
 
+test("a standalone card stops the bubble join until the same row gains words", () => {
+  const { container, rerender } = render(
+    <Row author="Ada" time="12:00" grouped bare>
+      <div>Arquivo</div>
+    </Row>,
+  );
+  const turn = container.querySelector("article");
+  expect(turn?.hasAttribute("data-bare")).toBe(true);
+  rerender(
+    <Row author="Ada" time="12:00" grouped>
+      <MessageText>Pronto</MessageText>
+    </Row>,
+  );
+  expect(container.querySelector("article")).toBe(turn);
+  expect(turn?.hasAttribute("data-bare")).toBe(false);
+});
+
 describe("the defaults", () => {
   test("in a group, a single incoming bubble has its name above and the profile at its base", async () => {
     await openChannel();
