@@ -277,7 +277,7 @@ function TextPage({ name, mime, source, markdown }: { name: string; mime: string
           <View style={styles.toggle}>
             <RawToggle on={raw} onPress={() => setRaw((r) => !r)} />
           </View>
-        ) : null
+        ) : undefined
       }
       renderItem={({ item }) => <TextPiece text={item} language={language} />}
     />
