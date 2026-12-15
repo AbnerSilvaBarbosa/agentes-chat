@@ -560,19 +560,41 @@ export function emojiQuery(text: string, caret: number): { start: number; query:
  */
 function useOneLinePlaceholder(ref: RefObject<HTMLTextAreaElement | null>, placeholder: string | undefined) {
   const [fits, setFits] = useState(true);
+  const measured = useRef<{ text: string; type: string; width: number; fonts?: Promise<FontFaceSet> } | null>(null);
   useLayoutEffect(() => {
     const el = ref.current;
     if (!el || !placeholder?.includes(" · ")) return;
     let live = true;
     const measure = () => {
       // Hidden (a closed panel): it keeps the last answer.
-      if (!live || !el.clientWidth) return;
+      if (!live) return;
+      const available = el.clientWidth;
+      if (!available) return;
       const s = getComputedStyle(el);
+      const room = available - (Number.parseFloat(s.paddingLeft) || 0) - (Number.parseFloat(s.paddingRight) || 0);
+      const { fontFamily, fontSize, fontStyle, fontWeight, fontStretch, fontSizeAdjust, fontFeatureSettings } = s;
+      const type = [
+        fontFamily,
+        fontSize,
+        fontStyle,
+        fontWeight,
+        fontStretch,
+        fontSizeAdjust,
+        fontFeatureSettings,
+        s.letterSpacing,
+      ].join("\n");
+      // An Activity reveal and a ResizeObserver delivery can see the same words in the same type. A new
+      // font load has its own ready promise, even if the CSS still names the same family.
+      const fonts = document.fonts;
+      const last = measured.current;
+      if (last?.text === placeholder && last.type === type && last.fonts === fonts?.ready) {
+        setFits(last.width <= room);
+        return;
+      }
       // The words laid out in the box's own type. A canvas can't stand in for it: it knows neither the app's
       // font-size-adjust nor its font features, so it measured them narrower than the box draws them.
       const probe = document.createElement("span");
       probe.textContent = placeholder;
-      const { fontFamily, fontSize, fontStyle, fontWeight, fontStretch, fontSizeAdjust, fontFeatureSettings } = s;
       Object.assign(probe.style, {
         position: "absolute",
         visibility: "hidden",
@@ -589,8 +611,7 @@ function useOneLinePlaceholder(ref: RefObject<HTMLTextAreaElement | null>, place
       (el.parentElement ?? document.body).append(probe);
       const width = probe.getBoundingClientRect().width;
       probe.remove();
-      // A style not computed yet gives "" (NaN), which would read as no room at all.
-      const room = el.clientWidth - (Number.parseFloat(s.paddingLeft) || 0) - (Number.parseFloat(s.paddingRight) || 0);
+      measured.current = fonts?.status === "loading" ? null : { text: placeholder, type, width, fonts: fonts?.ready };
       // No slack: the probe is the box's own layout, so words that end flush with its edge still draw whole.
       setFits(width <= room);
     };
@@ -639,12 +660,12 @@ function useWideText(ref: RefObject<HTMLTextAreaElement | null>, value: string):
   const [wide, setWide] = useState(false);
   // The last text found not to fit beside the tools: added to (`fitText`'s `grows`), it can't fit either.
   const tooLong = useRef<string | null>(null);
-  // Cache one-line min-height per textarea element instead of calling `getComputedStyle(el)` on every keystroke.
-  const oneLineCache = useRef<{ el: HTMLTextAreaElement; px: number } | null>(null);
   useLayoutEffect(() => {
     const el = ref.current;
-    const row = el?.closest<HTMLElement>(".ac-composer__row");
-    if (!el || !row || !value) {
+    if (!el || !value) {
+      // An empty composer already has rows=1 and a single-line placeholder. Drop the previous draft's
+      // height without making the browser lay out the conversation to measure an empty line.
+      if (el?.style.height) el.style.removeProperty("height");
       tooLong.current = null;
       setWide(false);
       return;
@@ -653,11 +674,9 @@ function useWideText(ref: RefObject<HTMLTextAreaElement | null>, value: string):
       setWide(true);
       return;
     }
-    // A line's border-box height, with the same 2px of slack on both ways.
-    if (oneLineCache.current?.el !== el) {
-      oneLineCache.current = { el, px: (Number.parseFloat(getComputedStyle(el).minHeight) || 0) + 2 };
-    }
-    const oneLine = oneLineCache.current.px;
+    if (wide && tooLong.current !== null && value.startsWith(tooLong.current)) return;
+    // A line's border-box height can change with the text size or the viewport.
+    const oneLine = (Number.parseFloat(getComputedStyle(el).minHeight) || 0) + 2;
     // `useAutoGrow` already wrote `el.style.height` in the preceding layout effect; reading it avoids a second forced
     // synchronous layout (`el.offsetHeight`) on every single keystroke.
     const measuredHeight = el.style.height.endsWith("px") ? Number.parseFloat(el.style.height) : el.offsetHeight;
@@ -669,9 +688,10 @@ function useWideText(ref: RefObject<HTMLTextAreaElement | null>, value: string):
       }
       return;
     }
-    if (tooLong.current !== null && value.startsWith(tooLong.current)) return;
     // More than a line across the whole card can't be one beside the tools.
     if (measuredHeight > oneLine) return;
+    const row = el.closest<HTMLElement>(".ac-composer__row");
+    if (!row) return;
     const tools = [...row.querySelectorAll<HTMLElement>(":scope > .ac-composer__tools")];
     if (oneLineAt(el, el.offsetWidth - tools.reduce((sum, t) => sum + t.offsetWidth, 0), oneLine)) setWide(false);
     else tooLong.current = value;
@@ -770,12 +790,14 @@ export function Composer({
   // Deduplicate `track(text, caret)` when `onChange` and `onSelect` fire back-to-back on every keystroke.
   const lastTracked = useRef<{ text: string; caret: number } | null>(null);
 
-  useAutoGrow(ref, value);
+  useAutoGrow(ref, value, value.length > 0);
   const wide = useWideText(ref, value);
   // Once the text is in: the caret after an inserted mention, or a selection put back.
   useLayoutEffect(() => {
+    if (lastTracked.current?.text !== value) lastTracked.current = null;
     // The box emptied without a keystroke (the message went out, a draft was cleared): no list stays open over it.
     if (!value) {
+      setDismissed(null);
       setToken(null);
       setLinkToken(null);
       setChannelToken(null);
