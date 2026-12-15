@@ -259,4 +259,5 @@ Short records of decisions that shape the backend. One file per decision, number
 | [0305](0305-browser-tab-groups.md) | Native Chromium groups and toolbar indicators for an agent's tabs (proposed) |
 | [0306](0306-windows-title-bar.md) | The desktop app draws its own title bar on Windows: no frame of the system's, the kit's window buttons on each page of the main window (`window_button`, how the window is on `<html>`), Snap Layouts through a window of the app's over the maximize button, the system's bar back for a page that draws none (proposed) |
 | [0307](0307-home-screen-widgets.md) | Dashboard widgets on the phone's Home Screen, chosen per device and shown by WidgetKit and Android app widgets (proposed) |
+| [0308](0308-widget-read-recipes.md) | Scheduled widgets reuse a verified read under the current grants, with a bounded history, a small judge for contextual alerts and the agent for review (proposed) |
 | [0309](0309-file-only-public-links.md) | Each public Drive link opens one saved file. The upgrade revokes Drive and folder links (proposed) |

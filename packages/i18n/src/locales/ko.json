@@ -3462,15 +3462,6 @@
     "title": "팀의 한 주",
     "dayTitle": "오늘의 정리",
     "suggestions_other": "제안 {{count}}개",
-    "stat": {
-      "done": "완료된 실행",
-      "stuck": "멈춘 작업",
-      "waiting": "나를 기다리는 일",
-      "budget": "이번 달 {{budget}} 중"
-    },
-    "worked": "잘된 일",
-    "workedRuns_other": "{{name}} 님이 #{{channel}}에서 작업 {{count}}개를 했어요",
-    "workedTasks_other": "{{name}} 님이 작업 {{count}}개를 끝냈어요",
     "improve": "개선할 일",
     "needsYou": "확인이 필요해요",
     "approvals": {

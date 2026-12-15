@@ -3602,17 +3602,6 @@
     "dayTitle": "Günün özeti",
     "suggestions_one": "{{count}} öneri",
     "suggestions_other": "{{count}} öneri",
-    "stat": {
-      "done": "tamamlanan çalıştırma",
-      "stuck": "takıldı",
-      "waiting": "seni bekliyor",
-      "budget": "bu ay {{budget}} bütçenin"
-    },
-    "worked": "İşe yarayanlar",
-    "workedRuns_one": "{{name}}, #{{channel}} kanalında {{count}} iş yaptı",
-    "workedRuns_other": "{{name}}, #{{channel}} kanalında {{count}} iş yaptı",
-    "workedTasks_one": "{{name}} {{count}} görevi kapattı",
-    "workedTasks_other": "{{name}} {{count}} görevi kapattı",
     "improve": "İyileştirilecekler",
     "needsYou": "Sana ihtiyaç var",
     "approvals": {

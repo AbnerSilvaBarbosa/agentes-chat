@@ -3888,17 +3888,6 @@ export const ptBR = {
     dayTitle: "Resumo do dia",
     suggestions_one: "{{count}} sugestão",
     suggestions_other: "{{count}} sugestões",
-    stat: {
-      done: "execuções concluídas",
-      stuck: "travaram",
-      waiting: "esperam você",
-      budget: "de {{budget}} no mês",
-    },
-    worked: "Funcionou",
-    workedRuns_one: "{{name}} fez {{count}} trabalho em #{{channel}}",
-    workedRuns_other: "{{name}} fez {{count}} trabalhos em #{{channel}}",
-    workedTasks_one: "{{name}} fechou {{count}} tarefa",
-    workedTasks_other: "{{name}} fechou {{count}} tarefas",
     improve: "Para melhorar",
     needsYou: "Precisa de você",
     approvals: {

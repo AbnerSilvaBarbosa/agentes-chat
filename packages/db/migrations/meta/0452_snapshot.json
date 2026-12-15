@@ -1,5 +1,5 @@
 {
-  "id": "6c4cee76-ba21-4367-aef4-caedc3004dbf",
+  "id": "ecae2f5c-f1a1-4b14-9dee-73fc9d2cff4a",
   "prevId": "a17fea0b-f8a8-49b3-a2c9-eaac75a11f79",
   "version": "7",
   "dialect": "postgresql",
@@ -9868,6 +9868,147 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
+    "public.dashboard_widget_recipes": {
+      "name": "dashboard_widget_recipes",
+      "schema": "",
+      "columns": {
+        "widget_id": {
+          "name": "widget_id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "org_id": {
+          "name": "org_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "step_id": {
+          "name": "step_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "field": {
+          "name": "field",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "fingerprint": {
+          "name": "fingerprint",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "reviewed_at": {
+          "name": "reviewed_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "active_alert": {
+          "name": "active_alert",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "dashboard_widget_recipes_widget_id_dashboard_widgets_id_fk": {
+          "name": "dashboard_widget_recipes_widget_id_dashboard_widgets_id_fk",
+          "tableFrom": "dashboard_widget_recipes",
+          "tableTo": "dashboard_widgets",
+          "columnsFrom": [
+            "widget_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "dashboard_widget_recipes_org_id_organizations_id_fk": {
+          "name": "dashboard_widget_recipes_org_id_organizations_id_fk",
+          "tableFrom": "dashboard_widget_recipes",
+          "tableTo": "organizations",
+          "columnsFrom": [
+            "org_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.dashboard_widget_samples": {
+      "name": "dashboard_widget_samples",
+      "schema": "",
+      "columns": {
+        "widget_id": {
+          "name": "widget_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "org_id": {
+          "name": "org_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "at": {
+          "name": "at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "value": {
+          "name": "value",
+          "type": "double precision",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "dashboard_widget_samples_widget_id_dashboard_widget_recipes_widget_id_fk": {
+          "name": "dashboard_widget_samples_widget_id_dashboard_widget_recipes_widget_id_fk",
+          "tableFrom": "dashboard_widget_samples",
+          "tableTo": "dashboard_widget_recipes",
+          "columnsFrom": [
+            "widget_id"
+          ],
+          "columnsTo": [
+            "widget_id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "dashboard_widget_samples_widget_id_at_pk": {
+          "name": "dashboard_widget_samples_widget_id_at_pk",
+          "columns": [
+            "widget_id",
+            "at"
+          ]
+        }
+      },
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
     "public.dashboard_widget_updates": {
       "name": "dashboard_widget_updates",
       "schema": "",
@@ -10479,13 +10620,6 @@
           "notNull": true,
           "default": false
         },
-        "workspace_default": {
-          "name": "workspace_default",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": true,
-          "default": false
-        },
         "position": {
           "name": "position",
           "type": "double precision",
@@ -10568,22 +10702,6 @@
           ],
           "isUnique": false,
           "where": "\"dashboards\".\"deleted_at\" is null",
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "dashboards_one_default": {
-          "name": "dashboards_one_default",
-          "columns": [
-            {
-              "expression": "org_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": true,
-          "where": "\"dashboards\".\"workspace_default\"",
           "concurrently": false,
           "method": "btree",
           "with": {}

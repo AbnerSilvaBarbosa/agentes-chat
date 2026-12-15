@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 import type { PubSub } from "@agenteschat/adapters";
 import { PERMISSION_TOOL } from "@agenteschat/adapters";
 import { and, type Database, desc, type Executor, eq, gt, inArray, isNull, or, schema, sql } from "@agenteschat/db";
+import { serverText } from "@agenteschat/i18n";
 import { managesAgent, ownsAgent, REACH_COLUMNS } from "./audience";
 import { accountablePerson, messagePrincipal, messageRoot, type RunAuthority, runPrincipal } from "./authority";
 import {
@@ -23,6 +24,7 @@ import type { Judge } from "./judge";
 import { insertMessage, type Message, messageView } from "./messages";
 import { requireActiveMembership } from "./organizations";
 import { enqueue } from "./outbox";
+import { personLocale } from "./requester";
 import { ACTIVE_RUN_STATUSES } from "./run-inbox";
 import { deliverNoticeToRun } from "./run-resume";
 import { type AgentRun, replyThreadOf } from "./runs";
@@ -818,6 +820,8 @@ export async function postAutonomyDigests(deps: { db: Database; pubsub?: PubSub 
   for (const d of due) {
     if (!d.channelId) continue;
     const forUserId = await ownerOfAgent(db, d.orgId, d.agentId);
+    // The line is read as the agent speaking: in its owner's language, never fixed English.
+    const locale = await personLocale(db, forUserId);
     const message = await db.transaction(async (tx) => {
       const items = await tx
         .update(autonomySignals)
@@ -848,7 +852,7 @@ export async function postAutonomyDigests(deps: { db: Database; pubsub?: PubSub 
         orgId: d.orgId,
         channelId: d.channelId as string,
         author: { type: "agent", agentId: d.agentId, runId: null, hop: 1, stretchId: null },
-        body: `${items.length} alerts looked known or harmless, so I didn't work on them:\n${lines}`,
+        body: `${serverText(locale, "chat.body.autonomy_digest", { count: String(items.length) })}\n${lines}`,
         meta: {
           autonomyNote: { kind: "digest", forUserId },
           bodyCode: "autonomy_digest",
