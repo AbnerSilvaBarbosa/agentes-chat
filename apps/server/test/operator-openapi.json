@@ -155,6 +155,13 @@
                 "heapTotalBytes": {
                   "type": "integer"
                 },
+                "externalBytes": {
+                  "type": ["integer", "null"],
+                  "description": "Memory outside the JS heap (strings and buffers held natively); null: not recorded yet."
+                },
+                "arrayBuffersBytes": {
+                  "type": ["integer", "null"]
+                },
                 "eventLoopP99Ms": {
                   "type": ["number", "null"],
                   "description": "How late its event loop ran what was due over its last minute; null before one ended."
@@ -237,6 +244,10 @@
                     "required": ["reports"]
                   },
                   "description": "What the apps that reported to it over its last minute measured, by platform (`ios`, `android`, `web`, and the desktop app on each system: `macos`, `windows`, `linux`): cold start to the first screen and to the first rows, JavaScript stalls, heap, the desktop's web view memory (`webviewBytes`), reads after each return to the app, socket reconnects. Null: no report."
+                },
+                "machineHellosBusy": {
+                  "type": "integer",
+                  "description": "Computers' reconnects it turned away busy over its last minute (`MACHINE_HELLOS_AT_ONCE`): each tries again 2 to 10 seconds later. Many after a restart is the cap at work, not computers down."
                 }
               },
               "required": [
@@ -248,11 +259,14 @@
                 "rssBytes",
                 "heapUsedBytes",
                 "heapTotalBytes",
+                "externalBytes",
+                "arrayBuffersBytes",
                 "eventLoopP99Ms",
                 "eventLoopMaxMs",
                 "heapSnapshot",
                 "routes",
-                "clientVitals"
+                "clientVitals",
+                "machineHellosBusy"
               ]
             },
             "description": "Every process on this database that wrote its vitals in the last 5 minutes (the app's and every worker's), the newest first."

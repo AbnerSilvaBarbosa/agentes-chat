@@ -66,7 +66,7 @@ import { runAsker } from "./ai-accounts/reply";
 import { type AgentAi, agentAiState, noAiReasonOf, ownNotSignedIn } from "./ai-status";
 import { heldBehind, markNotRun, notRunAfter, notRunText, wakeLine } from "./approval-order";
 import { deciderName, publishApproval } from "./approvals";
-import { withFileFacts } from "./artifacts";
+import { readersSee, withFileFacts } from "./artifacts";
 import { judgeAskKind, recordAskKind } from "./asks";
 import { accountablePerson, fedByRoutine, fedByWebhook, fromApp, personOfMessage, runAuthority } from "./authority";
 import {
@@ -213,7 +213,9 @@ import {
   announceConsultationChange,
   answersHandOffs,
   answersOpen,
+  asksThroughAsker,
   consultedInBackground,
+  filesHandedTo,
   onConsultedRunFinished,
 } from "./consultations";
 import {
@@ -432,6 +434,7 @@ import {
   type PauseRequests,
   postPauseCards,
   publishPauseCards,
+  REPLY_FILES_MAX,
   type RunToolScope,
   runMessageMeta,
   type StartedRoutineRun,
@@ -1461,6 +1464,8 @@ export async function executeRun(deps: EngineDeps, runId: string, options: RunJo
     steerGate.close();
     clearInterval(heartbeat);
     unregisterRunAbort(runId, abort);
+    // Words held for a step line no call took (the run ended, failed or paused first) would stay for the process's life.
+    takeStepWords(runId);
     const browsed = takeBrowserRun(runId);
     if (browsed) deps.keepPicture?.(browsed);
     if (holdsRunReads(runId)) {
@@ -2797,6 +2802,10 @@ async function executeRunInner(
           : body;
     return isRightHand(agent) ? await scrubRightHandReply(tx, run, masked) : masked;
   };
+  /** Files colleagues handed back that a reply of this run already carried (`filesHandedTo`). */
+  const filesCarried = new Set<string>();
+  /** Messages this run already read (a "stop and send" for one of them has nothing to interrupt). */
+  const readIds = new Set<string>();
   /**
    * Posts as the agent where it replies, at the end of the conversation (what it writes shows whole there, once: none of
    * it went out live, ADR 0010). `note`: a line the server writes about the run (not its words).
@@ -2902,10 +2911,24 @@ async function executeRunInner(
       note || !channelRow || isAgentOnlyDm(channelRow)
         ? []
         : await unreachedPeople(tx, { orgId: run.orgId, channelId: run.channelId, body: said });
+    // What colleagues saved for the results this run read goes on its first reply people read here, so they open the
+    // file itself (`filesHandedTo`); one not everyone here sees stays off it.
+    const handed =
+      note || !channelRow || isAgentOnlyDm(channelRow)
+        ? []
+        : (await filesHandedTo(tx, run.orgId, triggerMessage, [...readIds])).filter((f) => !filesCarried.has(f.id));
+    const seenHere = handed.length
+      ? await readersSee(
+          tx,
+          handed.map((f) => f.id),
+          run.channelId,
+        )
+      : new Set<string>();
+    const own = Array.isArray(shown.artifacts) ? (shown.artifacts as ArtifactLink[]) : null;
+    const carried = handed.filter((f) => seenHere.has(f.id) && !own?.some((o) => o.id === f.id));
+    const listed = own || carried.length ? [...(own ?? []), ...carried].slice(0, REPLY_FILES_MAX) : null;
     // Its files' cards carry their facts: the apps draw a picture or a video without asking for its details first.
-    const files = Array.isArray(shown.artifacts)
-      ? await withFileFacts(tx, run.orgId, shown.artifacts as { id: string; version: number }[])
-      : null;
+    const files = listed ? await withFileFacts(tx, run.orgId, listed) : null;
     const m = await postAgentMessage(
       tx,
       run,
@@ -2926,6 +2949,7 @@ async function executeRunInner(
       },
       createdAt,
     );
+    for (const f of handed) filesCarried.add(f.id);
     if (firstDelivery && !note) await welcomeSent(tx, { orgId: run.orgId, runId: run.id, agentId: run.agentId });
     await linkRunChecks(
       tx,
@@ -3737,8 +3761,6 @@ async function executeRunInner(
     if (!standingErrorDetail(row?.error ?? "")) await redispatchPending("canceled");
   };
 
-  /** Messages this run already read (a "stop and send" for one of them has nothing to interrupt). */
-  const readIds = new Set<string>();
   /**
    * A person's message to this agent read during the run (between steps or live): the run owes them an
    * answer and can't pass anymore, and an unattended run acts for that person from then on (`steeredBy`,
@@ -7728,9 +7750,11 @@ async function executeRunInner(
       const localPaths = theirs ? [] : cited;
       const work = await workDone(t);
       const checker = turnEndJudge();
+      const relayed = channelRow?.kind === "task" && Boolean(await asksThroughAsker(db, run).catch(() => null));
       let decision = await decideTurnEnd({
         state,
         kind: betweenAgents ? "agents_dm" : "conversation",
+        relayed,
         openRequest,
         namedTools,
         localPaths,

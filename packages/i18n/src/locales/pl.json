@@ -3102,7 +3102,9 @@
       "approvals_few": "{{count}} zatwierdzenia czekają na ciebie.",
       "approvals_many": "{{count}} zatwierdzeń czeka na ciebie.",
       "approvals_other": "{{count}} zatwierdzenia czekają na ciebie.",
-      "dismiss": "Zamknij podsumowanie"
+      "dismiss": "Zamknij podsumowanie",
+      "read": "Czytaj",
+      "see": "Zobacz"
     },
     "boot": "Otwieram twoją przestrzeń roboczą",
     "busy": {
@@ -6150,17 +6152,17 @@
     "always": {
       "button": "Zawsze zatwierdzaj",
       "reads": "Zawsze zatwierdzaj odczyty",
-      "note": "Obejmuje {{actions}} od teraz, z dowolnymi wartościami. Aby cofnąć: Narzędzia i dostęp na stronie agenta {{name}}.",
-      "noteTarget": "Obejmuje {{actions}} od teraz. Aby cofnąć: Narzędzia i dostęp na stronie agenta {{name}}.",
-      "noteCommand": "Obejmuje {{actions}} na komputerze od teraz, z dowolnymi argumentami. Aby cofnąć: Narzędzia i dostęp na stronie agenta {{name}}.",
+      "note": "Obejmuje {{actions}} od teraz, z dowolnymi wartościami. Aby cofnąć: Aplikacje na stronie agenta {{name}}.",
+      "noteTarget": "Obejmuje {{actions}} od teraz. Aby cofnąć: Aplikacje na stronie agenta {{name}}.",
+      "noteCommand": "Obejmuje {{actions}} na komputerze od teraz, z dowolnymi argumentami. Aby cofnąć: Aplikacje na stronie agenta {{name}}.",
       "computer": "Polecenia na komputerze",
-      "noteReads": "Obejmuje od teraz tylko odczyty przez {{actions}} w tym projekcie ({{target}}). To, co zmienia dane, nadal wymaga zgody. Aby cofnąć: Narzędzia i dostęp na stronie agenta {{name}}.",
-      "noteReadsAll": "Obejmuje od teraz tylko odczyty przez {{actions}} w tym połączeniu. To, co zmienia dane, nadal wymaga zgody. Aby cofnąć: Narzędzia i dostęp na stronie agenta {{name}}.",
+      "noteReads": "Obejmuje od teraz tylko odczyty przez {{actions}} w tym projekcie ({{target}}). To, co zmienia dane, nadal wymaga zgody. Aby cofnąć: Aplikacje na stronie agenta {{name}}.",
+      "noteReadsAll": "Obejmuje od teraz tylko odczyty przez {{actions}} w tym połączeniu. To, co zmienia dane, nadal wymaga zgody. Aby cofnąć: Aplikacje na stronie agenta {{name}}.",
       "readsRule": "Odczyty przez {{tool}}",
       "pushTo": "push do {{branch}} w {{repo}}",
       "done": "Zatwierdzono. {{name}} już nie będzie o to pytać.",
-      "undoHere": "Aby to cofnąć, przejdź do sekcji Narzędzia i dostęp na stronie agenta {{name}}.",
-      "undoHere_female": "Aby to cofnąć, przejdź do sekcji Narzędzia i dostęp na stronie agentki {{name}}.",
+      "undoHere": "Aby to cofnąć, przejdź do sekcji Aplikacje na stronie agenta {{name}}.",
+      "undoHere_female": "Aby to cofnąć, przejdź do sekcji Aplikacje na stronie agentki {{name}}.",
       "open": "Otwórz",
       "routine": "Zawsze w tej rutynie",
       "thisRoutine": "Ta rutyna",
@@ -7360,7 +7362,7 @@
     "tabs": {
       "overview": "Przegląd",
       "instructions": "Instrukcje",
-      "access": "Narzędzia i dostęp",
+      "access": "Aplikacje",
       "skills": "Umiejętności",
       "memory": "Pamięć",
       "files": "Pliki",
@@ -8276,8 +8278,8 @@
         "lead": "Pisz tak, jak dla nowego współpracownika: co robić, czego unikać, kogo prosić o pomoc."
       },
       "tools": {
-        "name": "Narzędzia i dostęp",
-        "title": "Narzędzia i dostęp",
+        "name": "Aplikacje",
+        "title": "Aplikacje",
         "leadNoAccess": "{{name}} zaczyna bez dostępu do aplikacji przestrzeni roboczej."
       },
       "where": {
@@ -11048,7 +11050,7 @@
       "deniedBy": "Odrzucone przez {{name}} · {{time}}",
       "alwaysBy": "Dozwolone w tej misji przez {{name}} · {{time}}: {{rules}}",
       "alwaysAgent": "Zawsze zatwierdzaj dla tego agenta",
-      "alwaysAgentHint": "Zawsze zatwierdzaj dla tego agenta pozwala na {{kind}} z dowolnymi argumentami, w każdej misji i rozmowie. Aby cofnąć: Narzędzia i dostęp na stronie agenta.",
+      "alwaysAgentHint": "Zawsze zatwierdzaj dla tego agenta pozwala na {{kind}} z dowolnymi argumentami, w każdej misji i rozmowie. Aby cofnąć: Aplikacje na stronie agenta.",
       "alwaysAgentBy": "Dozwolone dla tego agenta przez {{name}} · {{time}}: {{kind}}",
       "state": {
         "allowed": "Zatwierdzone",
@@ -15087,7 +15089,9 @@
     "reopen": "Pokaż ponownie",
     "answeredBy": "Wybór: {{name}}",
     "failed": "Twój wybór nie został wysłany. Spróbuj ponownie.",
-    "tooLongFix": "Skróć odpowiedź."
+    "tooLongFix": "Skróć odpowiedź.",
+    "recommended": "Polecana",
+    "goingWith": "Kontynuujemy z tą"
   },
   "drive": {
     "title": "Drive",
@@ -17362,6 +17366,9 @@
       "share_dashboard": "Udostępnij dashboard",
       "create_widget": "Utwórz widżet",
       "update_widget": "Zaktualizuj widżet",
+      "read_widget": "Odczytaj widżet",
+      "edit_widget": "Zmień widżet",
+      "refresh_widget": "Odśwież widżet",
       "load_skill": "Otwórz umiejętność",
       "read_skill_file": "Przeczytaj plik umiejętności",
       "update_skill": "Zaktualizuj umiejętność",
@@ -17576,7 +17583,8 @@
       "picked_many": "Wybrano {{count}} agentów",
       "picked_other": "Wybrano {{count}} agenta",
       "done": "Gotowe",
-      "levelOf": "Dostęp: {{name}}"
+      "levelOf": "Dostęp: {{name}}",
+      "all": "Zaznacz wszystkie"
     },
     "adjust": "Dostosuj",
     "opening": "Otwieranie strony {{name}}…",
@@ -21252,6 +21260,15 @@
   "usageOverview": {
     "title": "Ile zużyto",
     "situation": "Sytuacja",
+    "pick": {
+      "label": "Konto",
+      "all": "Wszystkie konta"
+    },
+    "details": "Zobacz szczegóły",
+    "limits": "Limity teraz",
+    "removedNote": "Tego konta nie ma już na żadnym komputerze. Jego użycie nadal się tu liczy.",
+    "oldNote": "Użycie sprzed zapisywania kont, więc nie wiadomo, przez które konto przeszło.",
+    "apiNone": "Żaden agent nie myśli teraz przez API.",
     "state": {
       "short": "Zabraknie",
       "at": "Limit wyczerpany",
@@ -21337,6 +21354,7 @@
     },
     "days": {
       "label": "Tokeny według dnia i modelu",
+      "byAccount": "Tokeny według dnia i konta",
       "average": "średnio w dzień roboczy · {{value}}",
       "ahead": "pozostałe dni, w dzisiejszym tempie",
       "today": "dziś",
@@ -21344,10 +21362,16 @@
     },
     "byModel": "Według modelu",
     "byAgent": "Według agenta",
+    "byAccount": "Według konta",
+    "notUsed": "Nieużywane w tym okresie",
     "otherModels_one": "Inny model",
     "otherModels_few": "{{count}} inne modele",
     "otherModels_many": "{{count}} innych modeli",
     "otherModels_other": "{{count}} innych modeli",
+    "otherAccounts_one": "Inne konto",
+    "otherAccounts_few": "{{count}} inne konta",
+    "otherAccounts_many": "{{count}} innych kont",
+    "otherAccounts_other": "{{count}} innych kont",
     "kinds": {
       "label": "Tokeny według rodzaju",
       "input": "Wejście",
@@ -24108,7 +24132,7 @@
       "outdated_female": "Zaktualizuj agentes na komputerze {{computer}}, żeby zobaczyć ekran agentki {{name}}.",
       "noScreen": "{{name}} nie ma tu ekranu do pokazania",
       "noScreen_female": "{{name}} nie ma tu ekranu do pokazania",
-      "noScreenHelp": "Zezwól na ekran lub przeglądarkę w sekcji Narzędzia i dostęp.",
+      "noScreenHelp": "Zezwól na ekran lub przeglądarkę w sekcji Aplikacje.",
       "noComputer": "Wybierz komputer dla agenta {{name}}.",
       "noComputer_female": "Wybierz komputer dla agentki {{name}}.",
       "browserOff": "Przeglądarka agenta {{name}} jest wyłączona na komputerze {{computer}}",
@@ -24118,7 +24142,7 @@
     },
     "closeAsk": "{{name}} czeka 2 min na twój powrót.",
     "closeAsk_female": "{{name}} czeka 2 min na twój powrót.",
-    "openAccess": "Otwórz Narzędzia i dostęp",
+    "openAccess": "Otwórz Aplikacje",
     "kept": {
       "title": "Utrzymywane w działaniu",
       "meta": "{{name}} · od {{since}} · {{until}}",
@@ -27352,6 +27376,20 @@
       "needs": "Konto usługi Google Cloud z kluczem JSON, zaproszone w Play Console. Następne ekrany pokażą adres do zaproszenia.",
       "done": "{{name}} widzi twoje aplikacje: {{account}}. Każda wersja pyta ciebie."
     },
+    "heygen": {
+      "name": "HeyGen",
+      "text": "Agent tworzy filmy z awatarami AI na twoim koncie HeyGen, ze scenariusza albo krótkiego pomysłu.",
+      "how": "Logowanie kodem, w minutę",
+      "asks": "Każdy film pyta ciebie",
+      "can": {
+        "1": "Tworzyć filmy z awatarem ze scenariusza albo krótkiego pomysłu",
+        "2": "Używać twoich awatarów, głosów, stylów i szablonów",
+        "3": "Znajdować twoje filmy i pobierać je do udostępnienia",
+        "ask": "Tworzenie, zmienianie lub usuwanie czegokolwiek w HeyGen zawsze wymaga twojego zatwierdzenia"
+      },
+      "needs": "Konto HeyGen. Logujesz się raz, wpisując kod na stronie HeyGen.",
+      "done": "{{name}} tworzy już filmy w HeyGen jako {{account}}."
+    },
     "flow": {
       "title": "{{plugin}} dla agenta {{name}}",
       "title_female": "{{plugin}} dla agentki {{name}}",
@@ -27363,6 +27401,7 @@
         "scan": "Generowanie kodu",
         "signIn": "Logowanie",
         "ask": "Czekanie na dostęp",
+        "device": "Logowanie kodem",
         "check": "Sprawdzanie konta"
       },
       "goesOn": "Dalej pójdzie samo. Możesz zamknąć to okno.",
@@ -27372,6 +27411,7 @@
       "whenAllowed": "Pójdzie dalej samo, gdy zezwolisz na to na stronie usługi.",
       "whenInvited": "Pójdzie dalej samo, gdy przyjdzie zaproszenie.",
       "whenApiOn": "Pójdzie dalej samo, gdy API zostanie włączone.",
+      "whenTyped": "Pójdzie dalej samo, gdy wpiszesz kod.",
       "continue": "Kontynuuj",
       "connect": "Połącz",
       "tryAgain": "Spróbuj ponownie",
@@ -27440,6 +27480,13 @@
       "waitingApi": "Czekamy na API. {{name}} sprawdza to samodzielnie.",
       "apiText": "Jeszcze jeden krok: włącz Google Play Developer Reporting API w projekcie konta usługi.",
       "openApi": "Otwórz w Google Cloud"
+    },
+    "deviceFlow": {
+      "text": "Otwórz {{plugin}}, zaloguj się na konto, którego będzie używać {{name}}, i wpisz ten kod.",
+      "code": "Kod do wpisania w {{plugin}}",
+      "open": "Otwórz {{plugin}}",
+      "expired": "Kod wygasł.",
+      "newCode": "Wygeneruj nowy kod"
     },
     "state": {
       "ready": "Aktualne",

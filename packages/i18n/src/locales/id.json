@@ -2763,7 +2763,9 @@
       "activityMany_other": "{{names}} meninggalkan {{count}} pesan di kanal ini.",
       "quiet": "Belum ada agen yang menulis di sini sejak itu.",
       "approvals_other": "{{count}} persetujuan menunggumu.",
-      "dismiss": "Tutup ringkasan"
+      "dismiss": "Tutup ringkasan",
+      "read": "Baca",
+      "see": "Lihat"
     },
     "boot": "Membuka ruang kerjamu",
     "busy": {
@@ -5531,16 +5533,16 @@
     "always": {
       "button": "Selalu setujui",
       "reads": "Selalu setujui pembacaan",
-      "note": "Mencakup {{actions}} mulai sekarang, dengan nilai apa pun. Untuk membatalkan: Alat dan akses, di halaman {{name}}.",
-      "noteTarget": "Mencakup {{actions}} mulai sekarang. Untuk membatalkan: Alat dan akses, di halaman {{name}}.",
-      "noteCommand": "Mencakup {{actions}} di komputer mulai sekarang, dengan argumen apa pun. Untuk membatalkan: Alat dan akses, di halaman {{name}}.",
+      "note": "Mencakup {{actions}} mulai sekarang, dengan nilai apa pun. Untuk membatalkan: Aplikasi, di halaman {{name}}.",
+      "noteTarget": "Mencakup {{actions}} mulai sekarang. Untuk membatalkan: Aplikasi, di halaman {{name}}.",
+      "noteCommand": "Mencakup {{actions}} di komputer mulai sekarang, dengan argumen apa pun. Untuk membatalkan: Aplikasi, di halaman {{name}}.",
       "computer": "Perintah di komputer",
-      "noteReads": "Hanya mencakup pembacaan oleh {{actions}} di proyek ini ({{target}}) mulai sekarang. Yang mengubah data tetap meminta persetujuan. Untuk membatalkan: Alat dan akses, di halaman {{name}}.",
-      "noteReadsAll": "Hanya mencakup pembacaan oleh {{actions}} di koneksi ini mulai sekarang. Yang mengubah data tetap meminta persetujuan. Untuk membatalkan: Alat dan akses, di halaman {{name}}.",
+      "noteReads": "Hanya mencakup pembacaan oleh {{actions}} di proyek ini ({{target}}) mulai sekarang. Yang mengubah data tetap meminta persetujuan. Untuk membatalkan: Aplikasi, di halaman {{name}}.",
+      "noteReadsAll": "Hanya mencakup pembacaan oleh {{actions}} di koneksi ini mulai sekarang. Yang mengubah data tetap meminta persetujuan. Untuk membatalkan: Aplikasi, di halaman {{name}}.",
       "readsRule": "Pembacaan oleh {{tool}}",
       "pushTo": "push ke {{branch}} di {{repo}}",
       "done": "Disetujui. {{name}} tidak akan meminta ini lagi.",
-      "undoHere": "Untuk membatalkannya, buka Alat dan akses di halaman {{name}}.",
+      "undoHere": "Untuk membatalkannya, buka Aplikasi di halaman {{name}}.",
       "open": "Buka",
       "routine": "Selalu di rutinitas ini",
       "thisRoutine": "Rutinitas ini",
@@ -6587,7 +6589,7 @@
     "tabs": {
       "overview": "Ringkasan",
       "instructions": "Instruksi",
-      "access": "Alat dan akses",
+      "access": "Aplikasi",
       "skills": "Skill",
       "memory": "Memori",
       "files": "File",
@@ -7427,8 +7429,8 @@
         "lead": "Tulis seperti untuk rekan kerja baru: apa yang dikerjakan, apa yang dihindari, kepada siapa minta bantuan."
       },
       "tools": {
-        "name": "Alat dan akses",
-        "title": "Alat dan akses",
+        "name": "Aplikasi",
+        "title": "Aplikasi",
         "leadNoAccess": "{{name}} mulai tanpa akses ke aplikasi ruang kerja.",
         "leadNoAccess_female": "{{name}} mulai tanpa akses ke aplikasi ruang kerja."
       },
@@ -9986,7 +9988,7 @@
       "deniedBy": "Ditolak oleh {{name}} · {{time}}",
       "alwaysBy": "Diizinkan di misi ini oleh {{name}} · {{time}}: {{rules}}",
       "alwaysAgent": "Selalu setujui untuk agen ini",
-      "alwaysAgentHint": "Selalu setujui untuk agen ini mengizinkan {{kind}} dengan argumen apa pun, di setiap misi dan percakapan. Untuk membatalkan: Alat dan akses, di halaman agen.",
+      "alwaysAgentHint": "Selalu setujui untuk agen ini mengizinkan {{kind}} dengan argumen apa pun, di setiap misi dan percakapan. Untuk membatalkan: Aplikasi, di halaman agen.",
       "alwaysAgentBy": "Diizinkan untuk agen ini oleh {{name}} · {{time}}: {{kind}}",
       "state": {
         "allowed": "Disetujui",
@@ -13524,7 +13526,9 @@
     "reopen": "Tampilkan lagi",
     "answeredBy": "{{name}} memilih",
     "failed": "Pilihanmu tidak terkirim. Coba lagi.",
-    "tooLongFix": "Persingkat jawabannya."
+    "tooLongFix": "Persingkat jawabannya.",
+    "recommended": "Disarankan",
+    "goingWith": "Lanjut dengan ini"
   },
   "drive": {
     "title": "Drive",
@@ -15725,6 +15729,9 @@
       "share_dashboard": "Bagikan dasbor",
       "create_widget": "Buat widget",
       "update_widget": "Ubah widget",
+      "read_widget": "Baca widget",
+      "edit_widget": "Ubah widget",
+      "refresh_widget": "Perbarui widget",
       "load_skill": "Buka skill",
       "read_skill_file": "Baca file skill",
       "update_skill": "Ubah skill",
@@ -15894,7 +15901,8 @@
       "pick": "Pilih agen",
       "picked_other": "{{count}} agen dipilih",
       "done": "Selesai",
-      "levelOf": "Akses {{name}}"
+      "levelOf": "Akses {{name}}",
+      "all": "Pilih semua"
     },
     "adjust": "Sesuaikan",
     "opening": "Membuka halaman {{name}}…",
@@ -19392,6 +19400,15 @@
   "usageOverview": {
     "title": "Seberapa banyak yang terpakai",
     "situation": "Kondisi saat ini",
+    "pick": {
+      "label": "Akun",
+      "all": "Semua akun"
+    },
+    "details": "Lihat detail",
+    "limits": "Batas saat ini",
+    "removedNote": "Akun ini sudah tidak ada di komputer mana pun. Penggunaannya tetap dihitung di sini.",
+    "oldNote": "Penggunaan dari sebelum akun dicatat, jadi tidak diketahui lewat akun mana.",
+    "apiNone": "Tidak ada agen yang berpikir lewat API sekarang.",
     "state": {
       "short": "Akan habis",
       "at": "Sudah di batas",
@@ -19468,6 +19485,7 @@
     },
     "days": {
       "label": "Token per hari dan per model",
+      "byAccount": "Token per hari dan per akun",
       "average": "rata-rata hari kerja · {{value}}",
       "ahead": "sisa hari, dengan laju hari ini",
       "today": "hari ini",
@@ -19475,7 +19493,10 @@
     },
     "byModel": "Per model",
     "byAgent": "Per agen",
+    "byAccount": "Per akun",
+    "notUsed": "Tidak dipakai di periode ini",
     "otherModels_other": "{{count}} model lain",
+    "otherAccounts_other": "{{count}} akun lain",
     "kinds": {
       "label": "Token per jenis",
       "input": "Masukan",
@@ -22102,14 +22123,14 @@
       "screensMissing": "{{computer}} belum bisa menampilkan layar. Di komputer itu:",
       "outdated": "Perbarui agentes di {{computer}} untuk melihat layar {{name}}.",
       "noScreen": "{{name}} tidak punya layar untuk ditampilkan di sini",
-      "noScreenHelp": "Izinkan layar atau browser di Alat dan akses.",
+      "noScreenHelp": "Izinkan layar atau browser di Aplikasi.",
       "noComputer": "Pilih komputer untuk {{name}}.",
       "browserOff": "Browser {{name}} mati di {{computer}}",
       "forbidden": "Kamu tidak bisa melihat komputer ini.",
       "noRole": "Peranmu tidak memberi akses ke komputer agen."
     },
     "closeAsk": "{{name}} menunggu 2 menit sampai kamu kembali.",
-    "openAccess": "Buka Alat dan akses",
+    "openAccess": "Buka Aplikasi",
     "kept": {
       "title": "Tetap berjalan",
       "meta": "{{name}} · sejak {{since}} · {{until}}",
@@ -25160,6 +25181,20 @@
       "needs": "Akun layanan Google Cloud dengan kunci JSON-nya, yang diundang di Play Console. Layar berikutnya menunjukkan alamat yang perlu diundang.",
       "done": "{{name}} bisa melihat aplikasimu: {{account}}. Setiap rilis menanyakan kamu."
     },
+    "heygen": {
+      "name": "HeyGen",
+      "text": "Agen membuat video avatar AI di akun HeyGen-mu, dari naskah atau ide singkat.",
+      "how": "Masuk dengan kode, dalam satu menit",
+      "asks": "Setiap video menanyakan kamu",
+      "can": {
+        "1": "Membuat video avatar dari naskah atau ide singkat",
+        "2": "Memakai avatar, suara, gaya, dan templatmu",
+        "3": "Menemukan videomu dan mengunduhnya untuk dibagikan",
+        "ask": "Membuat, mengubah, atau menghapus apa pun di HeyGen selalu meminta persetujuanmu"
+      },
+      "needs": "Akun HeyGen. Kamu masuk sekali, dengan mengetik kode di situs HeyGen.",
+      "done": "{{name}} sekarang membuat video di HeyGen sebagai {{account}}."
+    },
     "flow": {
       "title": "{{plugin}} di {{name}}",
       "doneTitle": "{{plugin}} terhubung",
@@ -25170,6 +25205,7 @@
         "scan": "Membuat kode",
         "signIn": "Masuk ke akun",
         "ask": "Menunggu akses",
+        "device": "Masuk dengan kode",
         "check": "Memeriksa akun"
       },
       "goesOn": "Prosesnya berlanjut sendiri. Kamu bisa menutup jendela ini.",
@@ -25179,6 +25215,7 @@
       "whenAllowed": "Prosesnya berlanjut sendiri setelah kamu mengizinkannya di halaman layanan.",
       "whenInvited": "Prosesnya berlanjut sendiri setelah undangan diterima.",
       "whenApiOn": "Prosesnya berlanjut sendiri setelah API diaktifkan.",
+      "whenTyped": "Prosesnya berlanjut sendiri setelah kamu mengetik kodenya.",
       "continue": "Lanjutkan",
       "connect": "Hubungkan",
       "tryAgain": "Coba lagi",
@@ -25246,6 +25283,13 @@
       "waitingApi": "Menunggu API. {{name}} memeriksanya sendiri.",
       "apiText": "Satu langkah lagi: aktifkan Google Play Developer Reporting API di proyek akun layanan.",
       "openApi": "Buka di Google Cloud"
+    },
+    "deviceFlow": {
+      "text": "Buka {{plugin}}, masuk ke akun yang akan dipakai {{name}}, lalu ketik kode ini.",
+      "code": "Kode untuk diketik di {{plugin}}",
+      "open": "Buka {{plugin}}",
+      "expired": "Kode sudah kedaluwarsa.",
+      "newCode": "Dapatkan kode lain"
     },
     "state": {
       "ready": "Sudah terbaru",

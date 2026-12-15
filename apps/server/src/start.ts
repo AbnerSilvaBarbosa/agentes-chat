@@ -663,16 +663,19 @@ async function boot(
     ...(config.OUTBOX_MAX_PER_WORKSPACE && { maxPerWorkspace: config.OUTBOX_MAX_PER_WORKSPACE }),
     ...(worker && { skipKinds: APP_JOB_KINDS }),
     // The built-in database is one process's, on one computer: its slots stay where they start.
+    // Worked out again at each tune from the memory held then: memory the process kept (a leak) leaves runs less.
     ...(database.client && {
-      limits: laneLimits(
-        slots,
-        { memoryBytes, rssBytes: process.memoryUsage().rss, dbConnections: config.DATABASE_POOL_MAX },
-        config.OUTBOX_MAX_IN_FLIGHT_CEILING,
-      ),
+      limits: (now: { rssBytes: number; running: number }) =>
+        laneLimits(
+          slots,
+          { memoryBytes, dbConnections: config.DATABASE_POOL_MAX, ...now },
+          config.OUTBOX_MAX_IN_FLIGHT_CEILING,
+        ),
       memoryBytes,
     }),
   };
-  log.info("job slots", { start: slots, upTo: outbox.limits ?? "fixed", memoryBytes, role: config.SERVER_ROLE });
+  const upTo = outbox.limits?.({ rssBytes: process.memoryUsage().rss, running: 0 }) ?? "fixed";
+  log.info("job slots", { start: slots, upTo, memoryBytes, role: config.SERVER_ROLE });
   // The fonts live files use (ADR 0220): served, measured with and embedded; without them, system fonts.
   setFontsDir(config.FONTS_DIR ? resolve(config.FONTS_DIR) : null);
   if (config.FONTS_DIR && !hasFontFiles()) log.warn("fonts", { dir: config.FONTS_DIR, found: false });
@@ -881,6 +884,7 @@ async function boot(
     heapSnapshotMb: config.HEAP_SNAPSHOT_MB,
     heapSnapshotDir: config.HEAP_SNAPSHOT_DIR,
     ...(worker ? {} : { routeTimes: takeRouteTimes }),
+    machineHellosBusy: () => engine.machineHub.takeBusyHellos(),
   });
   const operator = worker
     ? null
@@ -958,6 +962,8 @@ async function boot(
     // What live files hold that isn't stored yet is stored, now that no run here changes them (ADR 0196 §4).
     await engine.live.stop().catch((error: unknown) => log.warn("live files' last changes failed", { error }));
     // Browser tabs, left open so they saw those runs finish, reconnect to the next instance.
+    // Their close frames get a moment to leave before the forced stop cuts the sockets.
+    if (realtime.closeForRestart() > 0) await Bun.sleep(100);
     await server?.stop(true);
     for (const module of modules) await module.onStop?.();
     await adapters.pubsub.close?.();

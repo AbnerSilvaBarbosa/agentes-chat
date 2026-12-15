@@ -365,6 +365,7 @@
       "plugins.telegram.name",
       "plugins.appStoreConnect.name",
       "plugins.googlePlay.name",
+      "plugins.heygen.name",
       "plugins.kind.plugin",
       "plugins.settings.title",
       "codeSessions.summary.offline"
@@ -680,6 +681,7 @@
       "plugins.telegram.name",
       "plugins.appStoreConnect.name",
       "plugins.googlePlay.name",
+      "plugins.heygen.name",
       "plugins.kind.plugin",
       "plugins.settings.title",
       "settings.kinds.video"
@@ -1237,6 +1239,7 @@
       "plugins.telegram.name",
       "plugins.appStoreConnect.name",
       "plugins.googlePlay.name",
+      "plugins.heygen.name",
       "plugins.kind.plugin",
       "plugins.settings.title",
       "plugins.agentLabel",
@@ -1784,6 +1787,7 @@
       "plugins.telegram.name",
       "plugins.appStoreConnect.name",
       "plugins.googlePlay.name",
+      "plugins.heygen.name",
       "plugins.kind.plugin",
       "plugins.settings.title",
       "plugins.agentLabel",
@@ -1795,7 +1799,10 @@
       "settings.kinds.video",
       "access.kind.connectors",
       "connectors.title",
-      "settings.section.connectors"
+      "settings.section.connectors",
+      "agentPage.tabs.access",
+      "newAgent.steps.tools.name",
+      "newAgent.steps.tools.title"
     ],
     "it": [
       "artifacts.versionShort",
@@ -2229,12 +2236,14 @@
       "plugins.telegram.name",
       "plugins.appStoreConnect.name",
       "plugins.googlePlay.name",
+      "plugins.heygen.name",
       "plugins.kind.plugin",
       "plugins.settings.computerLabel",
       "codeSessions.summary.offline",
       "codeSessions.tabs.screenshot",
       "usageOverview.chart.budget",
-      "usageOverview.chart.budgetMoney"
+      "usageOverview.chart.budgetMoney",
+      "usageOverview.pick.label"
     ],
     "nl": [
       "call.voiceWords.warm",
@@ -2947,6 +2956,7 @@
       "plugins.telegram.name",
       "plugins.appStoreConnect.name",
       "plugins.googlePlay.name",
+      "plugins.heygen.name",
       "plugins.kind.plugin",
       "plugins.settings.title",
       "plugins.agentLabel",
@@ -2957,7 +2967,11 @@
       "usageOverview.chart.budget",
       "usageOverview.chart.budgetMoney",
       "usageOverview.total.month",
-      "usageOverview.total.lastMonth"
+      "usageOverview.total.lastMonth",
+      "usageOverview.pick.label",
+      "agentPage.tabs.access",
+      "newAgent.steps.tools.name",
+      "newAgent.steps.tools.title"
     ],
     "ja": [
       "artifacts.versionShort",
@@ -3153,6 +3167,7 @@
       "plugins.telegram.name",
       "plugins.appStoreConnect.name",
       "plugins.googlePlay.name",
+      "plugins.heygen.name",
       "format.tokensBillions"
     ],
     "ko": [
@@ -3343,6 +3358,7 @@
       "plugins.telegram.name",
       "plugins.appStoreConnect.name",
       "plugins.googlePlay.name",
+      "plugins.heygen.name",
       "format.tokensBillions"
     ],
     "zh-Hans": [
@@ -3523,6 +3539,7 @@
       "plugins.telegram.name",
       "plugins.appStoreConnect.name",
       "plugins.googlePlay.name",
+      "plugins.heygen.name",
       "format.tokensBillions"
     ],
     "id": [
@@ -3885,6 +3902,7 @@
       "plugins.telegram.name",
       "plugins.appStoreConnect.name",
       "plugins.googlePlay.name",
+      "plugins.heygen.name",
       "plugins.kind.plugin",
       "codeSessions.summary.offline"
     ],
@@ -4120,7 +4138,8 @@
       "plugins.xApi.name",
       "plugins.telegram.name",
       "plugins.appStoreConnect.name",
-      "plugins.googlePlay.name"
+      "plugins.googlePlay.name",
+      "plugins.heygen.name"
     ],
     "pl": [
       "artifacts.versionShort",
@@ -4476,6 +4495,7 @@
       "plugins.telegram.name",
       "plugins.appStoreConnect.name",
       "plugins.googlePlay.name",
+      "plugins.heygen.name",
       "plugins.agentLabel",
       "codeSessions.summary.offline",
       "live.conversation.what.element",
@@ -4667,7 +4687,8 @@
       "plugins.xApi.name",
       "plugins.telegram.name",
       "plugins.appStoreConnect.name",
-      "plugins.googlePlay.name"
+      "plugins.googlePlay.name",
+      "plugins.heygen.name"
     ]
   },
   "mobile-base": {

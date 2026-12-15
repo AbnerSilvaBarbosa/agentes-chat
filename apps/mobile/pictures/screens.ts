@@ -80,6 +80,7 @@ const inWorld =
 const W = inWorld("work");
 const C = inWorld("calls");
 const AS = inWorld("agent-status");
+const DG = inWorld("day-greeting");
 const M = inWorld("member");
 const X = inWorld("worst");
 const XD = inWorld("worst-de");
@@ -845,6 +846,11 @@ const STATUS: Shot[] = [
   AS("Agents", "Agent profile", "Ada's line", main("agent/[id].tsx"), `/agent/${ADA_ID}`),
 ];
 
+/** The first channel of a new day greets on the composer: what Ada and Atlas left overnight and what waits. */
+const DAY_GREETING: Shot[] = [
+  DG("Chat", "Conversation", "The day's greeting", main("chat/[channelId].tsx"), `/chat/${ENG_ID}`),
+];
+
 /** Calls (ADR 0297): a recap in #eng, a call on in Ada's DM, Atlas calling, joining one, an agent's voice. */
 const CALLS: Shot[] = [
   inWorld("grouped")("Chat", "Conversation", "Grouped messages", main("chat/[channelId].tsx"), `/chat/${ENG_ID}`),
@@ -1379,6 +1385,7 @@ export const SHOTS: Shot[] = [
   ...STEPS,
   ...CALLS,
   ...STATUS,
+  ...DAY_GREETING,
 ];
 
 const WELCOME_SHEET =

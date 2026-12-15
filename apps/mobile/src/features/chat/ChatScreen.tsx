@@ -499,6 +499,14 @@ function Chat({
     data,
   });
   if (PERF_BENCH) markChatOpening("actions");
+  // "Ler" on the day's greeting: the first message the agents left since the last visit, gone to as a pin's is.
+  const readFrom = useCallback(
+    (messageId: string) => {
+      setAround(null);
+      setSeek(messageId);
+    },
+    [setAround, setSeek],
+  );
 
   const placeholder = isThread
     ? rootTask
@@ -821,6 +829,8 @@ function Chat({
   // messages (the pinned bar's own hairline is the edge). On Android the bar is opaque instead: its own band, exactly
   // its height, over a background too, and no edge under it.
   const underBar = hasPin ? null : OPAQUE_BAR ? barBand : edgeInList ? null : topEdge;
+  // A channel greets its members once the list stands: a newcomer under the bar, the first of a day on the composer.
+  const greets = channel && !dm && !isThread && member && showList && settled ? channel : null;
 
   if (PERF_BENCH) markChatOpening("hooks");
 
@@ -1071,14 +1081,14 @@ function Chat({
               </DockRoom>
             ) : null}
             {underBar}
-            {channel && !dm && !isThread && member && showList && settled ? (
-              // The channel greets you under the bar, as the web's: a newcomer's #general, or the first channel of a day.
-              // It drops in, over the list, after the push.
+            {greets ? (
+              // A newcomer's #general greets them under the bar, as the web's: it drops in, over the list, after the
+              // push. The first channel of a day greets on the composer (`greeting`, in the dock).
               <ChannelGreeting
+                place="bar"
                 channelId={channelId}
-                channelName={channel.name}
+                channelName={greets.name}
                 messages={top.data}
-                agentIds={channelAgents}
                 top={headerHeight + 8}
                 touched={touched}
               />
@@ -1109,6 +1119,18 @@ function Chat({
                 wallSize={wallSize}
                 backdrop={backdrop}
                 keyboardAt={keyboardAt}
+                greeting={
+                  greets ? (
+                    <ChannelGreeting
+                      place="dock"
+                      channelId={channelId}
+                      channelName={greets.name}
+                      messages={top.data}
+                      touched={touched}
+                      onRead={readFrom}
+                    />
+                  ) : null
+                }
                 banner={banner}
                 org={org}
                 notices={notices}

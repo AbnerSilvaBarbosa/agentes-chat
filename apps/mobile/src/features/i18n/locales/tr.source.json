@@ -841,9 +841,6 @@
   "chat.thread": {
     "value": "Thread"
   },
-  "chat.closed": {
-    "value": "closed"
-  },
   "chat.options": {
     "value": "Options"
   },

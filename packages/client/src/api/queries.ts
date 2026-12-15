@@ -4882,13 +4882,20 @@ export const usePlanUsage = (orgId: string) => {
   return useQuery({ queryKey: keys.planUsage(orgId), queryFn: () => api.orgs.planUsage(orgId) });
 };
 
-/** Configurações › IA e uso › Uso (ADR 0296): will the AI last until it renews, and a period's use. */
-export const useUsageOverview = (orgId: string, period: UsageOverviewPeriod = "month") => {
+/**
+ * Configurações › IA e uso › Uso (ADR 0296): will the AI last until it renews, and a period's use; `account` (a
+ * `sources` key) narrows it to one account, null is every one.
+ */
+export const useUsageOverview = (
+  orgId: string,
+  period: UsageOverviewPeriod = "month",
+  account: string | null = null,
+) => {
   const api = useApi();
   return useQuery({
-    queryKey: keys.usageOverview(orgId, period),
-    queryFn: () => api.orgs.usageOverview(orgId, period),
-    // Another period keeps the last one's numbers on screen until its own come.
+    queryKey: keys.usageOverview(orgId, period, account),
+    queryFn: () => api.orgs.usageOverview(orgId, period, account),
+    // Another period or account keeps the last one's numbers on screen until its own come.
     placeholderData: (previous) => previous,
   });
 };

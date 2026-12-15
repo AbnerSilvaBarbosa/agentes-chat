@@ -3050,6 +3050,10 @@ export const ptBR = {
       approvals_one: "{{count}} aprovação espera por você.",
       approvals_other: "{{count}} aprovações esperam por você.",
       dismiss: "Fechar resumo",
+      /** Goes to the first message the agents left here since the last visit. */
+      read: "Ler",
+      /** Opens the requests waiting for me in the inbox. */
+      see: "Ver",
     },
     boot: "Abrindo seu workspace",
     busy: { thinking: "trabalhando", writing: "escrevendo" },
@@ -6225,32 +6229,31 @@ export const ptBR = {
       button: "Aprovar sempre",
       /** The SQL tool's reads of one project only (anything else it runs still asks). */
       reads: "Aprovar sempre leituras",
-      note: "Cobre {{actions}}, de agora em diante, com qualquer valor. Para desfazer: Ferramentas e acesso, na página do {{name}}.",
+      note: "Cobre {{actions}}, de agora em diante, com qualquer valor. Para desfazer: Aplicativos, na página do {{name}}.",
       note_female:
-        "Cobre {{actions}}, de agora em diante, com qualquer valor. Para desfazer: Ferramentas e acesso, na página da {{name}}.",
-      noteTarget: "Cobre {{actions}}, de agora em diante. Para desfazer: Ferramentas e acesso, na página do {{name}}.",
-      noteTarget_female:
-        "Cobre {{actions}}, de agora em diante. Para desfazer: Ferramentas e acesso, na página da {{name}}.",
+        "Cobre {{actions}}, de agora em diante, com qualquer valor. Para desfazer: Aplicativos, na página da {{name}}.",
+      noteTarget: "Cobre {{actions}}, de agora em diante. Para desfazer: Aplicativos, na página do {{name}}.",
+      noteTarget_female: "Cobre {{actions}}, de agora em diante. Para desfazer: Aplicativos, na página da {{name}}.",
       noteCommand:
-        "Cobre {{actions}} no computador, de agora em diante, com quaisquer argumentos. Para desfazer: Ferramentas e acesso, na página do {{name}}.",
+        "Cobre {{actions}} no computador, de agora em diante, com quaisquer argumentos. Para desfazer: Aplicativos, na página do {{name}}.",
       noteCommand_female:
-        "Cobre {{actions}} no computador, de agora em diante, com quaisquer argumentos. Para desfazer: Ferramentas e acesso, na página da {{name}}.",
+        "Cobre {{actions}} no computador, de agora em diante, com quaisquer argumentos. Para desfazer: Aplicativos, na página da {{name}}.",
       computer: "Comandos no computador",
       /** `target`: the call's other arguments, as `project_id=abc`. */
       noteReads:
-        "Cobre só leituras de {{actions}}, neste projeto ({{target}}), de agora em diante. O que muda dados continua pedindo. Para desfazer: Ferramentas e acesso, na página do {{name}}.",
+        "Cobre só leituras de {{actions}}, neste projeto ({{target}}), de agora em diante. O que muda dados continua pedindo. Para desfazer: Aplicativos, na página do {{name}}.",
       noteReadsAll:
-        "Cobre só leituras de {{actions}}, nesta conexão, de agora em diante. O que muda dados continua pedindo. Para desfazer: Ferramentas e acesso, na página do {{name}}.",
+        "Cobre só leituras de {{actions}}, nesta conexão, de agora em diante. O que muda dados continua pedindo. Para desfazer: Aplicativos, na página do {{name}}.",
       noteReads_female:
-        "Cobre só leituras de {{actions}}, neste projeto ({{target}}), de agora em diante. O que muda dados continua pedindo. Para desfazer: Ferramentas e acesso, na página da {{name}}.",
+        "Cobre só leituras de {{actions}}, neste projeto ({{target}}), de agora em diante. O que muda dados continua pedindo. Para desfazer: Aplicativos, na página da {{name}}.",
       noteReadsAll_female:
-        "Cobre só leituras de {{actions}}, nesta conexão, de agora em diante. O que muda dados continua pedindo. Para desfazer: Ferramentas e acesso, na página da {{name}}.",
-      /** A remembered SQL reads rule in Tools and access. */
+        "Cobre só leituras de {{actions}}, nesta conexão, de agora em diante. O que muda dados continua pedindo. Para desfazer: Aplicativos, na página da {{name}}.",
+      /** A remembered SQL reads rule in Apps. */
       readsRule: "Leituras de {{tool}}",
       pushTo: "enviar para {{branch}} em {{repo}}",
       done: "Aprovado. {{name}} não pede mais para isso.",
-      undoHere: "Para desfazer, vá em Ferramentas e acesso, na página do {{name}}.",
-      undoHere_female: "Para desfazer, vá em Ferramentas e acesso, na página da {{name}}.",
+      undoHere: "Para desfazer, vá em Aplicativos, na página do {{name}}.",
+      undoHere_female: "Para desfazer, vá em Aplicativos, na página da {{name}}.",
       open: "Abrir",
       routine: "Sempre nesta rotina",
       thisRoutine: "Esta rotina",
@@ -7453,7 +7456,7 @@ export const ptBR = {
     tabs: {
       overview: "Visão geral",
       instructions: "Instruções",
-      access: "Ferramentas e acesso",
+      access: "Aplicativos",
       skills: "Skills",
       memory: "Memória",
       files: "Arquivos",
@@ -8388,8 +8391,8 @@ export const ptBR = {
         lead: "Escreva como para um colega novo: o que fazer, o que evitar, a quem pedir ajuda.",
       },
       tools: {
-        name: "Ferramentas e acesso",
-        title: "Ferramentas e acesso",
+        name: "Aplicativos",
+        title: "Aplicativos",
         leadNoAccess: "O {{name}} começa sem acesso aos apps do workspace.",
         leadNoAccess_female: "A {{name}} começa sem acesso aos apps do workspace.",
       },
@@ -11067,7 +11070,7 @@ export const ptBR = {
       alwaysBy: "Liberado nesta missão por {{name}} · {{time}}: {{rules}}",
       alwaysAgent: "Aprovar sempre para este agente",
       alwaysAgentHint:
-        "Aprovar sempre para este agente libera {{kind}} com quaisquer argumentos, em toda missão e conversa. Para desfazer: Ferramentas e acesso, na página do agente.",
+        "Aprovar sempre para este agente libera {{kind}} com quaisquer argumentos, em toda missão e conversa. Para desfazer: Aplicativos, na página do agente.",
       alwaysAgentBy: "Liberado para este agente por {{name}} · {{time}}: {{kind}}",
       state: { allowed: "Aprovado", denied: "Recusado", expired: "Sem resposta", pending: "Esperando" },
       blocked: "Bloqueado:",
@@ -14951,6 +14954,8 @@ export const ptBR = {
     failed: "Não deu para mandar sua escolha. Tente de novo.",
     /** After the message's size and limit, when a written answer makes the reply too long. */
     tooLongFix: "Encurte a resposta.",
+    recommended: "Recomendada",
+    goingWith: "Seguindo com esta",
   },
   drive: {
     title: "Drive",
@@ -17003,6 +17008,9 @@ export const ptBR = {
       share_dashboard: "Compartilhar painel",
       create_widget: "Criar widget",
       update_widget: "Alterar widget",
+      read_widget: "Ler widget",
+      edit_widget: "Alterar widget",
+      refresh_widget: "Atualizar widget",
       load_skill: "Abrir skill",
       read_skill_file: "Ler arquivo da skill",
       update_skill: "Alterar skill",
@@ -17180,6 +17188,8 @@ export const ptBR = {
       done: "Pronto",
       /** The menu at the end of an agent's row: the level it has (`access.level.*`). */
       levelOf: "Acesso de {{name}}",
+      /** The check over "Escolher agentes"' list: every agent shown, on or off at once. */
+      all: "Selecionar todos",
     },
     adjust: "Ajustar",
     opening: "Abrindo a página do {{name}}…",
@@ -20857,6 +20867,15 @@ export const ptBR = {
   usageOverview: {
     title: "Quanto foi usado",
     situation: "Situação",
+    /** The account picker at the top of Uso: every account, or one (ADR 0296, addendum of 2026-12-14). */
+    pick: { label: "Conta", all: "Todas as contas" },
+    /** Under the answer in the view of every account: opens the view of the account it speaks of. */
+    details: "Ver detalhes",
+    /** The view of one account: its windows now, under its chart. */
+    limits: "Limites agora",
+    removedNote: "Esta conta não está mais em nenhum computador. O uso dela continua contado aqui.",
+    oldNote: "Uso de antes de registrarmos as contas, então não dá para saber por qual conta foi.",
+    apiNone: "Nenhum agente pensa pela API agora.",
     state: { short: "Vai faltar", at: "No limite", ok: "Tudo certo" },
     verdict: {
       planShort: "{{name}} chega ao limite {{day}}, por volta das {{time}}.",
@@ -20933,6 +20952,7 @@ export const ptBR = {
     },
     days: {
       label: "Tokens por dia e por modelo",
+      byAccount: "Tokens por dia e por conta",
       average: "média de dia útil · {{value}}",
       ahead: "os dias que faltam, no ritmo de hoje",
       today: "hoje",
@@ -20940,8 +20960,13 @@ export const ptBR = {
     },
     byModel: "Por modelo",
     byAgent: "Por agente",
+    byAccount: "Por conta",
+    /** The heading over the accounts the period didn't use, in the list by account. */
+    notUsed: "Sem uso nesse período",
     otherModels_one: "Outro modelo",
     otherModels_other: "Outros {{count}} modelos",
+    otherAccounts_one: "Outra conta",
+    otherAccounts_other: "Outras {{count}} contas",
     kinds: {
       label: "Tokens por tipo",
       input: "Entrada",
@@ -24013,7 +24038,7 @@ export const ptBR = {
       outdated_female: "Atualize o agentes no {{computer}} para ver a tela da {{name}}.",
       noScreen: "O {{name}} não tem tela para mostrar aqui",
       noScreen_female: "A {{name}} não tem tela para mostrar aqui",
-      noScreenHelp: "Libere a tela ou o navegador em Ferramentas e acesso.",
+      noScreenHelp: "Libere a tela ou o navegador em Aplicativos.",
       noComputer: "Escolha um computador para o {{name}}.",
       noComputer_female: "Escolha um computador para a {{name}}.",
       browserOff: "O navegador do {{name}} está desligado no {{computer}}",
@@ -24023,7 +24048,7 @@ export const ptBR = {
     },
     closeAsk: "O {{name}} espera 2 min você voltar.",
     closeAsk_female: "A {{name}} espera 2 min você voltar.",
-    openAccess: "Abrir Ferramentas e acesso",
+    openAccess: "Abrir Aplicativos",
     kept: {
       title: "Mantido rodando",
       meta: "{{name}} · desde {{since}} · {{until}}",
@@ -27156,6 +27181,20 @@ export const ptBR = {
         "Uma conta de serviço do Google Cloud, com a chave em JSON, convidada no Play Console. As próximas telas mostram o e-mail que falta convidar.",
       done: "{{name}} vê os seus apps: {{account}}. Toda versão pede você.",
     },
+    heygen: {
+      name: "HeyGen",
+      text: "Um agente cria vídeos com avatares de IA na sua conta do HeyGen, a partir de um roteiro ou de uma ideia.",
+      how: "Entrando com um código, em um minuto",
+      asks: "Todo vídeo pede você",
+      can: {
+        "1": "Criar vídeos com avatar a partir de um roteiro ou de uma ideia",
+        "2": "Usar os seus avatares, vozes, estilos e modelos",
+        "3": "Achar os seus vídeos e baixar para compartilhar",
+        ask: "Criar, mudar ou apagar qualquer coisa no HeyGen sempre pede sua aprovação",
+      },
+      needs: "Uma conta do HeyGen. Você entra uma vez, digitando um código no site do HeyGen.",
+      done: "{{name}} já cria vídeos no HeyGen na conta {{account}}.",
+    },
     flow: {
       title: "{{plugin}} no {{name}}",
       title_female: "{{plugin}} na {{name}}",
@@ -27167,6 +27206,7 @@ export const ptBR = {
         scan: "Gerando o código",
         signIn: "Entrando na conta",
         ask: "Esperando o acesso",
+        device: "Entrando com um código",
         check: "Conferindo a conta",
       },
       goesOn: "Segue sozinho. Pode fechar esta janela.",
@@ -27176,6 +27216,7 @@ export const ptBR = {
       whenAllowed: "Segue sozinho quando você permitir na página do serviço.",
       whenInvited: "Segue sozinho quando o convite chegar.",
       whenApiOn: "Segue sozinho quando a API estiver ligada.",
+      whenTyped: "Segue sozinho quando você digitar o código.",
       continue: "Continuar",
       connect: "Conectar",
       tryAgain: "Tentar de novo",
@@ -27248,6 +27289,14 @@ export const ptBR = {
       waitingApi_female: "Esperando a API. {{name}} confere sozinha.",
       apiText: "Falta um passo: ligar a API Google Play Developer Reporting no projeto da conta de serviço.",
       openApi: "Abrir no Google Cloud",
+    },
+    deviceFlow: {
+      text: "Abra o {{plugin}}, entre na conta que o {{name}} vai usar e digite este código.",
+      text_female: "Abra o {{plugin}}, entre na conta que a {{name}} vai usar e digite este código.",
+      code: "Código para digitar no {{plugin}}",
+      open: "Abrir o {{plugin}}",
+      expired: "O código venceu.",
+      newCode: "Gerar outro código",
     },
     state: {
       ready: "Em dia",

@@ -3285,9 +3285,6 @@ function ChannelView({
                         onClose={arrival.close}
                       />
                     )}
-                    {!chrome && isMember && !arriving && (
-                      <ChannelWelcome channelId={channel.id} messages={messages.data} agents={channelAgents} />
-                    )}
 
                     {!readable ? (
                       <div className="channel__empty">
@@ -3531,26 +3528,33 @@ function ChannelView({
                             )}
                           </section>
                         </RowsProvider>
-                        <ToLatest
-                          shown={!adjustThreadId && (far || pillOn || gap)}
-                          count={unseenSummary.count}
-                          mentionsMe={unseenSummary.mentionsMe}
-                          label={
-                            pillText.length > 0
-                              ? t("channel.newPill.label", { text: pillText.join(" · ") })
-                              : t("channel.toLatest")
-                          }
-                          onClick={() => toBottom(true)}
-                        />
-                        {holding && (
-                          <div className="channel__pill">
-                            <Button size="sm" className="ac-new-messages" onClick={() => toBottom(true)}>
-                              <Icon name="chevronDown" size={16} />
-                              {t("channel.endOfReply")}
-                            </Button>
-                          </div>
-                        )}
                         <div className="channel__composer">
+                          {/* Over its top edge, stacked up from there and taking no room in the conversation: the
+                              day's greeting stands on it, the ways down to the latest messages float over that. */}
+                          <div className="channel__floor">
+                            <ToLatest
+                              shown={!adjustThreadId && (far || pillOn || gap)}
+                              count={unseenSummary.count}
+                              mentionsMe={unseenSummary.mentionsMe}
+                              label={
+                                pillText.length > 0
+                                  ? t("channel.newPill.label", { text: pillText.join(" · ") })
+                                  : t("channel.toLatest")
+                              }
+                              onClick={() => toBottom(true)}
+                            />
+                            {holding && (
+                              <div className="channel__pill">
+                                <Button size="sm" className="ac-new-messages" onClick={() => toBottom(true)}>
+                                  <Icon name="chevronDown" size={16} />
+                                  {t("channel.endOfReply")}
+                                </Button>
+                              </div>
+                            )}
+                            {!chrome && isMember && !arriving && (
+                              <ChannelWelcome channelId={channel.id} messages={messages.data} onRead={jumpTo} />
+                            )}
+                          </div>
                           {chrome?.composerSky}
                           {!chrome?.intro && !org.deletion && (
                             <NoAiBanner agentIds={channelAgents.map((a) => a.id)} dmAgentId={chrome?.dmAgentId} />
@@ -5950,13 +5954,7 @@ export const TimelineMessage = memo(function TimelineMessage({
               {/* A routine the agent started from here (`meta.routineRuns`): it works in its own room, its card here. */}
               {m.author.type === "agent" && !m.local && m.meta?.routineRuns ? <RoutineRunLines message={m} /> : null}
               {/* A "Responder" thread went on from here: its line (opens the panel). */}
-              {threadLine &&
-                !talkFile &&
-                (closedByItself(threadLine.thread) ? (
-                  <ClosedThreadLine thread={threadLine.thread} under />
-                ) : (
-                  <ThreadReplyLine thread={threadLine.thread} count={threadLine.count} />
-                ))}
+              {threadLine && !talkFile && <ThreadReplyLine thread={threadLine.thread} count={threadLine.count} />}
               {/* Its agents answer in its thread (ADR 0214) and no reply is there yet: who is replying. */}
               {inChannel && !threadLine && !talkFile && !m.threadId && !m.local && !threadKnown && (
                 <ThreadReplyingLine messageId={m.id} channelId={m.channelId} />

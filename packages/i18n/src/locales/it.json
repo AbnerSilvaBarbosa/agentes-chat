@@ -2987,7 +2987,9 @@
       "approvals_one": "{{count}} approvazione ti aspetta.",
       "approvals_many": "{{count}} approvazioni ti aspettano.",
       "approvals_other": "{{count}} approvazioni ti aspettano.",
-      "dismiss": "Chiudi riepilogo"
+      "dismiss": "Chiudi riepilogo",
+      "read": "Leggi",
+      "see": "Vedi"
     },
     "boot": "Apertura del tuo spazio di lavoro",
     "busy": {
@@ -5932,17 +5934,17 @@
     "always": {
       "button": "Approva sempre",
       "reads": "Approva sempre le letture",
-      "note": "Copre {{actions}} da ora in poi, con qualsiasi valore. Per annullarlo: Strumenti e accesso, nella pagina di {{name}}.",
-      "noteTarget": "Copre {{actions}} da ora in poi. Per annullarlo: Strumenti e accesso, nella pagina di {{name}}.",
-      "noteCommand": "Copre {{actions}} sul computer da ora in poi, con qualsiasi argomento. Per annullarlo: Strumenti e accesso, nella pagina di {{name}}.",
+      "note": "Copre {{actions}} da ora in poi, con qualsiasi valore. Per annullarlo: App, nella pagina di {{name}}.",
+      "noteTarget": "Copre {{actions}} da ora in poi. Per annullarlo: App, nella pagina di {{name}}.",
+      "noteCommand": "Copre {{actions}} sul computer da ora in poi, con qualsiasi argomento. Per annullarlo: App, nella pagina di {{name}}.",
       "computer": "Comandi sul computer",
-      "noteReads": "Copre solo le letture di {{actions}} in questo progetto ({{target}}) da ora in poi. Ciò che modifica i dati continua a chiedere. Per annullarlo: Strumenti e accesso, nella pagina di {{name}}.",
-      "noteReadsAll": "Copre solo le letture di {{actions}} su questa connessione da ora in poi. Ciò che modifica i dati continua a chiedere. Per annullarlo: Strumenti e accesso, nella pagina di {{name}}.",
+      "noteReads": "Copre solo le letture di {{actions}} in questo progetto ({{target}}) da ora in poi. Ciò che modifica i dati continua a chiedere. Per annullarlo: App, nella pagina di {{name}}.",
+      "noteReadsAll": "Copre solo le letture di {{actions}} su questa connessione da ora in poi. Ciò che modifica i dati continua a chiedere. Per annullarlo: App, nella pagina di {{name}}.",
       "readsRule": "Letture di {{tool}}",
       "pushTo": "push su {{branch}} in {{repo}}",
       "done": "Approvato. {{name}} non lo chiederà più.",
-      "undoHere": "Per annullarlo, vai in Strumenti e accesso, nella pagina di {{name}}.",
-      "undoHere_female": "Per annullarlo, vai in Strumenti e accesso, nella pagina di {{name}}.",
+      "undoHere": "Per annullarlo, vai in App, nella pagina di {{name}}.",
+      "undoHere_female": "Per annullarlo, vai in App, nella pagina di {{name}}.",
       "open": "Apri",
       "routine": "Sempre in questa routine",
       "thisRoutine": "Questa routine",
@@ -7102,7 +7104,7 @@
     "tabs": {
       "overview": "Panoramica",
       "instructions": "Istruzioni",
-      "access": "Strumenti e accesso",
+      "access": "App",
       "skills": "Skill",
       "memory": "Memoria",
       "files": "File",
@@ -8000,8 +8002,8 @@
         "lead": "Scrivi come faresti per un nuovo collega: cosa fare, cosa evitare, a chi chiedere aiuto."
       },
       "tools": {
-        "name": "Strumenti e accessi",
-        "title": "Strumenti e accessi",
+        "name": "App",
+        "title": "App",
         "leadNoAccess": "{{name}} parte senza accesso alle app dello spazio di lavoro.",
         "leadNoAccess_female": "{{name}} parte senza accesso alle app dello spazio di lavoro."
       },
@@ -10714,7 +10716,7 @@
       "deniedBy": "Rifiutato da {{name}} · {{time}}",
       "alwaysBy": "Consentito in questa missione da {{name}} · {{time}}: {{rules}}",
       "alwaysAgent": "Approva sempre per questo agente",
-      "alwaysAgentHint": "Approva sempre per questo agente consente {{kind}} con qualsiasi argomento, in ogni missione e conversazione. Per annullarlo: Strumenti e accesso, nella pagina dell'agente.",
+      "alwaysAgentHint": "Approva sempre per questo agente consente {{kind}} con qualsiasi argomento, in ogni missione e conversazione. Per annullarlo: App, nella pagina dell'agente.",
       "alwaysAgentBy": "Consentito per questo agente da {{name}} · {{time}}: {{kind}}",
       "state": {
         "allowed": "Approvato",
@@ -14574,7 +14576,9 @@
     "reopen": "Mostra di nuovo",
     "answeredBy": "{{name}} ha scelto",
     "failed": "La tua scelta non è stata inviata. Riprova.",
-    "tooLongFix": "Accorcia la risposta."
+    "tooLongFix": "Accorcia la risposta.",
+    "recommended": "Consigliata",
+    "goingWith": "Si procede con questa"
   },
   "drive": {
     "title": "Drive",
@@ -16823,6 +16827,9 @@
       "share_dashboard": "Condividi dashboard",
       "create_widget": "Crea widget",
       "update_widget": "Modifica widget",
+      "read_widget": "Leggi widget",
+      "edit_widget": "Modifica widget",
+      "refresh_widget": "Aggiorna widget",
       "load_skill": "Apri skill",
       "read_skill_file": "Leggi file della skill",
       "update_skill": "Modifica skill",
@@ -17022,7 +17029,8 @@
       "picked_many": "{{count}} agenti scelti",
       "picked_other": "{{count}} agenti scelti",
       "done": "Fatto",
-      "levelOf": "Accesso di {{name}}"
+      "levelOf": "Accesso di {{name}}",
+      "all": "Seleziona tutti"
     },
     "adjust": "Regola",
     "opening": "Apertura della pagina di {{name}}…",
@@ -20636,6 +20644,15 @@
   "usageOverview": {
     "title": "Quanto è stato usato",
     "situation": "A che punto siamo",
+    "pick": {
+      "label": "Account",
+      "all": "Tutti gli account"
+    },
+    "details": "Vedi dettagli",
+    "limits": "Limiti adesso",
+    "removedNote": "Questo account non è più su nessun computer. Il suo uso continua a contare qui.",
+    "oldNote": "Uso di prima che registrassimo gli account, quindi non si sa da quale account sia passato.",
+    "apiNone": "Nessun agente pensa tramite API adesso.",
     "state": {
       "short": "Non basterà",
       "at": "Al limite",
@@ -20718,6 +20735,7 @@
     },
     "days": {
       "label": "Token per giorno e per modello",
+      "byAccount": "Token per giorno e per account",
       "average": "media dei giorni feriali · {{value}}",
       "ahead": "i giorni che mancano, al ritmo di oggi",
       "today": "oggi",
@@ -20725,9 +20743,14 @@
     },
     "byModel": "Per modello",
     "byAgent": "Per agente",
+    "byAccount": "Per account",
+    "notUsed": "Non usato in questo periodo",
     "otherModels_one": "Un altro modello",
     "otherModels_many": "Altri {{count}} modelli",
     "otherModels_other": "Altri {{count}} modelli",
+    "otherAccounts_one": "Un altro account",
+    "otherAccounts_many": "Altri {{count}} account",
+    "otherAccounts_other": "Altri {{count}} account",
     "kinds": {
       "label": "Token per tipo",
       "input": "In entrata",
@@ -23490,7 +23513,7 @@
       "outdated_female": "Aggiorna agentes su {{computer}} per vedere lo schermo di {{name}}.",
       "noScreen": "{{name}} non ha uno schermo da mostrare qui",
       "noScreen_female": "{{name}} non ha uno schermo da mostrare qui",
-      "noScreenHelp": "Consenti lo schermo o il browser in Strumenti e accesso.",
+      "noScreenHelp": "Consenti lo schermo o il browser in App.",
       "noComputer": "Scegli un computer per {{name}}.",
       "noComputer_female": "Scegli un computer per {{name}}.",
       "browserOff": "Il browser di {{name}} è disattivato su {{computer}}",
@@ -23500,7 +23523,7 @@
     },
     "closeAsk": "{{name}} aspetta 2 min che tu torni.",
     "closeAsk_female": "{{name}} aspetta 2 min che tu torni.",
-    "openAccess": "Apri Strumenti e accesso",
+    "openAccess": "Apri App",
     "kept": {
       "title": "Mantenuto attivo",
       "meta": "{{name}} · da {{since}} · {{until}}",
@@ -26662,6 +26685,20 @@
       "needs": "Un account di servizio Google Cloud con la sua chiave JSON, invitato in Play Console. Le prossime schermate mostrano l'indirizzo da invitare.",
       "done": "{{name}} vede le tue app: {{account}}. Ogni versione passa da te."
     },
+    "heygen": {
+      "name": "HeyGen",
+      "text": "Un agente crea video con avatar IA nel tuo account HeyGen, a partire da un copione o da una breve idea.",
+      "how": "Accesso con un codice, in un minuto",
+      "asks": "Ogni video passa da te",
+      "can": {
+        "1": "Creare video con avatar a partire da un copione o da una breve idea",
+        "2": "Usare i tuoi avatar, voci, stili e modelli",
+        "3": "Trovare i tuoi video e scaricarli per condividerli",
+        "ask": "Creare, cambiare o eliminare qualsiasi cosa in HeyGen chiede sempre la tua approvazione"
+      },
+      "needs": "Un account HeyGen. Accedi una volta, digitando un codice sul sito di HeyGen.",
+      "done": "{{name}} ora crea video su HeyGen come {{account}}."
+    },
     "flow": {
       "title": "{{plugin}} su {{name}}",
       "doneTitle": "{{plugin}} collegato",
@@ -26672,6 +26709,7 @@
         "scan": "Creazione del codice",
         "signIn": "Accesso all'account",
         "ask": "In attesa dell'accesso",
+        "device": "Accesso con un codice",
         "check": "Verifica dell'account"
       },
       "goesOn": "Prosegue da solo. Puoi chiudere questa finestra.",
@@ -26681,6 +26719,7 @@
       "whenAllowed": "Prosegue da solo quando dai il permesso nella pagina del servizio.",
       "whenInvited": "Prosegue da solo quando arriva l'invito.",
       "whenApiOn": "Prosegue da solo quando l'API è attiva.",
+      "whenTyped": "Prosegue da solo quando digiti il codice.",
       "continue": "Continua",
       "connect": "Connetti",
       "tryAgain": "Riprova",
@@ -26748,6 +26787,13 @@
       "waitingApi": "In attesa dell'API. {{name}} controlla da sé.",
       "apiText": "Manca un passaggio: attivare la Google Play Developer Reporting API nel progetto dell'account di servizio.",
       "openApi": "Apri in Google Cloud"
+    },
+    "deviceFlow": {
+      "text": "Apri {{plugin}}, accedi all'account che {{name}} userà e digita questo codice.",
+      "code": "Codice da digitare su {{plugin}}",
+      "open": "Apri {{plugin}}",
+      "expired": "Il codice è scaduto.",
+      "newCode": "Ottieni un altro codice"
     },
     "state": {
       "ready": "Aggiornato",

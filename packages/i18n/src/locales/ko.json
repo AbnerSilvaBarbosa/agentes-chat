@@ -2763,7 +2763,9 @@
       "activityMany_other": "{{names}}이(가) 이 채널에 메시지 {{count}}개를 남겼어요.",
       "quiet": "그 이후로 여기에 글을 쓴 에이전트가 없어요.",
       "approvals_other": "승인 {{count}}개가 나를 기다리고 있어요.",
-      "dismiss": "요약 닫기"
+      "dismiss": "요약 닫기",
+      "read": "읽기",
+      "see": "보기"
     },
     "boot": "워크스페이스를 여는 중",
     "busy": {
@@ -5511,16 +5513,16 @@
     "always": {
       "button": "항상 승인",
       "reads": "읽기 항상 승인",
-      "note": "지금부터 {{actions}}에 값과 관계없이 적용돼요. 되돌리려면 {{name}} 페이지의 도구 및 접근 권한으로 가세요.",
-      "noteTarget": "지금부터 {{actions}}에 적용돼요. 되돌리려면 {{name}} 페이지의 도구 및 접근 권한으로 가세요.",
-      "noteCommand": "지금부터 컴퓨터에서 {{actions}}에 인수와 상관없이 적용돼요. 되돌리려면 {{name}} 페이지의 도구 및 접근 권한으로 가세요.",
+      "note": "지금부터 {{actions}}에 값과 관계없이 적용돼요. 되돌리려면 {{name}} 페이지의 앱으로 가세요.",
+      "noteTarget": "지금부터 {{actions}}에 적용돼요. 되돌리려면 {{name}} 페이지의 앱으로 가세요.",
+      "noteCommand": "지금부터 컴퓨터에서 {{actions}}에 인수와 상관없이 적용돼요. 되돌리려면 {{name}} 페이지의 앱으로 가세요.",
       "computer": "컴퓨터의 명령",
-      "noteReads": "지금부터 이 프로젝트({{target}})에서 {{actions}}의 읽기에만 적용돼요. 데이터를 바꾸는 작업은 계속 승인을 요청해요. 되돌리려면 {{name}} 페이지의 도구 및 접근 권한으로 가세요.",
-      "noteReadsAll": "지금부터 이 연결에서 {{actions}}의 읽기에만 적용돼요. 데이터를 바꾸는 작업은 계속 승인을 요청해요. 되돌리려면 {{name}} 페이지의 도구 및 접근 권한으로 가세요.",
+      "noteReads": "지금부터 이 프로젝트({{target}})에서 {{actions}}의 읽기에만 적용돼요. 데이터를 바꾸는 작업은 계속 승인을 요청해요. 되돌리려면 {{name}} 페이지의 앱으로 가세요.",
+      "noteReadsAll": "지금부터 이 연결에서 {{actions}}의 읽기에만 적용돼요. 데이터를 바꾸는 작업은 계속 승인을 요청해요. 되돌리려면 {{name}} 페이지의 앱으로 가세요.",
       "readsRule": "{{tool}} 읽기",
       "pushTo": "{{repo}}의 {{branch}}에 푸시",
       "done": "승인했어요. {{name}}은(는) 이 요청을 다시 묻지 않아요.",
-      "undoHere": "되돌리려면 {{name}} 페이지의 도구 및 접근 권한으로 가세요.",
+      "undoHere": "되돌리려면 {{name}} 페이지의 앱으로 가세요.",
       "open": "열기",
       "routine": "이 루틴에서 항상 승인",
       "thisRoutine": "이 루틴",
@@ -6563,7 +6565,7 @@
     "tabs": {
       "overview": "개요",
       "instructions": "지침",
-      "access": "도구 및 접근 권한",
+      "access": "앱",
       "skills": "스킬",
       "memory": "메모리",
       "files": "파일",
@@ -7399,8 +7401,8 @@
         "lead": "새 동료에게 쓰듯이 작성하세요. 할 일, 피할 일, 도움이 필요할 때 물어볼 사람."
       },
       "tools": {
-        "name": "도구 및 접근 권한",
-        "title": "도구 및 접근 권한",
+        "name": "앱",
+        "title": "앱",
         "leadNoAccess": "{{name}}은(는) 워크스페이스 앱에 대한 접근 권한 없이 시작해요."
       },
       "where": {
@@ -9937,7 +9939,7 @@
       "deniedBy": "{{name}} 님이 거절 · {{time}}",
       "alwaysBy": "{{name}} 님이 이 미션에서 허용 · {{time}}: {{rules}}",
       "alwaysAgent": "이 에이전트에 항상 승인",
-      "alwaysAgentHint": "이 에이전트에 항상 승인하면 모든 미션과 대화에서 인수와 상관없이 {{kind}}을(를) 허용해요. 되돌리려면 에이전트 페이지의 도구 및 접근 권한으로 가세요.",
+      "alwaysAgentHint": "이 에이전트에 항상 승인하면 모든 미션과 대화에서 인수와 상관없이 {{kind}}을(를) 허용해요. 되돌리려면 에이전트 페이지의 앱으로 가세요.",
       "alwaysAgentBy": "{{name}}님이 이 에이전트에 허용 · {{time}}: {{kind}}",
       "state": {
         "allowed": "승인됨",
@@ -13461,7 +13463,9 @@
     "reopen": "다시 보기",
     "answeredBy": "{{name}}이(가) 선택함",
     "failed": "선택이 전송되지 않았어요. 다시 시도해 주세요.",
-    "tooLongFix": "답변을 줄여 주세요."
+    "tooLongFix": "답변을 줄여 주세요.",
+    "recommended": "추천",
+    "goingWith": "이것으로 진행 중"
   },
   "drive": {
     "title": "Drive",
@@ -15662,6 +15666,9 @@
       "share_dashboard": "대시보드 공유",
       "create_widget": "위젯 생성",
       "update_widget": "위젯 업데이트",
+      "read_widget": "위젯 읽기",
+      "edit_widget": "위젯 변경",
+      "refresh_widget": "위젯 업데이트",
       "load_skill": "스킬 열기",
       "read_skill_file": "스킬 파일 읽기",
       "update_skill": "스킬 업데이트",
@@ -15831,7 +15838,8 @@
       "pick": "에이전트 고르기",
       "picked_other": "에이전트 {{count}}명 선택됨",
       "done": "완료",
-      "levelOf": "{{name}}의 접근 권한"
+      "levelOf": "{{name}}의 접근 권한",
+      "all": "모두 선택"
     },
     "adjust": "조정",
     "opening": "{{name}} 페이지를 여는 중…",
@@ -19327,6 +19335,15 @@
   "usageOverview": {
     "title": "얼마나 썼는지",
     "situation": "지금 상황",
+    "pick": {
+      "label": "계정",
+      "all": "모든 계정"
+    },
+    "details": "자세히 보기",
+    "limits": "지금 한도",
+    "removedNote": "이 계정은 더 이상 어떤 컴퓨터에도 없어요. 사용량은 여기서 계속 집계돼요.",
+    "oldNote": "계정을 기록하기 전의 사용량이라 어느 계정을 거쳤는지 알 수 없어요.",
+    "apiNone": "지금 API로 생각하는 에이전트가 없어요.",
     "state": {
       "short": "부족해질 거예요",
       "at": "한도에 도달했어요",
@@ -19403,6 +19420,7 @@
     },
     "days": {
       "label": "일별·모델별 토큰",
+      "byAccount": "일별·계정별 토큰",
       "average": "평일 평균 · {{value}}",
       "ahead": "남은 날 (오늘 속도 기준)",
       "today": "오늘",
@@ -19410,7 +19428,10 @@
     },
     "byModel": "모델별",
     "byAgent": "에이전트별",
+    "byAccount": "계정별",
+    "notUsed": "이 기간에는 사용 안 함",
     "otherModels_other": "기타 모델 {{count}}개",
+    "otherAccounts_other": "기타 계정 {{count}}개",
     "kinds": {
       "label": "종류별 토큰",
       "input": "입력",
@@ -21991,14 +22012,14 @@
       "screensMissing": "{{computer}}에서 아직 화면을 표시할 수 없어요. 그 컴퓨터에서:",
       "outdated": "{{name}}의 화면을 보려면 {{computer}}에서 agentes를 업데이트하세요.",
       "noScreen": "{{name}}은(는) 여기에 표시할 화면이 없어요",
-      "noScreenHelp": "도구 및 접근 권한에서 화면이나 브라우저를 허용하세요.",
+      "noScreenHelp": "앱에서 화면이나 브라우저를 허용하세요.",
       "noComputer": "{{name}}의 컴퓨터를 선택하세요.",
       "browserOff": "{{computer}}에서 {{name}}의 브라우저가 꺼져 있어요",
       "forbidden": "이 컴퓨터를 볼 수 없어요.",
       "noRole": "내 역할로는 에이전트의 컴퓨터에 접근할 수 없어요."
     },
     "closeAsk": "{{name}}은(는) 돌아오기를 2분 동안 기다려요.",
-    "openAccess": "도구 및 접근 권한 열기",
+    "openAccess": "앱 열기",
     "kept": {
       "title": "계속 실행 중",
       "meta": "{{name}} · {{since}}부터 · {{until}}",
@@ -25048,6 +25069,20 @@
       "needs": "JSON 키가 있는 Google Cloud 서비스 계정을 Play Console에 초대해야 해요. 초대할 주소는 다음 화면에서 알려 드려요.",
       "done": "{{name}}이(가) 내 앱을 볼 수 있어요: {{account}}. 출시할 때마다 확인을 요청해요."
     },
+    "heygen": {
+      "name": "HeyGen",
+      "text": "에이전트가 대본이나 짧은 아이디어로 내 HeyGen 계정에서 AI 아바타 영상을 만들어요.",
+      "how": "코드 입력 한 번, 1분이면 돼요",
+      "asks": "영상마다 확인을 요청해요",
+      "can": {
+        "1": "대본이나 짧은 아이디어로 아바타 영상 만들기",
+        "2": "내 아바타, 음성, 스타일, 템플릿 쓰기",
+        "3": "내 영상을 찾아서 공유용으로 다운로드하기",
+        "ask": "HeyGen에서 무엇이든 만들거나 바꾸거나 삭제할 때는 항상 승인을 요청해요"
+      },
+      "needs": "HeyGen 계정이 필요해요. HeyGen 사이트에서 코드를 입력해 한 번 로그인해요.",
+      "done": "이제 {{name}}이(가) HeyGen에서 {{account}}(으)로 영상을 만들어요."
+    },
     "flow": {
       "title": "{{name}}의 {{plugin}}",
       "doneTitle": "{{plugin}} 연결됨",
@@ -25058,6 +25093,7 @@
         "scan": "코드를 만드는 중",
         "signIn": "로그인하는 중",
         "ask": "접근 허용을 기다리는 중",
+        "device": "코드로 로그인하는 중",
         "check": "계정을 확인하는 중"
       },
       "goesOn": "알아서 계속 진행돼요. 이 창은 닫아도 돼요.",
@@ -25067,6 +25103,7 @@
       "whenAllowed": "서비스 페이지에서 허용하면 알아서 진행돼요.",
       "whenInvited": "초대가 도착하면 알아서 진행돼요.",
       "whenApiOn": "API가 켜지면 알아서 진행돼요.",
+      "whenTyped": "코드를 입력하면 알아서 진행돼요.",
       "continue": "계속",
       "connect": "연결",
       "tryAgain": "다시 시도",
@@ -25134,6 +25171,13 @@
       "waitingApi": "API를 기다리는 중이에요. {{name}}이(가) 알아서 확인해요.",
       "apiText": "한 단계 남았어요. 서비스 계정의 프로젝트에서 Google Play Developer Reporting API를 켜세요.",
       "openApi": "Google Cloud에서 열기"
+    },
+    "deviceFlow": {
+      "text": "{{plugin}}을(를) 열고 {{name}}이(가) 쓸 계정에 로그인한 다음 이 코드를 입력하세요.",
+      "code": "{{plugin}}에 입력할 코드",
+      "open": "{{plugin}} 열기",
+      "expired": "코드가 만료됐어요.",
+      "newCode": "새 코드 받기"
     },
     "state": {
       "ready": "최신이에요",

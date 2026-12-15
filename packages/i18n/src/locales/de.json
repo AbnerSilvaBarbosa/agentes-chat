@@ -2878,7 +2878,9 @@
       "quiet": "Seitdem hat hier kein Agent geschrieben.",
       "approvals_one": "{{count}} Freigabe wartet auf dich.",
       "approvals_other": "{{count}} Freigaben warten auf dich.",
-      "dismiss": "Zusammenfassung schließen"
+      "dismiss": "Zusammenfassung schließen",
+      "read": "Lesen",
+      "see": "Ansehen"
     },
     "boot": "Dein Workspace wird geöffnet",
     "busy": {
@@ -5745,16 +5747,16 @@
     "always": {
       "button": "Immer freigeben",
       "reads": "Lesezugriffe immer freigeben",
-      "note": "Gilt ab jetzt für {{actions}}, mit beliebigen Werten. Rückgängig: Tools und Zugriff, auf der Seite von {{name}}.",
-      "noteTarget": "Gilt ab jetzt für {{actions}}. Rückgängig: Tools und Zugriff, auf der Seite von {{name}}.",
-      "noteCommand": "Gilt ab jetzt für {{actions}} auf dem Computer, mit beliebigen Argumenten. Rückgängig: Tools und Zugriff, auf der Seite von {{name}}.",
+      "note": "Gilt ab jetzt für {{actions}}, mit beliebigen Werten. Rückgängig: Apps, auf der Seite von {{name}}.",
+      "noteTarget": "Gilt ab jetzt für {{actions}}. Rückgängig: Apps, auf der Seite von {{name}}.",
+      "noteCommand": "Gilt ab jetzt für {{actions}} auf dem Computer, mit beliebigen Argumenten. Rückgängig: Apps, auf der Seite von {{name}}.",
       "computer": "Befehle auf dem Computer",
-      "noteReads": "Gilt ab jetzt nur für Lesezugriffe von {{actions}} in diesem Projekt ({{target}}). Was Daten ändert, fragt weiter nach. Rückgängig: Tools und Zugriff, auf der Seite von {{name}}.",
-      "noteReadsAll": "Gilt ab jetzt nur für Lesezugriffe von {{actions}} über diese Verbindung. Was Daten ändert, fragt weiter nach. Rückgängig: Tools und Zugriff, auf der Seite von {{name}}.",
+      "noteReads": "Gilt ab jetzt nur für Lesezugriffe von {{actions}} in diesem Projekt ({{target}}). Was Daten ändert, fragt weiter nach. Rückgängig: Apps, auf der Seite von {{name}}.",
+      "noteReadsAll": "Gilt ab jetzt nur für Lesezugriffe von {{actions}} über diese Verbindung. Was Daten ändert, fragt weiter nach. Rückgängig: Apps, auf der Seite von {{name}}.",
       "readsRule": "Lesezugriffe von {{tool}}",
       "pushTo": "Push auf {{branch}} in {{repo}}",
       "done": "Freigegeben. {{name}} fragt dafür nicht mehr nach.",
-      "undoHere": "Zum Rückgängigmachen geh auf der Seite von {{name}} zu Tools und Zugriff.",
+      "undoHere": "Zum Rückgängigmachen geh auf der Seite von {{name}} zu Apps.",
       "open": "Öffnen",
       "routine": "Immer in dieser Routine",
       "thisRoutine": "Diese Routine",
@@ -6843,7 +6845,7 @@
     "tabs": {
       "overview": "Übersicht",
       "instructions": "Anweisungen",
-      "access": "Tools und Zugriff",
+      "access": "Apps",
       "skills": "Skills",
       "memory": "Gedächtnis",
       "files": "Dateien",
@@ -7707,8 +7709,8 @@
         "lead": "Schreib wie für einen neuen Kollegen: was zu tun ist, was zu vermeiden ist und wen man um Hilfe bittet."
       },
       "tools": {
-        "name": "Tools und Zugriff",
-        "title": "Tools und Zugriff",
+        "name": "Apps",
+        "title": "Apps",
         "leadNoAccess": "{{name}} startet ohne Zugriff auf die Apps des Workspace.",
         "leadNoAccess_female": "{{name}} startet ohne Zugriff auf die Apps des Workspace."
       },
@@ -10335,7 +10337,7 @@
       "deniedBy": "Abgelehnt von {{name}} · {{time}}",
       "alwaysBy": "In dieser Mission erlaubt von {{name}} · {{time}}: {{rules}}",
       "alwaysAgent": "Immer für diesen Agenten genehmigen",
-      "alwaysAgentHint": "Immer für diesen Agenten genehmigen erlaubt {{kind}} mit beliebigen Argumenten, in jeder Mission und jedem Gespräch. Rückgängig: Tools und Zugriff, auf der Seite des Agenten.",
+      "alwaysAgentHint": "Immer für diesen Agenten genehmigen erlaubt {{kind}} mit beliebigen Argumenten, in jeder Mission und jedem Gespräch. Rückgängig: Apps, auf der Seite des Agenten.",
       "alwaysAgentBy": "Für diesen Agenten erlaubt von {{name}} · {{time}}: {{kind}}",
       "state": {
         "allowed": "Freigegeben",
@@ -14034,7 +14036,9 @@
     "reopen": "Wieder anzeigen",
     "answeredBy": "{{name}} hat gewählt",
     "failed": "Deine Auswahl wurde nicht gesendet. Versuch es noch einmal.",
-    "tooLongFix": "Kürze die Antwort."
+    "tooLongFix": "Kürze die Antwort.",
+    "recommended": "Empfohlen",
+    "goingWith": "Damit geht es weiter"
   },
   "drive": {
     "title": "Drive",
@@ -16261,6 +16265,9 @@
       "share_dashboard": "Dashboard teilen",
       "create_widget": "Widget erstellen",
       "update_widget": "Widget ändern",
+      "read_widget": "Widget lesen",
+      "edit_widget": "Widget ändern",
+      "refresh_widget": "Widget aktualisieren",
       "load_skill": "Skill öffnen",
       "read_skill_file": "Skill-Datei lesen",
       "update_skill": "Skill ändern",
@@ -16445,7 +16452,8 @@
       "picked_one": "{{count}} Agent ausgewählt",
       "picked_other": "{{count}} Agenten ausgewählt",
       "done": "Fertig",
-      "levelOf": "Zugriff von {{name}}"
+      "levelOf": "Zugriff von {{name}}",
+      "all": "Alle auswählen"
     },
     "adjust": "Anpassen",
     "opening": "Seite von {{name}} wird geöffnet…",
@@ -20002,6 +20010,15 @@
   "usageOverview": {
     "title": "Wie viel verbraucht wurde",
     "situation": "Stand der Dinge",
+    "pick": {
+      "label": "Konto",
+      "all": "Alle Konten"
+    },
+    "details": "Details ansehen",
+    "limits": "Limits jetzt",
+    "removedNote": "Dieses Konto ist auf keinem Computer mehr. Seine Nutzung zählt hier weiter.",
+    "oldNote": "Nutzung aus der Zeit, bevor Konten erfasst wurden, daher ist nicht bekannt, über welches Konto sie lief.",
+    "apiNone": "Derzeit denkt kein Agent über die API.",
     "state": {
       "short": "Reicht nicht",
       "at": "Am Limit",
@@ -20081,6 +20098,7 @@
     },
     "days": {
       "label": "Tokens nach Tag und Modell",
+      "byAccount": "Tokens nach Tag und Konto",
       "average": "Schnitt an Werktagen · {{value}}",
       "ahead": "die restlichen Tage, im heutigen Tempo",
       "today": "heute",
@@ -20088,8 +20106,12 @@
     },
     "byModel": "Nach Modell",
     "byAgent": "Nach Agent",
+    "byAccount": "Nach Konto",
+    "notUsed": "In diesem Zeitraum nicht genutzt",
     "otherModels_one": "Ein weiteres Modell",
     "otherModels_other": "{{count}} weitere Modelle",
+    "otherAccounts_one": "Ein weiteres Konto",
+    "otherAccounts_other": "{{count}} weitere Konten",
     "kinds": {
       "label": "Tokens nach Art",
       "input": "Eingabe",
@@ -22705,14 +22727,14 @@
       "screensMissing": "{{computer}} kann noch keine Bildschirme zeigen. Dort:",
       "outdated": "Aktualisiere agentes auf {{computer}}, um den Bildschirm von {{name}} zu sehen.",
       "noScreen": "{{name}} hat hier keinen Bildschirm zum Anzeigen",
-      "noScreenHelp": "Erlaube den Bildschirm oder den Browser unter Tools und Zugriff.",
+      "noScreenHelp": "Erlaube den Bildschirm oder den Browser unter Apps.",
       "noComputer": "Wähle einen Computer für {{name}}.",
       "browserOff": "Der Browser von {{name}} ist auf {{computer}} aus",
       "forbidden": "Du kannst diesen Computer nicht sehen.",
       "noRole": "Deine Rolle gibt dir keinen Zugang zu den Computern der Agenten."
     },
     "closeAsk": "{{name}} wartet 2 Min., bis du zurückkommst.",
-    "openAccess": "Tools und Zugriff öffnen",
+    "openAccess": "Apps öffnen",
     "kept": {
       "title": "Läuft weiter",
       "meta": "{{name}} · seit {{since}} · {{until}}",
@@ -25824,6 +25846,20 @@
       "needs": "Ein Google Cloud-Dienstkonto mit seinem JSON-Schlüssel, eingeladen in der Play Console. Die nächsten Bildschirme zeigen die Adresse, die du einladen musst.",
       "done": "{{name}} sieht deine Apps: {{account}}. Jedes Release fragt dich."
     },
+    "heygen": {
+      "name": "HeyGen",
+      "text": "Ein Agent erstellt KI-Avatar-Videos in deinem HeyGen-Konto, aus einem Skript oder einer kurzen Idee.",
+      "how": "Anmeldung mit einem Code, in einer Minute",
+      "asks": "Jedes Video fragt dich",
+      "can": {
+        "1": "Avatar-Videos aus einem Skript oder einer kurzen Idee erstellen",
+        "2": "Deine Avatare, Stimmen, Stile und Vorlagen nutzen",
+        "3": "Deine Videos finden und zum Teilen herunterladen",
+        "ask": "Etwas in HeyGen erstellen, ändern oder löschen braucht immer deine Freigabe"
+      },
+      "needs": "Ein HeyGen-Konto. Du meldest dich einmal an und tippst dazu einen Code auf der Website von HeyGen ein.",
+      "done": "{{name}} erstellt jetzt Videos auf HeyGen als {{account}}."
+    },
     "flow": {
       "title": "{{plugin}} für {{name}}",
       "doneTitle": "{{plugin}} verbunden",
@@ -25834,6 +25870,7 @@
         "scan": "Code wird erstellt",
         "signIn": "Anmeldung läuft",
         "ask": "Warten auf den Zugriff",
+        "device": "Anmeldung mit einem Code",
         "check": "Konto wird geprüft"
       },
       "goesOn": "Es geht von selbst weiter. Du kannst dieses Fenster schließen.",
@@ -25843,6 +25880,7 @@
       "whenAllowed": "Es geht von selbst weiter, sobald du es auf der Seite des Dienstes erlaubst.",
       "whenInvited": "Es geht von selbst weiter, sobald die Einladung ankommt.",
       "whenApiOn": "Es geht von selbst weiter, sobald die API eingeschaltet ist.",
+      "whenTyped": "Es geht von selbst weiter, sobald du den Code eintippst.",
       "continue": "Weiter",
       "connect": "Verbinden",
       "tryAgain": "Erneut versuchen",
@@ -25910,6 +25948,13 @@
       "waitingApi": "Warten auf die API. {{name}} prüft das selbst.",
       "apiText": "Noch ein Schritt: Aktiviere die Google Play Developer Reporting API im Projekt des Dienstkontos.",
       "openApi": "In Google Cloud öffnen"
+    },
+    "deviceFlow": {
+      "text": "Öffne {{plugin}}, melde dich bei dem Konto an, das {{name}} nutzen wird, und tippe diesen Code ein.",
+      "code": "Code zum Eintippen auf {{plugin}}",
+      "open": "{{plugin}} öffnen",
+      "expired": "Der Code ist abgelaufen.",
+      "newCode": "Neuen Code erstellen"
     },
     "state": {
       "ready": "Aktuell",

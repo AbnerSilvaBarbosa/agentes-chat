@@ -208,7 +208,7 @@ export function handoffGuidance(report: string | undefined, personal = false) {
  * to do first about a part that couldn't be finished.
  */
 export const HANDED_BACK_GUIDANCE =
-  "Everything you handed off in that turn is back (each reply is above). Tell the people here once what came of it: what each one did, where it is, what is left and who has it. If one couldn't finish, decide first: hand it again with what was missing, give it to another agent, or say what was tried and what is left.";
+  "Everything you handed off in that turn is back (each reply is above). Tell the people here once what came of it: what each one did, where it is, what is left and who has it. If one needs a person's answer to go on, ask it yourself, with its choices and the one it recommends, and hand their answer back to it. If one couldn't finish, decide first: hand it again with what was missing, give it to another agent, or say what was tried and what is left.";
 
 /**
  * When every colleague already posted its own result to the people here (`refs.home`): the agent wakes to go on with
@@ -248,7 +248,7 @@ function handedGuidance(refs: Record<string, string>, atWork: boolean) {
 
 /** The same, when colleagues of that turn still wait on a person or their computer (`pending`: their handles). */
 export const handedBackPartly = (pending: string) =>
-  `Part of what you handed off in that turn is back (each reply is above). Still out, waiting on a person or a computer: ${pending}. Tell the people here once what came of the parts that are back, and who still has the rest: what comes of it reaches you here by itself. If one couldn't finish, decide first: hand it again with what was missing, give it to another agent, or say what was tried and what is left.`;
+  `Part of what you handed off in that turn is back (each reply is above). Still out, waiting on a person or a computer: ${pending}. Tell the people here once what came of the parts that are back, and who still has the rest: what comes of it reaches you here by itself. If one needs a person's answer to go on, ask it yourself, with its choices and the one it recommends, and hand their answer back to it. If one couldn't finish, decide first: hand it again with what was missing, give it to another agent, or say what was tried and what is left.`;
 
 /**
  * How the right hand's turn woken by news of a task it handed over tells the person it was for (`right-hand-follow.ts`):

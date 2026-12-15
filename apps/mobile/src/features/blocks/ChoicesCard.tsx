@@ -2,6 +2,7 @@ import { useAnswerChoices, useArtifact, useChoices } from "@agenteschat/client";
 import {
   answeredFirst,
   type ChoiceDraft,
+  choiceDetail,
   choiceLetter,
   choiceSummary,
   emptyDraft,
@@ -141,9 +142,10 @@ export function ChoicesCard({ id, version }: { id: string; version?: number }) {
     );
   // Its options numbered, and "Another answer" their last line, as the web's: back on a question answered in words,
   // what was written shows under it, picked; pressed, the sheet opens again with it.
+  const mark = t(a.content.goOn ? "choices.goingWith" : "choices.recommended");
   const options: AskOption[] = q.options.map((o, i) => ({
     label: o.label,
-    detail: o.description,
+    detail: choiceDetail(o, mark),
     mark: choiceLetter(i),
   }));
   return (

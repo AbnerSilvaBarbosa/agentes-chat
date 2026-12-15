@@ -70,6 +70,19 @@ html[data-pointer] :focus-visible {
   outline-offset: 1px;
 }
 /*
+ * Whatever a click acts on shows the hand, as a link does: a browser gives a button, a summary or a checkbox the arrow,
+ * so a button whose own rule forgot the cursor read as plain text under the mouse. Off, it shows why nothing happens.
+ * No weight, as the ring above: a part's own cursor (a scrim's arrow, a handle's grab) wins.
+ */
+:where(button, summary, select, [role="button"], [role="tab"], [role^="menuitem"], [role="option"]),
+:where([role="radio"], [role="checkbox"], [role="switch"], input:is([type="checkbox"], [type="radio"])),
+:where(input:is([type="file"], [type="color"]), label:has(> input:is([type="checkbox"], [type="radio"]))) {
+  cursor: pointer;
+}
+:where(:disabled, [aria-disabled="true"], label:has(> input:disabled)) {
+  cursor: not-allowed;
+}
+/*
  * How far a control's ring reaches past its box: a field's (`--field-ring`, 4px) is the widest, a button's and this
  * outline take 3. A box that clips or scrolls what it holds keeps this much room around it (as padding, its margin
  * giving it back when nothing may move), or the ring is cut flat at its edge (rule 15, the geometry check's
@@ -791,6 +804,13 @@ html:not([data-pointer]) .ac-link:focus-visible {
     background-color 0.15s,
     border-color 0.15s,
     box-shadow 0.18s var(--out);
+}
+/* Among a bar's small buttons (`size="sm"`): the ruler's small step, one height, side and corner with them. */
+.ac-input--sm {
+  height: var(--control-h-sm);
+  padding: 0 var(--control-px-sm);
+  font-size: var(--control-fs-sm);
+  border-radius: var(--control-r-sm);
 }
 .ac-input::placeholder {
   color: var(--faint);
@@ -12185,6 +12205,19 @@ html:not([data-pointer]) .ac-grouphead__title > button:focus-visible {
   border-radius: var(--tool-r);
 }
 /*
+ * A select there reads as a filter (`.ac-filter__trigger`): as wide as its value up to 280, and on a phone up to half
+ * its screen, so the control after it starts in sight. A longer value ends in "…" (the select's own rule), its list
+ * showing it whole. One alone on its line that fills it (below) keeps filling it.
+ */
+.ac-toolbar .ac-select {
+  max-width: 280px;
+}
+@media (max-width: 640px) {
+  .ac-toolbar .ac-select {
+    max-width: min(280px, 50vw);
+  }
+}
+/*
  * A page's toolbar (one with a search) keeps one row from 761px: the search on the left gives way first (280 down to
  * 160), every other control sits at the end, 8 apart. When even that can't fit, Toolbar sets `data-stack` and it takes
  * the phone's two rows. A toolbar without a search wraps.
@@ -12300,6 +12333,9 @@ html:not([data-pointer]) .ac-grouphead__title > button:focus-visible {
 .ac-toolbar[data-stack="split"]:not(:has(> .ac-toolbar__filters)) > .ac-toolbar__actions > :only-child {
   flex: 1 1 auto;
 }
+.ac-toolbar[data-stack="split"]:not(:has(> .ac-toolbar__filters)) > .ac-toolbar__actions > .ac-select:only-child {
+  max-width: none;
+}
 /*
  * Stacked, no control sits alone on a row beside an empty stretch. A lone small filter (Tarefas' Filtro) shares a row:
  * with actions it goes under the search with them, the search filling its own row, and without them it stays beside
@@ -12379,6 +12415,11 @@ html:not([data-pointer]) .ac-grouphead__title > button:focus-visible {
     > :is(.ac-toolbar__filters, .ac-toolbar__actions)
     > :only-child:is(.ac-seg, .ac-select) {
     flex: 1 1 auto;
+  }
+  .ac-toolbar:not(:has(> .ac-toolbar__search))
+    > :is(.ac-toolbar__filters, .ac-toolbar__actions)
+    > .ac-select:only-child {
+    max-width: none;
   }
 }
 
@@ -13306,6 +13347,14 @@ html:not([data-pointer]) .ac-filter__option:focus-visible {
     > .ac-menu__leading:has(> .ac-icon, > .ac-brand--xs) {
     translate: 0 calc(0.5lh - var(--cap-mid) - 50%);
   }
+}
+/* An option with nothing under its name in a select where others say more takes their room, its name in the middle
+   (above): its lead goes there with it, on that line's capitals. Left at the first line, it sat 9px over the name. */
+.ac-menu--select:has(.ac-menu__desc):not(:has(.ac-menu__leading > :is(.ac-avatar, .ac-rolemark)))
+  .ac-menu__item:not(:has(> .ac-menu__label > .ac-menu__desc))
+  > .ac-menu__leading:has(> .ac-icon, > .ac-brand--xs) {
+  align-self: center;
+  translate: 0 calc(-1 * var(--cap-mid));
 }
 @media (max-width: 640px) {
   .ac-suggest {
@@ -14386,10 +14435,12 @@ html:not([data-pointer])
   gap: 2px;
   min-width: 0;
 }
+/* An address as the title (an account's email) breaks where it must, as the lines under it do, never runs out. */
 .ac-setrow__title {
   display: block;
   font-size: 14px;
   font-weight: 600;
+  overflow-wrap: anywhere;
 }
 label.ac-setrow__title {
   cursor: pointer;
@@ -14514,9 +14565,10 @@ html:not([data-pointer]) .ac-setrow--open:focus-visible {
   .ac-setrow__title {
   color: var(--ink-muted);
 }
-/* A setting that only applies while the row above is on: in from that row's words. */
-.ac-setrow--nested {
-  padding-inline-start: var(--space-6);
+/* A setting that only applies while the row above is on: its words on that row's edge, never in from it (a title set in
+   from the bold one above read as crooked words), its title in the body's weight under that bold one. */
+.ac-setrow--nested > .ac-setrow__text .ac-setrow__title {
+  font-weight: 400;
 }
 /* On a phone what ends a row of several lines sits on its first line's top. A title alone, a switch or a chevron stays
    centred on the words: a one-line title stood 10px over its button's middle. */
@@ -14559,8 +14611,11 @@ html:not([data-pointer]) .ac-setrow--open:focus-visible {
   min-height: calc(var(--control-h-sm) + 2 * var(--row-py));
   padding: var(--row-py) var(--card-pad);
 }
-.ac-setrows > .ac-setrow--nested {
-  padding-inline-start: calc(var(--card-pad) + var(--space-6));
+/* A row and the nested rows under it are one group, a step of room apart from the rows around it: two such pairs read
+   as two groups, never as one list of four rows packed together. */
+.ac-setrows > .ac-setrow + .ac-setrow:not(.ac-setrow--nested):has(+ .ac-setrow--nested),
+.ac-setrows > .ac-setrow--nested + .ac-setrow:not(.ac-setrow--nested) {
+  margin-top: var(--space-4);
 }
 .ac-setrows
   > .ac-setrow
