@@ -39,6 +39,8 @@ class ChooseWidgetActivity : Activity() {
   }
 
   override fun onDestroy() {
+    // A theme change or rotation recreates this activity. Dismissing the old window must not finish its replacement.
+    dialog?.setOnDismissListener(null)
     dialog?.dismiss()
     super.onDestroy()
   }
