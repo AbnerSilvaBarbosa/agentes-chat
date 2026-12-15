@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { join, relative } from "node:path";
+import { loadStrings } from "@agenteschat/i18n/load";
 import { LOCALES } from "@agenteschat/i18n/locale";
 import { checkLocale } from "@agenteschat/i18n/testing";
 import identical from "../../../packages/i18n/test/identical.json";
@@ -19,6 +20,7 @@ import {
 } from "../src/i18n";
 import { desktopEn } from "../src/i18n/keys.en";
 import { desktopPtBR } from "../src/i18n/keys.pt-BR";
+import { desktopShared, missingGroup } from "../vite-shared-strings";
 
 /** Every leaf path of a strings tree. */
 function leaves(tree: object, prefix = ""): string[] {
@@ -31,6 +33,26 @@ function values(tree: object): string[] {
 }
 
 describe("desktop strings", () => {
+  test("the window bundle keeps shared groups complete in every language, including device and error words", async () => {
+    for (const { code } of LOCALES) {
+      const all = await loadStrings[code]();
+      const window = desktopShared(all);
+      for (const name of ["common", "devices", "errors", "work", "agentPage", "machines", "format"]) {
+        expect(window[name]).toBe(all[name]);
+      }
+      expect(window.onboarding).toBeUndefined();
+    }
+  });
+
+  test("a new shared key in bundled code needs its group, including keys assembled from a prefix", () => {
+    expect(missingGroup('t("calendar.title")')).toBe("calendar");
+    expect(missingGroup(`t(\`onboarding.\${key}\`)`)).toBe("onboarding");
+    expect(
+      missingGroup(`t("desktop.tray.now"); t("common.close"); t(\`devices.permission.names.\${name}\`)`),
+    ).toBeUndefined();
+    expect(missingGroup('if (code === "calendar.not_found") return')).toBeUndefined();
+  });
+
   test("every language against English: keys, plural forms, placeholders, tags (ADR 0122)", () => {
     for (const { code, ready } of LOCALES.filter((l) => l.code !== "en")) {
       const same = (identical.desktop as Record<string, string[]>)[code] ?? [];
