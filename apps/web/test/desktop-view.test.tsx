@@ -1957,6 +1957,21 @@ describe("watching offers control after deliberate interaction", () => {
     await settle(2);
     expect(prompt()).not.toBeNull();
   });
+  test("a press on the stage's ground round the screen asks nothing, a mouse's or a finger's", async () => {
+    await dialog(RUNNING, false, true);
+    await connected();
+    const ground = document.querySelector(".dsk-stage") as HTMLElement;
+    await act(async () => fireEvent.pointerDown(ground, { pointerType: "mouse", button: 0 }));
+    await act(async () => {
+      fireEvent.pointerDown(ground, { pointerType: "touch", clientX: 5, clientY: 5 });
+      fireEvent.pointerUp(ground, { pointerType: "touch", clientX: 5, clientY: 5 });
+    });
+    await settle(2);
+    expect(prompt()).toBeNull();
+    await press();
+    await settle(2);
+    expect(prompt()).not.toBeNull();
+  });
   test("the question stays through more clicks, on the screen and on its dim; Cancelar closes it", async () => {
     await dialog(RUNNING, false, true);
     await connected();
