@@ -47,6 +47,7 @@ import {
 } from "../../web/test/fake-api";
 import type { FakeSocket } from "../../web/test/fake-socket";
 import { notification } from "../../web/test/fakes/notifications";
+import { groupFaces } from "../../web/test/group-faces-fixture";
 
 /**
  * A made-up workspace a shot opens in (`screens.ts`), on the web tests' fake server seeded in English, as the web's
@@ -1620,6 +1621,7 @@ export const WORLDS: Record<string, World> = {
   calls: callsWorld,
   "agent-status": statusWorld,
   grouped: { signedIn: true, state: groupedMessages },
+  "group-faces": { signedIn: true, state: (state) => groupFaces(state) },
   team: { signedIn: true, state: team, prepare: teamApi, made: firstFile },
   "package-review": { signedIn: true, ...packageStory(bundle) },
   "package-apps": { signedIn: true, ...packageStory(studioApps) },
