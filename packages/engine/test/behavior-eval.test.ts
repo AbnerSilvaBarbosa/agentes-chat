@@ -358,9 +358,8 @@ test("agents working together: colleagues really run, one is held until a step l
   expect(run.transcript).toContain("A Rita ainda está nisso");
   expect(run.transcript).toContain(`[@rita]: ${ritaReport}`);
   expect(run.transcript).toContain(`[@diogo]: ${diogoReport}`);
-  expect(run.transcript).toContain(
-    `[hand-off result returned to the original request by @chefe]: **rita**\n${ritaReport}\n\n**diogo**\n${diogoReport}`,
-  );
+  // Each report once, as its author's own: no combined copy returned to the request.
+  expect(run.transcript).not.toContain("hand-off result returned");
   expect(run.transcript).not.toContain("Pronto: a Rita passou ao Diogo");
   // Only the agent under test's turns are its own.
   expect(run.turns.every((t) => !t.text.includes("Recebi as notas"))).toBe(true);
