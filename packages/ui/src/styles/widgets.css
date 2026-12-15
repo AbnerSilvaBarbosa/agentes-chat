@@ -847,8 +847,9 @@ html:not([data-pointer]) .wg__resolve:focus-visible {
   color: var(--ink2);
 }
 
-/* Being built on a card (its words are in the agent's balloon): the agent's dither wave, taller. */
-.wk-build:not(:has(p)) .wk-build__dither {
+/* On a card the wave stands alone. Checking its siblings keeps a paragraph added anywhere else
+   (including every chat message) out of WebKit's style invalidation for this rule. */
+.wk-build > .wk-build__dither:only-child {
   height: 104px;
 }
 
