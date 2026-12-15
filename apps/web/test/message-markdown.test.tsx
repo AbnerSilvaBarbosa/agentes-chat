@@ -285,6 +285,101 @@ describe("Markdown tables", () => {
     return ["| Nome | Total |", "| --- | ---: |", ...rows].join("\n");
   };
 
+  test("resizing several tables reads each pinned column once before moving any column or fade", () => {
+    const native = globalThis.ResizeObserver;
+    const observers: TableObserver[] = [];
+    class TableObserver {
+      targets = new Set<Element>();
+      constructor(readonly callback: ResizeObserverCallback) {
+        observers.push(this);
+      }
+      observe(el: Element) {
+        this.targets.add(el);
+      }
+      unobserve(el: Element) {
+        this.targets.delete(el);
+      }
+      disconnect() {
+        this.targets.clear();
+      }
+      resize(...nodes: Element[]) {
+        this.callback(nodes.map((target) => ({ target })) as ResizeObserverEntry[], this);
+      }
+    }
+    globalThis.ResizeObserver = TableObserver;
+    try {
+      const first = body(rowsOf(3)).querySelector(".table-card__scroll") as HTMLElement;
+      const second = body("| # | Nome | Total |\n| --- | --- | --- |\n| 1 | A | 3 |\n| 2 | B | 5 |").querySelector(
+        ".table-card__scroll",
+      ) as HTMLElement;
+      const name = first.querySelector("th") as HTMLElement;
+      const [count, item] = second.querySelectorAll("th");
+      if (!count || !item) throw new Error("Missing numbered columns");
+      const batch = observers.find((ro) => ro.targets.has(name));
+      if (!batch) throw new Error("Missing table batch");
+      for (const node of [name, first, count, item, second]) expect(batch.targets.has(node)).toBe(true);
+      // ResizeObserver runs after layout and before paint. Mounting must not force a layout before it runs.
+      expect(first.style.scrollPaddingLeft).toBeFalsy();
+      let width = 90;
+      let bar = 12;
+      const reads: string[] = [];
+      for (const [node, key, size] of [
+        [name, "offsetWidth", () => 76],
+        [count, "offsetWidth", () => 28],
+        [item, "offsetWidth", () => width],
+        [second, "offsetHeight", () => 150 + bar],
+        [second, "clientHeight", () => 150],
+      ] as const) {
+        Object.defineProperty(node, key, {
+          get() {
+            reads.push(first.style.scrollPaddingLeft || "");
+            return size();
+          },
+        });
+      }
+      batch.resize(first, name, count, item, second);
+      expect(reads).toEqual(["", "", "", "", ""]);
+      expect(first.style.scrollPaddingLeft).toBe("76px");
+      expect(second.style.getPropertyValue("--table-card-stick")).toBe("28px");
+      expect(second.style.scrollPaddingLeft).toBe("118px");
+      expect(second.parentElement?.style.getPropertyValue("--table-card-bar")).toBe("12px");
+      width = 125;
+      bar = 0;
+      batch.resize(item);
+      expect(reads).toHaveLength(9);
+      expect(second.style.scrollPaddingLeft).toBe("153px");
+      expect(second.parentElement?.style.getPropertyValue("--table-card-bar")).toBe("0px");
+      const changes = new MutationObserver(() => {});
+      changes.observe(second.parentElement as HTMLElement, { subtree: true, attributeFilter: ["style"] });
+      batch.resize(second);
+      expect(changes.takeRecords()).toHaveLength(0);
+      changes.disconnect();
+      cleanup();
+      expect(batch.targets.size).toBe(0);
+      batch.resize(first, item);
+      expect(reads).toHaveLength(13);
+    } finally {
+      cleanup();
+      globalThis.ResizeObserver = native;
+    }
+  });
+
+  test("without ResizeObserver the table measures on mount and when a scrollbar appears", () => {
+    const native = globalThis.ResizeObserver;
+    Reflect.deleteProperty(globalThis, "ResizeObserver");
+    try {
+      const el = body(rowsOf(2)).querySelector(".table-card__scroll") as HTMLElement;
+      expect(el.style.scrollPaddingLeft).toBe("0px");
+      Object.defineProperty(el.querySelector("th"), "offsetWidth", { value: 81 });
+      Object.defineProperty(el, "scrollWidth", { value: 400 });
+      fireEvent.scroll(el);
+      expect(el.style.scrollPaddingLeft).toBe("81px");
+    } finally {
+      cleanup();
+      globalThis.ResizeObserver = native;
+    }
+  });
+
   test("a card in the code's frame; each column by what it holds; the count and the next column stand still", () => {
     const el = body(
       [
