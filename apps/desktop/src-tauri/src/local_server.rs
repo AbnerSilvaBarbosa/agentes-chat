@@ -2426,9 +2426,7 @@ struct ReachStage<'a> {
 
 fn reach_stage(app: &AppHandle, stage: &'static str, url: Option<&str>) {
     let event = ReachStage { stage, url };
-    for label in [crate::app_layer::LABEL, "popover"] {
-        let _ = app.emit_to(label, REACH_EVENT, &event);
-    }
+    crate::emit_to_views(app, &[crate::app_layer::LABEL, "popover"], REACH_EVENT, &event);
 }
 
 /// Reach on (ADR 0265 §3–§5), the way given, else the one saved, else Tailscale: its address for people, or why it

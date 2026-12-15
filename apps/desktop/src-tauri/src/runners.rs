@@ -4,10 +4,9 @@
 //!
 //! Each home lives in `~/.agentes-runner/orgs/<localId>/` and runs the bundled sidecar
 //! `agentes-runner app --home <dir>`. Its stdout carries one JSON line per message of the
-//! control protocol (`packages/adapters/src/runner-control.ts`); we forward every line to the
-//! web views as the `runner://line` event, tagged with the home id, and write the web view's
-//! requests to its stdin. Product logic stays in the runner and in TypeScript: this file only
-//! spawns, relays, restarts with backoff and stops.
+//! control protocol (`packages/adapters/src/runner-control.ts`); we relay shared events and individual
+//! replies with the home id and write the web view's requests to its stdin. Product logic stays
+//! in the runner and in TypeScript: this file only spawns, relays, restarts with backoff and stops.
 
 use std::collections::BTreeMap;
 use std::fs;
@@ -16,7 +15,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Mutex;
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use tauri::{AppHandle, Emitter, Manager};
 use tauri_plugin_shell::process::{CommandChild, CommandEvent};
 use tauri_plugin_shell::ShellExt;
@@ -43,9 +42,9 @@ pub struct RunnerInfo {
 
 #[derive(Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
-struct LinePayload {
-    home_id: String,
-    line: String,
+struct LinePayload<'a> {
+    home_id: &'a str,
+    line: &'a str,
 }
 
 #[derive(Clone, Serialize)]
@@ -119,17 +118,10 @@ fn make_private_dir(dir: &PathBuf) -> Result<(), String> {
 /// Local web views that consume runner control events (never broadcast to the remote site `main` or `main-cover`).
 const RUNNER_LISTENERS: &[&str] = &["popover", crate::app_layer::LABEL, crate::notch::LABEL];
 
-fn emit_to_listeners<S: Serialize + Clone>(app: &AppHandle, event: &str, payload: &S) {
-    for label in RUNNER_LISTENERS {
-        if app.get_webview(label).is_some() {
-            let _ = app.emit_to(*label, event, payload);
-        }
-    }
-}
-
 fn emit_state(app: &AppHandle, home_id: &str, running: bool, removed: bool) {
-    emit_to_listeners(
+    crate::emit_to_views(
         app,
+        RUNNER_LISTENERS,
         STATE_EVENT,
         &StatePayload {
             home_id: home_id.to_string(),
@@ -274,8 +266,8 @@ impl Runners {
                 while let Some(event) = rx.recv().await {
                     match event {
                         CommandEvent::Stdout(bytes) => {
-                            for line in lines.push(&bytes) {
-                                handle_line(&app, &id, generation, &line);
+                            for (line, kind) in lines.push(&bytes) {
+                                handle_line(&app, &id, generation, &line, kind);
                             }
                         }
                         CommandEvent::Terminated(payload) => {
@@ -468,73 +460,91 @@ struct LineSplitter {
     buf: Vec<u8>,
 }
 
-/// A whole protocol line: every message is one JSON object (a bare number or string could be the
-/// tail of a line cut in two). Checks both `{` and `}` endpoints in O(1) before invoking `serde_json`
-/// so multi-chunk payloads never re-parse partial buffers quadratically.
-fn is_json(bytes: &[u8]) -> bool {
-    bytes.iter().find(|b| !b.is_ascii_whitespace()) == Some(&b'{')
-        && bytes.iter().rev().find(|b| !b.is_ascii_whitespace()) == Some(&b'}')
-        && matches!(serde_json::from_slice::<serde_json::Value>(bytes), Ok(serde_json::Value::Object(_)))
+/// The fields used by the shell. Serde skips the rest, including large logos, logs and diagnostics.
+#[derive(Deserialize)]
+struct Envelope<'a> {
+    #[serde(rename = "type", borrow)]
+    kind: Option<&'a str>,
+    #[serde(borrow)]
+    id: Option<&'a str>,
+}
+
+#[derive(Debug, PartialEq, Eq)]
+enum Delivery {
+    Shared,
+    Hello,
+    Reply { label: &'static str, event: &'static str },
+}
+
+/// A complete object, even when the plugin stripped its newline. Keep unknown ids compatible with older clients.
+/// An independent event name per client keeps Tauri from sending the payload to other web views' JS engines.
+fn delivery(bytes: &[u8]) -> Option<Delivery> {
+    if bytes.len() > MAX_LINE
+        || bytes.iter().find(|b| !b.is_ascii_whitespace()) != Some(&b'{')
+        || bytes.iter().rev().find(|b| !b.is_ascii_whitespace()) != Some(&b'}')
+    {
+        return None;
+    }
+    let header: Envelope<'_> = serde_json::from_slice(bytes).ok()?;
+    match header.kind {
+        Some("hello") => Some(Delivery::Hello),
+        Some("reply") => Some(match header.id.and_then(|id| id.split_once('-')).map(|(prefix, _)| prefix) {
+            Some("app") => Delivery::Reply { label: crate::app_layer::LABEL, event: "runner://reply/app" },
+            Some("popover") => Delivery::Reply { label: "popover", event: "runner://reply/popover" },
+            Some("notch") => Delivery::Reply { label: crate::notch::LABEL, event: "runner://reply/notch" },
+            _ => Delivery::Shared,
+        }),
+        _ => Some(Delivery::Shared),
+    }
 }
 
 impl LineSplitter {
-    fn push(&mut self, chunk: &[u8]) -> Vec<Vec<u8>> {
+    fn push(&mut self, chunk: &[u8]) -> Vec<(Vec<u8>, Delivery)> {
         let mut out = Vec::new();
-        if !self.buf.is_empty() {
-            let first = match chunk.iter().position(|b| *b == b'\n') {
-                Some(pos) => &chunk[..pos],
-                None => chunk,
-            };
-            if is_json(first) {
-                let mut joined = self.buf.clone();
-                joined.extend_from_slice(first);
-                if !is_json(&joined) {
+        for part in chunk.split_inclusive(|b| *b == b'\n') {
+            let piece = part.strip_suffix(b"\n").unwrap_or(part);
+            let before = self.buf.len();
+            self.buf.extend_from_slice(piece);
+            if let Some(kind) = delivery(&self.buf) {
+                out.push((std::mem::take(&mut self.buf), kind));
+                continue;
+            }
+            if before > 0 {
+                // A whole line after stray output. A valid continuation always wins (even a nested object).
+                if let Some(kind) = delivery(piece) {
                     self.buf.clear();
+                    out.push((piece.to_vec(), kind));
                 }
             }
-        }
-        self.buf.extend_from_slice(chunk);
-        while let Some(pos) = self.buf.iter().position(|b| *b == b'\n') {
-            let line: Vec<u8> = self.buf.drain(..=pos).collect();
-            out.push(line);
-        }
-        if is_json(&self.buf) {
-            out.push(std::mem::take(&mut self.buf));
-        }
-        if self.buf.len() > MAX_LINE {
-            self.buf.clear();
+            if part.ends_with(b"\n") || self.buf.len() > MAX_LINE {
+                self.buf.clear();
+            }
         }
         out
     }
 }
 
-fn handle_line(app: &AppHandle, home_id: &str, generation: u64, raw: &[u8]) {
-    let text = String::from_utf8_lossy(raw);
+fn handle_line(app: &AppHandle, home_id: &str, generation: u64, raw: &[u8], kind: Delivery) {
+    let Ok(text) = std::str::from_utf8(raw) else { return };
     let line = text.trim();
-    if line.is_empty() || line.len() > MAX_LINE {
-        return;
-    }
-    if line.contains("\"hello\"") {
-        if let Ok(value) = serde_json::from_str::<serde_json::Value>(line) {
-            if value.get("type").and_then(|t| t.as_str()) == Some("hello") {
-                let runners = app.state::<Runners>();
-                let mut map = runners.lock();
-                if let Some(runner) = map.get_mut(home_id) {
-                    if runner.generation == generation {
-                        runner.hello = Some(value);
-                    }
+    if kind == Delivery::Hello {
+        if let Ok(value) = serde_json::from_str(line) {
+            let runners = app.state::<Runners>();
+            let mut map = runners.lock();
+            if let Some(runner) = map.get_mut(home_id) {
+                if runner.generation == generation {
+                    runner.hello = Some(value);
                 }
             }
         }
     }
-    emit_to_listeners(
-        app,
-        LINE_EVENT,
-        &LinePayload {
-            home_id: home_id.to_string(),
-            line: line.to_string(),
-        },
-    );
+    let payload = LinePayload { home_id, line };
+    match kind {
+        Delivery::Reply { label, event } => {
+            let _ = app.emit_to(label, event, &payload);
+        }
+        _ => crate::emit_to_views(app, RUNNER_LISTENERS, LINE_EVENT, &payload),
+    }
 }
 
 /// The homes on disk the app runs, by id: every signed-in home but the ones another program keeps
@@ -613,7 +623,7 @@ fn paired_home(dir: &std::path::Path) -> bool {
 
 #[cfg(test)]
 mod tests {
-    use super::{app_homes, drop_unpaired, host_homes_in, no_longer_ours, LineSplitter};
+    use super::{app_homes, delivery, drop_unpaired, host_homes_in, no_longer_ours, Delivery, LineSplitter};
     use std::path::PathBuf;
 
     #[test]
@@ -688,8 +698,22 @@ mod tests {
         std::fs::remove_dir_all(&root).unwrap();
     }
 
-    fn texts(lines: Vec<Vec<u8>>) -> Vec<String> {
-        lines.into_iter().map(|l| String::from_utf8(l).unwrap().trim().to_string()).collect()
+    #[test]
+    fn only_replies_with_a_known_client_prefix_go_to_a_single_view() {
+        for (name, label) in [("app", "main-app"), ("popover", "popover"), ("notch", crate::notch::LABEL)] {
+            let line = format!(r#"{{"data":{{"type":"hello"}},"id":"{name}-abc-42","type":"reply"}}"#);
+            let Some(Delivery::Reply { label: view, event }) = delivery(line.as_bytes()) else { panic!() };
+            assert_eq!(label, view);
+            assert_eq!(event, format!("runner://reply/{name}"));
+        }
+        assert_eq!(delivery(br#"{"type":"event","event":{"type":"reply","id":"app-1"}}"#), Some(Delivery::Shared));
+        assert_eq!(delivery(br#"{"type":"reply","id":"other-app-1"}"#), Some(Delivery::Shared));
+        assert_eq!(delivery(br#"{"type":"hello"}"#), Some(Delivery::Hello));
+        assert_eq!(delivery(br#"{"type":"reply","id":"app-1""#), None);
+    }
+
+    fn texts(lines: Vec<(Vec<u8>, Delivery)>) -> Vec<String> {
+        lines.into_iter().map(|(l, _)| String::from_utf8(l).unwrap().trim().to_string()).collect()
     }
 
     #[test]

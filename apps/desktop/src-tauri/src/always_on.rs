@@ -10,7 +10,7 @@ use std::sync::Mutex;
 use std::time::{Duration, Instant};
 
 use serde::Serialize;
-use tauri::{AppHandle, Emitter, Manager};
+use tauri::{AppHandle, Manager};
 use tauri_plugin_autostart::ManagerExt as _;
 
 /// Every read made when the app came to the front, to the web views that keep the essentials.
@@ -141,10 +141,7 @@ pub fn on_front(app: &AppHandle) {
 }
 
 fn send(app: &AppHandle) {
-    let health = read(app);
-    for label in READERS {
-        let _ = app.emit_to(*label, CHANGED_EVENT, &health);
-    }
+    crate::emit_to_views(app, READERS, CHANGED_EVENT, read(app));
 }
 
 #[cfg(target_os = "macos")]

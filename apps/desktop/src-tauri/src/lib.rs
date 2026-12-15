@@ -65,6 +65,13 @@ use runners::{RunnerInfo, Runners};
 /// else is the main window's app layer (ADR 0265).
 const WINDOWS: &[&str] = &["popover"];
 
+/// Send a shared update once. The local views listen with their web view label (host/tauri.ts).
+fn emit_to_views<S: Serialize + Clone>(app: &AppHandle, labels: &[&str], event: &str, payload: S) {
+    let _ = app.emit_filter(event, payload, |target| {
+        matches!(target, tauri::EventTarget::Webview { label } if labels.contains(&label.as_str()))
+    });
+}
+
 /// When the popover last hid because it lost focus: a click on the tray icon blurs it first,
 /// and that same click must not open it again.
 struct PopoverClock(Mutex<Option<Instant>>);

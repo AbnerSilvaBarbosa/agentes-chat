@@ -17,7 +17,7 @@ use std::time::{Duration, Instant};
 use base64::Engine;
 use serde::Serialize;
 use serde_json::Value;
-use tauri::{AppHandle, Emitter, Manager, Url};
+use tauri::{AppHandle, Manager, Url};
 
 use crate::{main_window, servers};
 
@@ -275,11 +275,7 @@ fn refresh(app: &AppHandle, all: bool) {
         tell(app, &server, &org, count, Some(&account));
     }
     if changed {
-        for label in ["popover", crate::app_layer::LABEL] {
-            if app.get_webview(label).is_some() {
-                let _ = app.emit_to(label, CHANGED_EVENT, ());
-            }
-        }
+        crate::emit_to_views(app, &["popover", crate::app_layer::LABEL], CHANGED_EVENT, ());
     }
 }
 
