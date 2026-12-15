@@ -1924,23 +1924,23 @@ mod tests {
 
     #[test]
     fn a_burst_of_layouts_places_the_buttons_once_after_it() {
-        use std::sync::atomic::AtomicUsize;
-        use std::sync::Arc;
-        let runs = Arc::new(AtomicUsize::new(0));
-        let counted = runs.clone();
-        let later = debounced(Duration::from_millis(150), move || {
-            counted.fetch_add(1, Ordering::SeqCst);
+        let wait = Duration::from_millis(150);
+        let (placed, placements) = mpsc::channel();
+        let later = debounced(wait, move || {
+            let _ = placed.send(Instant::now());
         });
-        for _ in 0..20 {
+        // Send a real burst. A sleep between signals can outlast the debounce on a busy runner.
+        for count in [20, 1] {
+            for _ in 1..count {
+                later.send(()).unwrap();
+            }
+            let last = Instant::now();
             later.send(()).unwrap();
-            std::thread::sleep(Duration::from_millis(5));
+            let at = placements.recv_timeout(Duration::from_secs(5)).expect("a placement after the burst");
+            assert!(at >= last + wait, "never during the burst or left over from the previous one");
         }
-        assert_eq!(runs.load(Ordering::SeqCst), 0, "not while the burst lasts");
-        std::thread::sleep(Duration::from_millis(600));
-        assert_eq!(runs.load(Ordering::SeqCst), 1, "once after it");
-        later.send(()).unwrap();
-        std::thread::sleep(Duration::from_millis(600));
-        assert_eq!(runs.load(Ordering::SeqCst), 2, "and once more for the next one");
+        drop(later);
+        assert_eq!(placements.recv_timeout(Duration::from_secs(5)), Err(mpsc::RecvTimeoutError::Disconnected));
     }
 
     #[test]
