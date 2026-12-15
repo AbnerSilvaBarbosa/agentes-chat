@@ -211,7 +211,7 @@ export function DocumentViewer({
           />
         )
       ) : pdf ? (
-        <PdfPages detail={detail} />
+        <PdfPages key={`${detail.id}@${detail.shownVersion}`} detail={detail} />
       ) : info.view === "audio" ? (
         <Middle>
           <View style={styles.audio}>

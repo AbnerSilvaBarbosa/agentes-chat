@@ -2,10 +2,11 @@ import type { ArtifactDetail } from "@agenteschat/client";
 import { useQuery } from "@tanstack/react-query";
 import { memo, useCallback, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { FlatList, Pressable, StyleSheet, useWindowDimensions, View } from "react-native";
-import { type PageDim, PdfUtil, PdfView } from "react-native-pdf-light";
+import { FlatList, StyleSheet, View } from "react-native";
+import { PdfUtil, PdfView } from "react-native-pdf-light";
 import { type SharedValue, useSharedValue } from "react-native-reanimated";
-import { haptics, SCREEN_X, Text } from "@/ui";
+import { IconButton, PressScale, SCREEN_X, Text, TOUCH, useReducedMotion } from "@/ui";
+import { useContentWidth } from "@/ui/pane";
 import { useMediaPins, useOpenFileTalk, useRevealHere } from "../live-files/talk/hooks";
 import { commentSelection, draftPin, type MediaPin, pagePins, pinUnder, pointMark } from "../live-files/talk/logic";
 import { PicturePins } from "../live-files/talk/PicturePins";
@@ -14,11 +15,8 @@ import { LoadFailed } from "../shared/FirstUse";
 import { useColors, useMeId, useOrgId } from "../shared/hooks";
 import { pdfCopyKey } from "./logic";
 import { PageBones } from "./PageBones";
-import { readablePages } from "./pdf";
+import { PDF_GAP, type PdfSheet, pageOffset, pdfLayout, readablePages, readingPage } from "./pdf";
 import { usePdfCopy } from "./pdf-preview";
-
-/** Between two pages, and above the first and under the last. */
-const GAP = 12;
 
 /**
  * A PDF on its screen (ADR 0208): its pages one under the other on the grouped gray, each a white page as wide as the
@@ -32,7 +30,8 @@ const GAP = 12;
 export function PdfPages({ detail }: { detail: ArtifactDetail }) {
   const { t } = useTranslation();
   const c = useColors();
-  const { width } = useWindowDimensions();
+  const width = useContentWidth();
+  const reduced = useReducedMotion();
   // The copy its cards' first page was drawn from, when one was (`usePdfCopy`): one download for both.
   const copy = usePdfCopy(detail);
   const orgId = useOrgId();
@@ -55,19 +54,9 @@ export function PdfPages({ detail }: { detail: ArtifactDetail }) {
     const fresh = await copy.refetch();
     if (fresh.isSuccess && pages.isError) await pages.refetch();
   };
-  const pageWidth = Math.max(0, width - SCREEN_X * 2);
-  const heights = useMemo(
-    () => (pages.data ?? []).map((s) => Math.max(1, Math.round((pageWidth * s.height) / s.width))),
-    [pages.data, pageWidth],
-  );
-  const offsets = useMemo(() => {
-    let at = GAP;
-    return heights.map((h) => {
-      const here = at;
-      at += h + GAP;
-      return here;
-    });
-  }, [heights]);
+  const pageWidth = Math.max(1, width - SCREEN_X * 2);
+  const sheets = useMemo(() => pdfLayout(pages.data ?? [], pageWidth), [pages.data, pageWidth]);
+  const count = sheets.length;
 
   // ── Its conversation (ADR 0208) ──
   const pins = useMediaPins(detail);
@@ -83,18 +72,30 @@ export function PdfPages({ detail }: { detail: ArtifactDetail }) {
   const onPin = useCallback((messageId: string) => openTalk({ messageId, selection: null }), [openTalk]);
   const onMark = useCallback(
     (page: number, mark: NonNullable<ReturnType<typeof pointMark>>) => {
-      haptics.medium();
       openTalk({ selection: commentSelection(pins, { mark, page }, detail.shownVersion) });
     },
     [openTalk, pins, detail.shownVersion],
   );
-  // A message's line about a page: the list goes to it.
-  const list = useRef<FlatList<PageDim>>(null);
-  useRevealHere(detail.id, heights.length > 0, (selection) => {
-    const page = selection.page;
-    if (page && page >= 1 && page <= heights.length)
-      list.current?.scrollToOffset({ offset: Math.max(0, (offsets[page - 1] ?? 0) - GAP), animated: true });
+  // A page button and a link from the conversation both go straight to the requested page. If several short
+  // pages fit at the end, keep the one the reader chose until they scroll by hand.
+  const list = useRef<FlatList<PdfSheet>>(null);
+  const [index, setIndex] = useState(0);
+  const [viewport, setViewport] = useState(0);
+  const landing = useRef<{ index: number; offset: number } | null>(null);
+  const turn = (to: number, markY?: number) => {
+    const sheet = sheets[to];
+    const last = sheets.at(-1);
+    if (!sheet || !last) return;
+    const end = Math.max(0, last.offset + last.length - viewport);
+    const offset = Math.min(end, pageOffset(sheet, viewport, markY));
+    landing.current = { index: to, offset };
+    setIndex(to);
+    list.current?.scrollToOffset({ offset, animated: !reduced });
+  };
+  useRevealHere(detail.id, count > 0 && viewport > 0 && !!path, (selection) => {
+    if (selection.page) turn(selection.page - 1, selection.mark?.y);
   });
+  const label = (at: number) => t("mobile.files.talk.pdfPage", { page: at + 1, count });
 
   if (copy.isError || pages.isError)
     return (
@@ -104,36 +105,73 @@ export function PdfPages({ detail }: { detail: ArtifactDetail }) {
     );
   if (!copy.data) return <PageBones />;
   if (!pages.data || !path) return <PageBones />;
-  const sizes = pages.data;
   return (
     <View style={styles.fill}>
       <FlatList
         ref={list}
-        data={sizes}
+        key={pageWidth}
+        data={sheets}
+        initialScrollIndex={index}
+        onLayout={(e) => setViewport(e.nativeEvent.layout.height)}
+        onScrollBeginDrag={() => {
+          landing.current = null;
+        }}
+        scrollEventThrottle={64}
+        onScroll={({ nativeEvent }) => {
+          const y = nativeEvent.contentOffset.y;
+          const target = landing.current;
+          setIndex(
+            target && Math.abs(y - target.offset) < 1
+              ? target.index
+              : readingPage(sheets, y, nativeEvent.layoutMeasurement.height),
+          );
+        }}
         keyExtractor={(_, i) => String(i)}
         style={[styles.fill, { backgroundColor: c.grouped }]}
         // The line under the screen keeps the bottom's room.
         contentContainerStyle={styles.pages}
-        getItemLayout={(_, i) => ({ length: (heights[i] ?? 0) + GAP, offset: offsets[i] ?? 0, index: i })}
+        getItemLayout={(_, i) => sheets[i]}
         initialNumToRender={2}
+        maxToRenderPerBatch={2}
         windowSize={5}
         showsVerticalScrollIndicator
-        renderItem={({ index }) => (
+        renderItem={({ item, index }) => (
           <PdfPage
             path={path}
             page={index + 1}
-            count={sizes.length}
+            count={count}
             width={pageWidth}
-            height={heights[index] ?? pageWidth}
+            height={item.height}
             pins={pins}
             draft={draft?.selection.page === index + 1 ? draft : null}
             zoom={zoom}
-            failedWords={t("mobile.files.talk.pdfFailed")}
+            onRetry={copy.refetch}
             onPin={onPin}
             onMark={onMark}
           />
         )}
       />
+      {count > 1 ? (
+        <View style={[styles.nav, { backgroundColor: c.bg }]}>
+          <IconButton
+            small
+            icon="up"
+            label={label(Math.max(0, index - 1))}
+            disabled={index === 0}
+            onPress={() => turn(index - 1)}
+          />
+          <Text variant="footnote" tone="ink2" style={styles.place}>
+            {label(index)}
+          </Text>
+          <IconButton
+            small
+            icon="down"
+            label={label(Math.min(count - 1, index + 1))}
+            disabled={index === count - 1}
+            onPress={() => turn(index + 1)}
+          />
+        </View>
+      ) : null}
     </View>
   );
 }
@@ -148,7 +186,7 @@ const PdfPage = memo(function PdfPage({
   pins,
   draft,
   zoom,
-  failedWords,
+  onRetry,
   onPin,
   onMark,
 }: {
@@ -161,7 +199,7 @@ const PdfPage = memo(function PdfPage({
   pins: readonly MediaPin[];
   draft: MediaPin | null;
   zoom: SharedValue<number>;
-  failedWords: string;
+  onRetry: () => Promise<unknown>;
   onPin: (messageId: string) => void;
   onMark: (page: number, mark: NonNullable<ReturnType<typeof pointMark>>) => void;
 }) {
@@ -177,8 +215,19 @@ const PdfPage = memo(function PdfPage({
     const mark = pointMark(spot(x, y));
     if (mark) onMark(page, mark);
   };
+  if (failed)
+    return (
+      <View style={[styles.failed, { width, height }]}>
+        <LoadFailed
+          title={t("mobile.files.talk.pdfFailed")}
+          onRetry={() => void onRetry().then(() => setFailed(false))}
+        />
+      </View>
+    );
   return (
-    <Pressable
+    <PressScale
+      to={1}
+      haptic={false}
       onPress={(e) => tap(e.nativeEvent.locationX, e.nativeEvent.locationY)}
       onLongPress={(e) => hold(e.nativeEvent.locationX, e.nativeEvent.locationY)}
       // The system's own press and hold; a finger that scrolls the pages instead cancels it.
@@ -187,32 +236,32 @@ const PdfPage = memo(function PdfPage({
       accessibilityHint={t("mobile.files.talk.hint.pdf")}
       style={[styles.page, { width, height }]}
     >
-      {failed ? (
-        <View style={[StyleSheet.absoluteFill, styles.center]}>
-          <Text variant="footnote" style={styles.failed}>
-            {failedWords}
-          </Text>
-        </View>
-      ) : (
-        <PdfView
-          source={path}
-          page={page - 1}
-          resizeMode="contain"
-          style={{ width, height }}
-          onError={() => setFailed(true)}
-        />
-      )}
+      <PdfView
+        source={path}
+        page={page - 1}
+        resizeMode="contain"
+        style={{ width, height }}
+        onError={() => setFailed(true)}
+      />
       {here.length > 0 || draft ? <PicturePins pins={here} zoom={zoom} draft={draft} /> : null}
-    </Pressable>
+    </PressScale>
   );
 });
 
 const styles = StyleSheet.create({
   fill: { flex: 1 },
-  pages: { paddingTop: GAP },
+  pages: { paddingTop: PDF_GAP },
+  nav: {
+    minHeight: TOUCH,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 16,
+    paddingHorizontal: SCREEN_X,
+  },
+  place: { flexShrink: 1, textAlign: "center", fontVariant: ["tabular-nums"] },
   middle: { flex: 1, alignItems: "center", justifyContent: "center", paddingHorizontal: SCREEN_X },
   // A page as paper reads: white whatever the theme, on the gray between pages.
-  page: { alignSelf: "center", marginBottom: GAP, backgroundColor: "#fff" },
-  center: { alignItems: "center", justifyContent: "center", padding: 24 },
-  failed: { textAlign: "center", color: "#3c3c43" },
+  page: { alignSelf: "center", marginBottom: PDF_GAP, backgroundColor: "#fff" },
+  failed: { alignSelf: "center", marginBottom: PDF_GAP, alignItems: "center", justifyContent: "center" },
 });

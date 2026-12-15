@@ -9,7 +9,7 @@ import {
   pdfCopyKey,
   pdfPreviewable,
 } from "../../src/features/files/logic";
-import { completePdf, readablePages } from "../../src/features/files/pdf";
+import { completePdf, PDF_GAP, pageOffset, pdfLayout, readablePages, readingPage } from "../../src/features/files/pdf";
 
 const src = (file: string) => readFileSync(join(import.meta.dir, "../../src", file), "utf8");
 
@@ -105,5 +105,42 @@ describe("the full PDF reader", () => {
       expect(readablePages([first, { width: bad, height: 300 }])).toBe(false);
       expect(readablePages([first, { width: 500, height: bad }])).toBe(false);
     }
+  });
+});
+
+describe("moving through a PDF", () => {
+  const sizes = [
+    { width: 600, height: 900 },
+    { width: 600, height: 300 },
+    { width: 600, height: 1500 },
+  ];
+  const sheets = pdfLayout(sizes, 300);
+  test("page sizes and positions follow the space available in the reader's pane", () => {
+    expect(sheets.map(({ height, offset }) => [height, offset])).toEqual([
+      [450, PDF_GAP],
+      [150, 450 + 2 * PDF_GAP],
+      [750, 600 + 3 * PDF_GAP],
+    ]);
+    expect(pdfLayout(sizes, 600).map(({ height }) => height)).toEqual([900, 300, 1500]);
+  });
+  test("a page button brings a short sheet to the center and a tall one to its beginning", () => {
+    for (const sheet of sheets) {
+      const top = pageOffset(sheet, 400);
+      expect(readingPage(sheets, top, 400)).toBe(sheet.index);
+    }
+    expect(pageOffset(sheets[0], 400)).toBe(0);
+    expect(pageOffset(sheets[1], 400)).toBe(474 + 75 - 200);
+    expect(pageOffset(sheets[2], 400)).toBe(636 - PDF_GAP);
+  });
+  test("a link to a comment near the bottom of a tall sheet reveals the mark, not just its page", () => {
+    expect(pageOffset(sheets[2], 400, 0.9)).toBe(636 + 750 * 0.9 - 200);
+    expect(pageOffset(sheets[0], 400, 0)).toBe(0);
+  });
+  test("the indicator follows free scrolling and shows the last sheet at the end, including very short pages", () => {
+    const wide = pdfLayout(Array(1000).fill({ width: 600, height: 200 }), 300);
+    const last = wide[999];
+    expect(readingPage(wide, -20, 500)).toBe(0);
+    expect(readingPage(wide, wide[333].offset + 50 - 250, 500)).toBe(333);
+    expect(readingPage(wide, last.offset + last.length - 500, 500)).toBe(999);
   });
 });
