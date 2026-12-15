@@ -38,7 +38,7 @@ export async function drawGallery(api: ApiClient, { pictures, note }: NonNullabl
     const bytes = surface.makeImageSnapshot().encodeToBytes();
     const name = `${key}.png`;
     const image = new File(Paths.cache, name);
-    image.write(bytes);
+    await image.write(bytes);
     const part = uploadPart({ uri: image.uri, name, type: "image/png" });
     Object.assign(part, { size: bytes.length });
     const file = await api.artifacts.upload(ORG_ID, part, { channelId: ENG_ID });
@@ -48,7 +48,7 @@ export async function drawGallery(api: ApiClient, { pictures, note }: NonNullabl
   }
   if (note) {
     const file = new File(Paths.cache, note.name);
-    file.write(note.text);
+    await file.write(note.text);
     const part = uploadPart({ uri: file.uri, name: note.name, type: "text/plain" });
     Object.assign(part, { size: file.size, text: () => file.text() });
     const uploaded = await api.artifacts.upload(ORG_ID, part, { channelId: ENG_ID });
