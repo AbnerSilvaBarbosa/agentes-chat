@@ -17,6 +17,13 @@ test("inserting messages does not invalidate time labels across every retained c
   for (const selector of labels) expect(selector).not.toMatch(/:has\(\s*\+/);
 });
 
+test("the package fan counts cards without watching every descendant for a third child", async () => {
+  // The package styles load with chat. Even a page with no fan paid for this scan when a message arrived.
+  const sheet = await builtCss("src/components/agent-package.css");
+  expect(sheet).toContain(".agent-package__card");
+  expect(sheet).not.toMatch(/:has\(\s*:nth-child\(/);
+});
+
 test("the activity bar's room opens and closes in a glide (by its cap, from 0), still with reduced motion", () => {
   // Room while something waits on the reader, someone types (`data-typing`) or comes back here (a return,
   // `data-rest`), else none.
