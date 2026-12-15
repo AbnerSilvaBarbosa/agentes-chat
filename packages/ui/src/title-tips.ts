@@ -330,7 +330,7 @@ export function installTitleTips(doc: Document = document): () => void {
       return;
     }
     // Staying inside the currently held anchor: no work needed.
-    if (anchor && anchor.contains(target) && target.closest(SOURCES) === anchor) return;
+    if (anchor?.contains(target) && target.closest(SOURCES) === anchor) return;
     const now = shown || warm;
     // When a tip is already open or in grace period, resolve immediately so moving across toolbar icons stays instant.
     if (now) {

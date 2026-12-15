@@ -33,6 +33,10 @@ html[data-desktop-renderer="cpu"] *::after {
   /* biome-ignore lint/complexity/noImportantStyles: painting on the CPU must beat every component's own loop */
   animation-iteration-count: 1 !important;
 }
+html[data-desktop-renderer="cpu"] .shell {
+  /* biome-ignore lint/complexity/noImportantStyles: avoid full-viewport Gaussian blur on software WebKitGTK */
+  filter: none !important;
+}
 /* Nobody can see the app (`data-sight`, packages/ui/src/sight.ts, ADR 0228): an endless loop (typing dots, pulses,
    shimmers) ends its round and waits, here and in a browser tab. The desktop window keeps running its page out of
    sight, where each loop kept the GPU drawing for nobody. Only loops: what plays once (a message fading in) still

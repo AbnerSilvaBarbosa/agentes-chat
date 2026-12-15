@@ -5926,7 +5926,7 @@ html:not([data-pointer]) .tr-subj__h:focus-visible {
  */
 @media (prefers-reduced-motion: no-preference) {
   .shell__main:not(.thread-panel__chat, [data-continues]) {
-    will-change: transform;
+    contain: layout;
   }
 }
 /* "Carregando mensagens anteriores…": floats over the top, takes no space (no jump). */
