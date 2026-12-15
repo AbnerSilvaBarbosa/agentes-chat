@@ -4688,6 +4688,9 @@
     "working": "作業中",
     "waiting": "あなたの対応待ち",
     "idle": "非アクティブ",
+    "inCall": "通話中",
+    "inCallAt": "#{{channel}} で通話中",
+    "inThisCall": "この通話に参加中",
     "lower": {
       "online": "オンライン",
       "away": "離席中",
@@ -5443,6 +5446,15 @@
     "seeChange": "変更を見る",
     "seeScreen": "画面を見る",
     "otherAnswer": "別の回答",
+    "dock": {
+      "label_other": "あなたを待っているリクエスト {{count}} 件",
+      "count": "{{at}} / {{count}}",
+      "previous": "前のリクエスト",
+      "next": "次のリクエスト",
+      "fold": "リクエストを折りたたむ",
+      "unfold": "リクエストを開く",
+      "below": "表示"
+    },
     "bar": {
       "approval": "<b>{{name}}</b>があなたの承認を待っています",
       "secret": "<b>{{name}}</b>がシークレットを待っています",
@@ -18919,6 +18931,21 @@
   "settings": {
     "notOpen": "このワークスペースでのあなたのロールでは{{section}}を開けません。ロールを管理している人が開けるようにできます。",
     "nav": "設定のセクション",
+    "sounds": {
+      "title": "サウンド",
+      "style": "スタイル",
+      "volume": "音量",
+      "volumeQuiet": "小",
+      "volumeNormal": "標準",
+      "volumeLoud": "大",
+      "group": {
+        "messages": "メッセージと通知",
+        "ringing": "着信音",
+        "calls": "通話の開始と終了",
+        "people": "誰かが通話に参加または退出したとき",
+        "mic": "ミュートとミュート解除"
+      }
+    },
     "thisDevice": {
       "title": "この{{device}}",
       "section": {
@@ -19060,6 +19087,8 @@
         "textSizeHelp": "メッセージの文字。すべての会話とあなたのすべてのデバイスに反映されます",
         "fullMessages": "メッセージを全文表示",
         "fullMessagesHelp": "長いメッセージを「もっと見る」なしで表示します。すべての会話とあなたのすべてのデバイスに反映されます",
+        "dockRequests": "メッセージ欄の上にリクエストを表示",
+        "dockRequestsHelp": "あなたを待つ承認や質問はメッセージ欄の上に表示され、会話には1行が残ります",
         "textSizePhone": "スマートフォン本体の文字サイズに加えて、アプリ全体に反映されます",
         "textXs": "最小",
         "textSm": "小",
@@ -25272,6 +25301,7 @@
     "invite": "エージェントを招待",
     "inviteNone": "呼べるエージェントは全員参加しています。",
     "inProgress": "通話中",
+    "nobody": "通話には誰もいません",
     "withName": "{{name}}との通話",
     "people_other": "通話中 {{count}} 人",
     "you": "あなた",
@@ -25289,6 +25319,7 @@
     "ring": {
       "title": "{{name}}から着信",
       "place": "{{place}}の音声通話",
+      "dm": "音声通話",
       "decline": "拒否",
       "reply": "返信",
       "answer": "応答"

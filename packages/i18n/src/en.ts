@@ -5559,6 +5559,11 @@ export const en = {
     waiting: "Waiting for you",
     /** An agent idle a while (server `away`): never a person's "away", which reads as gone, nor asleep. */
     idle: "Idle",
+    /** Someone in a live call (ADR 0297): which one only when the reader may see it, never a DM's. */
+    inCall: "In a call",
+    inCallAt: "In a call in #{{channel}}",
+    /** In the members of the channel the call is in. */
+    inThisCall: "In the call",
     lower: {
       online: "online",
       away: "away",
@@ -6412,6 +6417,17 @@ export const en = {
     seeChange: "See the change",
     seeScreen: "See the screen",
     otherAnswer: "Another answer",
+    /** The request dock over the composer (`RequestDock`): what waits for the viewer, and its controls. */
+    dock: {
+      label_one: "A request waiting for you",
+      label_other: "{{count}} requests waiting for you",
+      count: "{{at}} of {{count}}",
+      previous: "Previous request",
+      next: "Next request",
+      fold: "Fold the request",
+      unfold: "Open the request",
+      below: "View",
+    },
     /** The activity bar above the composer while a request is out of view. */
     bar: {
       approval: "<b>{{name}}</b> is waiting for your approval",
@@ -20902,6 +20918,23 @@ export const en = {
   settings: {
     notOpen: "Your role in this workspace doesn't open {{section}}. Whoever manages roles can open it for you.",
     nav: "Settings sections",
+    /** Settings › Appearance: the app's sounds on this device (ADR 0070), the phone's Você › Sons too. */
+    sounds: {
+      title: "Sounds",
+      style: "Style",
+      volume: "Volume",
+      volumeQuiet: "Quiet",
+      volumeNormal: "Normal",
+      volumeLoud: "Loud",
+      /** The kinds of sound a person turns on or off. */
+      group: {
+        messages: "Messages and alerts",
+        ringing: "Ringing",
+        calls: "Call start and end",
+        people: "Someone joins or leaves a call",
+        mic: "Mute and unmute",
+      },
+    },
     // In the desktop app: this computer's own settings, opened in the app (ADR 0265 §2).
     thisDevice: {
       title: "This {{device}}",
@@ -21067,6 +21100,9 @@ export const en = {
         textSizeHelp: "Of messages, in every conversation and on all your devices",
         fullMessages: "Show full messages",
         fullMessagesHelp: "Show long messages without “See more”, in every conversation and on all your devices",
+        dockRequests: "Requests above the message box",
+        dockRequestsHelp:
+          "Approvals and questions waiting for you stay above the message box, with a line in the conversation",
         /** On the phone, under the text size slider: the choice sizes the whole app, on top of the system's own setting. */
         textSizePhone: "Applies to the whole app, on top of your phone's text size",
         textXs: "Smaller",
@@ -28037,6 +28073,8 @@ export const en = {
     invite: "Invite an agent",
     inviteNone: "Every agent you can call is already here.",
     inProgress: "Call in progress",
+    /** A voice channel's card with no call going on, above "Start a call". */
+    nobody: "No one is in the call",
     withName: "Call with {{name}}",
     people_one: "{{count}} in the call",
     people_other: "{{count}} in the call",
@@ -28059,6 +28097,8 @@ export const en = {
     ring: {
       title: "{{name}} is calling",
       place: "Voice call in {{place}}",
+      /** Under "{{name}} is calling", in a DM. */
+      dm: "Voice call",
       decline: "Decline",
       reply: "Reply",
       answer: "Answer",

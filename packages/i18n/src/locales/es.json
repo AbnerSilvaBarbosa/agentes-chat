@@ -5039,6 +5039,9 @@
     "working": "Trabajando",
     "waiting": "Esperándote",
     "idle": "Inactivo",
+    "inCall": "En una llamada",
+    "inCallAt": "En una llamada en #{{channel}}",
+    "inThisCall": "En la llamada",
     "lower": {
       "online": "en línea",
       "away": "ausente",
@@ -5834,6 +5837,17 @@
     "seeChange": "Ver el cambio",
     "seeScreen": "Ver la pantalla",
     "otherAnswer": "Otra respuesta",
+    "dock": {
+      "label_one": "Una solicitud te espera",
+      "label_many": "{{count}} solicitudes te esperan",
+      "label_other": "{{count}} solicitudes te esperan",
+      "count": "{{at}} de {{count}}",
+      "previous": "Solicitud anterior",
+      "next": "Siguiente solicitud",
+      "fold": "Plegar la solicitud",
+      "unfold": "Abrir la solicitud",
+      "below": "Ver"
+    },
     "bar": {
       "approval": "<b>{{name}}</b> espera tu aprobación",
       "secret": "<b>{{name}}</b> espera un secreto",
@@ -20110,6 +20124,21 @@
   "settings": {
     "notOpen": "Tu rol en este espacio de trabajo no abre {{section}}. Quien administra los roles puede habilitarlo para ti.",
     "nav": "Secciones de la configuración",
+    "sounds": {
+      "title": "Sonidos",
+      "style": "Estilo",
+      "volume": "Volumen",
+      "volumeQuiet": "Bajo",
+      "volumeNormal": "Normal",
+      "volumeLoud": "Alto",
+      "group": {
+        "messages": "Mensajes y avisos",
+        "ringing": "Tono de llamada",
+        "calls": "Inicio y fin de la llamada",
+        "people": "Alguien entra o sale de una llamada",
+        "mic": "Activar y silenciar el micrófono"
+      }
+    },
     "thisDevice": {
       "title": "Esta {{device}}",
       "section": {
@@ -20255,6 +20284,8 @@
         "textSizeHelp": "De los mensajes, en todas las conversaciones y en todos tus dispositivos",
         "fullMessages": "Mostrar mensajes completos",
         "fullMessagesHelp": "Muestra los mensajes largos sin “Ver más”, en todas las conversaciones y en todos tus dispositivos",
+        "dockRequests": "Solicitudes sobre el campo de mensaje",
+        "dockRequestsHelp": "Las aprobaciones y preguntas que te esperan quedan sobre el campo de mensaje, con una línea en la conversación",
         "textSizePhone": "Se aplica a toda la app, además del tamaño de texto de tu teléfono",
         "textXs": "Más pequeño",
         "textSm": "Pequeño",
@@ -26716,6 +26747,7 @@
     "invite": "Invitar a un agente",
     "inviteNone": "Todos los agentes que puedes llamar ya están aquí.",
     "inProgress": "Llamada en curso",
+    "nobody": "No hay nadie en la llamada",
     "withName": "Llamada con {{name}}",
     "people_one": "{{count}} en la llamada",
     "people_many": "{{count}} en la llamada",
@@ -26735,6 +26767,7 @@
     "ring": {
       "title": "{{name}} te está llamando",
       "place": "Llamada de voz en {{place}}",
+      "dm": "Llamada de voz",
       "decline": "Rechazar",
       "reply": "Responder",
       "answer": "Contestar"

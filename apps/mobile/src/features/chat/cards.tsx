@@ -241,6 +241,7 @@ function ApprovalGroupAsk({ items }: { items: Approval[] }) {
   return (
     <AskCard
       id={first.id}
+      dockIds={waiting.map((a) => a.id)}
       kind="approval"
       agentId={first.agentId}
       waitsFor={ids.length > 0 ? "you" : owner ? t("ask.waitingFor", { name: owner }) : null}

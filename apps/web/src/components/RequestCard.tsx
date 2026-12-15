@@ -28,11 +28,14 @@ import {
   useRef,
   useState,
 } from "react";
+import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import { lookOf } from "@/lib/look";
 import { inlineWords } from "@/lib/markdown";
 import { softBreaks } from "@/lib/soft-breaks";
 import { AgentAvatar } from "./AgentAvatar";
+import { DOCKS, DockControls, useDocked, useRequestDock } from "./RequestDock";
+import { CardSky, colorOf } from "./Sky";
 import "./request-card.css";
 
 /**
@@ -261,7 +264,7 @@ export function RequestCard({
   label,
   mine: waitsOnMe,
   waitingFor,
-  who,
+  who: whoProp,
   asker,
   source,
   close,
@@ -270,7 +273,7 @@ export function RequestCard({
   warning,
   more,
   moreName,
-  headless = false,
+  headless: headlessProp = false,
   preview,
   object,
   details,
@@ -363,30 +366,44 @@ export function RequestCard({
 }) {
   const { t, i18n } = useTranslation();
   const registry = useContext(AskRegistryContext);
+  const dock = useRequestDock();
   const alone = useContext(RequestAloneContext);
-  // One of the agent's messages: the row or the conversation's header says who asks, so no sky or face of its own.
   const look = useContext(MessageLookContext);
-  const inChat = look !== null;
-  // In Bolhas the request is one of the agent's bubbles, everything it holds on the bubble itself (request-card.css).
-  const bubbled = look?.style === "bubbles";
   const root = useRef<HTMLDivElement>(null);
   const agentId = agent?.id ?? "";
   const ended = Boolean(over) || Boolean(answer);
   // Nothing waits on the viewer once it is decided.
   const mine = waitsOnMe && !ended;
+  // Waiting for the viewer in a conversation, it docks over the composer (`RequestDock`): its message keeps a stub that
+  // brings it forward, and it comes back there once decided, as the record of how it ended.
+  const docks = Boolean(dock) && mine && !muted && DOCKS.has(kind);
+  const docked = useDocked(dock, id, docks);
+  // One of the agent's messages: the row or the conversation's header says who asks, so no sky or face of its own.
+  // Docked, it stands away from its message, as on a screen of its own: the agent's face, its name and its sky across
+  // the dock's header, the dock's controls at its first line's end.
+  const inChat = look !== null && !docks;
+  // In Bolhas the request is one of the agent's bubbles, everything it holds on the bubble itself (request-card.css).
+  const bubbled = look?.style === "bubbles" && !docks;
+  const headless = headlessProp && !docks;
+  // The agent's name leads it in the dock, unless the kind's words already say who asks ("Atlas pergunta a você").
+  const who = docks && !(asker && mine) ? (whoProp ?? agent?.name) : whoProp;
   // Answered, it glides from its last height to the new one as its waiting look fades out over it, also when the
   // answered card is another instance (its caller's branches differ): the same request's id carries it over.
   useMorph(root, { key: id, live: !ended });
   // Waiting for the viewer: in the conversation's list, with what the bar says (kept current in place).
+  // Docked, its root is drawn in the dock once its slot is there: registered again from where it is now.
+  const place = docks ? docked.slot : null;
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `place` moves the root it reads
   useEffect(() => {
     const el = root.current;
     if (registry && mine && el) registry.put(el, { id, kind, agentId, runId, what });
-  }, [registry, mine, id, kind, agentId, runId, what]);
+  }, [registry, mine, id, kind, agentId, runId, what, place]);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `place` moves the root it reads
   useEffect(() => {
     const el = root.current;
     if (!registry || !mine || !el) return;
     return () => registry.drop(el);
-  }, [registry, mine]);
+  }, [registry, mine, place]);
   const [openSelf, setOpenSelf] = useState(false);
   const open = openProp ?? openSelf;
   const hideDetails = open && kind === "approval" ? t("approval.hideDetails") : undefined;
@@ -523,6 +540,7 @@ export function RequestCard({
       )}
       {waiting && <Chip className="rq__chip rq__chip--other ac-tail">{waiting}</Chip>}
       {close && <span className="rq__close ac-acts">{close}</span>}
+      {docks && <DockControls id={id} />}
     </div>
   ) : null;
   const rest = (
@@ -593,12 +611,13 @@ export function RequestCard({
     ) : (
       filled
     );
-  return (
+  const card = (
     // biome-ignore lint/a11y/useSemanticElements: a labelled group inside a message, not a fieldset
     <div
       ref={root}
       className={cx(
         "rq ac-msgcard",
+        docks && "rq--docked",
         // An agent asking a person: in a message, one of its bubbles.
         ASKS.has(kind) && "rq--ask",
         muted && "rq--muted",
@@ -606,7 +625,7 @@ export function RequestCard({
         heading && "rq--headed",
         folded && "rq--folded",
         // The message's only part: in bubbles, its bubble.
-        alone && "rq--alone",
+        alone && !docks && "rq--alone",
         // It ended with a time of its own: the message's leaves (in the other looks, its name line's).
         dated && "rq--dated",
         bubbled && "rq--bubble ac-msgcard--bubble",
@@ -620,10 +639,64 @@ export function RequestCard({
       data-ask-mine={mine ? "" : undefined}
       data-open={open && details ? "" : undefined}
     >
+      {docks && <CardSky color={colorOf(agent)} seeThrough />}
       {top}
       {rest}
       {formed(fill)}
     </div>
+  );
+  if (!docks) return card;
+  return (
+    <>
+      <RequestStub ref={docked.stub} kind={kind} words={kindWords} what={what} onShow={() => dock?.show(id)} />
+      {docked.slot && createPortal(card, docked.slot)}
+    </>
+  );
+}
+
+/**
+ * A docked request's place among the messages: one line of what it asks, the pulsing mark, and where it is ("Below"):
+ * pressed, its card comes to the front of the dock and lights up.
+ */
+/** What each docked kind is, as a picture at the start of its stub: what it asks, at a glance. */
+const STUB_ICONS: Partial<Record<RequestKind, IconName>> = {
+  approval: "shield",
+  secret: "key",
+  question: "question",
+  location: "pin",
+  browser: "globe",
+  desktop: "computer",
+  proposal: "bulb",
+  agent: "agent",
+  code: "code",
+};
+
+function RequestStub({
+  ref,
+  kind,
+  words,
+  what,
+  onShow,
+}: {
+  ref: Ref<HTMLButtonElement>;
+  kind: RequestKind;
+  words: string;
+  what: string;
+  onShow: () => void;
+}) {
+  const { t } = useTranslation();
+  return (
+    <Button ref={ref} variant="bare" className="rq-stub" onClick={onShow}>
+      <Icon name={STUB_ICONS[kind] ?? "clock"} size={16} className="rq-stub__icon" />
+      <span className="rq-stub__words">
+        <b>{words}</b>
+        {what && <span className="rq-stub__what">{what}</span>}
+      </span>
+      <span className="rq-stub__where ac-iconline">
+        {t("ask.dock.below")}
+        <Icon name="arrowDown" size={14} />
+      </span>
+    </Button>
   );
 }
 

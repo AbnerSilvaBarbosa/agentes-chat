@@ -126,6 +126,7 @@ import {
 } from "react";
 import { useTranslation } from "react-i18next";
 import { useApi } from "@/api/context";
+import { InCallLine, useInCallLine } from "@/calls/presence";
 import { VoiceRoster } from "@/calls/VoiceRoster";
 import { useNewAgent } from "@/components/new-agent/new-agent-context";
 import { useArrived } from "@/hooks/useArrived";
@@ -2018,7 +2019,9 @@ function AgentRow({
   // in the tip when cut, `data-tip-whole`), its presence on its face's badge. The compact list and the rail show no
   // line: there its status (what it does, why it is out, what it waits for); the detailed one, while its line is its
   // last message, where it works now or its own line.
-  const status = doingTitle ?? out ?? waitTip;
+  // In a call, that is what it does: said over its work, as in the members column.
+  const inCall = useInCallLine("agent", a.id);
+  const status = inCall ?? doingTitle ?? out ?? waitTip;
   const tip = list === "detailed" && !rail ? (status ? null : (now ?? line?.text)) : (status ?? now ?? line?.text);
   const count = useFaceCount(unread);
   const presence = working && shown?.presence === "working" ? null : (shown?.presence ?? null);
@@ -2081,7 +2084,9 @@ function AgentRow({
             tag={tag}
             time={lastLine?.time}
             line={
-              doing ? (
+              inCall ? (
+                <InCallLine text={inCall} className="sidebar__preview" />
+              ) : doing ? (
                 <AgentWorkLine
                   line={doing}
                   className="sidebar__preview"
@@ -2156,6 +2161,7 @@ function RightHandRow({
   const lastLine = useLastLine(last);
   const count = useFaceCount(unread);
   const word = shown ? agentFaceWord(t, shown.presence) : undefined;
+  const inCall = useInCallLine("agent", a.id);
   // Its name and label are on the row (said whole in its tip when cut, `RowName`), its presence on its face's badge,
   // unless a count covers it: then the tip says it.
   return (
@@ -2163,7 +2169,11 @@ function RightHandRow({
       to="/org/$orgId/dm/agent/$agentId"
       params={{ orgId: org.id, agentId: a.id }}
       className={cx("sidebar__item", list === "detailed" ? "sidebar__item--lines" : "sidebar__item--line")}
-      title={count.badge && shown?.presence !== "working" ? word : undefined}
+      title={
+        [count.badge && shown?.presence !== "working" ? word : null, list === "detailed" ? null : inCall]
+          .filter(Boolean)
+          .join(" · ") || undefined
+      }
       onMouseEnter={onPrefetch}
       onPointerDown={onPrefetch}
       onFocus={onPrefetch}
@@ -2182,7 +2192,12 @@ function RightHandRow({
         badge={count.badge}
       />
       {list === "detailed" ? (
-        <ListLines name={a.name} tag={label} time={lastLine?.time} line={<LastLine last={lastLine} />} />
+        <ListLines
+          name={a.name}
+          tag={label}
+          time={lastLine?.time}
+          line={inCall ? <InCallLine text={inCall} className="sidebar__preview" /> : <LastLine last={lastLine} />}
+        />
       ) : (
         <>
           <RowName name={a.name} tag={label} />

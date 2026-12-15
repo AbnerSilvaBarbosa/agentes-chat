@@ -26,6 +26,7 @@ import { bundle, installedStudio, packageStory, studioApps } from "../../web/sto
 import { groupedMessages } from "../../web/stories/chat/grouped";
 import { lineOf, lodiOffers, OPEN_PAGE_WHY, openPageOffer } from "../../web/stories/chat/open-page";
 import { OVERNIGHT, VISITED_YESTERDAY } from "../../web/stories/chat/overnight";
+import { stoppedReplies } from "../../web/stories/chat/stopped";
 import { lodiViews, VIEW_TASK_TITLE, viewTask } from "../../web/stories/chat/view-chips";
 import { codeSession, codeTerminals } from "../../web/test/code-session-fixture";
 import {
@@ -1537,6 +1538,11 @@ const callsWorld: World = {
       calls: {
         available: async () => ({ available: true }),
         live: async () => [live],
+        // Ada and João in her DM's call: a DM is never named, so their lines say "In a call".
+        presence: async () => [
+          { kind: "person", id: "u-joao", channelId: null },
+          { kind: "agent", id: ADA_ID, channelId: null },
+        ],
         get: async (_orgId: string, callId: string) => (callId === CALL_RINGING_ID ? ringing : live),
         start: async () => ({ call: live, join: { url: "", token: "", expiresAt: ago(-10) } }),
         token: async () => ({ url: "", token: "", expiresAt: ago(-10) }),
@@ -1657,8 +1663,18 @@ export const WORLDS: Record<string, World> = {
   },
   "day-greeting": dayGreetingWorld,
   calls: callsWorld,
+  // Ada with nothing asked of me: her row on the Agents tab says her call, not her request under "Waiting on you".
+  "calls-free": {
+    ...callsWorld,
+    state: (state) => {
+      const s = callsWorld.state?.(state) ?? state;
+      s.approvals = s.approvals.filter((a) => a.agentId !== ADA_ID);
+      return s;
+    },
+  },
   "agent-status": statusWorld,
   grouped: { signedIn: true, state: groupedMessages },
+  stopped: { signedIn: true, state: stoppedReplies },
   team: { signedIn: true, state: team, prepare: teamApi, made: firstFile },
   "package-review": { signedIn: true, ...packageStory(bundle) },
   "package-apps": { signedIn: true, ...packageStory(studioApps) },
@@ -1709,6 +1725,43 @@ export const WORLDS: Record<string, World> = {
     prepare: teamApi,
   },
   work: workWorld,
+  /**
+   * #eng with three requests waiting for Walter (Ada's merge, Atlas's deploy, Ada's email): the dock above the composer
+   * stacks them, each message keeping a stub that brings its request forward.
+   */
+  dock: {
+    ...workWorld,
+    state: (state) => {
+      const s = work(state);
+      const at = (minutes: number) => new Date(NOW.getTime() - minutes * 60_000).toISOString();
+      const post = (id: string, approvalId: string, title: string, agentId: string, minutes: number) => {
+        const a = s.approvals.find((x) => x.id === approvalId);
+        if (!a) return;
+        Object.assign(a, { messageId: id, threadId: null, status: "pending", canDecide: true, createdAt: at(minutes) });
+        s.messages.push({
+          id,
+          channelId: ENG_ID,
+          threadId: null,
+          author: { type: "agent", id: agentId },
+          body: `Approval request: ${title}`,
+          mentionedAgentIds: [],
+          agentRunId: a.runId,
+          meta: { approvalId, bodyCode: "approval_request", bodyParams: { title } },
+          createdAt: at(minutes),
+        } as (typeof s.messages)[number]);
+      };
+      post("msg-deploy", "ap-deploy", "Run deploy workflow", ATLAS_ID, 40);
+      post("msg-email", EMAIL_APPROVAL_ID, "Send the weekly report to Bento", ADA_ID, 30);
+      // On a running clock (a build to film it in), #eng and its requests are as recent as on the frozen one: an
+      // approval over a day old no longer waits. Frozen, the shift is nothing.
+      const shift = Date.now() - NOW.getTime();
+      const moved = (t: string) => new Date(Date.parse(t) + shift).toISOString();
+      for (const m of s.messages) if (m.channelId === ENG_ID) m.createdAt = moved(m.createdAt);
+      for (const a of s.approvals)
+        if (a.channelId === ENG_ID) Object.assign(a, { createdAt: moved(a.createdAt), expiresAt: moved(a.expiresAt) });
+      return s;
+    },
+  },
   member: { ...workWorld, state: member, prepare: memberApi, made: memberMade },
   worst: { ...workWorld, state: worst },
   "worst-de": { ...workWorld, state: worst, locale: "de" },

@@ -4686,6 +4686,9 @@
     "working": "작업 중",
     "waiting": "내 확인 대기",
     "idle": "비활성",
+    "inCall": "통화 중",
+    "inCallAt": "#{{channel}}에서 통화 중",
+    "inThisCall": "이 통화에 참여 중",
     "lower": {
       "online": "온라인",
       "away": "자리 비움",
@@ -5441,6 +5444,15 @@
     "seeChange": "변경 내용 보기",
     "seeScreen": "화면 보기",
     "otherAnswer": "다른 답변",
+    "dock": {
+      "label_other": "회원님을 기다리는 요청 {{count}}개",
+      "count": "{{at}} / {{count}}",
+      "previous": "이전 요청",
+      "next": "다음 요청",
+      "fold": "요청 접기",
+      "unfold": "요청 열기",
+      "below": "보기"
+    },
     "bar": {
       "approval": "<b>{{name}}</b>이(가) 승인을 기다려요",
       "secret": "<b>{{name}}</b>이(가) 비밀 정보를 기다려요",
@@ -18911,6 +18923,21 @@
   "settings": {
     "notOpen": "이 워크스페이스에서 내 역할로는 {{section}}을(를) 열 수 없어요. 역할을 관리하는 사람이 열어 줄 수 있어요.",
     "nav": "설정 섹션",
+    "sounds": {
+      "title": "소리",
+      "style": "스타일",
+      "volume": "음량",
+      "volumeQuiet": "작게",
+      "volumeNormal": "보통",
+      "volumeLoud": "크게",
+      "group": {
+        "messages": "메시지와 알림",
+        "ringing": "벨소리",
+        "calls": "통화 시작과 종료",
+        "people": "누군가 통화에 들어오거나 나갈 때",
+        "mic": "음소거와 음소거 해제"
+      }
+    },
     "thisDevice": {
       "title": "이 {{device}}",
       "section": {
@@ -19052,6 +19079,8 @@
         "textSizeHelp": "메시지 글자예요. 모든 대화와 내 모든 기기에 적용돼요",
         "fullMessages": "메시지 전체 보기",
         "fullMessagesHelp": "긴 메시지를 “더 보기” 없이 보여줘요. 모든 대화와 내 모든 기기에 적용돼요",
+        "dockRequests": "메시지 입력란 위에 요청 표시",
+        "dockRequestsHelp": "나를 기다리는 승인과 질문이 메시지 입력란 위에 남고, 대화에는 한 줄이 표시됩니다",
         "textSizePhone": "휴대폰의 글자 크기 설정에 더해 앱 전체에 적용돼요",
         "textXs": "더 작게",
         "textSm": "작게",
@@ -25264,6 +25293,7 @@
     "invite": "에이전트 초대",
     "inviteNone": "부를 수 있는 에이전트가 모두 여기 있어요.",
     "inProgress": "통화 중",
+    "nobody": "통화에 아무도 없습니다",
     "withName": "{{name}}님과 통화",
     "people_other": "통화 중 {{count}}명",
     "you": "나",
@@ -25281,6 +25311,7 @@
     "ring": {
       "title": "{{name}}의 전화",
       "place": "{{place}} 음성 통화",
+      "dm": "음성 통화",
       "decline": "거절",
       "reply": "답장",
       "answer": "받기"

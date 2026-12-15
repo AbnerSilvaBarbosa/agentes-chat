@@ -162,6 +162,13 @@ export const ConversationItem = memo(function ConversationItem({
           {l.text}
         </Text>
       </View>
+    ) : l.kind === "call" ? (
+      <View style={styles.work}>
+        <LineIcon name="call" size={15} color={c.ok} variant="small" text={LIST_PREVIEW} />
+        <Text variant="small" tone="muted" numberOfLines={1} style={[LIST_PREVIEW, styles.shrink]}>
+          {l.text}
+        </Text>
+      </View>
     ) : l.kind === "doing" ? (
       <View style={styles.work}>
         <Text variant="small" tone="ink2" numberOfLines={1} style={[LIST_PREVIEW, styles.em, styles.shrink]}>

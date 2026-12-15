@@ -4880,6 +4880,9 @@
     "working": "Bezig",
     "waiting": "Wacht op jou",
     "idle": "Inactief",
+    "inCall": "In een gesprek",
+    "inCallAt": "In een gesprek in #{{channel}}",
+    "inThisCall": "In het gesprek",
     "lower": {
       "online": "online",
       "away": "afwezig",
@@ -5663,6 +5666,16 @@
     "seeChange": "Wijziging bekijken",
     "seeScreen": "Scherm bekijken",
     "otherAnswer": "Ander antwoord",
+    "dock": {
+      "label_one": "Er wacht een verzoek op je",
+      "label_other": "Er wachten {{count}} verzoeken op je",
+      "count": "{{at}} van {{count}}",
+      "previous": "Vorig verzoek",
+      "next": "Volgend verzoek",
+      "fold": "Verzoek inklappen",
+      "unfold": "Verzoek openen",
+      "below": "Bekijken"
+    },
     "bar": {
       "approval": "<b>{{name}}</b> wacht op je goedkeuring",
       "secret": "<b>{{name}}</b> wacht op een geheim",
@@ -19644,6 +19657,21 @@
   "settings": {
     "notOpen": "Je rol in deze werkruimte opent {{section}} niet. Wie de rollen beheert, kan het voor je openzetten.",
     "nav": "Onderdelen van de instellingen",
+    "sounds": {
+      "title": "Geluiden",
+      "style": "Stijl",
+      "volume": "Volume",
+      "volumeQuiet": "Zacht",
+      "volumeNormal": "Normaal",
+      "volumeLoud": "Hard",
+      "group": {
+        "messages": "Berichten en meldingen",
+        "ringing": "Overgaan",
+        "calls": "Begin en einde van een gesprek",
+        "people": "Iemand komt in of verlaat een gesprek",
+        "mic": "Dempen en weer aanzetten"
+      }
+    },
     "thisDevice": {
       "title": "Deze {{device}}",
       "section": {
@@ -19787,6 +19815,8 @@
         "textSizeHelp": "Van berichten, in alle gesprekken en op al je apparaten",
         "fullMessages": "Berichten volledig tonen",
         "fullMessagesHelp": "Lange berichten zonder “Meer tonen”, in alle gesprekken en op al je apparaten",
+        "dockRequests": "Verzoeken boven het berichtveld",
+        "dockRequestsHelp": "Goedkeuringen en vragen die op je wachten blijven boven het berichtveld, met een regel in het gesprek",
         "textSizePhone": "Geldt voor de hele app, bovenop de tekstgrootte van je telefoon",
         "textXs": "Kleiner",
         "textSm": "Klein",
@@ -26223,6 +26253,7 @@
     "invite": "Agent uitnodigen",
     "inviteNone": "Alle agents die je kunt bellen zijn er al.",
     "inProgress": "Gesprek bezig",
+    "nobody": "Niemand zit in het gesprek",
     "withName": "Gesprek met {{name}}",
     "people_one": "{{count}} in het gesprek",
     "people_other": "{{count}} in het gesprek",
@@ -26241,6 +26272,7 @@
     "ring": {
       "title": "{{name}} belt",
       "place": "Spraakgesprek in {{place}}",
+      "dm": "Spraakoproep",
       "decline": "Weigeren",
       "reply": "Antwoorden",
       "answer": "Opnemen"

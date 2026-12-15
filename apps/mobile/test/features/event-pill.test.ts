@@ -105,6 +105,20 @@ describe("the event pill", () => {
     expect(pill).toContain("actionUnder: { paddingHorizontal: 0, minHeight: ACTION_UNDER_H,");
   });
 
+  test("first under the name (a stopped reply with no words), its sentence sits where the words would start", () => {
+    const pill = src("ui/EventPill.tsx");
+    const row = src("features/chat/MessageRow.tsx");
+    expect(row).toMatch(/who: \{[^}]*marginBottom: NAME_GAP,/);
+    // The row asks only for the stopped line, never in Compacta, nor under a part drawn before it.
+    expect(row).toContain("value={stopUnderName ? (bubbled ? 0 : rhythm.part - NAME_GAP) : null}");
+    const when = row.slice(row.indexOf("const stopUnderName ="), row.indexOf("const nameOrWords ="));
+    for (const not of ["!compact", "!words", "!pinLine", "!media", "!captioned", "!workFold", "!spilled", "!inBubble"])
+      expect(when).toContain(not);
+    // It pays back the row's extra gap and the frame's room over its sentence (MAIN_Y): the sentence lands NAME_GAP
+    // under the name, or a bubble's edge under a byline.
+    expect(pill).toContain("over === null ? null : { marginTop: -(over + MAIN_Y) }");
+  });
+
   test("a sentence that wraps keeps its mark and its time on its first line, not between two lines (#8)", () => {
     const pill = src("ui/EventPill.tsx");
     // The row tops its parts; the mark sits where the eye reads the words' first line, the time is one such line.

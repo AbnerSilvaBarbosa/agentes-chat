@@ -35,6 +35,12 @@ import { CHROME_MAX_SCALE } from "./type-scale";
 const UnderContext = createContext(false);
 /** Inside a message: its event lines start where the message's words start (`EventPill`'s `start`). */
 export const EventPillStart = createContext(false);
+/**
+ * First under a message's name (a stopped reply with no words): how much more room the row puts above it than above
+ * its words (0 under a bubble's byline). The line pays that back with the room over its sentence, so the sentence sits
+ * where the words would. `null` elsewhere.
+ */
+export const EventPillUnderName = createContext<number | null>(null);
 const MARK = 14;
 /** The corner of the plate an opened text sits on. */
 const RADIUS = 10;
@@ -88,6 +94,7 @@ export function EventPill({
   const { colors: c } = useTheme();
   const inMessage = useContext(EventPillStart);
   const start = startProp ?? inMessage;
+  const over = useContext(EventPillUnderName);
   const line = textLineOf("small", useFontScale()).height;
   const list = actionsOf(actions);
   const pill = useRef<ViewInstance>(null);
@@ -120,7 +127,7 @@ export function EventPill({
   return (
     <View
       ref={pill}
-      style={[styles.pill, start ? styles.start : null, style]}
+      style={[styles.pill, start ? styles.start : null, over === null ? null : { marginTop: -(over + MAIN_Y) }, style]}
       onLayout={stacked ? undefined : (e: LayoutChangeEvent) => setRoom(Math.round(e.nativeEvent.layout.width))}
     >
       <View style={[styles.frame, stacked ? styles.frameStacked : null, stacked && start ? styles.start : null]}>

@@ -4856,6 +4856,9 @@
     "working": "Çalışıyor",
     "waiting": "Sizi bekliyor",
     "idle": "Boşta",
+    "inCall": "Aramada",
+    "inCallAt": "#{{channel}} kanalında aramada",
+    "inThisCall": "Bu aramada",
     "lower": {
       "online": "çevrimiçi",
       "away": "uzakta",
@@ -5639,6 +5642,16 @@
     "seeChange": "Değişikliği gör",
     "seeScreen": "Ekranı gör",
     "otherAnswer": "Başka bir yanıt",
+    "dock": {
+      "label_one": "Seni bekleyen bir istek var",
+      "label_other": "Seni bekleyen {{count}} istek var",
+      "count": "{{at}} / {{count}}",
+      "previous": "Önceki istek",
+      "next": "Sonraki istek",
+      "fold": "İsteği daralt",
+      "unfold": "İsteği aç",
+      "below": "Görüntüle"
+    },
     "bar": {
       "approval": "<b>{{name}}</b> onayınızı bekliyor",
       "secret": "<b>{{name}}</b> gizli bilgi bekliyor",
@@ -19507,6 +19520,21 @@
   "settings": {
     "notOpen": "Bu çalışma alanındaki rolünüz {{section}} bölümünü açmıyor. Rolleri yöneten kişi sizin için açabilir.",
     "nav": "Ayarlar bölümleri",
+    "sounds": {
+      "title": "Sesler",
+      "style": "Stil",
+      "volume": "Ses düzeyi",
+      "volumeQuiet": "Kısık",
+      "volumeNormal": "Normal",
+      "volumeLoud": "Yüksek",
+      "group": {
+        "messages": "Mesajlar ve uyarılar",
+        "ringing": "Zil sesi",
+        "calls": "Aramanın başlaması ve bitmesi",
+        "people": "Biri aramaya katıldığında veya ayrıldığında",
+        "mic": "Sesi kapatma ve açma"
+      }
+    },
     "thisDevice": {
       "title": "Bu {{device}}",
       "section": {
@@ -19650,6 +19678,8 @@
         "textSizeHelp": "Mesajların, tüm sohbetlerde ve tüm cihazlarınızda",
         "fullMessages": "Mesajların tamamını göster",
         "fullMessagesHelp": "Uzun mesajları “Devamını gör” olmadan gösterir, tüm sohbetlerde ve tüm cihazlarınızda",
+        "dockRequests": "İstekler mesaj alanının üstünde",
+        "dockRequestsHelp": "Seni bekleyen onaylar ve sorular mesaj alanının üstünde kalır, sohbette bir satır görünür",
         "textSizePhone": "Telefonunuzun metin boyutunun üzerine, tüm uygulamada geçerlidir",
         "textXs": "Daha küçük",
         "textSm": "Küçük",
@@ -25963,6 +25993,7 @@
     "invite": "Ajan davet et",
     "inviteNone": "Arayabileceğiniz tüm ajanlar zaten burada.",
     "inProgress": "Arama sürüyor",
+    "nobody": "Aramada kimse yok",
     "withName": "{{name}} ile arama",
     "people_one": "Aramada {{count}} kişi",
     "people_other": "Aramada {{count}} kişi",
@@ -25981,6 +26012,7 @@
     "ring": {
       "title": "{{name}} arıyor",
       "place": "{{place}} içinde sesli arama",
+      "dm": "Sesli arama",
       "decline": "Reddet",
       "reply": "Yanıtla",
       "answer": "Cevapla"

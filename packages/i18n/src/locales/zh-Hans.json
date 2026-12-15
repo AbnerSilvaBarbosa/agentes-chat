@@ -4688,6 +4688,9 @@
     "working": "工作中",
     "waiting": "等你处理",
     "idle": "无活动",
+    "inCall": "通话中",
+    "inCallAt": "在 #{{channel}} 通话中",
+    "inThisCall": "在此通话中",
     "lower": {
       "online": "在线",
       "away": "离开",
@@ -5442,6 +5445,15 @@
     "seeChange": "查看更改",
     "seeScreen": "查看屏幕",
     "otherAnswer": "其他回答",
+    "dock": {
+      "label_other": "{{count}} 个请求在等你",
+      "count": "{{at}} / {{count}}",
+      "previous": "上一个请求",
+      "next": "下一个请求",
+      "fold": "收起请求",
+      "unfold": "展开请求",
+      "below": "查看"
+    },
     "bar": {
       "approval": "<b>{{name}}</b> 正在等你审批",
       "secret": "<b>{{name}}</b> 正在等待机密信息",
@@ -18987,6 +18999,21 @@
   "settings": {
     "notOpen": "你在这个工作区的角色打不开 {{section}}。管理角色的人可以为你开放。",
     "nav": "设置分区",
+    "sounds": {
+      "title": "声音",
+      "style": "风格",
+      "volume": "音量",
+      "volumeQuiet": "小",
+      "volumeNormal": "正常",
+      "volumeLoud": "大",
+      "group": {
+        "messages": "消息和提醒",
+        "ringing": "来电铃声",
+        "calls": "通话开始和结束",
+        "people": "有人加入或离开通话",
+        "mic": "静音和取消静音"
+      }
+    },
     "thisDevice": {
       "title": "这台 {{device}}",
       "section": {
@@ -19128,6 +19155,8 @@
         "textSizeHelp": "消息的文字，适用于所有对话，并同步到你的所有设备",
         "fullMessages": "显示完整消息",
         "fullMessagesHelp": "长消息不再折叠为“查看更多”，适用于所有对话，并同步到你的所有设备",
+        "dockRequests": "在消息框上方显示请求",
+        "dockRequestsHelp": "等待你处理的审批和问题会留在消息框上方，对话中显示一行",
         "textSizePhone": "作用于整个应用，并叠加在手机的文字大小之上",
         "textXs": "更小",
         "textSm": "小",
@@ -25456,6 +25485,7 @@
     "invite": "邀请智能体",
     "inviteNone": "你能呼叫的智能体都已在这里。",
     "inProgress": "通话进行中",
+    "nobody": "通话中没有人",
     "withName": "与 {{name}} 通话",
     "people_other": "通话中 {{count}} 人",
     "you": "你",
@@ -25473,6 +25503,7 @@
     "ring": {
       "title": "{{name}} 来电",
       "place": "{{place}} 中的语音通话",
+      "dm": "语音通话",
       "decline": "拒绝",
       "reply": "回复",
       "answer": "接听"

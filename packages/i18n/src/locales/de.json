@@ -4883,6 +4883,9 @@
     "working": "Arbeitet",
     "waiting": "Wartet auf dich",
     "idle": "Inaktiv",
+    "inCall": "Im Anruf",
+    "inCallAt": "Im Anruf in #{{channel}}",
+    "inThisCall": "Im Anruf",
     "lower": {
       "online": "online",
       "away": "abwesend",
@@ -5667,6 +5670,16 @@
     "seeChange": "Änderung ansehen",
     "seeScreen": "Bildschirm ansehen",
     "otherAnswer": "Andere Antwort",
+    "dock": {
+      "label_one": "Eine Anfrage wartet auf dich",
+      "label_other": "{{count}} Anfragen warten auf dich",
+      "count": "{{at}} von {{count}}",
+      "previous": "Vorherige Anfrage",
+      "next": "Nächste Anfrage",
+      "fold": "Anfrage einklappen",
+      "unfold": "Anfrage öffnen",
+      "below": "Anzeigen"
+    },
     "bar": {
       "approval": "<b>{{name}}</b> wartet auf deine Freigabe",
       "secret": "<b>{{name}}</b> wartet auf ein Secret",
@@ -19580,6 +19593,21 @@
   "settings": {
     "notOpen": "Deine Rolle in diesem Workspace öffnet {{section}} nicht. Wer die Rollen verwaltet, kann es für dich freigeben.",
     "nav": "Bereiche der Einstellungen",
+    "sounds": {
+      "title": "Töne",
+      "style": "Stil",
+      "volume": "Lautstärke",
+      "volumeQuiet": "Leise",
+      "volumeNormal": "Normal",
+      "volumeLoud": "Laut",
+      "group": {
+        "messages": "Nachrichten und Hinweise",
+        "ringing": "Klingeln",
+        "calls": "Beginn und Ende eines Anrufs",
+        "people": "Jemand tritt einem Anruf bei oder verlässt ihn",
+        "mic": "Stummschalten und wieder einschalten"
+      }
+    },
     "thisDevice": {
       "title": "Dieser {{device}}",
       "section": {
@@ -19723,6 +19751,8 @@
         "textSizeHelp": "Für Nachrichten, in allen Unterhaltungen und auf all deinen Geräten",
         "fullMessages": "Nachrichten vollständig anzeigen",
         "fullMessagesHelp": "Lange Nachrichten ohne „Mehr anzeigen“, in allen Unterhaltungen und auf all deinen Geräten",
+        "dockRequests": "Anfragen über dem Nachrichtenfeld",
+        "dockRequestsHelp": "Freigaben und Fragen, die auf dich warten, bleiben über dem Nachrichtenfeld, mit einer Zeile im Gespräch",
         "textSizePhone": "Gilt für die ganze App, zusätzlich zur Textgröße deines Handys",
         "textXs": "Kleiner",
         "textSm": "Klein",
@@ -26044,6 +26074,7 @@
     "invite": "Agenten einladen",
     "inviteNone": "Alle Agenten, die du anrufen kannst, sind schon hier.",
     "inProgress": "Anruf läuft",
+    "nobody": "Niemand ist im Anruf",
     "withName": "Anruf mit {{name}}",
     "people_one": "{{count}} im Anruf",
     "people_other": "{{count}} im Anruf",
@@ -26062,6 +26093,7 @@
     "ring": {
       "title": "{{name}} ruft an",
       "place": "Sprachanruf in {{place}}",
+      "dm": "Sprachanruf",
       "decline": "Ablehnen",
       "reply": "Antworten",
       "answer": "Annehmen"

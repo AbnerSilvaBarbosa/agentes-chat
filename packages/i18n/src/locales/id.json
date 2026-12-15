@@ -4706,6 +4706,9 @@
     "working": "Sedang bekerja",
     "waiting": "Menunggumu",
     "idle": "Tidak aktif",
+    "inCall": "Sedang dalam panggilan",
+    "inCallAt": "Dalam panggilan di #{{channel}}",
+    "inThisCall": "Dalam panggilan ini",
     "lower": {
       "online": "online",
       "away": "sedang pergi",
@@ -5461,6 +5464,15 @@
     "seeChange": "Lihat perubahannya",
     "seeScreen": "Lihat layarnya",
     "otherAnswer": "Jawaban lain",
+    "dock": {
+      "label_other": "{{count}} permintaan menunggumu",
+      "count": "{{at}} dari {{count}}",
+      "previous": "Permintaan sebelumnya",
+      "next": "Permintaan berikutnya",
+      "fold": "Ciutkan permintaan",
+      "unfold": "Buka permintaan",
+      "below": "Lihat"
+    },
     "bar": {
       "approval": "<b>{{name}}</b> menunggu persetujuanmu",
       "secret": "<b>{{name}}</b> menunggu rahasia",
@@ -18976,6 +18988,21 @@
   "settings": {
     "notOpen": "Peranmu di ruang kerja ini tidak membuka {{section}}. Orang yang mengelola peran bisa membukanya untukmu.",
     "nav": "Bagian pengaturan",
+    "sounds": {
+      "title": "Suara",
+      "style": "Gaya",
+      "volume": "Volume",
+      "volumeQuiet": "Pelan",
+      "volumeNormal": "Normal",
+      "volumeLoud": "Keras",
+      "group": {
+        "messages": "Pesan dan pemberitahuan",
+        "ringing": "Dering",
+        "calls": "Awal dan akhir panggilan",
+        "people": "Seseorang masuk atau keluar dari panggilan",
+        "mic": "Bisukan dan nyalakan mikrofon"
+      }
+    },
     "thisDevice": {
       "title": "{{device}} ini",
       "section": {
@@ -19117,6 +19144,8 @@
         "textSizeHelp": "Untuk pesan, di semua percakapan dan di semua perangkatmu",
         "fullMessages": "Tampilkan pesan lengkap",
         "fullMessagesHelp": "Tampilkan pesan panjang tanpa “Lihat selengkapnya”, di semua percakapan dan di semua perangkatmu",
+        "dockRequests": "Permintaan di atas kolom pesan",
+        "dockRequestsHelp": "Persetujuan dan pertanyaan yang menunggu Anda tetap di atas kolom pesan, dengan satu baris di percakapan",
         "textSizePhone": "Berlaku untuk seluruh aplikasi, di atas ukuran teks ponselmu",
         "textXs": "Lebih kecil",
         "textSm": "Kecil",
@@ -25376,6 +25405,7 @@
     "invite": "Undang agen",
     "inviteNone": "Semua agen yang bisa kamu panggil sudah di sini.",
     "inProgress": "Panggilan berlangsung",
+    "nobody": "Tidak ada orang di panggilan",
     "withName": "Panggilan dengan {{name}}",
     "people_other": "{{count}} dalam panggilan",
     "you": "Kamu",
@@ -25393,6 +25423,7 @@
     "ring": {
       "title": "{{name}} menelepon",
       "place": "Panggilan suara di {{place}}",
+      "dm": "Panggilan suara",
       "decline": "Tolak",
       "reply": "Balas",
       "answer": "Angkat"

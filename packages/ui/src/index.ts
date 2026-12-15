@@ -407,6 +407,8 @@ export {
   List,
   ListRow,
   type ListRowProps,
+  MediaRowButton,
+  type MediaRowButtonProps,
   Meter,
   Notice,
   OptionCard,
