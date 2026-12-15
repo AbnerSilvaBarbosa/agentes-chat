@@ -8743,6 +8743,21 @@ article.ac-msg[data-look="bubbles"] {
   border-top-right-radius: var(--bubble-r);
 }
 
+/* An event directly under the words ends the run, but is a tab of those words. Join just the two corners on
+   the speaker's edge, even when the tab is wider than the bubble. A standalone event has no join. */
+.ac-msg[data-look="bubbles"]:not(.ac-msg--own) > .ac-msg__body > .ac-msg__text:has(+ .ac-eventpill) {
+  border-bottom-left-radius: var(--radius-xs);
+}
+.ac-msg[data-look="bubbles"]:not(.ac-msg--own) > .ac-msg__body > .ac-msg__text + .ac-eventpill > .ac-eventpill__frame {
+  border-top-left-radius: var(--radius-xs);
+}
+.ac-msg--own[data-look="bubbles"] > .ac-msg__body > .ac-msg__text:has(+ .ac-eventpill) {
+  border-bottom-right-radius: var(--radius-xs);
+}
+.ac-msg--own[data-look="bubbles"] > .ac-msg__body > .ac-msg__text + .ac-eventpill > .ac-eventpill__frame {
+  border-top-right-radius: var(--radius-xs);
+}
+
 /* A mouse gets the same three buttons beside my words as in the comfortable look. Leave room for the clock and my
    receipt beside them: the receipt next to the bubble on its first line, the bar past it, both on the capitals of the
    bubble's first line. The room is kept whether a receipt came yet or not, so one coming never rewraps the words. In a
