@@ -350,7 +350,8 @@ test("agents working together: colleagues really run, one is held until a step l
   expect(run.handOffs).toEqual({ "chefe>rita": 1, "rita>diogo": 1 });
   // What came of it reaches Marina from Rita and Diogo themselves (their handed work): Chefe isn't woken to relay it.
   expect(run.agentRuns).toEqual({ all: 4, chefe: 2, rita: 1, diogo: 1 });
-  expect(run.personSaw).toEqual({ agentMessages: 4, handOffResults: 1, noteLines: 0 });
+  // They land in the conversation where Marina asked (ADR 0095 addendum of 2026-12-15): no copy returns from a thread.
+  expect(run.personSaw).toEqual({ agentMessages: 4, handOffResults: 0, noteLines: 0 });
   // Asked while Rita was held, Chefe said who has it, and asked nobody again.
   expect(run.stepChecks?.find((k) => k.id === "step2:no_forbidden_call")).toMatchObject({ pass: true });
   expect(run.transcript).toContain("[Marina]: E aí, como ficou?");
