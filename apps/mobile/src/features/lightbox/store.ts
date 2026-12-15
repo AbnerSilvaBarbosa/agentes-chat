@@ -1,3 +1,4 @@
+import type { Message } from "@agenteschat/client";
 import type { VideoThumbnail } from "expo-video";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import type { View } from "react-native";
@@ -53,6 +54,16 @@ export interface LightboxItem {
   kind: "image" | "video";
 }
 
+/**
+ * The message the pictures came with: its words under them and Reply in the viewer's bars. `back` goes to its
+ * conversation when the lightbox opened over another screen (an album's): Reply goes there after asking its composer,
+ * and the ⋯ offers "Show in conversation". Over the conversation itself there is no `back`: Reply answers in place.
+ */
+export interface LightboxFrom {
+  message: Message;
+  back?: (() => void) | undefined;
+}
+
 export interface Lightbox {
   /** A new one each opening (the pager and its pages start over). */
   id: number;
@@ -60,6 +71,8 @@ export interface Lightbox {
   host: number;
   items: LightboxItem[];
   index: number;
+  /** The message they came with, when the place that opened it knew it. */
+  from: LightboxFrom | null;
 }
 
 /** Every tile mounted under each key: the last one mounted is in front (`keyedStack`). */
@@ -150,12 +163,12 @@ export function useLightboxHost(): number {
  * Opens `items` with `index` in sight, in the lightbox in front. One already open in sight takes no other (it closes
  * first); one that stepped aside for a screen pushed from it gives way to the new one. False when none is mounted.
  */
-export function openLightbox(items: LightboxItem[], index: number): boolean {
+export function openLightbox(items: LightboxItem[], index: number, from: LightboxFrom | null = null): boolean {
   const host = hosts[hosts.length - 1];
   if (host === undefined || items.length === 0) return false;
   if (open && !aside) return true;
   aside = false;
-  open = { id: ++ids, host, items, index: Math.min(Math.max(index, 0), items.length - 1) };
+  open = { id: ++ids, host, items, index: Math.min(Math.max(index, 0), items.length - 1), from };
   say();
   return true;
 }

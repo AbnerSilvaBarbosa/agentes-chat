@@ -14,7 +14,7 @@ import { LiveBlockCard } from "../blocks/LiveBlock";
 import { PollCard } from "../blocks/PollCard";
 import { FileCommentsLink } from "../chat/cards";
 import { useCardPlace, useCardWell, useKeptWidth, useMessageCardCorners, useMessageCardFrame } from "../chat/look";
-import { lightboxKey, openMedia } from "../lightbox/open";
+import { lightboxKey, MediaFrom, openMedia, useMediaFrom } from "../lightbox/open";
 import { useLightboxTile } from "../lightbox/store";
 import { LiveFileCard } from "../live-files/LiveFileCard";
 import { opensLive } from "../live-files/routes";
@@ -170,6 +170,9 @@ export function MessageFiles({
       all.filter((f) => !f.deleted),
     );
   };
+  // The message they came on, for the lightbox its pictures open: its words and Reply (a lightbox over the
+  // conversation itself answers in place).
+  const mediaFrom = useMemo(() => (message ? { message } : null), [message]);
   const [only] = tiles;
   const onlyBox =
     only && !mosaic && !only.video
@@ -189,108 +192,110 @@ export function MessageFiles({
   });
   // Opening a file or a picture is plain navigation: the press shows it, with no haptic.
   return (
-    <View onLayout={onWidth} style={[styles.wrap, align === "end" && styles.end]}>
-      {mosaic ? (
-        <MediaMosaic width={blockWidth} count={media.length} caption={caption}>
-          {(index, box, position, overflow) => {
-            const tile = tiles[index];
-            const opens = media[index];
-            if (!tile || !opens) return null;
-            const label = overflow
-              ? t("artifacts.open", { title: t("artifacts.files", { count: available.length }) })
-              : position;
-            const props = {
-              ...tile,
-              opens,
-              box,
-              position: label,
-              siblings: media,
-              overflow,
-              onOpen: opensAlbum ? () => showAlbum(index) : undefined,
-            };
-            const key = lightboxKey(opens);
-            return tile.video ? <AlbumVideo key={key} {...props} /> : <InlineImage key={key} {...props} />;
-          }}
-        </MediaMosaic>
-      ) : only && onlyBox ? (
-        <View style={{ width: onlyBox.width }}>
-          <InlineImage
-            key={pictureKey(only.file.id, only.detail?.shownVersion)}
-            {...only}
-            opens={media[0] ?? only.file}
-            box={onlyBox}
-            caption={caption}
-            siblings={media}
-          />
-        </View>
-      ) : only?.video ? (
-        <FileHold
-          file={only.file}
-          detail={only.detail}
-          onOpen={() => openMedia({ ...only.file, detail: only.detail }, media)}
-        >
-          {(onHold) => <InlineVideo {...only} width={blockWidth} siblings={media} onHold={onHold} />}
-        </FileHold>
-      ) : null}
-      {sounds.map(({ file, detail }) => (
-        <FileHold key={file.id} file={file} detail={detail}>
-          {(onHold) => <InlineAudio file={file} detail={detail} width={blockWidth} onHold={onHold} />}
-        </FileHold>
-      ))}
-      {blocks.map((b) =>
-        b.kind === "poll" ? (
-          <PollCard key={b.id} id={b.id} version={b.shownVersion} />
-        ) : b.kind === "choices" ? (
-          <ChoicesCard key={b.id} id={b.id} version={b.shownVersion} />
-        ) : (
-          <LiveBlockCard key={b.id} id={b.id} version={b.shownVersion} />
-        ),
-      )}
-      {liveFiles.map((d) => (
-        <FileHold key={d.id} file={d} detail={d}>
-          {(onHold) => <LiveFileCard detail={d} width={blockWidth} onHold={onHold} />}
-        </FileHold>
-      ))}
-      {others.map(({ file, detail, failed }) => (
-        <View key={file.id} style={[{ width: blockWidth }, align === "end" && styles.end]}>
-          <FileHold file={file} detail={detail} onOpen={() => openFile({ ...file, detail }, media)}>
-            {(onHold) => (
-              <AttachmentTile
-                file={file}
-                detail={detail}
-                failed={failed}
-                width={blockWidth}
-                single={files.length === 1}
-                siblings={media}
-                onHold={onHold}
-              />
-            )}
+    <MediaFrom.Provider value={mediaFrom}>
+      <View onLayout={onWidth} style={[styles.wrap, align === "end" && styles.end]}>
+        {mosaic ? (
+          <MediaMosaic width={blockWidth} count={media.length} caption={caption}>
+            {(index, box, position, overflow) => {
+              const tile = tiles[index];
+              const opens = media[index];
+              if (!tile || !opens) return null;
+              const label = overflow
+                ? t("artifacts.open", { title: t("artifacts.files", { count: available.length }) })
+                : position;
+              const props = {
+                ...tile,
+                opens,
+                box,
+                position: label,
+                siblings: media,
+                overflow,
+                onOpen: opensAlbum ? () => showAlbum(index) : undefined,
+              };
+              const key = lightboxKey(opens);
+              return tile.video ? <AlbumVideo key={key} {...props} /> : <InlineImage key={key} {...props} />;
+            }}
+          </MediaMosaic>
+        ) : only && onlyBox ? (
+          <View style={{ width: onlyBox.width }}>
+            <InlineImage
+              key={pictureKey(only.file.id, only.detail?.shownVersion)}
+              {...only}
+              opens={media[0] ?? only.file}
+              box={onlyBox}
+              caption={caption}
+              siblings={media}
+            />
+          </View>
+        ) : only?.video ? (
+          <FileHold
+            file={only.file}
+            detail={only.detail}
+            onOpen={() => openMedia({ ...only.file, detail: only.detail }, media, mediaFrom)}
+          >
+            {(onHold) => <InlineVideo {...only} width={blockWidth} siblings={media} onHold={onHold} />}
           </FileHold>
-        </View>
-      ))}
-      {commented.map(({ file, detail, kind, talk }) => (
-        <FileCommentsLink
-          key={`talk:${file.id}`}
-          talk={talk}
-          media={kind}
-          onPress={() =>
-            openFile(
-              { id: file.id, title: file.title, detail },
-              // A PDF or a page opens on its own screen; a picture or a video among the message's.
-              kind === "pdf" || kind === "page" ? undefined : media,
-            )
-          }
-        />
-      ))}
-      {removed.map((file) => (
-        <RemovedCard key={file.id} />
-      ))}
-      {hidden > 0 ? (
-        <View style={{ width: blockWidth }}>
-          <Button variant="secondary" wide label={t("artifacts.moreFiles", { count: hidden })} onPress={openRest} />
-        </View>
-      ) : null}
-    </View>
+        ) : null}
+        {sounds.map(({ file, detail }) => (
+          <FileHold key={file.id} file={file} detail={detail}>
+            {(onHold) => <InlineAudio file={file} detail={detail} width={blockWidth} onHold={onHold} />}
+          </FileHold>
+        ))}
+        {blocks.map((b) =>
+          b.kind === "poll" ? (
+            <PollCard key={b.id} id={b.id} version={b.shownVersion} />
+          ) : b.kind === "choices" ? (
+            <ChoicesCard key={b.id} id={b.id} version={b.shownVersion} />
+          ) : (
+            <LiveBlockCard key={b.id} id={b.id} version={b.shownVersion} />
+          ),
+        )}
+        {liveFiles.map((d) => (
+          <FileHold key={d.id} file={d} detail={d}>
+            {(onHold) => <LiveFileCard detail={d} width={blockWidth} onHold={onHold} />}
+          </FileHold>
+        ))}
+        {others.map(({ file, detail, failed }) => (
+          <View key={file.id} style={[{ width: blockWidth }, align === "end" && styles.end]}>
+            <FileHold file={file} detail={detail} onOpen={() => openFile({ ...file, detail }, media)}>
+              {(onHold) => (
+                <AttachmentTile
+                  file={file}
+                  detail={detail}
+                  failed={failed}
+                  width={blockWidth}
+                  single={files.length === 1}
+                  siblings={media}
+                  onHold={onHold}
+                />
+              )}
+            </FileHold>
+          </View>
+        ))}
+        {commented.map(({ file, detail, kind, talk }) => (
+          <FileCommentsLink
+            key={`talk:${file.id}`}
+            talk={talk}
+            media={kind}
+            onPress={() =>
+              openFile(
+                { id: file.id, title: file.title, detail },
+                // A PDF or a page opens on its own screen; a picture or a video among the message's.
+                kind === "pdf" || kind === "page" ? undefined : media,
+              )
+            }
+          />
+        ))}
+        {removed.map((file) => (
+          <RemovedCard key={file.id} />
+        ))}
+        {hidden > 0 ? (
+          <View style={{ width: blockWidth }}>
+            <Button variant="secondary" wide label={t("artifacts.moreFiles", { count: hidden })} onPress={openRest} />
+          </View>
+        ) : null}
+      </View>
+    </MediaFrom.Provider>
   );
 }
 
@@ -374,7 +379,8 @@ function InlineImage({
 }: MediaTile & { caption?: FilePosition["align"] }) {
   const inAlbum = Boolean(position);
   const label = [position, detail?.title || file.title].filter(Boolean).join(", ");
-  const open = () => openMedia(opens, siblings);
+  const from = useMediaFrom();
+  const open = () => openMedia(opens, siblings, from);
   const cardCorners = useMessageCardCorners();
   const { t } = useTranslation();
   const orgId = useOrgId();
@@ -474,7 +480,8 @@ function AlbumVideo({
     contain: false,
     video: link.data ? { ...link.data, readAt: link.dataUpdatedAt } : null,
   });
-  const open = () => openMedia(opens, siblings);
+  const from = useMediaFrom();
+  const open = () => openMedia(opens, siblings, from);
   const label = t("artifacts.open", { title: detail?.title || file.title });
   return (
     <FileHold file={file} detail={detail} onOpen={open}>

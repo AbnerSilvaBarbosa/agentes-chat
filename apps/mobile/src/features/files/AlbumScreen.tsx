@@ -23,7 +23,7 @@ import { useContentWidth, usePane, useReadableSide } from "@/ui/pane";
 import { SPACE } from "@/ui/rhythm";
 import { ThemeSchemeOverride } from "@/ui/theme";
 import { requestComposerReply } from "../chat/composer-request";
-import { lightboxKey, openMedia } from "../lightbox/open";
+import { lightboxKey, MediaFrom, openMedia, useMediaFrom } from "../lightbox/open";
 import { useLightboxTile } from "../lightbox/store";
 import { chatHref } from "../links/logic";
 import { useColors, useDirectory, useOrgId } from "../shared/hooks";
@@ -116,6 +116,11 @@ export function AlbumScreen({
   );
   const message = useAlbumMessage(orgId, from);
   const heading = useAlbumHeading(message, details[0], linked);
+  // The lightbox its tiles open knows the message: its words, Reply, and the way back to its conversation.
+  const mediaFrom = useMemo(
+    () => (message && !message.local ? { message, back: () => router.back() } : null),
+    [message],
+  );
   const saveAll = useSaveAll();
 
   // The words above the first item: its height places every item, the one tapped first in sight once both are laid
@@ -190,7 +195,7 @@ export function AlbumScreen({
   ];
 
   return (
-    <>
+    <MediaFrom.Provider value={mediaFrom}>
       <PushedHeader
         title={heading.title}
         subtitle={heading.subtitle}
@@ -237,7 +242,7 @@ export function AlbumScreen({
         {...(onScroll ? { onScroll, scrollEventThrottle: 16 } : {})}
       />
       <NavBarScrim color={c.bg} />
-    </>
+    </MediaFrom.Provider>
   );
 }
 
@@ -302,7 +307,8 @@ const AlbumItem = memo(function AlbumItem({
 }) {
   const { t } = useTranslation();
   const { ref, height, video, index } = item;
-  const open = () => openMedia(ref, siblings);
+  const from = useMediaFrom();
+  const open = () => openMedia(ref, siblings, from);
   const label = t(video ? "mobile.files.album.videoOf" : "mobile.files.imageOf", { index: index + 1, count });
   const file = { ...ref, title: ref.detail?.title ?? ref.title ?? "" };
   const detail = ref.detail as ArtifactDetail | undefined;

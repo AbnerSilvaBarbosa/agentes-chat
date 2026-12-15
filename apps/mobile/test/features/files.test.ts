@@ -370,7 +370,7 @@ describe("viewer", () => {
     const player = src("features/files/VideoPlayer.tsx");
     // A video plays in place on a tap; its corner opens it in the lightbox, handing over its moment.
     expect(player).toContain("onPress={live ? undefined : start}");
-    expect(player).toContain("openMedia(opens.file, opens.siblings);");
+    expect(player).toContain("openMedia(opens.file, opens.siblings, mediaFrom);");
     expect(player).toContain("video: { ...source, readAt: linkReadAt },");
     expect(player).toContain("handing.current = live ? (moments.get(stillKey) ?? null) : null;");
     const box = src("features/lightbox/Lightbox.tsx");
