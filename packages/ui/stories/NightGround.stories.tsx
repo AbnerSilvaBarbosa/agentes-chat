@@ -12,6 +12,7 @@ const room: CSSProperties = {
   display: "flex",
   flexDirection: "column",
   width: 720,
+  maxWidth: "100%",
   height: 460,
   overflow: "hidden",
   background: "var(--screen-bg)",
@@ -86,7 +87,7 @@ export const Colors: Story = {
 /** A phone's width: the screen takes it all, and the team rises only where there is room. */
 export const Narrow: Story = {
   render: (args) => (
-    <div style={{ ...room, width: 390, height: 700 }}>
+    <div style={{ ...room, width: 390, maxWidth: "100%", height: 700 }}>
       <NightGround {...args} />
       <div style={stage}>
         <div style={screen} data-held />
