@@ -315,6 +315,12 @@ describe("Markdown tables", () => {
       const name = first.querySelector("th") as HTMLElement;
       const [count, item] = second.querySelectorAll("th");
       if (!count || !item) throw new Error("Missing numbered columns");
+      expect(observers.some((ro) => ro.targets.has(name))).toBe(false);
+      for (const el of [first, second]) {
+        Object.defineProperty(el, "scrollWidth", { value: 500 });
+        Object.defineProperty(el, "clientWidth", { value: 300, configurable: true });
+        fireEvent.scroll(el);
+      }
       const batch = observers.find((ro) => ro.targets.has(name));
       if (!batch) throw new Error("Missing table batch");
       for (const node of [name, first, count, item, second]) expect(batch.targets.has(node)).toBe(true);
@@ -354,6 +360,16 @@ describe("Markdown tables", () => {
       batch.resize(second);
       expect(changes.takeRecords()).toHaveLength(0);
       changes.disconnect();
+      // The resize is delivered before React commits the disappearance of the scrollbar.
+      Object.defineProperty(second, "clientWidth", { value: 500 });
+      batch.resize(second, item);
+      expect(reads).toHaveLength(13);
+      fireEvent.scroll(second);
+      expect(batch.targets.has(item)).toBe(false);
+      expect(batch.targets.has(name)).toBe(true);
+      expect(second.style.scrollPaddingLeft).toBeFalsy();
+      expect(second.style.getPropertyValue("--table-card-stick")).toBe("");
+      expect(second.parentElement?.style.getPropertyValue("--table-card-bar")).toBe("");
       cleanup();
       expect(batch.targets.size).toBe(0);
       batch.resize(first, item);
@@ -364,12 +380,12 @@ describe("Markdown tables", () => {
     }
   });
 
-  test("without ResizeObserver the table measures on mount and when a scrollbar appears", () => {
+  test("without ResizeObserver the table measures synchronously when a scrollbar appears", () => {
     const native = globalThis.ResizeObserver;
     Reflect.deleteProperty(globalThis, "ResizeObserver");
     try {
       const el = body(rowsOf(2)).querySelector(".table-card__scroll") as HTMLElement;
-      expect(el.style.scrollPaddingLeft).toBe("0px");
+      expect(el.style.scrollPaddingLeft).toBeFalsy();
       Object.defineProperty(el.querySelector("th"), "offsetWidth", { value: 81 });
       Object.defineProperty(el, "scrollWidth", { value: 400 });
       fireEvent.scroll(el);

@@ -129,12 +129,16 @@ let tableResize: ResizeObserver | undefined;
 // A panel opening can resize every table in the conversation. Read all the dimensions before changing any
 // styles so measuring one scrollbar never has to lay out the previous table's sticky columns.
 function measureTables(tables: Iterable<TableLayout>) {
-  const sizes = Array.from(tables, ({ box, scroller, standing }) => {
+  const sizes = [];
+  for (const { box, scroller, standing } of tables) {
+    // It may fit again before useScrollSides reports the change. Updating the snap point as WebKit removes
+    // the scrollbar would resize the parent during this same ResizeObserver delivery.
+    if (scroller.scrollWidth <= scroller.clientWidth) continue;
     const first = standing[0]?.offsetWidth ?? 0;
     const padding = first + (standing[1]?.offsetWidth ?? 0);
     const bar = Math.max(0, scroller.offsetHeight - scroller.clientHeight);
-    return { box, scroller, first, padding, bar };
-  });
+    sizes.push({ box, scroller, first, padding, bar });
+  }
   for (const { box, scroller, first, padding, bar } of sizes) {
     setLength(scroller, "--table-card-stick", first);
     setLength(scroller, "scroll-padding-left", padding);
@@ -153,7 +157,7 @@ function observeTable(table: TableLayout) {
     measureTables([table]);
     return;
   }
-  // The initial delivery also measures newly mounted cards before paint, without forcing layout during mount.
+  // The initial delivery measures the columns before paint without forcing a layout in the React commit.
   tableResize ??= new ResizeObserver((entries) => {
     const dirty = new Set<TableLayout>();
     for (const { target } of entries) {
@@ -208,10 +212,16 @@ function TableScroll({
   const stick = header.length > 2 && kinds[0] === "index" ? 2 : header.length > 1 ? 1 : 0;
   const overflows = more !== undefined;
 
-  // biome-ignore lint/correctness/useExhaustiveDependencies: again when it starts or stops overflowing (its scrollbar)
   useLayoutEffect(() => {
     const el = scroller.current;
     if (!el || !box.current) return;
+    // A table that fits needs neither a snap offset nor its own column measurements.
+    if (!overflows) {
+      el.style.removeProperty("--table-card-stick");
+      el.style.removeProperty("scroll-padding-left");
+      box.current.style.removeProperty("--table-card-bar");
+      return;
+    }
     const standing = Array.from(el.querySelectorAll<HTMLElement>("thead th")).slice(0, stick);
     return observeTable({ scroller: el, box: box.current, standing });
   }, [stick, overflows]);
