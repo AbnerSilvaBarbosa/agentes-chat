@@ -18979,6 +18979,21 @@
   "settings": {
     "notOpen": "Peranmu di ruang kerja ini tidak membuka {{section}}. Orang yang mengelola peran bisa membukanya untukmu.",
     "nav": "Bagian pengaturan",
+    "sounds": {
+      "title": "Suara",
+      "style": "Gaya",
+      "volume": "Volume",
+      "volumeQuiet": "Pelan",
+      "volumeNormal": "Normal",
+      "volumeLoud": "Keras",
+      "group": {
+        "messages": "Pesan dan pemberitahuan",
+        "ringing": "Dering",
+        "calls": "Awal dan akhir panggilan",
+        "people": "Seseorang masuk atau keluar dari panggilan",
+        "mic": "Bisukan dan nyalakan mikrofon"
+      }
+    },
     "thisDevice": {
       "title": "{{device}} ini",
       "section": {
@@ -25397,6 +25412,7 @@
     "ring": {
       "title": "{{name}} menelepon",
       "place": "Panggilan suara di {{place}}",
+      "dm": "Panggilan suara",
       "decline": "Tolak",
       "reply": "Balas",
       "answer": "Angkat"

@@ -20821,6 +20821,21 @@
   "settings": {
     "notOpen": "Twoja rola w tej przestrzeni roboczej nie otwiera sekcji {{section}}. Osoba zarządzająca rolami może ją dla ciebie otworzyć.",
     "nav": "Sekcje ustawień",
+    "sounds": {
+      "title": "Dźwięki",
+      "style": "Styl",
+      "volume": "Głośność",
+      "volumeQuiet": "Cicho",
+      "volumeNormal": "Normalnie",
+      "volumeLoud": "Głośno",
+      "group": {
+        "messages": "Wiadomości i powiadomienia",
+        "ringing": "Dzwonek",
+        "calls": "Początek i koniec rozmowy",
+        "people": "Ktoś dołącza do rozmowy lub z niej wychodzi",
+        "mic": "Wyciszanie i włączanie mikrofonu"
+      }
+    },
     "thisDevice": {
       "title": "Ten {{device}}",
       "section": {
@@ -27609,6 +27624,7 @@
     "ring": {
       "title": "{{name}} dzwoni",
       "place": "Rozmowa głosowa w: {{place}}",
+      "dm": "Połączenie głosowe",
       "decline": "Odrzuć",
       "reply": "Odpisz",
       "answer": "Odbierz"

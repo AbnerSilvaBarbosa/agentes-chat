@@ -20187,6 +20187,21 @@
   "settings": {
     "notOpen": "Votre rôle dans cet espace de travail n'ouvre pas {{section}}. Les personnes qui gèrent les rôles peuvent vous l'ouvrir.",
     "nav": "Sections des paramètres",
+    "sounds": {
+      "title": "Sons",
+      "style": "Style",
+      "volume": "Volume",
+      "volumeQuiet": "Faible",
+      "volumeNormal": "Normal",
+      "volumeLoud": "Fort",
+      "group": {
+        "messages": "Messages et alertes",
+        "ringing": "Sonnerie",
+        "calls": "Début et fin d’appel",
+        "people": "Quelqu’un rejoint ou quitte un appel",
+        "mic": "Micro coupé et rétabli"
+      }
+    },
     "thisDevice": {
       "title": "Ce {{device}}",
       "section": {
@@ -26889,6 +26904,7 @@
     "ring": {
       "title": "{{name}} vous appelle",
       "place": "Appel vocal dans {{place}}",
+      "dm": "Appel vocal",
       "decline": "Refuser",
       "reply": "Répondre",
       "answer": "Décrocher"

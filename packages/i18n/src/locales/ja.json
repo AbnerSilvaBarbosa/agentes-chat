@@ -18922,6 +18922,21 @@
   "settings": {
     "notOpen": "このワークスペースでのあなたのロールでは{{section}}を開けません。ロールを管理している人が開けるようにできます。",
     "nav": "設定のセクション",
+    "sounds": {
+      "title": "サウンド",
+      "style": "スタイル",
+      "volume": "音量",
+      "volumeQuiet": "小",
+      "volumeNormal": "標準",
+      "volumeLoud": "大",
+      "group": {
+        "messages": "メッセージと通知",
+        "ringing": "着信音",
+        "calls": "通話の開始と終了",
+        "people": "誰かが通話に参加または退出したとき",
+        "mic": "ミュートとミュート解除"
+      }
+    },
     "thisDevice": {
       "title": "この{{device}}",
       "section": {
@@ -25293,6 +25308,7 @@
     "ring": {
       "title": "{{name}}から着信",
       "place": "{{place}}の音声通話",
+      "dm": "音声通話",
       "decline": "拒否",
       "reply": "返信",
       "answer": "応答"

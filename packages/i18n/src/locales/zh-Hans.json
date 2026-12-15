@@ -18990,6 +18990,21 @@
   "settings": {
     "notOpen": "你在这个工作区的角色打不开 {{section}}。管理角色的人可以为你开放。",
     "nav": "设置分区",
+    "sounds": {
+      "title": "声音",
+      "style": "风格",
+      "volume": "音量",
+      "volumeQuiet": "小",
+      "volumeNormal": "正常",
+      "volumeLoud": "大",
+      "group": {
+        "messages": "消息和提醒",
+        "ringing": "来电铃声",
+        "calls": "通话开始和结束",
+        "people": "有人加入或离开通话",
+        "mic": "静音和取消静音"
+      }
+    },
     "thisDevice": {
       "title": "这台 {{device}}",
       "section": {
@@ -25477,6 +25492,7 @@
     "ring": {
       "title": "{{name}} 来电",
       "place": "{{place}} 中的语音通话",
+      "dm": "语音通话",
       "decline": "拒绝",
       "reply": "回复",
       "answer": "接听"

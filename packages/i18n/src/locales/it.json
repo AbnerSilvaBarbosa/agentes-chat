@@ -20211,6 +20211,21 @@
   "settings": {
     "notOpen": "Il tuo ruolo in questo spazio di lavoro non apre {{section}}. Chi gestisce i ruoli può aprirlo per te.",
     "nav": "Sezioni delle impostazioni",
+    "sounds": {
+      "title": "Suoni",
+      "style": "Stile",
+      "volume": "Volume",
+      "volumeQuiet": "Basso",
+      "volumeNormal": "Normale",
+      "volumeLoud": "Alto",
+      "group": {
+        "messages": "Messaggi e avvisi",
+        "ringing": "Squillo",
+        "calls": "Inizio e fine della chiamata",
+        "people": "Qualcuno entra o esce da una chiamata",
+        "mic": "Microfono disattivato e riattivato"
+      }
+    },
     "thisDevice": {
       "title": "Questo {{device}}",
       "section": {
@@ -26909,6 +26924,7 @@
     "ring": {
       "title": "{{name}} ti sta chiamando",
       "place": "Chiamata vocale in {{place}}",
+      "dm": "Chiamata vocale",
       "decline": "Rifiuta",
       "reply": "Rispondi",
       "answer": "Accetta"

@@ -4,7 +4,7 @@ import { userEvent, within } from "storybook/test";
 import { type FakeState, seedDm } from "../../test/fake-api";
 import { type FakeRoom, fakeVoiceCalls } from "../../test/fakes/calls";
 import { ADA_ID, ATLAS_ID, ENG_ID, GENERAL_ID, goTo, NOW, ORG_ID, screen, serverSays } from "../app";
-import { dialogOpen, press } from "../plays";
+import { dialogOpen, onPage, press } from "../plays";
 
 const meta = {
   title: "Web/Calls/Calls",
@@ -217,6 +217,8 @@ export const Ringing: StoryObj = screen(ENG, {
     return s;
   },
   play: async (context) => {
+    // The page behind first: rung before it loaded, a take showed the dialog over an empty page.
+    await onPage(".ac-msg");
     serverSays(context as never, "user", {
       type: "call.ringing",
       callId: "call-ring",
@@ -224,6 +226,25 @@ export const Ringing: StoryObj = screen(ENG, {
       from: { kind: "agent", id: ATLAS_ID },
     });
     await dialogOpen("Atlas is calling");
+  },
+});
+
+/** A person calls me in a DM: their face rings, "Voice call" under who calls. */
+export const RingingPerson: StoryObj = screen(ENG, {
+  state: (s) => {
+    s.voiceCalls = fakeVoiceCalls();
+    seedDm(s, { type: "person", id: "u-joao" }, { ago: 8, body: "Got a minute for the release notes?" });
+    return s;
+  },
+  play: async (context) => {
+    await onPage(".ac-msg");
+    serverSays(context as never, "user", {
+      type: "call.ringing",
+      callId: "call-ring-dm",
+      channelId: "dm-u-joao",
+      from: { kind: "person", id: "u-joao" },
+    });
+    await dialogOpen(/is calling/);
   },
 });
 

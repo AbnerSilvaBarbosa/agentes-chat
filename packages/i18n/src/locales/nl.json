@@ -19647,6 +19647,21 @@
   "settings": {
     "notOpen": "Je rol in deze werkruimte opent {{section}} niet. Wie de rollen beheert, kan het voor je openzetten.",
     "nav": "Onderdelen van de instellingen",
+    "sounds": {
+      "title": "Geluiden",
+      "style": "Stijl",
+      "volume": "Volume",
+      "volumeQuiet": "Zacht",
+      "volumeNormal": "Normaal",
+      "volumeLoud": "Hard",
+      "group": {
+        "messages": "Berichten en meldingen",
+        "ringing": "Overgaan",
+        "calls": "Begin en einde van een gesprek",
+        "people": "Iemand komt in of verlaat een gesprek",
+        "mic": "Dempen en weer aanzetten"
+      }
+    },
     "thisDevice": {
       "title": "Deze {{device}}",
       "section": {
@@ -26245,6 +26260,7 @@
     "ring": {
       "title": "{{name}} belt",
       "place": "Spraakgesprek in {{place}}",
+      "dm": "Spraakoproep",
       "decline": "Weigeren",
       "reply": "Antwoorden",
       "answer": "Opnemen"

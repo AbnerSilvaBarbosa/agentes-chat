@@ -19510,6 +19510,21 @@
   "settings": {
     "notOpen": "Bu çalışma alanındaki rolünüz {{section}} bölümünü açmıyor. Rolleri yöneten kişi sizin için açabilir.",
     "nav": "Ayarlar bölümleri",
+    "sounds": {
+      "title": "Sesler",
+      "style": "Stil",
+      "volume": "Ses düzeyi",
+      "volumeQuiet": "Kısık",
+      "volumeNormal": "Normal",
+      "volumeLoud": "Yüksek",
+      "group": {
+        "messages": "Mesajlar ve uyarılar",
+        "ringing": "Zil sesi",
+        "calls": "Aramanın başlaması ve bitmesi",
+        "people": "Biri aramaya katıldığında veya ayrıldığında",
+        "mic": "Sesi kapatma ve açma"
+      }
+    },
     "thisDevice": {
       "title": "Bu {{device}}",
       "section": {
@@ -25985,6 +26000,7 @@
     "ring": {
       "title": "{{name}} arıyor",
       "place": "{{place}} içinde sesli arama",
+      "dm": "Sesli arama",
       "decline": "Reddet",
       "reply": "Yanıtla",
       "answer": "Cevapla"

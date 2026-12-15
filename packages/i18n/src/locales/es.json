@@ -20113,6 +20113,21 @@
   "settings": {
     "notOpen": "Tu rol en este espacio de trabajo no abre {{section}}. Quien administra los roles puede habilitarlo para ti.",
     "nav": "Secciones de la configuración",
+    "sounds": {
+      "title": "Sonidos",
+      "style": "Estilo",
+      "volume": "Volumen",
+      "volumeQuiet": "Bajo",
+      "volumeNormal": "Normal",
+      "volumeLoud": "Alto",
+      "group": {
+        "messages": "Mensajes y avisos",
+        "ringing": "Tono de llamada",
+        "calls": "Inicio y fin de la llamada",
+        "people": "Alguien entra o sale de una llamada",
+        "mic": "Activar y silenciar el micrófono"
+      }
+    },
     "thisDevice": {
       "title": "Esta {{device}}",
       "section": {
@@ -26739,6 +26754,7 @@
     "ring": {
       "title": "{{name}} te está llamando",
       "place": "Llamada de voz en {{place}}",
+      "dm": "Llamada de voz",
       "decline": "Rechazar",
       "reply": "Responder",
       "answer": "Contestar"

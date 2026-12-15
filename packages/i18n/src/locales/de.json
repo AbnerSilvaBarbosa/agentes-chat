@@ -19583,6 +19583,21 @@
   "settings": {
     "notOpen": "Deine Rolle in diesem Workspace öffnet {{section}} nicht. Wer die Rollen verwaltet, kann es für dich freigeben.",
     "nav": "Bereiche der Einstellungen",
+    "sounds": {
+      "title": "Töne",
+      "style": "Stil",
+      "volume": "Lautstärke",
+      "volumeQuiet": "Leise",
+      "volumeNormal": "Normal",
+      "volumeLoud": "Laut",
+      "group": {
+        "messages": "Nachrichten und Hinweise",
+        "ringing": "Klingeln",
+        "calls": "Beginn und Ende eines Anrufs",
+        "people": "Jemand tritt einem Anruf bei oder verlässt ihn",
+        "mic": "Stummschalten und wieder einschalten"
+      }
+    },
     "thisDevice": {
       "title": "Dieser {{device}}",
       "section": {
@@ -26066,6 +26081,7 @@
     "ring": {
       "title": "{{name}} ruft an",
       "place": "Sprachanruf in {{place}}",
+      "dm": "Sprachanruf",
       "decline": "Ablehnen",
       "reply": "Antworten",
       "answer": "Annehmen"

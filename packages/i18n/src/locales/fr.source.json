@@ -47882,6 +47882,39 @@
   "settings.nav": {
     "value": "Settings sections"
   },
+  "settings.sounds.title": {
+    "value": "Sounds"
+  },
+  "settings.sounds.style": {
+    "value": "Style"
+  },
+  "settings.sounds.volume": {
+    "value": "Volume"
+  },
+  "settings.sounds.volumeQuiet": {
+    "value": "Quiet"
+  },
+  "settings.sounds.volumeNormal": {
+    "value": "Normal"
+  },
+  "settings.sounds.volumeLoud": {
+    "value": "Loud"
+  },
+  "settings.sounds.group.messages": {
+    "value": "Messages and alerts"
+  },
+  "settings.sounds.group.ringing": {
+    "value": "Ringing"
+  },
+  "settings.sounds.group.calls": {
+    "value": "Call start and end"
+  },
+  "settings.sounds.group.people": {
+    "value": "Someone joins or leaves a call"
+  },
+  "settings.sounds.group.mic": {
+    "value": "Mute and unmute"
+  },
   "settings.thisDevice.title": {
     "value": "This {{device}}"
   },
@@ -63450,6 +63483,9 @@
   },
   "call.ring.place": {
     "value": "Voice call in {{place}}"
+  },
+  "call.ring.dm": {
+    "value": "Voice call"
   },
   "call.ring.decline": {
     "value": "Decline"

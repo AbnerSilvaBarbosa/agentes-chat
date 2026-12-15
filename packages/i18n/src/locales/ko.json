@@ -18914,6 +18914,21 @@
   "settings": {
     "notOpen": "이 워크스페이스에서 내 역할로는 {{section}}을(를) 열 수 없어요. 역할을 관리하는 사람이 열어 줄 수 있어요.",
     "nav": "설정 섹션",
+    "sounds": {
+      "title": "소리",
+      "style": "스타일",
+      "volume": "음량",
+      "volumeQuiet": "작게",
+      "volumeNormal": "보통",
+      "volumeLoud": "크게",
+      "group": {
+        "messages": "메시지와 알림",
+        "ringing": "벨소리",
+        "calls": "통화 시작과 종료",
+        "people": "누군가 통화에 들어오거나 나갈 때",
+        "mic": "음소거와 음소거 해제"
+      }
+    },
     "thisDevice": {
       "title": "이 {{device}}",
       "section": {
@@ -25285,6 +25300,7 @@
     "ring": {
       "title": "{{name}}의 전화",
       "place": "{{place}} 음성 통화",
+      "dm": "음성 통화",
       "decline": "거절",
       "reply": "답장",
       "answer": "받기"
