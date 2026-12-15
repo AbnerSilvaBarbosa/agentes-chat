@@ -214,8 +214,11 @@ private struct CardView: View {
         .lineLimit(1).minimumScaleFactor(0.55).padding(.horizontal, inset).layoutPriority(2)
     }
     if let delta = card.delta {
+      // Use the app's ok and danger inks in each scheme, including against a white widget surface.
+      let positive = scheme == .dark ? "#5FC48A" : "#1F7A45"
+      let negative = scheme == .dark ? "#F08A80" : "#B42A20"
       Text(verbatim: delta.text).font(.subheadline.weight(.medium))
-        .foregroundStyle(delta.up ? Color.green : Color.red)
+        .foregroundStyle(accent(delta.up ? positive : negative))
         .lineLimit(1).padding(.horizontal, inset).layoutPriority(1)
     }
     if !card.lines.isEmpty {

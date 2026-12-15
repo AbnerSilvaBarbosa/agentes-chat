@@ -14,6 +14,8 @@ import org.json.JSONObject
 import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.min
+import kotlin.math.roundToInt
+import kotlin.math.sqrt
 
 /** Keep a category and its reading together. If they cannot fit, the native headline shows the key reading. */
 internal fun canLabelBars(chart: JSONObject, width: Int, scale: Float): Boolean {
@@ -43,22 +45,30 @@ private fun tint(color: Int): Paint {
   val tile = Bitmap.createBitmap(4, 4, Bitmap.Config.ARGB_8888)
   val canvas = Canvas(tile)
   val paint = Paint().apply { this.color = color }
-  paint.alpha = 22
+  paint.alpha = 48
   canvas.drawPaint(paint)
-  paint.alpha = 60
+  paint.alpha = 136
   canvas.drawRect(0f, 0f, 1f, 1f, paint)
   canvas.drawRect(2f, 2f, 3f, 3f, paint)
   return Paint(Paint.ANTI_ALIAS_FLAG).apply { shader = BitmapShader(tile, Shader.TileMode.REPEAT, Shader.TileMode.REPEAT) }
 }
 
-internal fun drawChart(context: Context, chart: JSONObject, color: Int, width: Int, height: Int, labeled: Boolean): Bitmap? {
+internal fun drawChart(
+  context: Context, chart: JSONObject, color: Int, shade: Int, width: Int, height: Int, labeled: Boolean
+): Bitmap? {
   val points = chart.optJSONArray("points") ?: return null
   val n = points.length()
   if (n == 0) return null
   fun at(i: Int) = points.optDouble(i, 0.0).toFloat().coerceIn(0f, 1f)
   val w = width.toFloat()
   val h = height.toFloat()
-  val bitmap = Bitmap.createBitmap(min(width * 2, 800), min(height * 2, 360), Bitmap.Config.ARGB_8888)
+  // Keep both variants together below one screen of pixels, including on low-density launchers.
+  val screen = context.resources.displayMetrics
+  val resolution = min(2f, sqrt(screen.widthPixels * screen.heightPixels * .48f / (w * h)))
+  val bitmap = Bitmap.createBitmap(
+    (w * resolution).roundToInt().coerceIn(1, 800), (h * resolution).roundToInt().coerceIn(1, 360),
+    Bitmap.Config.ARGB_8888
+  )
   val canvas = Canvas(bitmap)
   canvas.scale(bitmap.width / w, bitmap.height / h)
   val ink = Paint(Paint.ANTI_ALIAS_FLAG).apply { this.color = color }
@@ -90,7 +100,7 @@ internal fun drawChart(context: Context, chart: JSONObject, color: Int, width: I
         lineTo(0f, h)
         close()
       }
-      canvas.drawPath(area, tint(color))
+      canvas.drawPath(area, tint(shade))
       ink.style = Paint.Style.STROKE
       ink.strokeWidth = 1.7f
       ink.strokeJoin = Paint.Join.ROUND
@@ -115,7 +125,7 @@ internal fun drawChart(context: Context, chart: JSONObject, color: Int, width: I
       val foot = if (labeled) (if (zero > 0) 36 else 20) * scale else 1f
       val range = max(1f, h - head - foot)
       val baseline = head + (1 - zero) * range
-      val fill = tint(color)
+      val fill = tint(shade)
       ink.style = Paint.Style.STROKE
       ink.strokeWidth = 1f
       for (i in 0 until n) {

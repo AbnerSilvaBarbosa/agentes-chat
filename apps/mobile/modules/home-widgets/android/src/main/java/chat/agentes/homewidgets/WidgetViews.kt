@@ -17,7 +17,6 @@ import kotlin.math.roundToInt
 internal fun widgetViews(context: Context, card: JSONObject?, options: Bundle): RemoteViews {
   val views = RemoteViews(context.packageName, R.layout.home_widget)
   val config = context.resources.configuration
-  val dark = config.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES
   val landscape = config.orientation == Configuration.ORIENTATION_LANDSCAPE
   val width = options.getInt(if (landscape) AppWidgetManager.OPTION_APPWIDGET_MAX_WIDTH
     else AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 330).coerceAtLeast(96)
@@ -57,9 +56,10 @@ internal fun widgetViews(context: Context, card: JSONObject?, options: Bundle): 
   text(R.id.home_widget_value, value)
   if (value.isNotEmpty()) room -= 8 + 36 * scale
   val change = if (room >= 4 + 17 * scale) delta?.optString("text").orEmpty() else ""
-  text(R.id.home_widget_delta, change)
-  val tone = if (delta?.optBoolean("up") == true) R.color.home_widget_up else R.color.home_widget_down
-  views.setTextColor(R.id.home_widget_delta, context.getColor(tone))
+  // Resolve both text colors in the launcher's theme, including after a switch with the app closed.
+  val up = delta?.optBoolean("up") == true
+  text(R.id.home_widget_increase, if (up) change else "")
+  text(R.id.home_widget_decrease, if (up) "" else change)
   if (change.isNotEmpty()) room -= 4 + 17 * scale
 
   val lines = card?.optJSONArray("lines")
@@ -96,13 +96,25 @@ internal fun widgetViews(context: Context, card: JSONObject?, options: Bundle): 
   val bottom = if (footer) 0 else inset
   fun px(dp: Int) = (dp * context.resources.displayMetrics.density).roundToInt()
   views.setViewPadding(R.id.home_widget_chart, px(inset), 0, px(inset), px(bottom))
-  val accent = card?.optString(if (dark) "dark" else "light")
-  val color = runCatching { Color.parseColor(accent) }.getOrDefault(context.getColor(R.color.home_widget_ink))
   val plotHeight = (room - 8 - bottom).roundToInt()
-  val plot = if (chart == null || plotHeight < 8) null else
-    drawChart(context, chart, color, width - 2 * inset, plotHeight, labeled)
-  views.setImageViewBitmap(R.id.home_widget_chart, plot)
+  // A cached RemoteViews can be inflated under either theme. A single bitmap would leave the day ink on a
+  // night surface until the next data refresh. Supply both variants in the same update.
+  fun plot(night: Boolean): android.graphics.Bitmap? {
+    if (chart == null || plotHeight < 8) return null
+    val mode = if (night) Configuration.UI_MODE_NIGHT_YES else Configuration.UI_MODE_NIGHT_NO
+    val themed = if (config.uiMode and Configuration.UI_MODE_NIGHT_MASK == mode) context else
+      context.createConfigurationContext(Configuration(config).apply {
+        uiMode = (uiMode and Configuration.UI_MODE_NIGHT_MASK.inv()) or mode
+      })
+    val accent = card.optString(if (night) "dark" else "light")
+    val color = runCatching { Color.parseColor(accent) }.getOrDefault(themed.getColor(R.color.home_widget_ink))
+    val shade = runCatching { Color.parseColor(card.optString(if (night) "light" else "dark")) }.getOrDefault(color)
+    return drawChart(themed, chart, color, shade, width - 2 * inset, plotHeight, labeled)
+  }
+  val light = plot(false)
+  views.setImageViewBitmap(R.id.home_widget_light_chart, light)
+  views.setImageViewBitmap(R.id.home_widget_dark_chart, plot(true))
   views.setContentDescription(R.id.home_widget_chart, chart?.let { barDescription(it) })
-  visible(R.id.home_widget_chart, plot != null)
+  visible(R.id.home_widget_chart, light != null)
   return views
 }

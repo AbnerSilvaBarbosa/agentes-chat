@@ -68,18 +68,13 @@
     android:ellipsize="end"
     android:visibility="gone" />
   <TextView
-    android:id="@+id/home_widget_delta"
-    android:layout_width="match_parent"
-    android:layout_height="wrap_content"
-    android:layout_marginStart="16dp"
-    android:layout_marginEnd="16dp"
-    android:layout_marginTop="4dp"
-    android:fontFamily="sans-serif-medium"
-    android:textSize="14sp"
-    android:includeFontPadding="false"
-    android:maxLines="1"
-    android:ellipsize="end"
-    android:visibility="gone" />
+    android:id="@+id/home_widget_increase"
+    style="@style/HomeWidgetChange"
+    android:textColor="@color/home_widget_up" />
+  <TextView
+    android:id="@+id/home_widget_decrease"
+    style="@style/HomeWidgetChange"
+    android:textColor="@color/home_widget_down" />
   <TextView
     android:id="@+id/home_widget_status"
     android:layout_width="match_parent"
@@ -120,14 +115,29 @@
       android:maxLines="4"
       android:ellipsize="end" />
   </LinearLayout>
-  <ImageView
+  <FrameLayout
     android:id="@+id/home_widget_chart"
     android:layout_width="match_parent"
     android:layout_height="0dp"
     android:layout_weight="1"
     android:layout_marginTop="8dp"
-    android:scaleType="fitXY"
-    android:visibility="gone" />
+    android:visibility="gone">
+    <!-- The launcher can switch themes without waking the provider. Let its current resources pick the image. -->
+    <ImageView
+      android:id="@+id/home_widget_light_chart"
+      style="@style/HomeWidgetLightChart"
+      android:layout_width="match_parent"
+      android:layout_height="match_parent"
+      android:importantForAccessibility="no"
+      android:scaleType="fitXY" />
+    <ImageView
+      android:id="@+id/home_widget_dark_chart"
+      style="@style/HomeWidgetDarkChart"
+      android:layout_width="match_parent"
+      android:layout_height="match_parent"
+      android:importantForAccessibility="no"
+      android:scaleType="fitXY" />
+  </FrameLayout>
   <LinearLayout
     android:id="@+id/home_widget_byline"
     android:layout_width="match_parent"

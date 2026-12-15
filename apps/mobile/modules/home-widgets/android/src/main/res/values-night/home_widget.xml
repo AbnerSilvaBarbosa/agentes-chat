@@ -5,4 +5,10 @@
   <color name="home_widget_muted">#BFBFBC</color>
   <color name="home_widget_up">#5FC48A</color>
   <color name="home_widget_down">#F08A80</color>
+  <style name="HomeWidgetLightChart">
+    <item name="android:visibility">gone</item>
+  </style>
+  <style name="HomeWidgetDarkChart">
+    <item name="android:visibility">visible</item>
+  </style>
 </resources>
