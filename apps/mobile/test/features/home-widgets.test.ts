@@ -41,10 +41,14 @@ describe("a background Home Screen refresh", () => {
 
   test("on a cold wake reads only visible choices and writes once, keeping the agent colors", async () => {
     const { store, cards, start, writes } = phone();
+    // A previous choice has not been reauthorized since returning to this workspace.
+    store.choose(here, { ...one, id: "private" }, make);
+    store.activate(other);
+    store.activate(here);
     store.choose(here, one, make);
     store.choose(here, two, make);
-    store.choose(here, { ...one, id: "private" }, make);
-    store.update(here, [{ key: "local-3", action: "hide" }]);
+    expect(store.choices()).toHaveLength(3);
+    expect(cards()).toHaveLength(2);
     const before = writes();
     const requested: string[] = [];
     await refreshHomeCards(start(), {
@@ -247,6 +251,22 @@ describe("Home Screen choices on this device", () => {
     store.signOut(here.place);
     expect(cards()).toBeEmpty();
     expect(store.choices()).toBeEmpty();
+  });
+
+  test("a session refusal hides the entire foreground batch even if a sibling read succeeded", () => {
+    const { store, cards } = phone();
+    store.choose(here, one, make);
+    store.choose(here, two, make);
+    store.update(here, [{ key: "withdrawn", action: "hide" }]);
+    expect(cards()).toHaveLength(2);
+    store.update(here, [
+      { key: "local-1", action: "hide" },
+      { key: "local-2", dashboardId: two.dashboardId, card: make("local-2") },
+    ]);
+    expect(cards()).toBeEmpty();
+    expect(store.choices()).toHaveLength(2);
+    store.update(here, [{ key: "local-1", dashboardId: one.dashboardId, card: make("local-1") }]);
+    expect(cards()).toEqual([make("local-1")]);
   });
 
   test("a rejected write leaves the setting available for retry, but never blocks a sign-out", () => {

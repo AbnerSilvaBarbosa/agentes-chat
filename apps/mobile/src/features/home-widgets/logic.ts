@@ -113,8 +113,10 @@ export function createHomeStore({ read, save, makeKey, display }: Storage) {
       });
     const { raw, saved } = readCards(display);
     const shown: HomeCard[] = [];
+    // A 401 concerns the session shared by every card. Another read in the same batch may already have succeeded.
+    const denied = changes.some((c) => "action" in c && c.action === "hide");
     for (const choice of remaining) {
-      if (!inScope(choice, scope)) continue;
+      if (denied || !inScope(choice, scope)) continue;
       const change = updates.get(choice.key);
       const card = change ? ("card" in change ? change.card : null) : saved.get(choice.key);
       if (card?.key === choice.key) shown.push(card);
