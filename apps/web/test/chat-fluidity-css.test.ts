@@ -39,15 +39,15 @@ test("an attachment's box is the same before and after what it holds loads: noth
   // A tile still loading is the cover and the name it will keep (`LoadingTile`), never a height of its own.
   expect(last(sheet, ".artifact-tile--loading", "height")).toBeUndefined();
   expect(last(sheet, ".artifact-tile__cover", "height")).toBe("var(--tile-cover)");
-  // A picture alone is whole inside the lone tile's box: no rule sizes the tile, its cover or its picture by the
-  // picture's own proportions, which are known only once it decodes.
-  const lone = ".artifact-cards > .artifact-tile[data-media]:only-child";
+  // Old pictures without dimensions never resize their box after decoding.
+  const lone = ".artifact-cards > .artifact-tile[data-media]:not([data-ratio]):only-child";
   expect(last(sheet, `${lone} .artifact-tile__picture img`, "object-fit")).toBe("contain");
   expect(declarations(sheet, lone)).toEqual([]);
   expect(declarations(sheet, `${lone} .artifact-tile__cover`)).toEqual([]);
   for (const size of ["width", "height", "max-height", "min-height"])
     expect(last(sheet, `${lone} .artifact-tile__picture img`, size)).toBeUndefined();
   expect(css).not.toContain(".artifact-tile__picture[data-loading]");
+  // The TallPhoto story measures the actual crop in a narrow column and on a desktop.
   // A video: one box before and after its metadata.
   const kit = topLevel(await Bun.file(join(import.meta.dir, "../../../packages/ui/src/styles/components.css")).text());
   expect(last(kit, ".ac-video--tile:not([data-full]) .ac-video__media", "width")).toBe("320px");

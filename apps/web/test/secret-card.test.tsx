@@ -105,7 +105,8 @@ describe("secret requests (ADR 0027)", () => {
     // (ADR 0273, addendum of 2026-12-03; ADR 0277).
     const done = screen().getByRole("group", { name: "Pedido de segredo de Ada" });
     expect(done.classList.contains("rq--ended")).toBe(true);
-    expect(done.querySelector(".rq__result-mark[data-done]")).not.toBeNull();
+    expect(done.querySelector(".rq__result")?.getAttribute("data-tone")).toBe("ok");
+    expect(done.querySelector(".rq__result-mark")).toBeNull();
     expect(done.querySelector(".rq__top-words")?.textContent).toBe(KEY_LABEL);
     expect(done.querySelector(".rq__result-line")?.textContent).toContain("Entregue por você");
     // No request actions remain (the name over the bubble is the row's, as any message's).
@@ -160,7 +161,7 @@ describe("secret requests (ADR 0027)", () => {
     expect(state.calls.some((c) => c.method === "secrets.decline")).toBe(true);
     const done = screen().getByRole("group", { name: "Pedido de segredo de Ada" });
     expect(done.textContent).toContain("Recusado. Ada segue sem isso.");
-    expect(done.querySelector(".rq__result-mark[data-done]")).toBeNull();
+    expect(done.querySelector(".rq__result-mark")).toBeNull();
   });
 
   // Real time passes in it (the request's own timer), so it gets more than the default 5 s.

@@ -745,15 +745,12 @@ export function RequestMore({
 }
 
 /**
- * How a request ended, in the buttons' place: its mark and its words in that state's color (a check in green when it
- * went through, a cross in red when a person refused it, a dash, quiet, when it was canceled or ran out), then when it
- * ended; a quiet line under them (when one approved ahead runs, the reason), then what can still be done about it.
+ * How and when a request ended, in the buttons' place. Its reason and remaining actions follow on the same edge.
  */
 function RequestResult({ answer }: { answer: RequestAnswer }) {
   return (
     <div className="rq__result" data-tone={answer.done ? "ok" : answer.refused ? "danger" : undefined}>
-      <p className="rq__result-line ac-iconline">
-        <RequestResultMark done={answer.done} refused={answer.refused} />
+      <RequestResultLine done={answer.done} refused={answer.refused}>
         {/* The words and when, wrapping as one. */}
         <span>
           <span className="rq__result-text">{answer.text}</span>
@@ -764,25 +761,36 @@ function RequestResult({ answer }: { answer: RequestAnswer }) {
             </>
           )}
         </span>
-      </p>
+      </RequestResultLine>
       {answer.note && <div className="rq__result-note">{answer.note}</div>}
       {answer.action && <div className="rq__result-acts ac-acts">{answer.action}</div>}
     </div>
   );
 }
 
-/**
- * The mark that starts how a request ended, in its line's color: a check when it went through, a cross when a person
- * refused it, a dash when it was canceled or ran out.
- */
-export function RequestResultMark({ done, refused = false }: { done: boolean; refused?: boolean }) {
+/** Chat keeps a single text edge, including inside a group. Other surfaces keep their status icon. */
+export function RequestResultLine({
+  done,
+  refused,
+  children,
+}: {
+  done: boolean;
+  refused?: boolean | undefined;
+  children: ReactNode;
+}) {
+  const inChat = useContext(MessageLookContext) !== null;
   return (
-    <Icon
-      name={done ? "check" : refused ? "close" : "dash"}
-      size={16}
-      className="rq__result-mark"
-      data-done={done || undefined}
-    />
+    <p className={cx("rq__result-line", !inChat && "ac-iconline")}>
+      {!inChat && (
+        <Icon
+          name={done ? "check" : refused ? "close" : "dash"}
+          size={16}
+          className="rq__result-mark"
+          data-done={done || undefined}
+        />
+      )}
+      {children}
+    </p>
   );
 }
 

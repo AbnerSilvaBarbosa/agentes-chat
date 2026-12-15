@@ -51,8 +51,8 @@ const MAX_PAGE_COVER_BYTES = 2_000_000;
  * (its cover: the start of a document, a table's first rows, a change's files, a diagram, a page, a PDF's first
  * page) and its name with its kind and size under it. A click opens the viewer; Download and More show over the cover
  * on hover, and the desktop app's right click has the same actions. A picture is only the picture, as is a video its
- * player: their name and size are in their tip and in the viewer's header. A picture alone on its message shows whole inside its tile
- * (CSS: `.artifact-cards > :only-child`), in its own proportions when its size is known (`pictureRatio`). Every tile
+ * player: their name and size are in their tip and in the viewer's header. A lone photo fits in an album's space,
+ * with a portrait crop for very tall images (CSS: `.artifact-cards > :only-child`). Every tile
  * has its size before what it holds loads (`LoadingTile`). A picture or a video whose card carries its file's facts
  * (`quickFile`) draws from them at once, while its details load. `alone`: the only one on its message, drawn bigger.
  */
@@ -111,7 +111,7 @@ export function ArtifactCard({
       </div>
     );
   }
-  if (!a) return <LoadingTile title={ref.title} ratio={pictureRatio(ref)} />;
+  if (!a) return <LoadingTile title={ref.title} ratio={pictureRatio(ref)} album={album} compact={compact} />;
   // What lives in the conversation isn't a file: the thing itself, not a tile that opens it (ADR 0113).
   if (a.kind === "block") return <LiveBlockCard id={a.id} version={a.shownVersion} />;
   if (a.kind === "poll") return <PollCard id={a.id} version={a.shownVersion} />;
@@ -175,6 +175,8 @@ export function ArtifactCard({
     </>
   );
   const content = a.content;
+  if (compact && content.kind !== "file")
+    return tile({ icon: KIND_ICON[a.kind], meta: metaOf(t, content), cover: null, quick: "menu" });
   if (
     content.kind === "document" ||
     content.kind === "spreadsheet" ||
@@ -280,9 +282,19 @@ export function ArtifactCard({
  * picture or a video by its name ("tela.png"), as the phone reads it; anything else a cover over its name, which wraps
  * as it will.
  */
-function LoadingTile({ title = "", ratio }: { title?: string; ratio?: number }) {
+function LoadingTile({
+  title = "",
+  ratio,
+  album,
+  compact,
+}: {
+  title?: string;
+  ratio?: number;
+  album: boolean;
+  compact: boolean;
+}) {
   const kind = previewKindOfName(title);
-  if (kind === "audio")
+  if (!album && kind === "audio")
     return (
       <div className="artifact-audio" aria-busy="true">
         <div className="ac-voice">
@@ -296,7 +308,7 @@ function LoadingTile({ title = "", ratio }: { title?: string; ratio?: number }) 
         </div>
       </div>
     );
-  if (kind === "video")
+  if (!album && kind === "video")
     return (
       <div className="artifact-tile artifact-tile--loading" data-kind="video" aria-busy="true">
         <span className="ac-video ac-video--tile" {...ratioProps(ratio)}>
@@ -304,15 +316,17 @@ function LoadingTile({ title = "", ratio }: { title?: string; ratio?: number }) 
         </span>
       </div>
     );
+  // Even before an old file's details arrive, the group knows which cells are media and which are file rows.
+  const media = album || (!compact && kind === "image");
   return (
     <div
       className="artifact-tile artifact-tile--loading"
-      data-media={kind === "image" || undefined}
-      {...(kind === "image" ? ratioProps(ratio) : {})}
+      data-media={media || undefined}
+      {...(media ? ratioProps(ratio) : {})}
       aria-busy="true"
     >
-      <div className="artifact-tile__cover" />
-      {kind !== "image" && (
+      {!compact && <div className="artifact-tile__cover" />}
+      {!media && (
         <div className="artifact-tile__foot ac-iconline" aria-hidden="true">
           <Icon name={fileIcon(title)} size={16} />
           <span className="artifact-tile__name">
@@ -367,7 +381,7 @@ interface TileProps {
   icon: IconName;
   meta: string;
   cover: ReactNode;
-  /** A picture: only the picture, its name and size in its tip; alone on its message it shows whole. */
+  /** A picture shows only the preview, with its name and size in its tip. */
   media?: boolean;
   overflow?: { count: number; label: string; open: () => void } | undefined;
   /** A picture's width over its height: alone on its message, its tile takes that shape. */

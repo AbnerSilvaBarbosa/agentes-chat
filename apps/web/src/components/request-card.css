@@ -9,28 +9,14 @@
  */
 .rq {
   --rq-x: var(--space-4);
-  --rq-y: var(--space-4);
+  --rq-y: var(--msg-ask-pad, var(--space-4));
   position: relative;
   display: block;
   padding: var(--rq-y) var(--rq-x);
 }
 /* Its own room outside a message: in one, the conversation's rhythm sets it (`.ac-msg .ac-msg__body > *`). */
 :where(:not(.ac-msg__body)) > .rq {
-  margin: 4px 0 8px;
-}
-/*
- * In a message a request is narrower than a card of content, since it holds a decision, and every request is that one
- * width whatever it holds, so an approval, a question and a secret in a row end on one edge (ADR 0273, addenda of
- * 2026-12-13 and 2026-12-14): in the looks without bubbles a white card up to `--msg-ask-w`, 12 over its title line;
- * in Bolhas one of the agent's bubbles up to `--msg-ask-bubble-w` (below).
- */
-:where(.ac-msg .ac-msg__body) > .rq {
-  --rq-y: var(--space-3);
-  max-width: var(--msg-ask-w);
-}
-:where(.ac-msg[data-look="bubbles"] .ac-msg__body) > .rq {
-  width: min(var(--bubble-w), var(--msg-ask-bubble-w));
-  max-width: none;
+  margin: var(--space-1) 0 var(--space-2);
 }
 /*
  * In Bolhas the request is the agent's bubble itself, everything it holds on the bubble's gray, with a bubble's room
@@ -175,11 +161,6 @@
   font-weight: 600;
   color: var(--warn);
   white-space: nowrap;
-}
-/* A message that is only this request, decided with a time of its own: its name line's time leaves (one time), in
-   Bolhas too, where its name stands over it as any bubble's. */
-.ac-msg:has(.rq.rq--alone.rq--dated) .ac-msg__head .ac-msg__time {
-  display: none;
 }
 /* Someone else decides: who, in the decision's place, at the card's left. */
 .rq__waits {
@@ -892,8 +873,7 @@ html:not([data-pointer]) .rq__choice:focus-visible {
 .rq__result[data-tone="danger"] > .rq__result-line {
   color: var(--danger);
 }
-/* In a conversation how it ended reads as the quiet lines over it (ADR 0273, addendum of 2026-12-14, second round):
-   its words muted at the why's size, only its mark in its state's color. */
+/* In a conversation the outcome reads as a quiet line at the same edge as the title and explanation. */
 .rq--titled .rq__result {
   margin-top: var(--space-2);
 }
@@ -904,20 +884,13 @@ html:not([data-pointer]) .rq__choice:focus-visible {
 .rq--titled .rq__result[data-tone] > .rq__result-line {
   color: var(--muted);
 }
-.rq--titled .rq__result[data-tone="ok"] .rq__result-mark {
-  color: var(--ok);
-}
-.rq--titled .rq__result[data-tone="danger"] .rq__result-mark {
-  color: var(--danger);
-}
 /* When, with its dot, is one fact: "· 14 Oct" never splits across lines. */
 .rq__result-time {
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
-/* What it says under that line and what can still be done about it, on the words' edge (past the mark). */
-.rq__result-note,
-.rq__result-acts {
+/* Only a line with an icon has an inset to carry through to its note and actions. */
+.rq__result-line.ac-iconline ~ :is(.rq__result-note, .rq__result-acts) {
   padding-inline-start: calc(var(--rq-end) + var(--icon-gap));
 }
 .rq__result-line > .rq__result-mark {

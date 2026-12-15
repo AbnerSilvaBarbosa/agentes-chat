@@ -89,6 +89,8 @@ Code: `packages/ui/src/styles/tokens.css` (`--msg-bubble`), `components.css` (`.
 ## Addendum (2026-12-14) on albums and captions
 
 In a bubble the photo comes first and its caption sits below it on the same side, with a short join between the two.
+A lone picture fits in the same height as a four-tile album at the available width. Photos taller than 3:4 use
+a centered portrait crop in the conversation, including during upload. The viewer opens the complete image.
 A quote, another kind of attachment or a separate voice message keeps the ordinary reading order. A voice message
 keeps its transcript under the player. On the phone an uploaded document in a bubble shows its name, type and size
 in one row. The person can open the file for the full preview.

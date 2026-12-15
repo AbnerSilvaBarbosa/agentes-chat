@@ -404,7 +404,7 @@ describe("Canal", () => {
     // It lives on the agent message with meta.approvalId: the agent asking, the action in one line.
     const card = screen().getByRole("group", { name: "Pedido de aprovação" });
     expect(card.closest("article")?.textContent).toContain("Ada");
-    // What it does is the card's first line, after the kind's mark (ADR 0273, addendum of 2026-12-14, second round).
+    // What it does is the card's first line (ADR 0273, addendum of 2026-12-14, second round).
     expect(card.querySelector(".rq__top-words")?.textContent).toBe("Fazer um merge");
     // Its text isn't repeated above it ("Pedido de aprovação: …").
     expect(card.closest("article")?.querySelector(".ac-msg__text")).toBeNull();
@@ -418,7 +418,8 @@ describe("Canal", () => {
     expect(done.querySelector(".rq__top-words")?.textContent).toBe("Fazer um merge");
     expect(done.querySelector(".rq__result-text")?.textContent).toBe("Aprovado por você");
     expect(done.querySelector(".rq__result-time")?.textContent).toMatch(/^· (\d{2}:\d{2}|agora)$/);
-    expect(done.querySelector(".rq__result-mark[data-done]")).not.toBeNull();
+    expect(done.querySelector(".rq__result")?.getAttribute("data-tone")).toBe("ok");
+    expect(done.querySelector(".rq__result-mark")).toBeNull();
     // Nothing left to decide: only "Detalhes" stays, so what was approved can still be read, and the bar never
     // brings it back.
     const buttons = within(done).queryAllByRole("button");
@@ -508,10 +509,10 @@ describe("Canal", () => {
     expect(document.querySelector('[data-ask-id="ap-merge"]')).toBeNull();
     const expired = screen().getByRole("group", { name: "Pedido expirado" });
     expect(expired.textContent).toContain("Expirou");
-    expect(expired.querySelector(".rq__result-mark[data-done]")).toBeNull();
+    expect(expired.querySelector(".rq__result-mark")).toBeNull();
   }, 15_000);
 
-  test("a refused request keeps its title, who refused it in red, and the reason under it", async () => {
+  test("a refusal keeps its title, who refused it and the reason together without a leading icon", async () => {
     const state = seedState();
     const merge = state.approvals.find((a) => a.id === "ap-merge");
     if (merge)
@@ -526,7 +527,8 @@ describe("Canal", () => {
     const line = screen().getByRole("group", { name: "Pedido recusado" });
     expect(line.querySelector(".rq__top-words")?.textContent).toBe("Fazer um merge");
     expect(line.querySelector(".rq__result-text")?.textContent).toBe("Recusado por você");
-    expect(line.querySelector(".rq__result-mark[data-done]")).toBeNull();
+    expect(line.querySelector(".rq__result")?.getAttribute("data-tone")).toBe("danger");
+    expect(line.querySelector(".rq__result-mark")).toBeNull();
     expect(line.querySelector(".rq__result-note")?.textContent).toBe("Motivo: Falta a revisão.");
     // Nothing to decide; what was refused still opens. Compared by their words: a failing match prints the elements,
     // which in this DOM runs the test out of memory.
@@ -544,7 +546,7 @@ describe("Canal", () => {
     // Quiet: what it was, and how it ended in the buttons' place.
     expect(line.querySelector(".rq__top-words")?.textContent).toBe("Fazer um merge");
     expect(line.querySelector(".rq__result-text")?.textContent).toBe("Cancelado");
-    expect(line.querySelector(".rq__result-mark[data-done]")).toBeNull();
+    expect(line.querySelector(".rq__result-mark")).toBeNull();
   });
 
   test("not a member of a public channel: join instead of the composer", async () => {

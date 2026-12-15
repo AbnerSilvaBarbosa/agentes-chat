@@ -517,7 +517,8 @@ describe("agent questions (ask_user)", () => {
         .queryAllByRole("button")
         .map((button) => button.textContent),
     ).toEqual([]);
-    expect(done.querySelector(".rq__result-mark[data-done]")).not.toBeNull();
+    expect(done.querySelector(".rq__result")?.getAttribute("data-tone")).toBe("ok");
+    expect(done.querySelector(".rq__result-mark")).toBeNull();
     expect(done.querySelector("b")?.textContent).toBe("Depois das 18h");
     expect(done.closest("article")?.textContent).toContain("Faço o deploy agora ou depois das 18h?");
     expect(state.calls.find((c) => c.method === "questions.answer")?.args).toEqual([

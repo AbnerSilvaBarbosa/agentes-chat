@@ -1,10 +1,13 @@
 import { ALBUM_TILES } from "@agenteschat/client/lib/artifacts";
 import { space } from "@agenteschat/tokens";
 
+/** A single photo and a full album have the same height budget in the message column. */
+export const albumHeight = (width: number) => Math.round(width * 0.84);
+
 /** The same crop boxes for uploads and delivered pictures. The last column and row absorb rounding. */
 export function albumLayout(count: number, width: number) {
   const gap = space[1] / 2;
-  const height = Math.round(width * (count === 2 ? 0.56 : count === 3 ? 0.7 : 0.84));
+  const height = count >= 4 ? albumHeight(width) : Math.round(width * (count === 2 ? 0.56 : 0.7));
   const left = Math.round((width - gap) * (count === 3 ? 0.6 : 0.5));
   const top = Math.round((height - gap) / 2);
   const columns = [

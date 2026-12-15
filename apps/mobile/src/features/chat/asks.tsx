@@ -859,7 +859,7 @@ export function AskCard({
   const last = answer ? (
     // Decided: how it ended, who did it and when, on one line, where the buttons were.
     <Animated.View entering={reduced ? undefined : ANSWER_IN} style={inRow ? styles.result8 : null}>
-      <AskResult answer={answer} column={!inRow && (marked || !headless)} quiet={inRow} />
+      <AskResult answer={answer} column={!inRow && (marked || !headless)} />
     </Animated.View>
   ) : waits && !foot && !inRow ? (
     // Someone else decides: who, where the buttons would be, at the card's left as the rest of its words.
@@ -1018,42 +1018,28 @@ export function WhereLine({
 }
 
 /**
- * How a request ended, once decided, where its buttons were: a check or an × and its words in that state's color
- * (green when it went through, red when a person refused or declined it, quiet when it was canceled or ran out), then
- * the time it ended when the answer has one; a quiet line under them (the reason, when one approved ahead goes out),
- * then what can still be done about it. Every request card (`AskCard`) and each request on a card of several say it the
- * same way. `column`: under a face or what it is about with its mark, its own mark in their column.
+ * In chat the outcome, reason and actions start at the title's edge. Read the row here so that a request in a
+ * group has the same alignment as a single request. Elsewhere the status mark shares a column with the face or logo.
  */
-export function AskResult({
-  answer,
-  column = false,
-  quiet = false,
-}: {
-  answer: AskAnswer;
-  column?: boolean;
-  /**
-   * In a conversation (ADR 0273, addendum of 2026-12-14, the second round): its words as quiet as the lines over it,
-   * regular and muted, only its mark in its state's color.
-   */
-  quiet?: boolean;
-}) {
+export function AskResult({ answer, column = false }: { answer: AskAnswer; column?: boolean }) {
   const c = useColors();
+  const inRow = useContext(RowPartContext) !== null;
   const tone = answer.done ? c.ok : answer.refused ? c.danger : c.muted;
-  const ink = quiet ? c.muted : tone;
-  const under = column ? styles.resultColumn : styles.resultUnder;
+  const ink = inRow ? c.muted : tone;
+  const under = inRow ? undefined : column ? styles.resultColumn : styles.resultUnder;
   // When, with its dot, is one fact: "· 14 Oct" never splits across lines.
   const when = answer.time && `·\u00a0${answer.time.replace(/ /g, "\u00a0")}`;
   return (
     <View style={styles.result}>
-      <View style={[styles.resultLine, column && styles.resultMarked]}>
-        {answer.done && answer.celebrate ? (
+      <View style={[styles.resultLine, !inRow && column && styles.resultMarked]}>
+        {inRow ? null : answer.done && answer.celebrate ? (
           <LineIcon variant="footnote" size={RESULT_MARK} mark>
             <SparkCheck size={RESULT_MARK} color={c.ok} tone={answer.celebrate} />
           </LineIcon>
         ) : (
           <LineIcon variant="footnote" name={answer.done ? "check" : "x"} size={RESULT_MARK} color={tone} />
         )}
-        <Text variant="footnote" style={[styles.shrink, quiet ? null : styles.medium, { color: ink }]}>
+        <Text variant="footnote" style={[styles.shrink, inRow ? null : styles.medium, { color: ink }]}>
           {pillWords(answer.time ? `${answer.words} ${when}` : answer.words, ink)}
         </Text>
       </View>

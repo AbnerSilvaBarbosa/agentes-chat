@@ -31,6 +31,40 @@ export const coverNotes = {
   text: "Use the early morning palette for the first chapter, the lake for the second and the valley for the last.",
 };
 
+/** A scrolling capture eight screens of chart rows long, with different colors at each end. */
+export const report = {
+  report: `<svg xmlns="http://www.w3.org/2000/svg" width="360" height="2880">
+    <rect width="360" height="2880" fill="#f4f5f8"/>
+    ${Array.from({ length: 12 }, (_, i) => {
+      const ink = ["#1467bd", "#18806b", "#8c56b3"][Math.floor(i / 4)];
+      return `<g transform="translate(12 ${i * 240 + 8})">
+        <rect width="336" height="224" rx="16" fill="#fff"/>
+        <rect x="20" y="20" width="${100 + (i % 4) * 26}" height="12" rx="6" fill="#3f4b5e"/>
+        <rect x="20" y="42" width="90" height="8" rx="4" fill="#bac5d1"/>
+        ${Array.from({ length: 12 }, (_, n) => {
+          const h = 28 + ((n * 19 + i * 43) % 100);
+          return `<rect x="${20 + n * 25}" y="${200 - h}" width="20" height="${h}" rx="3" fill="${ink}"/>`;
+        }).join("")}
+      </g>`;
+    }).join("")}
+  </svg>`,
+};
+
+export function tallPhotoConversation(state: FakeState) {
+  withChatPrefs(state, { channelStyle: "bubbles" });
+  const me = { type: "person", id: "u-walter" } as const;
+  const member = { type: "person", id: "u-joao" } as const;
+  const photo = { id: "report", version: 1, title: "report.png", width: 360, height: 2880 };
+  state.messages = state.messages.filter((m) => m.channelId !== ENG_ID);
+  state.approvals = [];
+  state.messages.push(
+    lineOf("question", ENG_ID, member, "Can you send the full report?", 8),
+    lineOf("report", ENG_ID, me, "All twelve months", 5, { meta: { artifacts: [photo] } }),
+    lineOf("reply", ENG_ID, member, "Thanks, I’ll check the totals.", 1),
+  );
+  return state;
+}
+
 /** One conversation for the web and phone, with every distinct crop and the overflow count. */
 export function albumConversation(state: FakeState) {
   withChatPrefs(state, { channelStyle: "bubbles" });

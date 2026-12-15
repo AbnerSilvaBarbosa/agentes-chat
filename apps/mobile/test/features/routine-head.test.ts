@@ -19,15 +19,11 @@ describe("a routine's message says itself on its name's line", () => {
 
   test("in every look: a DM's bubbles, which name nobody, show the name's line for it", () => {
     const row = src("features/chat/MessageRow.tsx");
-    expect(row).toContain(
-      "const tagged = Boolean(app || via || asker || surfaceTag || reminder || routine || talker || helping || m.pinned);",
-    );
+    expect(row).toMatch(/const tagged = Boolean\([^;]*\breminder \|\| routine\b/);
     expect(row).toContain("const nameLine = !grouped && !(bubbled && !look.names && !tagged);");
     // Every note on that line is quiet: faint, regular words and no plate, the words on the name's baseline and the
     // icon on their line's middle.
-    expect(row).toContain(
-      '<Text variant="footnote" tone="faint" numberOfLines={wrap ? 0 : 1} style={styles.tagWords}>',
-    );
+    expect(row).toContain('<Text variant="footnote" tone="faint" numberOfLines={1} style={styles.tagWords}>');
     expect(row).toContain('tag: { flexDirection: "row", alignItems: "center", gap: SPACE[1], flexShrink: 1 },');
     expect(row).toContain('tagWords: { flexShrink: 1, alignSelf: "baseline" },');
     expect(row).toContain('notes: { flexDirection: "row", alignItems: "baseline", gap: SPACE[1], flexShrink: 1 },');

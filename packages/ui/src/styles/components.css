@@ -1599,6 +1599,16 @@ html:not([data-pointer]) .ac-face-edit:focus-visible {
   --card-well: var(--msg-card-well);
   --msg-well: var(--msg-card-well);
 }
+/* All requests in the same conversation share one edge (ADR 0273). The frame sets their width before any
+   content loads. Bubble requests also respect the width reserved for the speaker. */
+:where(.ac-msg .ac-msg__body) > .rq {
+  --msg-ask-pad: var(--space-3);
+  max-width: var(--msg-ask-w);
+}
+:where(.ac-msg[data-look="bubbles"] .ac-msg__body) > .rq {
+  width: min(var(--bubble-w), var(--msg-ask-bubble-w));
+  max-width: none;
+}
 /*
  * The looks with no bubbles (ADR 0273, addendum of 2026-12-14, second round): a card is a white card with the kit's
  * ring, every corner round (no bubble to join), what it holds on the plate's gray, so it reads as an object under the
@@ -1818,9 +1828,14 @@ html:not([data-pointer]) .ac-msg--grouped:focus-within .ac-msg__gutter--aside > 
   margin-inline-start: var(--space-2);
   vertical-align: calc(var(--cap-top) - var(--cap-mid) - 8px);
 }
-.ac-msg__time {
+.ac-msg__time,
+.ac-msg__head > .ac-msg__mark:has(> .ac-msg__via) {
   font-size: max(11px, calc(var(--msg-text) - 2px));
   color: var(--faint);
+}
+/* A decision with its own time already dates a message that contains only that request. */
+.ac-msg:has(.rq.rq--alone.rq--dated) .ac-msg__head .ac-msg__time {
+  display: none;
 }
 /*
  * Details behind the time (date, model, tokens): a tip (`Tip`) on hover or focus, never in the header. Focus counts
@@ -8473,6 +8488,69 @@ html:not([data-pointer]) .ac-msg:focus-within .ac-msg__actions,
   height: 16px;
   margin-right: var(--space-1);
   font-size: 11px;
+}
+/*
+ * What a message came through (`MessageVia`): "via Claude Code" in the time's type wherever the time is (the head, my
+ * row's foot, a bubble's stamp), a dot after its last word when the time follows. A long name wraps under itself; the
+ * time keeps its place.
+ */
+.ac-msg__mark:has(> .ac-msg__via) {
+  flex: 0 1 auto;
+  min-width: 0;
+  translate: none;
+}
+.ac-msg__mark > .ac-msg__via {
+  display: inline-flex;
+  align-items: baseline;
+  gap: var(--space-1);
+  min-width: 0;
+  color: var(--muted);
+  font-weight: 400;
+  cursor: default;
+}
+/* The glyph on the capitals' middle of the first line, however many lines a long name takes. */
+.ac-msg__via > :first-child {
+  flex: none;
+  align-self: flex-start;
+  translate: 0 calc(8px - var(--cap-mid) - 50%);
+}
+@supports (top: 1lh) {
+  .ac-msg__via > :first-child {
+    translate: 0 calc(0.5lh - var(--cap-mid) - 50%);
+  }
+}
+.ac-msg__via-label {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+/* In the head it moves to a line of its own, with the time, before it breaks a name. */
+.ac-msg__head > .ac-msg__mark:has(> .ac-msg__via) {
+  flex: none;
+  max-width: 100%;
+  align-self: baseline;
+}
+.ac-msg__own-foot > .ac-msg__mark:has(> .ac-msg__via) {
+  align-self: flex-end;
+  height: auto;
+  min-height: 16px;
+  line-height: 16px;
+}
+.ac-msg__mark:has(+ :is(.ac-msg__time, .ac-msg__own-time)) .ac-msg__via-label::after {
+  content: "·";
+  padding-inline-start: var(--space-1);
+  color: var(--faint);
+}
+.ac-msg__head > .ac-msg__mark:has(+ .ac-msg__time) .ac-msg__via-label::after {
+  padding-inline-start: var(--space-2);
+}
+/* A grouped row's gutter is a face wide: the glyph alone there, the words in its tip. */
+.ac-msg__aside .ac-msg__via-label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 .ac-msg__own-foot > .ac-msg__aside {
   gap: 0;

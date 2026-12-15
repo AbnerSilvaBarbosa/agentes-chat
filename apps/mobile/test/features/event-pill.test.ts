@@ -186,9 +186,11 @@ describe("the event pill", () => {
     // Decided, it stays its card, alone or with the others of its card: how it ended in the buttons' place, no pill.
     expect(cards).not.toContain("<AskDone");
     expect(cards).toContain("answer={answer}");
-    expect(cards).toContain(
-      "if (items.length > 1) return <ApprovalGroupAsk items={items} />;\n  return <ApprovalAsk approval={a} />;",
-    );
+    const inline = cards.slice(cards.indexOf("function ApprovalInline("), cards.indexOf("const celebrated"));
+    expect(inline).toContain("items.map((item) => asOfNow(item))");
+    expect(inline).toContain("useExpired(cardDeadline(current))");
+    expect(inline).toContain("if (current.length > 1) return <ApprovalGroupAsk items={current} />");
+    expect(inline).toContain("return <ApprovalAsk approval={asOfNow(a)} />");
     // The card stops telling the conversation it waits.
     const asks = src("features/chat/asks.tsx");
     expect(asks).toContain("{pillWords(answer.time ? ");
