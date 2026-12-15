@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { approvalDetail, approvalPlace, whereOnCard } from "@agenteschat/client/lib/approval-review";
 import { approvalTitle } from "@agenteschat/client/lib/approval-words";
 import type { AskKind } from "../../src/features/chat/ask-store";
-import { askTitleOf } from "../../src/features/chat/logic";
+import { askTitleOf, askWaitingLine } from "../../src/features/chat/logic";
 import { hasOwnMark } from "../../src/features/connectors/logic";
 import { APPROVAL_STATES, PREVIEW_APPROVALS } from "../../src/features/preview/approval-states";
 import { translator } from "./fixtures";
@@ -51,10 +51,9 @@ describe("the approval card in a conversation", () => {
     // In a conversation the row says who asks (its name over the card, in Bolhas its face at the card's foot): the title
     // leads, the card's one strong line, with no face, wait mark or mark before it, so it, what is under it and the
     // decision share one edge (ADR 0273, addendum of 2026-12-14, the second round).
-    const line = between(card, "<View style={styles.titleLine}>", "{chip || chevron || shut ? (");
+    const line = between(card, "<View style={styles.titleLine}>", "{chevron || shut ? (");
     for (const gone of ["<AgentFace", "<WaitMark", "<LineIcon", "<Icon"])
       expect([gone, line.includes(gone)]).toEqual([gone, false]);
-    expect(line).toContain('<Text variant="cardTitle" style={[styles.grow, titleSize]} {...sized}>');
     expect(card).toContain("const titled = askTitleOf({ kind, heading: Boolean(heading), lead, headless });");
     // Away from one (a screen of its own) the agent's face, then what it asks in words.
     const away = between(card, "const awayTop =", "const awayHeading =");
@@ -384,9 +383,9 @@ describe("the approval card in a conversation", () => {
   test("the first line wraps instead of cutting: the title by words, its ends on its first line; away, the words whole", () => {
     const asks = src("chat/asks.tsx");
     const card = fn(asks, "AskCard");
-    // In a conversation the title wraps by words, never cut, beside what ends its first line (who else decides,
-    // "Details"), centred on that line and never making it taller.
-    const title = between(card, "<View style={styles.titleLine}>", "{chip || chevron || shut ? (");
+    // In a conversation the title wraps by words, never cut, beside what ends its first line ("Details"), centred on
+    // that line and never making it taller.
+    const title = between(card, "<View style={styles.titleLine}>", "{chevron || shut ? (");
     expect(title).not.toContain("numberOfLines");
     expect(style(asks, "titleLine")).toContain('alignItems: "flex-start"');
     expect(card).toContain("{ height: titleLineHeight },");
@@ -397,16 +396,12 @@ describe("the approval card in a conversation", () => {
     for (const gone of ["headRest", "headEnd"]) expect([gone, asks.includes(gone)]).toEqual([gone, false]);
   });
 
-  test("who else decides: in a conversation a neutral chip at the title line's end, as the web's; away, where the buttons would be", () => {
-    const card = fn(src("chat/asks.tsx"), "AskCard");
-    // The card then has no buttons: the chip says who, the first letter up ("Esperando Rui"), on the title's first line
-    // (ADR 0273, addendum of 2026-12-14).
-    expect(card).toContain("const chip = waits ? <Chip label={capitalize(waits)} /> : null;");
-    const ends = between(card, "{chip || chevron || shut ? (", "</View>");
-    expect(ends.indexOf("{chip}")).toBeLessThan(ends.indexOf("{chevron}"));
-    // Away from a conversation, a line where the buttons would be, at the card's left as the rest of its words.
-    const away = between(card, ") : waits && !foot && !inRow ? (", ") : ended || !foot ? null : (");
-    expect(away).toContain("{capitalize(waits)}");
+  test("only other approvers need a waiting line, with all names and only while the request waits", () => {
+    const names = "esperando Rui, João e a equipe de engenharia";
+    expect(askWaitingLine(names, false)).toBe("Esperando Rui, João e a equipe de engenharia");
+    expect(askWaitingLine(names, true)).toBeNull();
+    expect(askWaitingLine("you", false)).toBeNull();
+    expect(askWaitingLine(null, false)).toBeNull();
   });
 
   test("no tile and no plate: a connector's mark at the text's size, the app's own tools and a mailbox bare", () => {

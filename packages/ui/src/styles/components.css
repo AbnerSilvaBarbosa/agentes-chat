@@ -70,6 +70,19 @@ html[data-pointer] :focus-visible {
   outline-offset: 1px;
 }
 /*
+ * Whatever a click acts on shows the hand, as a link does: a browser gives a button, a summary or a checkbox the arrow,
+ * so a button whose own rule forgot the cursor read as plain text under the mouse. Off, it shows why nothing happens.
+ * No weight, as the ring above: a part's own cursor (a scrim's arrow, a handle's grab) wins.
+ */
+:where(button, summary, select, [role="button"], [role="tab"], [role^="menuitem"], [role="option"]),
+:where([role="radio"], [role="checkbox"], [role="switch"], input:is([type="checkbox"], [type="radio"])),
+:where(input:is([type="file"], [type="color"]), label:has(> input:is([type="checkbox"], [type="radio"]))) {
+  cursor: pointer;
+}
+:where(:disabled, [aria-disabled="true"], label:has(> input:disabled)) {
+  cursor: not-allowed;
+}
+/*
  * How far a control's ring reaches past its box: a field's (`--field-ring`, 4px) is the widest, a button's and this
  * outline take 3. A box that clips or scrolls what it holds keeps this much room around it (as padding, its margin
  * giving it back when nothing may move), or the ring is cut flat at its edge (rule 15, the geometry check's
@@ -791,6 +804,13 @@ html:not([data-pointer]) .ac-link:focus-visible {
     background-color 0.15s,
     border-color 0.15s,
     box-shadow 0.18s var(--out);
+}
+/* Among a bar's small buttons (`size="sm"`): the ruler's small step, one height, side and corner with them. */
+.ac-input--sm {
+  height: var(--control-h-sm);
+  padding: 0 var(--control-px-sm);
+  font-size: var(--control-fs-sm);
+  border-radius: var(--control-r-sm);
 }
 .ac-input::placeholder {
   color: var(--faint);
@@ -8594,6 +8614,13 @@ article.ac-msg[data-look="bubbles"] {
       border-radius 180ms var(--out);
   }
 }
+/* In a narrow conversation the face already sets the side. Give cards and events with actions enough room for
+   a decision or a title beside its disclosure. Keep the ordinary gutter on text bubbles. */
+@container ac-bubble (max-width: 359px) {
+  .ac-msg__body > :is(.ac-msgcard, .ac-eventpill:has(.ac-eventpill__actions)) {
+    --bubble-w: calc(100% - var(--space-2));
+  }
+}
 .ac-msg[data-look="bubbles"]:not(.ac-msg--own) .ac-msg__text {
   width: fit-content;
   max-width: var(--bubble-w);
@@ -11303,9 +11330,15 @@ html:not([data-pointer]) .ac-tools--one .ac-tools__row:focus-visible {
  * its lines are a card under it, before the words and apart from them as any card, the room over it gliding open with
  * it. Closed on the name's line it takes no room: the name stays on its words.
  */
+/* On the name's line it is one of its fixed controls, as the time is: never squeezed to a column of single words, the
+   name giving way to it (cut, as `.ac-msg__name` is). */
 .ac-msg__work {
   display: inline-flex;
-  min-width: 0;
+  flex: none;
+  max-width: 100%;
+}
+.ac-msg__work > .ac-tools__via {
+  white-space: nowrap;
 }
 .ac-msg__work:empty {
   display: none;

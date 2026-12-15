@@ -383,7 +383,6 @@
     "repliesWord_other": "ответа",
     "dayAt": "{{day}} {{time}}",
     "thread": "Ветка",
-    "closed": "закрыта",
     "options": "Параметры",
     "profile": "Профиль",
     "here_one": "Здесь {{count}}",

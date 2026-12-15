@@ -425,7 +425,7 @@ describe("a question for one person", () => {
   test("for someone else: who it waits for, and nothing to press", async () => {
     await openChannel(() => [card("u-joao")]);
     const rq = document.querySelector(".rq") as HTMLElement;
-    expect(rq.querySelector(".rq__chip--other")?.textContent).toBe("Esperando João");
+    expect(rq.textContent).toContain("Esperando João");
     expect(rq.textContent?.toLowerCase()).not.toContain("esperando você");
     expect(within(rq).queryAllByRole("button")).toEqual([]);
     expect(rq.hasAttribute("data-ask-mine")).toBe(false);

@@ -19,6 +19,7 @@ import type { RunPosition } from "@agenteschat/client/lib/chat";
 import type { ChatStyle, ChatTextSize, ChatTone } from "@agenteschat/client/lib/chat-look";
 import type { ConsultPairItem } from "@agenteschat/client/lib/consult-group";
 import { agentsByAnyHandle } from "@agenteschat/client/lib/directory";
+import { capitalize } from "@agenteschat/client/lib/format";
 import { loneIdRef, splitIdRefs } from "@agenteschat/client/lib/id-refs";
 import { issueWorkOf } from "@agenteschat/client/lib/issues";
 import { detailsAt, MENTION, type TableAlign, tableAt } from "@agenteschat/client/lib/markdown";
@@ -136,11 +137,11 @@ export const CHAT_TEXT: Record<ChatTextSize, { fontSize: number; lineHeight: num
  */
 export const CHAT_TEXT_MAX_SCALE = 2;
 export type ChatText = (typeof CHAT_TEXT)[ChatTextSize];
-/** The name over the words: two points under them (14 on 20 at the default), never under 12, so it reads as a label. */
-export const chatNameOf = (text: ChatText) => ({
-  fontSize: Math.max(12, text.fontSize - 2),
-  lineHeight: text.lineHeight - 3,
-});
+/** Over a bubble the name stands alone (13 on 16). Beside the clock it heads a longer line (14 on 20). */
+export const chatNameOf = (text: ChatText, bubbled = false) =>
+  bubbled
+    ? { fontSize: Math.max(12, text.fontSize - 3), lineHeight: Math.max(16, text.lineHeight - 7) }
+    : { fontSize: Math.max(12, text.fontSize - 2), lineHeight: text.lineHeight - 3 };
 /**
  * The time beside the name, on its line: three points under the words (13 at the default, the size of the tags beside
  * it), never under 11, so always under the name.
@@ -623,9 +624,16 @@ export function workStepsOf(meta: Message["meta"]): number | null {
 }
 
 /** `meta.artifacts`: the files on a message. */
-export function artifactsOf(
-  meta: Message["meta"],
-): { id: string; title: string; deleted: boolean; width?: number; height?: number }[] {
+export function artifactsOf(meta: Message["meta"]): {
+  id: string;
+  title: string;
+  deleted: boolean;
+  name?: string;
+  contentType?: string;
+  size?: number;
+  width?: number;
+  height?: number;
+}[] {
   const list = meta?.artifacts;
   if (!Array.isArray(list)) return [];
   return list.flatMap((r) => {
@@ -635,8 +643,11 @@ export function artifactsOf(
       {
         // No version: a file in a message is the file as it is now (older ones open from Versões).
         id: str(o.id),
-        title: str(o.title),
+        title: str(o.title) || str(o.name),
         deleted: o.deleted === true,
+        ...(str(o.name) ? { name: str(o.name) } : {}),
+        ...(str(o.contentType) ? { contentType: str(o.contentType) } : {}),
+        ...(typeof o.size === "number" ? { size: o.size } : {}),
         // A picture's size (when the server read it): its box has its shape before it loads.
         ...(typeof o.width === "number" && typeof o.height === "number" ? { width: o.width, height: o.height } : {}),
       },
@@ -991,6 +1002,11 @@ export function askTitleOf(card: {
   if (card.heading) return "heading";
   if (ASKING.has(card.kind) && card.lead) return "lead";
   return card.headless ? null : "kind";
+}
+
+/** Other approvers belong on their own line. A decision or my own actions already say whose turn it is. */
+export function askWaitingLine(waitsFor: string | null, ended: boolean) {
+  return !ended && waitsFor && waitsFor !== "you" ? capitalize(waitsFor) : null;
 }
 
 /**

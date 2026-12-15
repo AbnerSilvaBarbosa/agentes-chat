@@ -64,7 +64,7 @@ test("every card in a message takes the message card's corners, last over its ow
     "features/browser/TrailCard.tsx",
     "features/browser/HandoffCard.tsx",
     "features/files/MessageFiles.tsx",
-    "features/files/ImageStack.tsx",
+    "features/files/MediaMosaic.tsx",
     "features/blocks/PollCard.tsx",
     "features/blocks/ChoicesCard.tsx",
     "features/blocks/LiveBlock.tsx",

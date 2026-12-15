@@ -5938,17 +5938,17 @@
     "always": {
       "button": "Toujours approuver",
       "reads": "Toujours approuver les lectures",
-      "note": "Couvre {{actions}} à partir de maintenant, avec n'importe quelles valeurs. Pour l'annuler : Outils et accès, sur la page de {{name}}.",
-      "noteTarget": "Couvre {{actions}} à partir de maintenant. Pour l'annuler : Outils et accès, sur la page de {{name}}.",
-      "noteCommand": "Couvre {{actions}} sur l'ordinateur à partir de maintenant, avec n'importe quels arguments. Pour l'annuler : Outils et accès, sur la page de {{name}}.",
+      "note": "Couvre {{actions}} à partir de maintenant, avec n'importe quelles valeurs. Pour l'annuler : Applications, sur la page de {{name}}.",
+      "noteTarget": "Couvre {{actions}} à partir de maintenant. Pour l'annuler : Applications, sur la page de {{name}}.",
+      "noteCommand": "Couvre {{actions}} sur l'ordinateur à partir de maintenant, avec n'importe quels arguments. Pour l'annuler : Applications, sur la page de {{name}}.",
       "computer": "Commandes sur l'ordinateur",
-      "noteReads": "Couvre seulement les lectures de {{actions}} dans ce projet ({{target}}) à partir de maintenant. Ce qui modifie des données demande toujours. Pour l'annuler : Outils et accès, sur la page de {{name}}.",
-      "noteReadsAll": "Couvre seulement les lectures de {{actions}} sur cette connexion à partir de maintenant. Ce qui modifie des données demande toujours. Pour l'annuler : Outils et accès, sur la page de {{name}}.",
+      "noteReads": "Couvre seulement les lectures de {{actions}} dans ce projet ({{target}}) à partir de maintenant. Ce qui modifie des données demande toujours. Pour l'annuler : Applications, sur la page de {{name}}.",
+      "noteReadsAll": "Couvre seulement les lectures de {{actions}} sur cette connexion à partir de maintenant. Ce qui modifie des données demande toujours. Pour l'annuler : Applications, sur la page de {{name}}.",
       "readsRule": "Lectures de {{tool}}",
       "pushTo": "push vers {{branch}} dans {{repo}}",
       "done": "Approuvé. {{name}} ne demandera plus pour ceci.",
-      "undoHere": "Pour l'annuler, allez dans Outils et accès, sur la page de {{name}}.",
-      "undoHere_female": "Pour l'annuler, allez dans Outils et accès, sur la page de {{name}}.",
+      "undoHere": "Pour l'annuler, allez dans Applications, sur la page de {{name}}.",
+      "undoHere_female": "Pour l'annuler, allez dans Applications, sur la page de {{name}}.",
       "open": "Ouvrir",
       "routine": "Toujours dans cette routine",
       "thisRoutine": "Cette routine",
@@ -7106,7 +7106,7 @@
     "tabs": {
       "overview": "Vue d'ensemble",
       "instructions": "Instructions",
-      "access": "Outils et accès",
+      "access": "Applications",
       "skills": "Compétences",
       "memory": "Mémoire",
       "files": "Fichiers",
@@ -8004,8 +8004,8 @@
         "lead": "Écrivez comme pour un nouveau collègue : quoi faire, quoi éviter, à qui demander de l'aide."
       },
       "tools": {
-        "name": "Outils et accès",
-        "title": "Outils et accès",
+        "name": "Applications",
+        "title": "Applications",
         "leadNoAccess": "{{name}} démarre sans accès aux apps de l'espace de travail."
       },
       "where": {
@@ -10707,7 +10707,7 @@
       "deniedBy": "Refusée par {{name}} · {{time}}",
       "alwaysBy": "Autorisé dans cette mission par {{name}} · {{time}} : {{rules}}",
       "alwaysAgent": "Toujours approuver pour cet agent",
-      "alwaysAgentHint": "Toujours approuver pour cet agent autorise {{kind}} avec n'importe quels arguments, dans chaque mission et conversation. Pour l'annuler : Outils et accès, sur la page de l'agent.",
+      "alwaysAgentHint": "Toujours approuver pour cet agent autorise {{kind}} avec n'importe quels arguments, dans chaque mission et conversation. Pour l'annuler : Applications, sur la page de l'agent.",
       "alwaysAgentBy": "Autorisé pour cet agent par {{name}} · {{time}} : {{kind}}",
       "state": {
         "allowed": "Approuvée",
@@ -14559,7 +14559,9 @@
     "reopen": "Afficher à nouveau",
     "answeredBy": "{{name}} a choisi",
     "failed": "Votre choix n'a pas été envoyé. Réessayez.",
-    "tooLongFix": "Raccourcissez la réponse."
+    "tooLongFix": "Raccourcissez la réponse.",
+    "recommended": "Recommandée",
+    "goingWith": "Retenue pour l'instant"
   },
   "drive": {
     "title": "Drive",
@@ -16812,6 +16814,9 @@
       "share_dashboard": "Partager un tableau de bord",
       "create_widget": "Créer un widget",
       "update_widget": "Modifier un widget",
+      "read_widget": "Lire le widget",
+      "edit_widget": "Modifier le widget",
+      "refresh_widget": "Actualiser le widget",
       "load_skill": "Ouvrir une compétence",
       "read_skill_file": "Lire un fichier de compétence",
       "update_skill": "Modifier une compétence",
@@ -17011,7 +17016,8 @@
       "picked_many": "{{count}} agents choisis",
       "picked_other": "{{count}} agents choisis",
       "done": "Terminé",
-      "levelOf": "Accès de {{name}}"
+      "levelOf": "Accès de {{name}}",
+      "all": "Tout sélectionner"
     },
     "adjust": "Ajuster",
     "opening": "Ouverture de la page de {{name}}…",
@@ -23500,7 +23506,7 @@
       "outdated_female": "Mettez à jour agentes sur {{computer}} pour voir l'écran de {{name}}.",
       "noScreen": "{{name}} n'a aucun écran à afficher ici",
       "noScreen_female": "{{name}} n'a aucun écran à afficher ici",
-      "noScreenHelp": "Autorisez l'écran ou le navigateur dans Outils et accès.",
+      "noScreenHelp": "Autorisez l'écran ou le navigateur dans Applications.",
       "noComputer": "Choisissez un ordinateur pour {{name}}.",
       "noComputer_female": "Choisissez un ordinateur pour {{name}}.",
       "browserOff": "Le navigateur de {{name}} est désactivé sur {{computer}}",
@@ -23510,7 +23516,7 @@
     },
     "closeAsk": "{{name}} vous attend 2 min.",
     "closeAsk_female": "{{name}} vous attend 2 min.",
-    "openAccess": "Ouvrir Outils et accès",
+    "openAccess": "Ouvrir Applications",
     "kept": {
       "title": "Maintenu en marche",
       "meta": "{{name}} · depuis {{since}} · {{until}}",

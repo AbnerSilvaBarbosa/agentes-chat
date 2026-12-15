@@ -4657,7 +4657,8 @@ export type ArtifactContent =
    */
   | { kind: "block"; spec?: Record<string, unknown>; html?: string; subtitle?: string }
   | { kind: "poll"; question: string; options: string[]; multiple: boolean }
-  | { kind: "choices"; questions: ChoiceQuestion[] }
+  /** `goOn`: the agent went on with the recommended options; another pick redoes the work. */
+  | { kind: "choices"; questions: ChoiceQuestion[]; goOn?: true }
   | ArtifactFileContent
   | ArtifactLiveContent;
 
@@ -4673,7 +4674,8 @@ export type ArtifactLiveContent =
 /** One question of a choice card (ADR 0124): its options show as 1, 2, 3…, then "Outra resposta". */
 export interface ChoiceQuestion {
   question: string;
-  options: { label: string; description?: string }[];
+  /** `recommended`: the agent's pick, at most one per question. */
+  options: { label: string; description?: string; recommended?: true }[];
 }
 
 /**

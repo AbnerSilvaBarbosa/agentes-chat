@@ -39,7 +39,7 @@ type ScreenOptions = {
   play?: StoryObj["play"];
   /** The story pictures the root's crash or not-found screen: any other story that lands on one fails. */
   notice?: boolean;
-  /** Agents' desktops show a still picture (`agent-screen.ts`); without it their sockets never answer. */
+  /** Agents' desktops show a still picture, their browsers a still page (`agent-screen.ts`); else neither answers. */
   agentScreen?: boolean;
   /** The page inside the desktop app's main window (`desktop.ts`), on a Mac with `{}`. */
   desktop?: DesktopApp;
@@ -148,6 +148,11 @@ async function startApp(path: string, options: ScreenOptions, globals: StoryCont
 }
 
 type App = Awaited<ReturnType<typeof startApp>>;
+
+/** Query a control by the accessible name the running story gives it, including a locale picked in the catalog. */
+export function storyI18n(context: { loaded: Record<string, unknown> }) {
+  return (context.loaded.app as App).services.i18n;
+}
 
 /** The server sends this tab an event for me or the workspace (a call ringing me), as its socket would. */
 export function serverSays(context: { loaded: Record<string, unknown> }, scope: "user" | "org", event: unknown) {

@@ -47,7 +47,8 @@ describe("the approval card's preview (preview/kit/approval)", () => {
     expect(PREVIEW_APPROVALS).toHaveLength(11);
     // Another agent's, decided by someone else: the reader can't decide it, and it says who does.
     const other = APPROVAL_STATES.find((s) => s.name === "8-waiting-someone-else")?.approval;
-    expect([other?.agentId, other?.canDecide, other?.approvers?.label]).toEqual([PREVIEW_AGENT_LONG, false, "Rui"]);
+    expect([other?.agentId, other?.canDecide]).toEqual([PREVIEW_AGENT_LONG, false]);
+    expect(other?.approvers?.label).toBe("Rui, João e Marina");
     expect(PREVIEW_AGENT_LONG_ROW.name.length).toBeGreaterThan(PREVIEW_AGENT_ROW.name.length * 5);
     // The decided ones were decided an hour after they were asked, as the screenshot's card.
     for (const { approval } of APPROVAL_STATES.filter((s) => s.approval.status !== "pending"))

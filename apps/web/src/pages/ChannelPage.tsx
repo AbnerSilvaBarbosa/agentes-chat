@@ -308,6 +308,7 @@ import { ApprovalAsk, ApprovalGroupAsk } from "@/components/ApprovalAsk";
 import { AgentPanelContext, AgentPanelShownContext, useOpenAgentPanel } from "@/components/agent-panel-context";
 import { AgentSidebar } from "@/components/agents/AgentSidebar";
 import { ModelStandInLine } from "@/components/ai/ModelPicker";
+import { hasMediaCaption } from "@/components/artifacts/album";
 import { objectUrls } from "@/components/artifacts/FileView";
 import { ImageMaking } from "@/components/artifacts/ImageMaking";
 import { MessageFileCards } from "@/components/artifacts/MessageFileCards";
@@ -5573,6 +5574,10 @@ export const TimelineMessage = memo(function TimelineMessage({
   // addendum of 2026-12-03): its name line keeps the asked time until the card ends with its own (request-card.css).
   // In bubbles it is a bubble of its own, named over it as any. A grouped row and Compact keep their own times.
   const rowLook = helpingLook ?? look;
+  const captioned =
+    headLook === "bubbles" && bodyShown && !quoted && !media && !voice && !choiceReply && hasMediaCaption(fileCards);
+  const caption = captioned ? (own ? "end" : "start") : undefined;
+  const attachments = fileCards.length > 0 && <MessageFileCards refs={fileCards} caption={caption} />;
   const askOnly =
     !live &&
     !own &&
@@ -5779,8 +5784,16 @@ export const TimelineMessage = memo(function TimelineMessage({
               {workFirst && keptWork}
               {workFirst && savedWork}
               {routine && report && reportOpen && <RoutineReport text={report} />}
+              {captioned && attachments}
               {(bodyShown || voiceInBubble) && (
-                <MessageText key="body" style={workOver ? { opacity: 0.6 } : undefined}>
+                <MessageText
+                  key="body"
+                  style={{
+                    opacity: workOver ? 0.6 : undefined,
+                    borderStartStartRadius: caption === "start" ? "var(--bubble-r-joined)" : undefined,
+                    borderStartEndRadius: caption === "end" ? "var(--bubble-r-joined)" : undefined,
+                  }}
+                >
                   {bodyShown && (
                     <ClippedBody id={m.id} addressed={answer || mentionsMe} lead={talk?.lead}>
                       {(clip, lead) => (
@@ -5902,7 +5915,7 @@ export const TimelineMessage = memo(function TimelineMessage({
               {issueWork && (
                 <IssueWorkCard work={issueWork} authorId={m.author.type === "person" ? (m.author.id ?? null) : null} />
               )}
-              {fileCards.length > 0 && <MessageFileCards refs={fileCards} />}
+              {!captioned && attachments}
               {/* What waits for a person's click comes last, after the words. */}
               {approvalId && (
                 <MessageApproval messageId={m.id} approvalId={approvalId} agent={agent} members={dir.memberById} />
@@ -5953,13 +5966,7 @@ export const TimelineMessage = memo(function TimelineMessage({
               {/* A routine the agent started from here (`meta.routineRuns`): it works in its own room, its card here. */}
               {m.author.type === "agent" && !m.local && m.meta?.routineRuns ? <RoutineRunLines message={m} /> : null}
               {/* A "Responder" thread went on from here: its line (opens the panel). */}
-              {threadLine &&
-                !talkFile &&
-                (closedByItself(threadLine.thread) ? (
-                  <ClosedThreadLine thread={threadLine.thread} under />
-                ) : (
-                  <ThreadReplyLine thread={threadLine.thread} count={threadLine.count} />
-                ))}
+              {threadLine && !talkFile && <ThreadReplyLine thread={threadLine.thread} count={threadLine.count} />}
               {/* Its agents answer in its thread (ADR 0214) and no reply is there yet: who is replying. */}
               {inChannel && !threadLine && !talkFile && !m.threadId && !m.local && !threadKnown && (
                 <ThreadReplyingLine messageId={m.id} channelId={m.channelId} />

@@ -2,7 +2,7 @@
  * A request in the conversation (RequestCard), the same for every kind, in the one frame of a message's cards
  * (`.ac-msgcard`). One anatomy for every kind (ADR 0273, addendum of 2026-12-14, second round), in four steps down the
  * card: its title line (what it asks for, the card's one strong type, with no mark before it; "Details" as a chevron
- * at its end, who else decides before it when it isn't the viewer); under it, muted, where it acts and why; what to
+ * at its end); under it, muted, where it acts, why and who else decides; what to
  * fill in or pick; the decision last, its main action the one strong button, 8 from the card's edges. `--rq-x` is the
  * room at its sides, `--rq-y` over its first line and under its last. Away from a conversation the agent's face and
  * what the request is lead instead.
@@ -49,8 +49,8 @@
 }
 /*
  * The title line, in a conversation: what it asks for, the card's one strong type, wrapping by words, on the same edge
- * as what is under it (no mark before it); at its end, on the first line, who else decides and "Details" as a chevron,
- * the kit's small icon button.
+ * as what is under it (no mark before it); at its end, on the first line, "Details" as a chevron, the kit's small icon
+ * button. Who else decides reads under the words, aligned to the same edge.
  */
 .rq__top {
   display: flex;
@@ -59,8 +59,11 @@
   font-size: var(--msg-text);
   line-height: var(--msg-line-tight);
 }
-.rq__top-words {
+.rq__top-main {
   flex: 1;
+  min-width: 0;
+}
+.rq__top-words {
   min-width: 0;
   font-weight: 600;
   color: var(--ink);
@@ -72,7 +75,7 @@
   font-weight: 400;
   color: var(--muted);
 }
-/* What ends the line stands on its first line, centred on it, never making it taller: a 32 plate over a 20 line. */
+/* The Details button stays centred on the first line, including on a multiline title. */
 .rq__ends {
   flex: none;
   display: flex;
@@ -118,16 +121,13 @@
   --rq-end: var(--rq-mark);
 }
 /* The first line away from a conversation: the agent's face, what it is, quiet, and at its end on whom it waits,
-   going under them when the line is short of room. */
+   going under them, at the line's start, when the line is short of room (`.ac-tailrow`). */
 .rq__head {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: var(--space-1) var(--space-2);
   min-height: 22px;
-}
-.rq__chip {
-  margin-inline-start: auto;
 }
 /* The face at 22, between the kit's 18 and 24. */
 .rq__head > .rq__face {
@@ -183,6 +183,8 @@
 }
 /* Someone else decides: who, in the decision's place, at the card's left. */
 .rq__waits {
+  margin-top: var(--space-1);
+  overflow-wrap: anywhere;
   font-size: var(--text-sm);
   line-height: 18px;
   color: var(--muted);
@@ -480,11 +482,12 @@ html:not([data-pointer]) .rq__more:focus-visible {
 }
 /* What "Ver …" opens: the whole action. "Aprovar sempre" and where the request came from live here too. */
 /* On a card it is a well of the card (ADR 0259, addendum of 2026-12-14): its well's color, 8 from the card's edges,
-   the card's corner less those 8. */
+   the card's corner less those 8. 16 in from its sides, as a card's: a ghost button reaching out by its plate from a
+   row of them ("Aprovar sempre") still shows it 8 from them on hover. */
 .rq > .rq__details,
 .rq__item > .rq__details {
   margin: var(--space-1) calc(var(--space-2) - var(--rq-x)) 0;
-  padding: var(--space-2) var(--space-3);
+  padding: var(--space-2) var(--space-4);
   border-radius: var(--radius-md);
   background: var(--sunken);
 }
@@ -666,6 +669,13 @@ html:not([data-pointer]) .rq__more:focus-visible {
 @media (min-width: 641px) {
   .rq--titled:not(.rq--bubble).rq--ask :is(.rq__foot, .rq__end) > * {
     flex: none;
+  }
+}
+/* In the inbox a time can follow the only action. It needs no half-button column. */
+@media (max-width: 640px) {
+  .rq--ask .rq__foot > .rq__end:not(:has(button, a, input)) {
+    flex-basis: 100%;
+    justify-content: flex-end;
   }
 }
 /* What ends the decision (a question's Skip) is one more of its buttons, as wide as the others. */

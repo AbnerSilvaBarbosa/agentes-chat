@@ -183,7 +183,7 @@ export const keptStill = (key: string): VideoThumbnail | null => stills.get(key)
  * A video's still by its key (`stills`), read once; undefined while it is read, and while there is no `source` yet (a
  * Drive card's link, read once the card is in sight): a still kept in this run shows without one.
  */
-function useStill(key: string, source: StillSource | null): Still | undefined {
+export function useStill(key: string, source: StillSource | null): Still | undefined {
   const [still, setStill] = useState(() => stills.get(key));
   // The link the still is read from: one per key (a message's video reads its link once), never a reason to read again.
   const from = useRef(source);

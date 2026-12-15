@@ -342,6 +342,7 @@
       },
       "devDependencies": {
         "@electric-sql/pglite": "0.5.8",
+        "happy-dom": "^21.0.1",
       },
     },
     "packages/i18n": {

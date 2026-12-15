@@ -389,7 +389,6 @@ export const featureKeysPtBR = {
     /** A conversation of bubbles says when it picks up again: "Today 15:35". */
     dayAt: "{{day}} {{time}}",
     thread: "Thread",
-    closed: "fechada",
     options: "Opções",
     profile: "Perfil",
     here_one: "{{count}} aqui",

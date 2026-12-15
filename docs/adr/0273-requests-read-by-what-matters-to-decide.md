@@ -239,3 +239,16 @@ Code: client `lib/work.ts` (`savedOneLine`, `quietWork`); ui `components/ToolBlo
 `lib/approval-words.ts` (`ownRequestWords`); tests `apps/mobile/test/features/chat-cards.test.ts`,
 `routine-head.test.ts`, `rows-come-back.test.ts`, `approval-card-fold.test.ts`, `apps/web/test/chat-looks.test.tsx`,
 `channel.test.tsx`.
+
+## Addendum (2026-12-14) on long names in the conversation
+
+A request can name several people. Sharing the first line with them could leave room for only a few letters of
+the title, especially beside the Details button with the keyboard up. In a conversation, on both clients, the
+title now shares its line only with the controls that open or close the request. If someone else decides, a
+quiet line under the explanation gives their names in full. The buttons already tell the person when they can
+decide. The outcome stays in that same bubble. This replaces the previous placement of the waiting chip in chat.
+
+On the phone the jump bars use the same neutral text. The card and the bar read the same approval from the
+workspace list, falling back to the request's own data for older cards. A group observes its next deadline and
+updates as each request expires. An explanation can use three lines when Details has the rest. Without Details
+the whole explanation stays visible.

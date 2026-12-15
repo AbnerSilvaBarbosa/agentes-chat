@@ -5753,17 +5753,17 @@
     "always": {
       "button": "Altijd goedkeuren",
       "reads": "Lezen altijd goedkeuren",
-      "note": "Geldt vanaf nu voor {{actions}}, met elke waarde. Ongedaan maken: Tools en toegang, op de pagina van {{name}}.",
-      "noteTarget": "Geldt vanaf nu voor {{actions}}. Ongedaan maken: Tools en toegang, op de pagina van {{name}}.",
-      "noteCommand": "Geldt vanaf nu voor {{actions}} op de computer, met alle argumenten. Ongedaan maken: Tools en toegang, op de pagina van {{name}}.",
+      "note": "Geldt vanaf nu voor {{actions}}, met elke waarde. Ongedaan maken: Apps, op de pagina van {{name}}.",
+      "noteTarget": "Geldt vanaf nu voor {{actions}}. Ongedaan maken: Apps, op de pagina van {{name}}.",
+      "noteCommand": "Geldt vanaf nu voor {{actions}} op de computer, met alle argumenten. Ongedaan maken: Apps, op de pagina van {{name}}.",
       "computer": "Opdrachten op de computer",
-      "noteReads": "Geldt vanaf nu alleen voor lezen door {{actions}} in dit project ({{target}}). Wat gegevens wijzigt, blijft om goedkeuring vragen. Ongedaan maken: Tools en toegang, op de pagina van {{name}}.",
-      "noteReadsAll": "Geldt vanaf nu alleen voor lezen door {{actions}} via deze verbinding. Wat gegevens wijzigt, blijft om goedkeuring vragen. Ongedaan maken: Tools en toegang, op de pagina van {{name}}.",
+      "noteReads": "Geldt vanaf nu alleen voor lezen door {{actions}} in dit project ({{target}}). Wat gegevens wijzigt, blijft om goedkeuring vragen. Ongedaan maken: Apps, op de pagina van {{name}}.",
+      "noteReadsAll": "Geldt vanaf nu alleen voor lezen door {{actions}} via deze verbinding. Wat gegevens wijzigt, blijft om goedkeuring vragen. Ongedaan maken: Apps, op de pagina van {{name}}.",
       "readsRule": "Lezen door {{tool}}",
       "pushTo": "pushen naar {{branch}} in {{repo}}",
       "done": "Goedgekeurd. {{name}} vraagt hier niet meer om.",
-      "undoHere": "Ongedaan maken kan bij Tools en toegang, op de pagina van {{name}}.",
-      "undoHere_female": "Ongedaan maken kan bij Tools en toegang, op de pagina van {{name}}.",
+      "undoHere": "Ongedaan maken kan bij Apps, op de pagina van {{name}}.",
+      "undoHere_female": "Ongedaan maken kan bij Apps, op de pagina van {{name}}.",
       "open": "Openen",
       "routine": "Altijd in deze routine",
       "thisRoutine": "Deze routine",
@@ -6879,7 +6879,7 @@
     "tabs": {
       "overview": "Overzicht",
       "instructions": "Instructies",
-      "access": "Tools en toegang",
+      "access": "Apps",
       "skills": "Skills",
       "memory": "Geheugen",
       "files": "Bestanden",
@@ -7753,8 +7753,8 @@
         "lead": "Schrijf zoals je het voor een nieuwe collega zou doen: wat te doen, wat te vermijden, wie om hulp te vragen."
       },
       "tools": {
-        "name": "Tools en toegang",
-        "title": "Tools en toegang",
+        "name": "Apps",
+        "title": "Apps",
         "leadNoAccess": "{{name}} begint zonder toegang tot de apps van de werkruimte.",
         "leadNoAccess_female": "{{name}} begint zonder toegang tot de apps van de werkruimte."
       },
@@ -10387,7 +10387,7 @@
       "deniedBy": "Geweigerd door {{name}} · {{time}}",
       "alwaysBy": "Toegestaan in deze missie door {{name}} · {{time}}: {{rules}}",
       "alwaysAgent": "Altijd goedkeuren voor deze agent",
-      "alwaysAgentHint": "Altijd goedkeuren voor deze agent staat {{kind}} toe met alle argumenten, in elke missie en elk gesprek. Ongedaan maken: Tools en toegang, op de pagina van de agent.",
+      "alwaysAgentHint": "Altijd goedkeuren voor deze agent staat {{kind}} toe met alle argumenten, in elke missie en elk gesprek. Ongedaan maken: Apps, op de pagina van de agent.",
       "alwaysAgentBy": "Toegestaan voor deze agent door {{name}} · {{time}}: {{kind}}",
       "state": {
         "allowed": "Goedgekeurd",
@@ -14114,7 +14114,9 @@
     "reopen": "Opnieuw tonen",
     "answeredBy": "{{name}} koos",
     "failed": "Je keuze is niet verstuurd. Probeer het opnieuw.",
-    "tooLongFix": "Maak het antwoord korter."
+    "tooLongFix": "Maak het antwoord korter.",
+    "recommended": "Aanbevolen",
+    "goingWith": "Hiermee gaat het verder"
   },
   "drive": {
     "title": "Drive",
@@ -16337,6 +16339,9 @@
       "share_dashboard": "Dashboard delen",
       "create_widget": "Widget maken",
       "update_widget": "Widget bijwerken",
+      "read_widget": "Widget lezen",
+      "edit_widget": "Widget wijzigen",
+      "refresh_widget": "Widget bijwerken",
       "load_skill": "Skill openen",
       "read_skill_file": "Skillbestand lezen",
       "update_skill": "Skill bijwerken",
@@ -16521,7 +16526,8 @@
       "picked_one": "{{count}} agent gekozen",
       "picked_other": "{{count}} agents gekozen",
       "done": "Klaar",
-      "levelOf": "Toegang van {{name}}"
+      "levelOf": "Toegang van {{name}}",
+      "all": "Alles selecteren"
     },
     "adjust": "Aanpassen",
     "opening": "Pagina van {{name}} wordt geopend…",
@@ -22909,7 +22915,7 @@
       "outdated_female": "Werk agentes bij op {{computer}} om het scherm van {{name}} te zien.",
       "noScreen": "{{name}} heeft hier geen scherm om te tonen",
       "noScreen_female": "{{name}} heeft hier geen scherm om te tonen",
-      "noScreenHelp": "Sta het scherm of de browser toe bij Tools en toegang.",
+      "noScreenHelp": "Sta het scherm of de browser toe bij Apps.",
       "noComputer": "Kies een computer voor {{name}}.",
       "noComputer_female": "Kies een computer voor {{name}}.",
       "browserOff": "De browser van {{name}} staat uit op {{computer}}",
@@ -22919,7 +22925,7 @@
     },
     "closeAsk": "{{name}} wacht 2 min tot je terug bent.",
     "closeAsk_female": "{{name}} wacht 2 min tot je terug bent.",
-    "openAccess": "Tools en toegang openen",
+    "openAccess": "Apps openen",
     "kept": {
       "title": "Blijft draaien",
       "meta": "{{name}} · sinds {{since}} · {{until}}",

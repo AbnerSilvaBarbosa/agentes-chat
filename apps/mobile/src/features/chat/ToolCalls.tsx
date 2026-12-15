@@ -1316,8 +1316,10 @@ const styles = StyleSheet.create({
   num: { fontVariant: ["tabular-nums"] },
   mark: { width: 16, height: 16, alignItems: "center", justifyContent: "center" },
   flip: { transform: [{ rotate: "180deg" }] },
-  // The quiet line: its words, a failed call's mark and the chevron on one line, which wraps by words.
-  via: { flexDirection: "row", alignItems: "center", gap: 4, flexShrink: 1, maxWidth: "100%" },
+  // The quiet line: its words, a failed call's mark and the chevron on one line, which wraps by words only past the
+  // whole line's width. On the name's line it keeps its width, as the time does, and the name gives way (cut, as it
+  // is beside the time): squeezed, it became a column of single words.
+  via: { flexDirection: "row", alignItems: "center", gap: 4, flexShrink: 0, maxWidth: "100%" },
   viaPressed: { opacity: 0.6 },
   viaOpen: { transform: [{ rotate: "90deg" }] },
   lines: { borderTopWidth: StyleSheet.hairlineWidth, padding: 4 },

@@ -14,13 +14,13 @@ import { appHeaders, authedFetch, lastCookie } from "@/lib/auth";
 import { reportError } from "@/lib/error-reports";
 import { serverUrl } from "@/lib/server";
 import { Icon, PressScale, Text, TOUCH, useToast } from "@/ui";
-import { SPACE } from "@/ui/rhythm";
+import { BUBBLE_X, SPACE } from "@/ui/rhythm";
 import { CHAT_TEXT_MAX_SCALE } from "../chat/logic";
 import { useRowLook } from "../chat/look";
 import { useRowDirectory } from "../chat/row-data";
 import { withOpacity } from "../chat/turn";
 import { useColors, useOrgId } from "../shared/hooks";
-import { nextSpeed, spokenWords, waveAt } from "./logic";
+import { nextSpeed, spokenWords, voiceTones, waveAt } from "./logic";
 import {
   lengthOf,
   type NowPlaying,
@@ -50,8 +50,6 @@ const SPEED_W = 36;
 const PLAY = 36;
 /** Between the play button, the wave, the clock and the speed. */
 const ROW_GAP = 12;
-/** A bubble's words' edge (its side's room): the player stands out of it to 8 from the bubble's sides. */
-const BUBBLE_X = SPACE[3] + SPACE[1] / 2;
 /** The list recycles rows: what a clip learnt lives outside them (where a clip stands: `placeOf`). */
 const expired = new Set<string>();
 
@@ -337,8 +335,9 @@ export function VoiceClip({
   // The played part in who said it, the rest quiet; a column's ends in a half tone of each. On my bubble of a color of
   // my own, its words' color, as what the bubble says.
   const played = tone ?? own?.ink ?? c.ink;
-  const off = gone ? c.line2 : own ? withOpacity(own.ink, 0.32) : c.faint;
-  const quiet = own ? { color: withOpacity(own.ink, 0.72) } : null;
+  const tones = own ? voiceTones(own.fill, own.ink) : null;
+  const off = gone ? c.line2 : (tones?.wave ?? c.faint);
+  const quiet = tones ? { color: tones.clock } : null;
   return (
     <View style={styles.box}>
       <View style={bare ? styles.bare : [styles.card, { backgroundColor: c.raised, borderColor: c.line }]}>

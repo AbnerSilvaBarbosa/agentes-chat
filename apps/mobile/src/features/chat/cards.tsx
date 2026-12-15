@@ -4,7 +4,6 @@ import {
   type FileConversation,
   type ThreadInfo,
   useApi,
-  useApproval,
   useApprovals,
   useCardApprovals,
   useDecideApprovals,
@@ -24,6 +23,7 @@ import {
   approvalLine,
   approveAllScope,
   asOfNow,
+  cardDeadline,
   type LinePlace,
 } from "@agenteschat/client/lib/approval-card";
 import { aheadPhase, approvalEndedAt } from "@agenteschat/client/lib/approval-kind";
@@ -75,7 +75,18 @@ import { approvalOwnerOf, ownerNameIn } from "../shared/owner";
 import { PromptForm } from "../shared/PromptForm";
 import { successHaptic, useSurface } from "../shared/parts";
 import { useSheet } from "../shared/SheetHost";
-import { type AskAnswer, AskButtons, AskCard, AskFoot, AskResult, useAskStore, WHERE_MARK, WhereLine } from "./asks";
+import {
+  type AskAnswer,
+  AskButtons,
+  AskCard,
+  AskFoot,
+  AskResult,
+  useAskStore,
+  useChatApproval,
+  useExpired,
+  WHERE_MARK,
+  WhereLine,
+} from "./asks";
 import { markName, threadFaces } from "./logic";
 import { useCardWell, useMessageCardCorners, useRhythm } from "./look";
 import { useRowDirectory, useRowMeId, useRowRoles } from "./row-data";
@@ -95,21 +106,17 @@ import { WaitMark } from "./WaitMark";
  */
 export function ApprovalInline({ approvalId, messageId }: { approvalId: string; messageId: string }) {
   const orgId = useOrgId();
-  const approval = useApproval(orgId, approvalId);
-  const approvals = useApprovals(orgId);
+  const { approval, list, outside } = useChatApproval(orgId, approvalId);
   // Older than the list reaches: its card's requests by the card (the list holds everything newer than the first).
-  const card = useCardApprovals(
-    orgId,
-    messageId,
-    approvals.isSuccess && !approvals.data.some((x) => x.id === approvalId),
-  );
-  const a = approval.data;
+  const card = useCardApprovals(orgId, messageId, outside);
+  const a = approval ?? card.data?.find((item) => item.id === approvalId);
+  const items = approvalCardItems([...(list ?? []), ...(card.data ?? [])], messageId, a);
+  // When the earliest request expires, set the next deadline from the ones still open.
+  const current = items.map((item) => asOfNow(item));
+  useExpired(cardDeadline(current));
   if (!a) return null;
-  const items = approvalCardItems([...(approvals.data ?? []), ...(card.data ?? [])], messageId, a).map((x) =>
-    asOfNow(x),
-  );
-  if (items.length > 1) return <ApprovalGroupAsk items={items} />;
-  return <ApprovalAsk approval={a} />;
+  if (current.length > 1) return <ApprovalGroupAsk items={current} />;
+  return <ApprovalAsk approval={asOfNow(a)} />;
 }
 
 /** Approvals whose burst already played: a pill scrolling back into view, or remounted, stays quiet. */
@@ -401,7 +408,7 @@ function ApprovalAsk({ approval: a }: { approval: Approval }) {
   const where = useApprovalWhere(a, title);
   // Decided: how it ended, in the buttons' place.
   const answer = useApprovalAnswer(a);
-  // Nothing at the foot for who can't decide when its top line says who it waits for, nor once it is decided.
+  // The waiting line already names who decides. Without a name, explain who can act here.
   const footShown = !answer && (a.canDecide || !owner);
   return (
     <AskCard
@@ -799,15 +806,16 @@ export function ThreadLink({ thread }: { thread: ThreadInfo }) {
             {threadWorkWord(t, state, { at: thread.laterAt, locale: i18n.language, now })}
           </Text>
         </View>
+      ) : thread.state === "closed" ? (
+        <View style={styles.tstate}>
+          <Icon name="check" size={14} color={c.faint} />
+          <Text variant="footnote" numberOfLines={1} style={[styles.bold, { color: c.muted }]}>
+            {t("threads.status.closed")}
+          </Text>
+        </View>
       ) : null}
       <Text variant="footnote" tone="faint" numberOfLines={1} style={styles.shrink}>
-        {thread.state === "closed"
-          ? ` · ${t("mobile.chat.closed")}`
-          : state
-            ? held
-              ? ` · ${held}`
-              : ""
-            : ` · ${when.short(thread.lastActivityAt)}`}
+        {state ? (held ? ` · ${held}` : "") : ` · ${when.short(thread.lastActivityAt)}`}
       </Text>
       <Disclosure />
     </PressScale>

@@ -2010,7 +2010,7 @@ html:not([data-pointer]) .artifact-tile__open:focus-visible {
 @media (max-width: 640px) {
   /* My row fits its contents. Give a group of percentage-sized tiles a width before any picture decodes,
      capped by the space the message actually has. A lone tile keeps its own dimensions. */
-  .artifact-cards:has(> .artifact-tile:not(:only-child)) {
+  .artifact-cards:not([data-album]):has(> .artifact-tile:not(:only-child)) {
     width: var(--msg-card-w);
     max-width: 100%;
   }
@@ -2030,6 +2030,129 @@ html:not([data-pointer]) .artifact-tile__open:focus-visible {
   .artifact-tile__table :is(th, td):nth-child(n + 3) {
     display: none;
   }
+}
+/* The file list can be opened from the last tile or the remaining document count. */
+.artifact-album__preview {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  overflow: hidden;
+  background: var(--sunken);
+  color: var(--muted);
+  border-radius: var(--radius-item);
+}
+.artifact-album__preview img,
+.artifact-tile__video video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.artifact-tile__video {
+  position: absolute;
+  inset: 0;
+  background: var(--sunken);
+}
+.artifact-tile__duration {
+  position: absolute;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  left: var(--space-2);
+  bottom: var(--space-2);
+  padding: var(--space-1) var(--space-2);
+  background: var(--call-label);
+  color: var(--on-dark);
+  border-radius: var(--radius-full);
+  font-size: var(--text-xs);
+  line-height: 1;
+  font-weight: 600;
+}
+.artifact-cards[data-documents] {
+  width: 400px;
+  max-width: min(100%, var(--msg-card-w));
+  gap: var(--space-1);
+}
+.artifact-cards[data-documents] > .artifact-tile {
+  --tile-w: 100%;
+}
+.artifact-cards[data-documents] .artifact-tile__foot {
+  padding-inline-end: calc(var(--control-h-sm) + var(--space-6));
+}
+.artifact-cards[data-documents] .artifact-tile__acts {
+  top: 50%;
+  transform: translateY(-50%);
+  padding: 0;
+  box-shadow: none;
+  background: none;
+}
+.artifact-cards[data-documents] .artifact-tile__title {
+  font-weight: 500;
+}
+/* The whole album has one silhouette. The message reserves its final height before any photo loads. */
+.artifact-cards[data-album] {
+  display: grid;
+  width: 400px;
+  max-width: min(100%, var(--msg-card-w));
+  aspect-ratio: 100 / 84;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-rows: repeat(2, minmax(0, 1fr));
+  align-items: stretch;
+  gap: calc(var(--space-1) / 2);
+  overflow: hidden;
+  border-radius: var(--msg-card-r);
+}
+.artifact-cards[data-album="2"] {
+  aspect-ratio: 100 / 56;
+  grid-template-rows: minmax(0, 1fr);
+}
+.artifact-cards[data-album="3"] {
+  aspect-ratio: 100 / 70;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+}
+.artifact-cards[data-album="3"] > :first-child {
+  grid-row: span 2;
+}
+.artifact-cards[data-album] > .artifact-tile {
+  --tile-w: 100%;
+  --tile-cover: 100%;
+  min-height: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+/* The frame crops its contents. Keep the complete focus ring inside each cell. */
+html:not([data-pointer]) .artifact-cards[data-album] .artifact-tile:has(.artifact-tile__open:focus-visible) {
+  box-shadow: none;
+}
+html:not([data-pointer]) .artifact-cards[data-album] .artifact-tile--more:focus-visible,
+html:not([data-pointer]) .artifact-cards[data-album] .artifact-tile__open:focus-visible {
+  box-shadow: var(--focus-ring-inset);
+}
+.artifact-tile__count {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: var(--call-label);
+  color: var(--on-dark);
+  font-size: var(--text-h1);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+/* A tap opens the picture. A long press brings its context menu. Keep the keyboard actions when focused. */
+@media (hover: none) {
+  .artifact-cards[data-album] .artifact-tile:not(:has(:focus-visible, [data-state="open"])) .artifact-tile__acts {
+    pointer-events: none;
+    opacity: 0;
+  }
+}
+.artifact-cards[data-caption="start"] > .artifact-tile:only-child,
+.artifact-cards[data-caption="start"][data-album] {
+  border-end-start-radius: var(--bubble-r-joined);
+}
+.artifact-cards[data-caption="end"] > .artifact-tile:only-child,
+.artifact-cards[data-caption="end"][data-album] {
+  border-end-end-radius: var(--bubble-r-joined);
 }
 /* Two to a row on a phone under 390px, a tile is too narrow for a document's words at their size: they'd wrap one or
    two a line. The same cover, drawn smaller (as `.chat-look__mini` draws a conversation). */
@@ -10664,7 +10787,7 @@ html:not([data-pointer]) .agp-cell:focus-visible {
   container-type: inline-size;
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(340px, 420px);
-  grid-template-rows: auto auto 1fr;
+  grid-template-rows: auto auto auto 1fr;
   align-items: start;
   gap: 16px 24px;
 }
@@ -10673,7 +10796,7 @@ html:not([data-pointer]) .agp-cell:focus-visible {
 }
 .agp-overview > .agp-overview__side {
   grid-column: 2;
-  grid-row: 1 / span 3;
+  grid-row: 1 / span 4;
 }
 /*
  * The Ficha (Overview): how it works and who it works with, as two lists of rows on the root card's face. A row is

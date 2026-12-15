@@ -716,7 +716,11 @@
         if (wraps(el)) continue;
         const c = contentRect(el);
         if (!c) continue;
-        const left = c.left - b.left;
+        // A leading icon the kit sets by its ink (`--lead-air`, its box pulled out by the air its drawing leaves
+        // before it): the ink, where the padding is kept, starts that much inside the box.
+        const lead = el.querySelector(":scope > .ac-icon:first-child, :scope > .ac-swap > * > .ac-icon:first-child");
+        const air = lead ? Math.max(0, -parseFloat(style(lead).marginLeft) || 0) : 0;
+        const left = c.left + air - b.left;
         const right = b.right - c.right;
         if (left < 0 || right < 0) continue;
         if (Math.abs(left - right) > PAD_DIFF)
@@ -1293,16 +1297,15 @@
       }
     },
     /**
-     * A conversation's row holds the badges on its faces: a long list skips painting a row off screen
-     * (`content-visibility`), which cuts whatever leaves the row's box, as it cut a bubble face's badge under its foot.
+     * A badge on a face never hangs past the foot of its conversation's row: a long list's rows contain their paint
+     * (`content-visibility: auto`), which cuts what leaves a row's box, as it cut a bubble face's badge under the last
+     * bubble. A row skipped before its first frame has nothing laid out in it yet: nothing a person sees.
      */
     rowbadge(out) {
       for (const badge of document.querySelectorAll(".channel__messages > .ac-msg .ac-avatar__badge")) {
-        if (!seen(badge)) continue;
+        if (!seen(badge) || !badge.checkVisibility({ contentVisibilityAuto: true })) continue;
         const row = badge.closest(".channel__messages > .ac-msg");
-        const b = badge.getBoundingClientRect();
-        const r = row.getBoundingClientRect();
-        const px = Math.max(r.top - b.top, b.bottom - r.bottom, r.left - b.left, b.right - r.right);
+        const px = badge.getBoundingClientRect().bottom - row.getBoundingClientRect().bottom;
         if (px > 0.5) out.push({ rule: "rowbadge", node: badge, el: sig(badge), box: sig(row), px: +px.toFixed(1) });
       }
     },
@@ -2558,7 +2561,8 @@
           if (!k || k !== kind(b)) continue;
           const [ra, rb] = [plateOf(a), plateOf(b)];
           if (!sameLine(ra, rb)) continue;
-          const gap = rb.left - ra.right;
+          // In a reversed row (a request's main button first in its words, last on its right) the second comes first.
+          const gap = Math.max(rb.left - ra.right, ra.left - rb.right);
           const want = 8;
           if (Math.abs(gap - want) > 0.5)
             out.push({

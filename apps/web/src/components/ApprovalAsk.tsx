@@ -48,6 +48,7 @@ import { AheadLine, ApprovalMore, CancelAhead } from "@/components/ApprovalItem"
 import { hasOwnMark } from "@/components/ConnectorIcon";
 import { useOrg } from "@/components/org-context";
 import { inlineWords, Markdown } from "@/lib/markdown";
+import { softBreaks } from "@/lib/soft-breaks";
 import {
   ApproveAll,
   ApproveButton,
@@ -379,10 +380,11 @@ function ApprovalPreview({ approval }: { approval: Approval }) {
   const { t } = useTranslation();
   const letter = approval.email ? null : approvalLetter(approval);
   if (!letter) return null;
+  const to = approvalLetterTo(t, letter);
   return (
     <div className="rq-mail">
       {letter.subject && <b className="rq-mail__subject">{letter.subject}</b>}
-      {approvalLetterTo(t, letter) && <span className="rq-mail__to">{approvalLetterTo(t, letter)}</span>}
+      {to && <span className="rq-mail__to">{softBreaks(to, "@.")}</span>}
       <p className="rq-mail__body">{letter.body}</p>
     </div>
   );

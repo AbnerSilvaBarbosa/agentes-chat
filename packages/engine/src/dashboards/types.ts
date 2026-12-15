@@ -431,6 +431,11 @@ export interface UpdateWidgetInput {
   size?: WidgetSize;
   /** Move it to another board the person edits. */
   dashboardId?: string;
+  /**
+   * Hand it to another agent, one the person can talk to (`requireReachableAgent`): its routine follows, and its
+   * builds think with the person's AI from then on. How a widget whose agent was archived gets one again.
+   */
+  agentId?: string;
 }
 
 export type DashboardProposalDecision = "publish" | "keep";

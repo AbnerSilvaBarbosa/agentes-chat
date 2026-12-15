@@ -5945,17 +5945,17 @@
     "always": {
       "button": "Approva sempre",
       "reads": "Approva sempre le letture",
-      "note": "Copre {{actions}} da ora in poi, con qualsiasi valore. Per annullarlo: Strumenti e accesso, nella pagina di {{name}}.",
-      "noteTarget": "Copre {{actions}} da ora in poi. Per annullarlo: Strumenti e accesso, nella pagina di {{name}}.",
-      "noteCommand": "Copre {{actions}} sul computer da ora in poi, con qualsiasi argomento. Per annullarlo: Strumenti e accesso, nella pagina di {{name}}.",
+      "note": "Copre {{actions}} da ora in poi, con qualsiasi valore. Per annullarlo: App, nella pagina di {{name}}.",
+      "noteTarget": "Copre {{actions}} da ora in poi. Per annullarlo: App, nella pagina di {{name}}.",
+      "noteCommand": "Copre {{actions}} sul computer da ora in poi, con qualsiasi argomento. Per annullarlo: App, nella pagina di {{name}}.",
       "computer": "Comandi sul computer",
-      "noteReads": "Copre solo le letture di {{actions}} in questo progetto ({{target}}) da ora in poi. Ciò che modifica i dati continua a chiedere. Per annullarlo: Strumenti e accesso, nella pagina di {{name}}.",
-      "noteReadsAll": "Copre solo le letture di {{actions}} su questa connessione da ora in poi. Ciò che modifica i dati continua a chiedere. Per annullarlo: Strumenti e accesso, nella pagina di {{name}}.",
+      "noteReads": "Copre solo le letture di {{actions}} in questo progetto ({{target}}) da ora in poi. Ciò che modifica i dati continua a chiedere. Per annullarlo: App, nella pagina di {{name}}.",
+      "noteReadsAll": "Copre solo le letture di {{actions}} su questa connessione da ora in poi. Ciò che modifica i dati continua a chiedere. Per annullarlo: App, nella pagina di {{name}}.",
       "readsRule": "Letture di {{tool}}",
       "pushTo": "push su {{branch}} in {{repo}}",
       "done": "Approvato. {{name}} non lo chiederà più.",
-      "undoHere": "Per annullarlo, vai in Strumenti e accesso, nella pagina di {{name}}.",
-      "undoHere_female": "Per annullarlo, vai in Strumenti e accesso, nella pagina di {{name}}.",
+      "undoHere": "Per annullarlo, vai in App, nella pagina di {{name}}.",
+      "undoHere_female": "Per annullarlo, vai in App, nella pagina di {{name}}.",
       "open": "Apri",
       "routine": "Sempre in questa routine",
       "thisRoutine": "Questa routine",
@@ -7115,7 +7115,7 @@
     "tabs": {
       "overview": "Panoramica",
       "instructions": "Istruzioni",
-      "access": "Strumenti e accesso",
+      "access": "App",
       "skills": "Skill",
       "memory": "Memoria",
       "files": "File",
@@ -8013,8 +8013,8 @@
         "lead": "Scrivi come faresti per un nuovo collega: cosa fare, cosa evitare, a chi chiedere aiuto."
       },
       "tools": {
-        "name": "Strumenti e accessi",
-        "title": "Strumenti e accessi",
+        "name": "App",
+        "title": "App",
         "leadNoAccess": "{{name}} parte senza accesso alle app dello spazio di lavoro.",
         "leadNoAccess_female": "{{name}} parte senza accesso alle app dello spazio di lavoro."
       },
@@ -10727,7 +10727,7 @@
       "deniedBy": "Rifiutato da {{name}} · {{time}}",
       "alwaysBy": "Consentito in questa missione da {{name}} · {{time}}: {{rules}}",
       "alwaysAgent": "Approva sempre per questo agente",
-      "alwaysAgentHint": "Approva sempre per questo agente consente {{kind}} con qualsiasi argomento, in ogni missione e conversazione. Per annullarlo: Strumenti e accesso, nella pagina dell'agente.",
+      "alwaysAgentHint": "Approva sempre per questo agente consente {{kind}} con qualsiasi argomento, in ogni missione e conversazione. Per annullarlo: App, nella pagina dell'agente.",
       "alwaysAgentBy": "Consentito per questo agente da {{name}} · {{time}}: {{kind}}",
       "state": {
         "allowed": "Approvato",
@@ -14587,7 +14587,9 @@
     "reopen": "Mostra di nuovo",
     "answeredBy": "{{name}} ha scelto",
     "failed": "La tua scelta non è stata inviata. Riprova.",
-    "tooLongFix": "Accorcia la risposta."
+    "tooLongFix": "Accorcia la risposta.",
+    "recommended": "Consigliata",
+    "goingWith": "Si procede con questa"
   },
   "drive": {
     "title": "Drive",
@@ -16836,6 +16838,9 @@
       "share_dashboard": "Condividi dashboard",
       "create_widget": "Crea widget",
       "update_widget": "Modifica widget",
+      "read_widget": "Leggi widget",
+      "edit_widget": "Modifica widget",
+      "refresh_widget": "Aggiorna widget",
       "load_skill": "Apri skill",
       "read_skill_file": "Leggi file della skill",
       "update_skill": "Modifica skill",
@@ -17035,7 +17040,8 @@
       "picked_many": "{{count}} agenti scelti",
       "picked_other": "{{count}} agenti scelti",
       "done": "Fatto",
-      "levelOf": "Accesso di {{name}}"
+      "levelOf": "Accesso di {{name}}",
+      "all": "Seleziona tutti"
     },
     "adjust": "Regola",
     "opening": "Apertura della pagina di {{name}}…",
@@ -23520,7 +23526,7 @@
       "outdated_female": "Aggiorna agentes su {{computer}} per vedere lo schermo di {{name}}.",
       "noScreen": "{{name}} non ha uno schermo da mostrare qui",
       "noScreen_female": "{{name}} non ha uno schermo da mostrare qui",
-      "noScreenHelp": "Consenti lo schermo o il browser in Strumenti e accesso.",
+      "noScreenHelp": "Consenti lo schermo o il browser in App.",
       "noComputer": "Scegli un computer per {{name}}.",
       "noComputer_female": "Scegli un computer per {{name}}.",
       "browserOff": "Il browser di {{name}} è disattivato su {{computer}}",
@@ -23530,7 +23536,7 @@
     },
     "closeAsk": "{{name}} aspetta 2 min che tu torni.",
     "closeAsk_female": "{{name}} aspetta 2 min che tu torni.",
-    "openAccess": "Apri Strumenti e accesso",
+    "openAccess": "Apri App",
     "kept": {
       "title": "Mantenuto attivo",
       "meta": "{{name}} · da {{since}} · {{until}}",

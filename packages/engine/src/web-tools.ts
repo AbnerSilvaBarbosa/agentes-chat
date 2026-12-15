@@ -374,7 +374,7 @@ export function createWebToolSource(deps: WebToolDeps = {}): ToolSource {
         ]) {
           const page = await browser(ctx, engine);
           if (!page) throw new Error("no browser for this agent");
-          if (page.text.trim() && !blockedPage(page.text) && !/\/sorry\//.test(page.url ?? "")) {
+          if (page.text.trim() && !blockedPage(page.text) && !/\/sorry\/|\/\/consent\./.test(page.url ?? "")) {
             return { page: page.text, url: page.url ?? engine };
           }
         }

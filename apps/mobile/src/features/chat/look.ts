@@ -22,7 +22,7 @@ import { useTheme } from "@/ui";
 import { cardEdge, type Scheme } from "@/ui/palette";
 import { usePane } from "@/ui/pane";
 import type { Corners } from "@/ui/radius";
-import { SPACE } from "@/ui/rhythm";
+import { BUBBLE_X, SPACE } from "@/ui/rhythm";
 import { os } from "@/ui/Text";
 import { BUBBLE_PART_CORNERS, BUBBLE_RADIUS, MESSAGE_CARD_CORNERS, useBubblePart } from "../shared/bubble-part";
 import { BUBBLE_PAD_V } from "./bubble-cap";
@@ -77,6 +77,10 @@ export const ROW_LOOK_DEFAULT: RowLook = {
 export const RowLookContext = createContext<RowLook>(ROW_LOOK_DEFAULT);
 export const useRowLook = () => useContext(RowLookContext);
 
+/** In a narrow bubble use the face's natural spacing for prose, including voice transcripts. */
+export const rowText = (style: ChatStyle, text: NonNullable<RowLook["text"]>) =>
+  style === "bubbles" && os === "android" ? { ...text, letterSpacing: 0 } : text;
+
 /**
  * The conversation's look. When I choose a color, it follows the agent in a DM and the workspace’s sky elsewhere.
  * `channelId`: the conversation, whose background (its own, or the one behind every conversation) lifts its bubbles.
@@ -89,7 +93,15 @@ export function useConversationLook(dm: boolean, agentColor?: AgentColorName, ch
   const fill = bubbleFill(agentColor ?? "sky", tone, colors, scheme === "dark");
   const wallpaper = Boolean(channelId) && hasWallpaper(wallpaperFor(org?.chatPrefs, channelId));
   return useMemo(
-    () => ({ style, tone, fill, names: !dm, faces: facesShown(style, dm), text, wallpaper }),
+    () => ({
+      style,
+      tone,
+      fill,
+      names: !dm,
+      faces: facesShown(style, dm),
+      wallpaper,
+      text: rowText(style, text),
+    }),
     [style, tone, fill, dm, text, wallpaper],
   );
 }
@@ -283,8 +295,7 @@ export const lookRows = StyleSheet.create({
   bubblesRow: { paddingLeft: BUBBLES_EDGE, paddingRight: BUBBLES_END },
   bubbleTurn: { paddingLeft: ROW_BODY_INSET.bubbles.left },
   bubbleFace: { position: "absolute", left: -BUBBLE_LEAD, bottom: 0 },
-  bubbleLabel: { paddingLeft: SPACE[3] + SPACE[1] / 2 },
-  bubbleName: { fontWeight: "500" },
+  bubbleLabel: { paddingLeft: BUBBLE_X },
   bubbleHead: { flexDirection: "row", alignItems: "center", gap: SPACE[2], paddingLeft: SPACE[1] },
   bubbleAuthor: { flexShrink: 1, minWidth: 0 },
   compactRow: { paddingLeft: MSG_INSET, paddingRight: 12, gap: COMPACT_GAP },
@@ -294,7 +305,7 @@ export const lookRows = StyleSheet.create({
     alignSelf: "flex-start",
     maxWidth: "100%",
     paddingVertical: BUBBLE_PAD_V,
-    paddingHorizontal: SPACE[3] + SPACE[1] / 2,
+    paddingHorizontal: BUBBLE_X,
     borderRadius: BUBBLE_RADIUS,
   },
 });
