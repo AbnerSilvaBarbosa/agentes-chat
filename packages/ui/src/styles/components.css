@@ -765,28 +765,50 @@ html:not([data-pointer]) .ac-link:focus-visible {
   line-height: 18px;
   color: var(--danger);
 }
-/*
- * Fields (v2): a soft surface with a hairline; focus lifts (e2 + a 4px ring
- * at ~10% ink). Never a black border.
- */
+/* Fields with a border catch the light just inside it. In a scrolling toolbar all three layers stay inside. */
 :root,
 [data-theme] {
-  --field-bg: color-mix(in srgb, var(--sunken) 40%, var(--raised));
-  /* Dark's (light sets its own below): no shadow reads on the near-black page, so the edge alone marks the field, 3:1
-     on any surface it sits on, a hovered one a clear step brighter, and a focused field's ring is twice light's ink. */
-  --field-line: rgba(255, 255, 255, 0.38);
-  --field-line-hover: color-mix(in srgb, var(--ink) 60%, transparent);
-  --field-ring: 0 0 0 4px color-mix(in srgb, var(--ink) 20%, transparent);
+  --field-bg: var(--raised);
+  --field-bg-hover: var(--raised-2);
+  --field-line-hover: rgba(255, 255, 255, 0.16);
+  --field-top: inset 0 1px 0 var(--field-highlight);
+  --field-relief: var(--field-top), 0 1px 2px var(--field-shade);
+  --field-inset:
+    inset 0 -1px 0 var(--field-shade), inset 0 0 0 1px var(--field-line), inset 0 2px 0 var(--field-highlight);
+  --option-card: 0 0 0 1px var(--field-line), var(--field-relief);
+  --option-row: var(--field-inset);
+  --option-row-hover: var(--field-line-hover);
+  /* A drop shadow over the dark theme's keyboard ring would dim its lower edge. */
+  --field-focus-lift: var(--field-top);
+  --field-ring: 0 0 0 3px color-mix(in srgb, var(--ink) 10%, transparent);
   --field-ring-danger: 0 0 0 4px color-mix(in srgb, var(--danger) 28%, transparent);
 }
 /* Light: fields are white with a hairline; gray stays for tracks and chosen states. */
 :root:not([data-theme="dark"]),
 [data-theme="light"] {
   --field-bg: #ffffff;
-  --field-line: rgba(23, 23, 22, 0.13);
+  --field-bg-hover: var(--plate-soft);
   --field-line-hover: var(--line-strong);
+  --field-relief: none;
+  --field-inset: inset 0 0 0 1px var(--field-line);
+  --option-card: 0 0 0 1px var(--line2), var(--e1), var(--top);
+  --option-row: inset 0 0 0 1px var(--line2);
+  --option-row-hover: color-mix(in srgb, var(--ink) 35%, transparent);
+  --field-focus-lift: var(--e2);
   --field-ring: 0 0 0 4px color-mix(in srgb, var(--ink) 10%, transparent);
   --field-ring-danger: 0 0 0 4px color-mix(in srgb, var(--danger) 14%, transparent);
+}
+/* Keyboard navigation keeps the strong ring. A request for more contrast strengthens the resting edge too. */
+html:not([data-pointer])[data-theme="dark"],
+html:not([data-pointer]) [data-theme="dark"] {
+  --field-ring: var(--focus-ring);
+}
+@media (prefers-contrast: more) {
+  [data-theme="dark"] {
+    --field-line: var(--line-strong);
+    --field-line-hover: var(--muted);
+    --field-ring: var(--focus-ring);
+  }
 }
 .ac-input {
   box-sizing: border-box;
@@ -799,6 +821,7 @@ html:not([data-pointer]) .ac-link:focus-visible {
   color: var(--ink);
   background: var(--field-bg);
   border: 1px solid var(--field-line);
+  box-shadow: var(--field-relief);
   border-radius: var(--control-r-md);
   transition:
     background-color 0.15s,
@@ -826,7 +849,7 @@ html:not([data-pointer]) .ac-link:focus-visible {
   outline: none;
   background: var(--raised);
   border-color: var(--field-line);
-  box-shadow: var(--e2), var(--field-ring);
+  box-shadow: var(--field-focus-lift), var(--field-ring);
 }
 .ac-input[aria-invalid="true"] {
   border-color: var(--danger);
@@ -841,6 +864,7 @@ html:not([data-pointer]) .ac-link:focus-visible {
 .ac-input:disabled,
 .ac-input-affix:has(input:disabled),
 .ac-searchfield:has(input:disabled) {
+  --field-relief: none;
   border-color: var(--line);
   background: var(--sunken);
 }
@@ -898,6 +922,7 @@ textarea.ac-input:not(:hover, :focus-visible) {
   border: 1px solid var(--field-line);
   border-radius: var(--control-r-md);
   background: var(--field-bg);
+  box-shadow: var(--field-relief);
   overflow: hidden;
   transition:
     background-color 0.15s,
@@ -913,7 +938,7 @@ textarea.ac-input:not(:hover, :focus-visible) {
 .ac-input-affix:focus-within {
   background: var(--raised);
   border-color: var(--field-line);
-  box-shadow: var(--e2), var(--field-ring);
+  box-shadow: var(--field-focus-lift), var(--field-ring);
 }
 /* The prefix starts where a plain field's words do, and runs into the value with no gap: "agentes.chat/acme" reads as
    one address. */
@@ -2732,6 +2757,7 @@ html:not([data-pointer]) .ac-chip--button:focus-visible {
   color: var(--ink);
   background: var(--field-bg);
   border: 1px solid var(--field-line);
+  box-shadow: var(--field-relief);
   border-radius: var(--control-r-md);
   cursor: pointer;
   text-align: left;
@@ -2748,7 +2774,7 @@ html:not([data-pointer]) .ac-select__trigger:focus-visible,
   outline: none;
   background: var(--raised);
   border-color: var(--field-line);
-  box-shadow: var(--e2), var(--field-ring);
+  box-shadow: var(--field-focus-lift), var(--field-ring);
 }
 .ac-select__trigger[aria-invalid="true"] {
   border-color: var(--danger);
@@ -2758,6 +2784,7 @@ html:not([data-pointer]) .ac-select__trigger:focus-visible,
   color: var(--muted);
   border-color: var(--line);
   background: var(--sunken);
+  box-shadow: none;
 }
 .ac-select__value {
   flex: 1;
@@ -3304,11 +3331,7 @@ html:not([data-pointer]) .ac-radio:focus-visible {
   background: var(--raised);
   /* Faces or makers' tiles stacked on it are cut out of its own face (`--stack-ring`), chosen or not. */
   --stack-ring: var(--raised);
-  /* A visible outline in both themes (the e1 hairline alone disappears on dark surfaces). */
-  box-shadow:
-    0 0 0 1px var(--line2),
-    var(--e1),
-    var(--top);
+  box-shadow: var(--option-card);
   box-sizing: border-box;
   min-width: 0;
   position: relative;
@@ -3327,8 +3350,8 @@ html:not([data-pointer]) .ac-radio:focus-visible {
 .ac-option--agent {
   border-bottom-left-radius: var(--radius-cut);
 }
-/* Chosen (--chosen-*), inside the card's own outline (its line2 ring and e1's line), so neither the card nor the gaps
-   around it move. A pressed card also takes a check in the corner, while a radio card's own radio already marks it. */
+/* The chosen card sinks inside its outline, keeping the gaps around it. A pressed card takes a check in the
+   corner, while a radio card's own radio already marks it. */
 .ac-option[aria-pressed="true"],
 .ac-option[data-state="checked"] {
   --pressed: 0 0 0 1px var(--line2), 0 0 0 1px var(--line), var(--chosen-press);
@@ -5992,6 +6015,7 @@ html:not([data-pointer]) .ac-token__choice .ac-select__trigger:focus-visible {
   box-sizing: border-box;
   background: var(--field-bg);
   border: 1px solid var(--field-line);
+  box-shadow: var(--field-relief);
   border-radius: var(--control-r-md);
   cursor: text;
   transition:
@@ -6005,7 +6029,7 @@ html:not([data-pointer]) .ac-token__choice .ac-select__trigger:focus-visible {
 .ac-chipfield[data-focus] {
   background: var(--raised);
   border-color: var(--field-line);
-  box-shadow: var(--e2), var(--field-ring);
+  box-shadow: var(--field-focus-lift), var(--field-ring);
 }
 .ac-chipfield[aria-invalid="true"] {
   border-color: var(--danger);
@@ -6016,6 +6040,7 @@ html:not([data-pointer]) .ac-token__choice .ac-select__trigger:focus-visible {
 .ac-chipfield[aria-disabled="true"] {
   border-color: var(--line);
   background: var(--sunken);
+  box-shadow: none;
   cursor: not-allowed;
 }
 /* Its words start where an input's do: the input's padding less the box's 5. */
@@ -9135,6 +9160,7 @@ html:not([data-pointer]) .ac-react:focus-visible {
   /* A crisp hairline and a short shadow; with the focus the line darkens and the card doesn't balloon. */
   --composer-edge: rgba(23, 23, 22, 0.1);
   --composer-edge-focus: rgba(23, 23, 22, 0.17);
+  --composer-top: var(--top);
   --composer-shadow: 0 1px 2px rgba(23, 23, 22, 0.05), 0 12px 32px -16px rgba(23, 23, 22, 0.18);
   --composer-shadow-focus: 0 1px 2px rgba(23, 23, 22, 0.06), 0 16px 40px -18px rgba(23, 23, 22, 0.26);
   /* The buttons' face, and send: a key in the ink with something to send, a quiet circle without. */
@@ -9156,14 +9182,15 @@ html:not([data-pointer]) .ac-react:focus-visible {
   box-shadow:
     0 0 0 1px var(--composer-edge),
     var(--composer-shadow),
-    var(--top);
+    var(--composer-top);
   transition: box-shadow 0.2s var(--out);
 }
-/* Dark: its shadow doesn't read on the near-black page, so it keeps a field's edge. */
+/* The capsule has the same rim as a field and casts its own longer shadow over the conversation. */
 [data-theme="dark"] .ac-composer {
   --composer-edge: var(--field-line);
   --composer-edge-focus: var(--field-line-hover);
-  --composer-shadow: 0 1px 2px rgba(0, 0, 0, 0.4), 0 12px 32px -16px rgba(0, 0, 0, 0.7);
+  --composer-top: var(--field-top);
+  --composer-shadow: 0 1px 2px var(--field-shade), 0 12px 32px -16px rgba(0, 0, 0, 0.7);
   --composer-shadow-focus: 0 1px 2px rgba(0, 0, 0, 0.45), 0 16px 40px -18px rgba(0, 0, 0, 0.85);
   --composer-face: rgba(255, 255, 255, 0.07);
   --composer-face-hover: rgba(255, 255, 255, 0.12);
@@ -9177,7 +9204,10 @@ html:not([data-pointer]) .ac-react:focus-visible {
   box-shadow:
     0 0 0 1px var(--composer-edge-focus),
     var(--composer-shadow-focus),
-    var(--top);
+    var(--composer-top);
+}
+html:not([data-pointer]) :is([data-theme="dark"] .ac-composer):has(textarea:focus-visible) {
+  box-shadow: var(--focus-ring), var(--composer-shadow-focus), var(--composer-top);
 }
 .ac-composer:is([data-disabled], :has(textarea:disabled)) {
   background: var(--sunken);
@@ -10447,14 +10477,12 @@ html:not([data-pointer]) .ac-composer__file-remove:focus-visible {
   padding: 0 10px;
   border-radius: var(--control-r-sm);
   background: var(--field-bg);
-  box-shadow: inset 0 0 0 1px var(--field-line);
+  box-shadow: var(--field-inset);
   color: var(--faint);
 }
 .ac-emoji__search:focus-within {
   background: var(--raised);
-  box-shadow:
-    inset 0 0 0 1px var(--field-line),
-    var(--field-ring);
+  box-shadow: var(--field-inset), var(--field-ring);
 }
 .ac-emoji__search input {
   flex: 1;
@@ -12053,12 +12081,12 @@ html:not([data-pointer]) .ac-grouphead__title > button:focus-visible {
  */
 .ac-toolbar .ac-btn:not(.ac-btn--primary, .ac-btn--ghost, .ac-btn--agent, .ac-btn--danger, [aria-pressed="true"]) {
   background: var(--field-bg);
-  box-shadow: inset 0 0 0 1px var(--field-line);
+  box-shadow: var(--field-inset);
 }
 .ac-toolbar
   .ac-btn:not(.ac-btn--primary, .ac-btn--ghost, .ac-btn--agent, .ac-btn--danger, [aria-pressed="true"]):hover {
-  background: var(--plate-soft);
-  box-shadow: inset 0 0 0 1px var(--field-line);
+  background: var(--field-bg-hover);
+  box-shadow: var(--field-inset);
 }
 .ac-toolbar .ac-select__trigger {
   height: var(--tool-h);
@@ -12296,7 +12324,7 @@ html:not([data-pointer]) .ac-grouphead__title > button:focus-visible {
   height: var(--tool-h, var(--control-h-md));
   border-radius: var(--tool-r, var(--control-r-md));
   background: var(--field-bg);
-  box-shadow: inset 0 0 0 1px var(--field-line);
+  box-shadow: var(--field-inset);
   color: var(--ink);
   /* The × (`.ac-searchfield__clear`): as far from the field's end as from its top and bottom. */
   --clear-size: 22px;
@@ -12323,13 +12351,11 @@ html:not([data-pointer]) .ac-grouphead__title > button:focus-visible {
   }
 }
 .ac-searchfield:hover {
-  background: var(--plate-soft);
+  background: var(--field-bg-hover);
 }
 .ac-searchfield:focus-within {
   background: var(--raised);
-  box-shadow:
-    inset 0 0 0 1px var(--field-line),
-    var(--field-ring);
+  box-shadow: var(--field-inset), var(--field-ring);
 }
 .ac-searchfield__icon {
   position: absolute;
@@ -12454,7 +12480,7 @@ html:not([data-pointer]) .ac-searchfield__clear:focus-visible {
   border: 0;
   border-radius: var(--tool-r, var(--control-r-sm));
   background: var(--field-bg);
-  box-shadow: inset 0 0 0 1px var(--field-line);
+  box-shadow: var(--field-inset);
   color: var(--ink2);
   font: inherit;
   font-size: 13px;
@@ -12472,7 +12498,7 @@ html:not([data-pointer]) .ac-searchfield__clear:focus-visible {
   color: var(--faint);
 }
 .ac-filtertoggle:hover {
-  background: var(--plate-soft);
+  background: var(--field-bg-hover);
 }
 .ac-filtertoggle:active {
   transform: scale(0.97);
@@ -12516,14 +12542,14 @@ html:not([data-pointer]) .ac-filtertoggle:focus-visible {
   height: var(--tool-h, var(--control-h-sm));
   border-radius: var(--tool-r, var(--control-r-sm));
   background: var(--field-bg);
-  box-shadow: inset 0 0 0 1px var(--field-line);
+  box-shadow: var(--field-inset);
   color: var(--ink2);
   transition:
     background-color 0.15s var(--out),
     box-shadow 0.15s var(--out);
 }
 .ac-filter:hover {
-  background: var(--plate-soft);
+  background: var(--field-bg-hover);
 }
 .ac-filter--active {
   background: var(--ink);
@@ -13502,7 +13528,7 @@ html:not([data-pointer]) .ac-run-bars__bar:focus-visible {
   border-radius: 14px;
   border: 0;
   background: var(--raised);
-  box-shadow: inset 0 0 0 1px var(--line2);
+  box-shadow: var(--option-row);
   cursor: pointer;
   text-align: left;
   color: inherit;
@@ -13521,16 +13547,14 @@ html:not([data-pointer]) .ac-run-bars__bar:focus-visible {
   min-height: var(--control-h-lg);
 }
 .ac-optrow:hover {
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ink) 35%, transparent);
+  box-shadow: inset 0 0 0 1px var(--option-row-hover);
 }
 .ac-optrow:active {
   transform: scale(0.993);
 }
 html:not([data-pointer]) .ac-optrow:focus-visible {
   outline: none;
-  box-shadow:
-    inset 0 0 0 1px var(--line2),
-    var(--field-ring);
+  box-shadow: var(--option-row), var(--field-ring);
 }
 /* No radio dot: the chosen row's ink border alone says which one it is. */
 .ac-optrow[data-state="checked"] {
@@ -13603,7 +13627,7 @@ html:not([data-pointer]) .ac-optrow[data-state="checked"]:focus-visible {
   opacity: 0.5;
 }
 .ac-optrow:disabled:not([data-state="checked"]):hover {
-  box-shadow: inset 0 0 0 1px var(--line2);
+  box-shadow: var(--option-row);
 }
 .ac-optlist--locked .ac-optrow {
   cursor: default;
@@ -13612,7 +13636,7 @@ html:not([data-pointer]) .ac-optrow[data-state="checked"]:focus-visible {
   opacity: 0.45;
 }
 .ac-optlist--locked .ac-optrow:hover {
-  box-shadow: inset 0 0 0 1px var(--line2);
+  box-shadow: var(--option-row);
 }
 .ac-optlist--locked .ac-optrow[data-state="checked"]:hover {
   box-shadow: var(--optrow-chosen);
@@ -15300,7 +15324,7 @@ html:not([data-pointer]) .ac-carousel__arrow:focus-visible {
 .ac-props > * > .ac-btn:not(.ac-btn--ghost) {
   border: 0;
   background: var(--field-bg);
-  box-shadow: inset 0 0 0 1px var(--field-line);
+  box-shadow: var(--field-inset);
 }
 .ac-props .ac-btn .ac-avatar {
   margin-inline-start: -2px;
@@ -15346,6 +15370,7 @@ html:not([data-pointer]) .ac-carousel__arrow:focus-visible {
   border: 1px solid var(--field-line);
   border-radius: var(--control-r-sm);
   background: var(--field-bg);
+  box-shadow: var(--field-relief);
   font-size: var(--control-fs-sm);
   color: var(--ink);
   overflow-wrap: anywhere;
