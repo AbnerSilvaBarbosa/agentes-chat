@@ -140,6 +140,11 @@ p {
   gap: var(--form-gap) var(--space-3);
 }
 
+/* Keep the page in place when the sidebar floats over its rail. The title bar spans the same rail. */
+:root {
+  --sidebar-rail-width: 68px;
+  --sidebar-tool-width: 64px;
+}
 /* Workspace shell */
 .shell {
   position: relative;
@@ -7553,9 +7558,9 @@ html:not([data-pointer]) .run-continue:focus-visible {
 
 /* ── Calendário: pages/calendar.css ── */
 .sidebar[data-rail="true"] {
-  flex: 0 0 68px;
-  width: 68px;
-  min-width: 68px;
+  flex: 0 0 var(--sidebar-rail-width);
+  width: var(--sidebar-rail-width);
+  min-width: var(--sidebar-rail-width);
   align-items: center;
   gap: 14px;
   padding: 14px 10px;
@@ -7573,7 +7578,7 @@ html:not([data-pointer]) .run-continue:focus-visible {
   box-shadow: var(--e3);
 }
 .sidebar[data-float="true"] ~ .shell__work {
-  margin-left: 68px;
+  margin-left: var(--sidebar-rail-width);
 }
 .sidebar[data-rail="true"] .sidebar__org-text,
 .sidebar[data-rail="true"] .sidebar__org-button > .ac-icon,
@@ -15224,7 +15229,7 @@ html:not([data-pointer]) .store-back:focus-visible {
   flex-direction: column;
   align-items: center;
   gap: var(--space-1);
-  width: 64px;
+  width: var(--sidebar-tool-width);
   padding: var(--space-4) 0;
   border-right: 1px solid var(--line);
   overflow-y: auto;
@@ -15368,9 +15373,9 @@ html:not([data-pointer]) .sidebar__tile:focus-visible {
 }
 /* Collapsed (or a tablet at rest): the column alone. */
 .sidebar[data-layout="column"][data-rail="true"] {
-  flex: 0 0 64px;
-  width: 64px;
-  min-width: 64px;
+  flex: 0 0 var(--sidebar-tool-width);
+  width: var(--sidebar-tool-width);
+  min-width: var(--sidebar-tool-width);
   padding: 0;
   gap: 0;
 }
@@ -15436,7 +15441,7 @@ html:not([data-pointer]) .sidebar__tile:focus-visible {
   border-right: 0;
 }
 .sidebar[data-layout="column"][data-float="true"] ~ .shell__work {
-  margin-left: 64px;
+  margin-left: var(--sidebar-tool-width);
 }
 /* "Convite enviado" after an invited address: the tag is a word and stays whole, the address gives way and ends in an
    ellipsis (the row's title has it whole). */
