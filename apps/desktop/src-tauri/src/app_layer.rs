@@ -412,10 +412,9 @@ pub fn show(app: &AppHandle, route: Route) -> Result<(), String> {
     ensure_layer(app)?;
     // Size the hidden layer to the window's logical size before emitting the route so React lays out and starts
     // entrance animations at real dimensions instead of 0x0.
-    if let (Some(layer), Some(Ok(size))) = (
-        app.get_webview(LABEL),
-        app.get_window(main_window::LABEL).map(|w| main_window::window_points(&w)),
-    ) {
+    if let (Some(layer), Some(Ok(size))) =
+        (app.get_webview(LABEL), app.get_window(main_window::LABEL).map(|w| main_window::window_points(&w)))
+    {
         if !lock(app).shown {
             let _ = layer.set_size(size);
         }

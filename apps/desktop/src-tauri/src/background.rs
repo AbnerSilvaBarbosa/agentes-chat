@@ -6,9 +6,9 @@
 //! nothing would lead back to the app. The first close says so once, in a notification.
 
 use std::path::Path;
-use std::sync::atomic::{AtomicBool, Ordering::Relaxed};
 #[cfg(target_os = "macos")]
 use std::sync::atomic::AtomicU8;
+use std::sync::atomic::{AtomicBool, Ordering::Relaxed};
 
 use tauri::{AppHandle, Manager};
 use tauri_plugin_notification::NotificationExt;

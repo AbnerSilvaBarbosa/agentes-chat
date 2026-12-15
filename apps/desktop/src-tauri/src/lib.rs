@@ -67,9 +67,11 @@ const WINDOWS: &[&str] = &["popover"];
 
 /// Send a shared update once. The local views listen with their web view label (host/tauri.ts).
 fn emit_to_views<S: Serialize + Clone>(app: &AppHandle, labels: &[&str], event: &str, payload: S) {
-    let _ = app.emit_filter(event, payload, |target| {
-        matches!(target, tauri::EventTarget::Webview { label } if labels.contains(&label.as_str()))
-    });
+    let _ = app.emit_filter(
+        event,
+        payload,
+        |target| matches!(target, tauri::EventTarget::Webview { label } if labels.contains(&label.as_str())),
+    );
 }
 
 /// When the popover last hid because it lost focus: a click on the tray icon blurs it first,
@@ -398,9 +400,7 @@ fn relaunch_args(args: impl Iterator<Item = String>, reopened: bool) -> Vec<Stri
 #[tauri::command]
 async fn runners_list(app: AppHandle) -> Result<Vec<RunnerInfo>, String> {
     // Spawning a child and writing its stdin can briefly hold the map lock. Never wait for it on the UI thread.
-    tauri::async_runtime::spawn_blocking(move || app.state::<Runners>().list())
-        .await
-        .map_err(|e| e.to_string())
+    tauri::async_runtime::spawn_blocking(move || app.state::<Runners>().list()).await.map_err(|e| e.to_string())
 }
 
 /// Off the main thread: writing to a busy runner's stdin pipe must never stall the UI thread.

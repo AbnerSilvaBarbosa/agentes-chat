@@ -124,11 +124,7 @@ fn emit_state(app: &AppHandle, home_id: &str, running: bool, removed: bool) {
         app,
         RUNNER_LISTENERS,
         STATE_EVENT,
-        &StatePayload {
-            home_id: home_id.to_string(),
-            running,
-            removed,
-        },
+        &StatePayload { home_id: home_id.to_string(), running, removed },
     );
 }
 
