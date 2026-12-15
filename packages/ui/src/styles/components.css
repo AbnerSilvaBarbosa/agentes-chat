@@ -810,15 +810,12 @@ html:not([data-pointer]) [data-theme="dark"] {
     --field-ring: var(--focus-ring);
   }
 }
-.ac-input {
+/* Keep the surfaces and states of text fields, prefixed inputs, selects and chip fields together. */
+.ac-input,
+.ac-input-affix,
+.ac-select__trigger,
+.ac-chipfield {
   box-sizing: border-box;
-  height: var(--control-h-md);
-  width: 100%;
-  padding: 0 var(--control-px-md);
-  font: inherit;
-  font-size: var(--control-fs-md);
-  line-height: normal;
-  color: var(--ink);
   background: var(--field-bg);
   border: 1px solid var(--field-line);
   box-shadow: var(--field-relief);
@@ -827,6 +824,15 @@ html:not([data-pointer]) [data-theme="dark"] {
     background-color 0.15s,
     border-color 0.15s,
     box-shadow 0.18s var(--out);
+}
+.ac-input {
+  height: var(--control-h-md);
+  width: 100%;
+  padding: 0 var(--control-px-md);
+  font: inherit;
+  font-size: var(--control-fs-md);
+  line-height: normal;
+  color: var(--ink);
 }
 /* Among a bar's small buttons (`size="sm"`): the ruler's small step, one height, side and corner with them. */
 .ac-input--sm {
@@ -842,19 +848,34 @@ html:not([data-pointer]) [data-theme="dark"] {
 :is(.ac-input, .ac-input-affix input, .ac-searchfield__input) {
   text-overflow: ellipsis;
 }
-.ac-input:hover {
+.ac-input:hover,
+.ac-input-affix:hover,
+.ac-select__trigger:hover,
+.ac-chipfield:hover {
   border-color: var(--field-line-hover);
 }
-.ac-input:focus {
+.ac-input:focus,
+html:not([data-pointer]) .ac-select__trigger:focus-visible,
+.ac-select__trigger[aria-expanded="true"] {
   outline: none;
+}
+.ac-input:focus,
+.ac-input-affix:focus-within,
+html:not([data-pointer]) .ac-select__trigger:focus-visible,
+.ac-select__trigger[aria-expanded="true"],
+.ac-chipfield[data-focus] {
   background: var(--raised);
   border-color: var(--field-line);
   box-shadow: var(--field-focus-lift), var(--field-ring);
 }
-.ac-input[aria-invalid="true"] {
+.ac-input[aria-invalid="true"],
+.ac-input-affix:has(input[aria-invalid="true"]),
+.ac-select__trigger[aria-invalid="true"],
+.ac-chipfield[aria-invalid="true"] {
   border-color: var(--danger);
 }
-.ac-input[aria-invalid="true"]:focus {
+.ac-input[aria-invalid="true"]:focus,
+.ac-chipfield[aria-invalid="true"][data-focus] {
   box-shadow: var(--e2), var(--field-ring-danger);
 }
 .ac-input[readonly] {
@@ -863,10 +884,24 @@ html:not([data-pointer]) [data-theme="dark"] {
 }
 .ac-input:disabled,
 .ac-input-affix:has(input:disabled),
-.ac-searchfield:has(input:disabled) {
-  --field-relief: none;
+.ac-searchfield:has(input:disabled),
+.ac-select__trigger:disabled,
+.ac-chipfield[aria-disabled="true"] {
   border-color: var(--line);
   background: var(--sunken);
+}
+.ac-input:disabled,
+.ac-input-affix:has(input:disabled),
+.ac-select__trigger:disabled,
+.ac-chipfield[aria-disabled="true"] {
+  box-shadow: none;
+}
+.ac-select__trigger:disabled {
+  color: var(--muted);
+}
+.ac-select__trigger:disabled,
+.ac-chipfield[aria-disabled="true"] {
+  cursor: not-allowed;
 }
 /* Off, the words stay readable: Safari fades a disabled field on its own, by text fill and by opacity. */
 :is(.ac-input, .ac-input-affix input, .ac-searchfield__input, .ac-composer textarea):disabled {
@@ -916,29 +951,9 @@ textarea.ac-input:not(:hover, :focus-visible) {
   display: flex;
   align-items: center;
   height: var(--control-h-md);
-  box-sizing: border-box;
   font-size: var(--control-fs-md);
   line-height: normal;
-  border: 1px solid var(--field-line);
-  border-radius: var(--control-r-md);
-  background: var(--field-bg);
-  box-shadow: var(--field-relief);
   overflow: hidden;
-  transition:
-    background-color 0.15s,
-    border-color 0.15s,
-    box-shadow 0.18s var(--out);
-}
-.ac-input-affix:hover {
-  border-color: var(--field-line-hover);
-}
-.ac-input-affix:has(input[aria-invalid="true"]) {
-  border-color: var(--danger);
-}
-.ac-input-affix:focus-within {
-  background: var(--raised);
-  border-color: var(--field-line);
-  box-shadow: var(--field-focus-lift), var(--field-ring);
 }
 /* The prefix starts where a plain field's words do, and runs into the value with no gap: "agentes.chat/acme" reads as
    one address. */
@@ -998,42 +1013,6 @@ textarea.ac-input:not(:hover, :focus-visible) {
   font-weight: 600;
   font-variant-numeric: tabular-nums;
   text-align: center;
-}
-/* Search input with a leading icon */
-
-/* Composer */
-.ac-composer {
-  display: flex;
-  align-items: flex-end;
-  gap: var(--space-2);
-  padding: var(--space-2);
-  background: var(--surface-raised);
-  border: 1px solid var(--line-strong);
-  border-radius: var(--radius-md);
-}
-.ac-composer:focus-within {
-  box-shadow: var(--focus-ring);
-}
-.ac-composer textarea {
-  flex: 1;
-  min-width: 0;
-  border: 0;
-  resize: none;
-  background: transparent;
-  font: inherit;
-  color: var(--ink);
-  padding: var(--space-2);
-  outline: none;
-  max-height: 240px;
-}
-.ac-composer textarea::placeholder {
-  color: var(--ink-muted);
-}
-.ac-composer__hint {
-  margin: 6px 4px 0;
-  font-size: 12px;
-  line-height: 16px;
-  color: var(--ink-muted);
 }
 
 /* Avatar: people are circles, agents are rounded squares with one cut corner */
@@ -2749,42 +2728,13 @@ html:not([data-pointer]) .ac-chip--button:focus-visible {
   gap: var(--space-2);
   width: 100%;
   height: var(--control-h-md);
-  box-sizing: border-box;
   padding: 0 var(--space-3) 0 var(--control-px-md);
   font: inherit;
   font-size: var(--control-fs-md);
   line-height: normal;
   color: var(--ink);
-  background: var(--field-bg);
-  border: 1px solid var(--field-line);
-  box-shadow: var(--field-relief);
-  border-radius: var(--control-r-md);
   cursor: pointer;
   text-align: left;
-  transition:
-    background-color 0.15s,
-    border-color 0.15s,
-    box-shadow 0.18s var(--out);
-}
-.ac-select__trigger:hover {
-  border-color: var(--field-line-hover);
-}
-html:not([data-pointer]) .ac-select__trigger:focus-visible,
-.ac-select__trigger[aria-expanded="true"] {
-  outline: none;
-  background: var(--raised);
-  border-color: var(--field-line);
-  box-shadow: var(--field-focus-lift), var(--field-ring);
-}
-.ac-select__trigger[aria-invalid="true"] {
-  border-color: var(--danger);
-}
-.ac-select__trigger:disabled {
-  cursor: not-allowed;
-  color: var(--muted);
-  border-color: var(--line);
-  background: var(--sunken);
-  box-shadow: none;
 }
 .ac-select__value {
   flex: 1;
@@ -6012,36 +5962,7 @@ html:not([data-pointer]) .ac-token__choice .ac-select__trigger:focus-visible {
   gap: 6px;
   min-height: var(--control-h-md);
   padding: 5px;
-  box-sizing: border-box;
-  background: var(--field-bg);
-  border: 1px solid var(--field-line);
-  box-shadow: var(--field-relief);
-  border-radius: var(--control-r-md);
   cursor: text;
-  transition:
-    background-color 0.15s,
-    border-color 0.15s,
-    box-shadow 0.18s var(--out);
-}
-.ac-chipfield:hover {
-  border-color: var(--field-line-hover);
-}
-.ac-chipfield[data-focus] {
-  background: var(--raised);
-  border-color: var(--field-line);
-  box-shadow: var(--field-focus-lift), var(--field-ring);
-}
-.ac-chipfield[aria-invalid="true"] {
-  border-color: var(--danger);
-}
-.ac-chipfield[aria-invalid="true"][data-focus] {
-  box-shadow: var(--e2), var(--field-ring-danger);
-}
-.ac-chipfield[aria-disabled="true"] {
-  border-color: var(--line);
-  background: var(--sunken);
-  box-shadow: none;
-  cursor: not-allowed;
 }
 /* Its words start where an input's do: the input's padding less the box's 5. */
 .ac-chipfield__input {
@@ -9172,6 +9093,7 @@ html:not([data-pointer]) .ac-react:focus-visible {
     inset 0 1px 0 rgba(255, 255, 255, 0.1), 0 1px 2px rgba(0, 0, 0, 0.18), 0 3px 8px -3px rgba(0, 0, 0, 0.25);
   --composer-rest: rgba(23, 23, 22, 0.06);
   --composer-rest-ink: rgba(23, 23, 22, 0.34);
+  display: flex;
   flex-direction: column;
   align-items: stretch;
   gap: 0;
@@ -9276,14 +9198,21 @@ html:not([data-pointer]) :is([data-theme="dark"] .ac-composer):has(textarea:focu
 .ac-composer[data-wide] textarea {
   padding-inline: calc((var(--composer-btn) - var(--composer-icon)) / 2);
 }
-/* In the column the height comes from the text (Composer measures it); `flex: 1` from the row layout above would
-   pin it to its minimum. */
+/* Composer measures the text to set the height. Let the box grow up to its scroll limit. */
 .ac-composer textarea {
   flex: none;
+  min-width: 0;
+  min-height: var(--composer-row);
+  max-height: 240px;
+  padding: calc((var(--composer-row) - var(--composer-line)) / 2) var(--space-2);
+  border: 0;
+  outline: none;
+  resize: none;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
   font-size: var(--msg-text);
   line-height: var(--composer-line);
-  min-height: var(--composer-row);
-  padding: calc((var(--composer-row) - var(--composer-line)) / 2) var(--space-2);
 }
 /* The placeholder is always one line (Composer drops its tip when the box is narrow): what's still too long ends in
    "…" instead of wrapping into a second line that makes the empty box taller. */
@@ -9298,6 +9227,12 @@ html:not([data-pointer]) :is([data-theme="dark"] .ac-composer):has(textarea:focu
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+.ac-composer__hint {
+  margin: 6px 4px 0;
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--ink-muted);
 }
 /* Context pills: a line of their own over the text's row. */
 .ac-composer__pills {
