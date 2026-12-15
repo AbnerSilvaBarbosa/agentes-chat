@@ -1,8 +1,10 @@
 import { describe, expect, test } from "bun:test";
 import type { WidgetSpec } from "@agenteschat/client";
+import { contrastOf } from "@agenteschat/ui/agent/engine";
 import { exampleWidgetSpec, WIDGET_KINDS } from "@agenteschat/ui/widgets/spec";
-import { exampleWordsOf } from "../../src/features/dashboards/logic";
+import { exampleWordsOf, widgetTones } from "../../src/features/dashboards/logic";
 import { type CardSource, homeCard } from "../../src/features/home-widgets/card";
+import { AGENT_COLORS } from "../../src/features/shared/logic";
 
 const name = (key: string) => key;
 const source: CardSource = {
@@ -33,6 +35,20 @@ describe("the dashboard data on the Home Screen", () => {
       }
     }
     expect(show({ kind: "kpi", prefix: "R$", value: 18420 }, "pt-BR").value).toBe("R$ 18.420");
+  });
+
+  test("highlighted chart labels stay readable in both themes, including custom colors and background updates", () => {
+    const spec: WidgetSpec = { kind: "bars", labels: ["Mon", "Tue"], values: [2, 5], alertIndex: 0 };
+    const w = { ...source, spec, kind: spec.kind };
+    for (const color of [...AGENT_COLORS, "#05057d", "#c3c32d", "#111111", "#ffffff"] as const) {
+      const card = homeCard("pick", w, color, "en", name);
+      expect(contrastOf(card.dark, "#202020")).toBeGreaterThanOrEqual(4.5);
+      expect(contrastOf(card.light, "#ffffff")).toBeGreaterThanOrEqual(4.5);
+      expect(homeCard("pick", w, card, "en", name)).toEqual(card);
+    }
+    const blue = homeCard("pick", w, "sky", "en", name);
+    expect(blue.dark).toBe(widgetTones("sky", true).stroke);
+    expect(blue.light).toBe(widgetTones("sky", false).stroke);
   });
 
   test("shows the latest reading, a bar called out by the agent, and a goal even when it went past 100%", () => {

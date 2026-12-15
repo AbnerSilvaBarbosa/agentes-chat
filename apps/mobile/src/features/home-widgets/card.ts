@@ -1,4 +1,6 @@
 import { type Widget, type WidgetSpec, widgetWaiting } from "@agenteschat/client";
+import { dark, light, type ThemeColors } from "@agenteschat/tokens";
+import { contrastOf, mixHex } from "@agenteschat/ui/agent/engine";
 import { curvePieces } from "@agenteschat/ui/sky/chart";
 import { clipText, kpiText } from "@agenteschat/ui/widgets/spec";
 import { parseDay, shareParts } from "../dashboards/kinds";
@@ -43,6 +45,16 @@ interface Chart {
 
 const line = (s: string) => clipText(previewOf(s), 128);
 const pair = (a: string, b?: string) => [a, b].filter(Boolean).join(" · ");
+
+// Both native views also use the chart stroke for highlighted text. Check the lightest card surface in each
+// theme, keeping the agent's tone when possible. Rechecking a saved card on a background wake is a no-op.
+function readableInk(stroke: string, theme: ThemeColors): string {
+  let ink = stroke;
+  for (let step = 1; step <= 20 && contrastOf(ink, theme.raised2) < 4.5; step++) {
+    ink = mixHex(stroke, theme.ink, step / 20);
+  }
+  return ink;
+}
 
 /** Include zero on a bar chart and use all the height for a trend, even below zero. */
 function series(style: "line" | "bars", values?: number[]): Chart | undefined {
@@ -168,8 +180,8 @@ export function homeCard(
         ? at.toLocaleString(locale, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })
         : "",
     status,
-    light: typeof color === "string" ? widgetTones(color, false).stroke : color.light,
-    dark: typeof color === "string" ? widgetTones(color, true).stroke : color.dark,
+    light: readableInk(typeof color === "string" ? widgetTones(color, false).stroke : color.light, light),
+    dark: readableInk(typeof color === "string" ? widgetTones(color, true).stroke : color.dark, dark),
     ...(typeof color !== "string" && color.agent ? { agent: line(color.agent) } : {}),
     ...(typeof color !== "string" && color.face ? { face: color.face } : {}),
     ...(data.delta ? { delta: data.delta } : {}),
