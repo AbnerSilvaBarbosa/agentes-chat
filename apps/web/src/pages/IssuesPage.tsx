@@ -112,6 +112,7 @@ import {
 import { lookOf } from "@/lib/look";
 import { inPlaceClick } from "@/lib/navigate";
 import { useOpenParam } from "@/lib/open-param";
+import { usePageTitle } from "@/lib/page-title";
 import { publicOrigin } from "@/lib/public-origin";
 import { type ToastText, useToast } from "@/lib/toast";
 import { fitSplit } from "@/lib/work-area";
@@ -173,6 +174,11 @@ export function IssuesPage() {
   const [projectParam, setProjectParam] = useProjectParam();
   const projectsQuery = useIssueProjects(org.id);
   const project = projectOfFilter(projectsQuery.data?.projects, projectParam);
+  // A project's board names it first: "Site novo · Tarefas · Acme".
+  usePageTitle([
+    projectParam === NO_PROJECT ? t("issues.projects.none") : projectParam && project?.name,
+    t("issues.title"),
+  ]);
   const projectAction = useIssueProjectAction(org.id);
   // "Novo projeto", "Editar projeto" and "Excluir projeto", one at a time.
   const [projectDialog, setProjectDialog] = useState<"new" | "edit" | "delete" | null>(null);
