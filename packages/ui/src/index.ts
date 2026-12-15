@@ -579,6 +579,7 @@ export {
   startSky,
 } from "./sky/engine";
 export { FORMING_LOOP_S, formingField } from "./sky/forming";
+export { agentNight, type NightMode, type NightState, nightTones } from "./sky/night";
 export { teamGround, teamSky } from "./sky/team";
 export {
   agentTones,
