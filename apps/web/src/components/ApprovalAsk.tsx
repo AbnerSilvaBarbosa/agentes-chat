@@ -59,7 +59,7 @@ import {
   RefuseBox,
   useApprovalVia,
 } from "@/pages/ApprovalsPage";
-import { type RequestAnswer, RequestCard, RequestMore, RequestResultMark, useExpired } from "./RequestCard";
+import { type RequestAnswer, RequestCard, RequestMore, RequestResultLine, useExpired } from "./RequestCard";
 
 /** The warning line's icon, by what it warns of. */
 const WARNING_ICON: Record<ApprovalWarning, IconName> = {
@@ -552,8 +552,7 @@ function GroupItem({
           className="rq__result"
           data-tone={approval.status === "approved" ? "ok" : approval.status === "refused" ? "danger" : undefined}
         >
-          <p className="rq__result-line ac-iconline">
-            <RequestResultMark done={approval.status === "approved"} refused={approval.status === "refused"} />
+          <RequestResultLine done={approval.status === "approved"} refused={approval.status === "refused"}>
             <span>
               <span className="rq__item-title">{title}</span>
               {" · "}
@@ -562,7 +561,7 @@ function GroupItem({
               </span>
               {!replaced && !place?.waitsOn && approval.result?.notRunAfter ? ` · ${t("approval.line.notRun")}` : null}
             </span>
-          </p>
+          </RequestResultLine>
           {notes.length > 0 && (
             <div className="rq__result-note">
               {notes.map((l) => (

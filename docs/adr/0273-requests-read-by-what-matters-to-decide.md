@@ -223,8 +223,10 @@ round, prototyped and approved, reads every request and every message one way, o
    baseline. This replaces §8 of the first round.
 5. **Compact keeps the name on its words**, the receipt at their end, 8 after them, on the capitals' middle.
 6. **Decided, a request stays its card.** Its title, the agent's why and "Details" stay, and how it ended takes the
-   buttons' place, one quiet line with its mark in its state's color ("Aprovado por você · 16:25"); in Bubbles it
-   stays the agent's bubble. A decided request no longer folds to one line in the stream. What "Details" opens says an
+   buttons' place in one quiet line ("Aprovado por você · 16:25"). The result, reason and remaining actions
+   start at the same edge as the title. A leading check or cross would indent those lines, so only cards outside
+   the conversation keep that icon. This also applies to each request in a group. In Bubbles the request
+   stays in the agent's bubble. A decided request no longer folds to one line in the stream. What "Details" opens says an
    agent's own request (`request_approval`, ADR 0126) by its words alone, never as a tool's values, and the why once
    when the line under the title already shows it whole. The decision stands 8 under what "Details" opened, as from
    the card's sides.

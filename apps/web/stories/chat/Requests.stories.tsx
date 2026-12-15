@@ -276,6 +276,7 @@ const decided =
       },
       why: "You asked for a test of the approval flow: approving or refusing changes nothing.",
       status,
+      reason: status === "refused" ? "Wait for the finance team's review before notifying everyone." : null,
       createdAt: ago(minutes),
       decidedAt: ago(minutes - 1),
       decidedByUserId: me,
@@ -309,7 +310,20 @@ const decided =
 const settled = async () => {
   await waitFor(
     () => {
-      if (document.querySelectorAll(".rq--ended").length < 2) throw new Error("the two decided requests aren't in yet");
+      const cards = document.querySelectorAll(".rq--ended");
+      if (cards.length < 2) throw new Error("the two decided requests aren't in yet");
+      for (const card of cards) {
+        const title = card.querySelector(".rq__top-words");
+        const result = card.querySelector(".rq__result-text");
+        const note = card.querySelector(".rq__result-note p");
+        if (!title || !result || (card.querySelector('[data-tone="danger"]') && !note))
+          throw new Error("Waiting for the decision and reason");
+        const edge = title.getBoundingClientRect().left;
+        for (const line of [result, note]) {
+          if (line && Math.abs(line.getBoundingClientRect().left - edge) > 1)
+            throw new Error("Decision and reason must line up with the request title");
+        }
+      }
     },
     { timeout: 5000 },
   );

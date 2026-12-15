@@ -873,8 +873,7 @@ html:not([data-pointer]) .rq__choice:focus-visible {
 .rq__result[data-tone="danger"] > .rq__result-line {
   color: var(--danger);
 }
-/* In a conversation how it ended reads as the quiet lines over it (ADR 0273, addendum of 2026-12-14, second round):
-   its words muted at the why's size, only its mark in its state's color. */
+/* In a conversation the outcome reads as a quiet line at the same edge as the title and explanation. */
 .rq--titled .rq__result {
   margin-top: var(--space-2);
 }
@@ -885,20 +884,13 @@ html:not([data-pointer]) .rq__choice:focus-visible {
 .rq--titled .rq__result[data-tone] > .rq__result-line {
   color: var(--muted);
 }
-.rq--titled .rq__result[data-tone="ok"] .rq__result-mark {
-  color: var(--ok);
-}
-.rq--titled .rq__result[data-tone="danger"] .rq__result-mark {
-  color: var(--danger);
-}
 /* When, with its dot, is one fact: "· 14 Oct" never splits across lines. */
 .rq__result-time {
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
-/* What it says under that line and what can still be done about it, on the words' edge (past the mark). */
-.rq__result-note,
-.rq__result-acts {
+/* Only a line with an icon has an inset to carry through to its note and actions. */
+.rq__result-line.ac-iconline ~ :is(.rq__result-note, .rq__result-acts) {
   padding-inline-start: calc(var(--rq-end) + var(--icon-gap));
 }
 .rq__result-line > .rq__result-mark {

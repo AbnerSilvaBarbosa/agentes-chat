@@ -210,7 +210,7 @@ describe("the approval card in a conversation", () => {
     );
   });
 
-  test("decided, it keeps what it did and one quiet line of how it ended, its mark in that state's color, no buttons", () => {
+  test("in chat a decision and its reason share the title's edge, alone or grouped", () => {
     const asks = src("chat/asks.tsx");
     const card = fn(asks, "AskCard");
     // What it did stays to read: what it asked for, where it acted, "Details" on the title line; the agent's words and
@@ -225,16 +225,18 @@ describe("the approval card in a conversation", () => {
     expect(card).toContain("{notice && !ended ? <View style={part}>{notice}</View> : null}");
     // How it ended where the buttons were: last, after what it did.
     const folded = between(card, "const last = answer ? (", ") : waits && !foot && !inRow ? (");
-    expect(folded).toContain("<AskResult answer={answer} column={!inRow && (marked || !headless)} quiet={inRow} />");
+    expect(folded).toContain("<AskResult answer={answer} column={!inRow && (marked || !headless)} />");
     expect(folded).not.toContain("styles.edge");
     expect(card.indexOf("{last}")).toBeGreaterThan(card.indexOf("{body ? ("));
     // No sky on a request card: its words are the card's.
     expect(card).not.toContain("<CardSky");
-    // Its mark in its state's color, green when it went through, red when refused, quiet otherwise; in a conversation
-    // its words as quiet as the lines over it, away from one in that color too.
+    // Both group items and individual cards use the row context to leave the entire text column free in chat.
     const result = fn(asks, "AskResult");
     expect(result).toContain("const tone = answer.done ? c.ok : answer.refused ? c.danger : c.muted;");
-    expect(result).toContain("const ink = quiet ? c.muted : tone;");
+    expect(result).toContain("const inRow = useContext(RowPartContext) !== null;");
+    expect(result).toContain("const ink = inRow ? c.muted : tone;");
+    expect(result).toContain("const under = inRow ? undefined :");
+    expect(result).toContain("{inRow ? null : answer.done && answer.celebrate ?");
     expect(result).toContain('name={answer.done ? "check" : "x"} size={RESULT_MARK} color={tone}');
     expect(result).not.toContain("styles.edge");
     // Nothing to decide on it any more, and no hairline over the decision while it waits either. With nothing to
