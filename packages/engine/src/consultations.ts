@@ -28,7 +28,7 @@ import { routineBriefOfRun } from "./background";
 import { BRAIN_PLAN_NAMES, isComputerBrain } from "./brains/types";
 import { type BrakeOutcome, brakeWakes, callableAgents, endsAsking, LATER_JOB, notCallableText } from "./brakes";
 import { canceledBy, stopRun } from "./cancel";
-import { isConfidentialRun, threadIsConfidential } from "./confidential";
+import { isConfidential, isConfidentialRun, threadIsConfidential } from "./confidential";
 import { deliverNotice, publishDelivery } from "./delivery";
 import { INBOX_JOB, startOrJoinRun } from "./dispatch";
 import { isAgentOnlyDm, openAgentDm, personAgentDmKey } from "./dms";
@@ -894,14 +894,10 @@ async function dropWake(db: Executor, row: Pick<AgentConsultationRow, "orgId" | 
 /**
  * The consulted agent's own run on the same person request: started by the
  * asker's trigger message, or still working in the asker's thread. Active →
- * "it's on it, wait"; done → its answer. A failed or canceled run is no reason
- * not to ask. Null when there is none.
+ * "it's on it, wait". For a finished run, share its reply and where it was posted if one is visible.
+ * A failed or canceled run is no reason not to ask. Null when there is none.
  */
-async function sameRequestRun(
-  db: Database,
-  ctx: { orgId: string; channelId: string; threadRootId: string; triggerMessageId: string },
-  targetAgentId: string,
-): Promise<ToolOutput | null> {
+async function sameRequestRun(db: Database, ctx: ToolContext, targetAgentId: string): Promise<ToolOutput | null> {
   const [run] = await db
     .select({
       id: agentRuns.id,
@@ -956,12 +952,43 @@ async function sameRequestRun(
   if (run.status !== "done") return { content: `${working} (run ${run.id}, ${run.status}). ${leave}`, data };
   const [reply] = run.replyMessageId
     ? await db
-        .select({ id: messages.id, channelId: messages.channelId, threadId: messages.threadId, body: messages.body })
+        .select({
+          id: messages.id,
+          channelId: messages.channelId,
+          threadId: messages.threadId,
+          body: messages.body,
+          meta: messages.meta,
+        })
         .from(messages)
-        .where(and(eq(messages.orgId, ctx.orgId), eq(messages.id, run.replyMessageId)))
+        .where(
+          and(
+            eq(messages.orgId, ctx.orgId),
+            eq(messages.channelId, ctx.channelId),
+            eq(messages.id, run.replyMessageId),
+            eq(messages.authorAgentId, targetAgentId),
+            isNull(messages.deletedAt),
+          ),
+        )
     : [];
+  // Done includes a pass, a reaction and a receipt left without an answer. Keep the duplicate-work guard, but
+  // never tell the asker to point people to an answer nobody can see.
+  if (
+    !reply ||
+    isConfidential(reply.meta) ||
+    reply.meta.stepLimit ||
+    reply.meta.brainInterrupted ||
+    reply.meta.bodyCode === "no_reply" ||
+    reply.meta.bodyCode === "no_reply_limit"
+  )
+    return {
+      content: `@${run.handle} finished its turn with no visible reply to share. The request reached it, so don't repeat the work. Check what happened and answer the person here with what you can verify and what is still missing.`,
+      data,
+    };
+  const where =
+    reply.threadId === replyThreadOf(ctx) ? "here" : reply.threadId ? "in another thread" : "in the main timeline";
+  const words = reply.body ? answerText(cutText(reply.body, 4000), run.handle, reply.meta.readOutside === true) : "";
   return {
-    content: `@${run.handle} already answered this person's request here${reply ? ` (${messageLink(ctx.orgId, reply)})` : ""}${reply?.body ? `:\n\n${cutText(reply.body, 4000)}` : "."}\n\nDon't ask it again; build on its answer, and link it if you mention it.`,
+    content: `@${run.handle} already answered this person's request ${where} (${messageLink(ctx.orgId, reply)})${words ? `:\n\n${words}` : "."}\n\nDon't ask it again. Answer the person directly here and link that message if you use it.`,
     data,
   };
 }
