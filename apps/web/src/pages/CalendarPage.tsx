@@ -297,6 +297,7 @@ export function CalendarPage({ day, zone, view: requested }: CalendarLocation & 
       <EventDetails
         item={item}
         event={event}
+        viewZone={viewZone}
         onClose={() => onOpenKey(null)}
         onEdit={() => {
           onOpenKey(null);

@@ -214,20 +214,24 @@ describe("Calendário: views, moves and series", () => {
   test("long meeting links and notes leave the invitation controls in reach", async () => {
     const location = "https://meet.example.com/rooms/product-planning?guest=calendar";
     const description = "Abertura\nResultados\nPerguntas\nPróximos passos";
-    await go((api) =>
-      api.calendar.create(ORG_ID, {
-        title: "Revisão",
-        start: at(15).toISOString(),
-        end: at(16).toISOString(),
-        recurrence: "none",
-        location,
-        description,
-        participants: [{ type: "person", id: "u-walter" }],
-      }),
+    await go(
+      (api) =>
+        api.calendar.create(ORG_ID, {
+          title: "Revisão",
+          start: `${toYmd(today)}T15:00:00Z`,
+          end: `${toYmd(today)}T16:00:00Z`,
+          timezone: "America/Sao_Paulo",
+          recurrence: "none",
+          location,
+          description,
+          participants: [{ type: "person", id: "u-walter" }],
+        }),
+      "?view=week&zone=UTC",
     );
     await click(screen().getByRole("button", { name: "Revisão, 15:00–16:00" }));
     await settle(3);
     const details = within(screen().getByRole("region", { name: "Revisão" }));
+    expect(details.getByText(/15:00–16:00 · UTC$/)).toBeTruthy();
     expect(details.getByRole("link", { name: "meet.example.com" }).getAttribute("href")).toBe(location);
     expect(details.getByRole("radio", { name: "Vou" })).toBeTruthy();
     const note = details.getByText("Descrição").closest("details");
@@ -264,6 +268,7 @@ describe("Calendário: views, moves and series", () => {
       api.calendar.create(ORG_ID, {
         title: "Turno da noite",
         location: "https://example.com/sala",
+        timezone: localZone,
         start: start.toISOString(),
         end: end.toISOString(),
         participants: [],

@@ -7,9 +7,17 @@ import {
   useChannels,
   useIssues,
 } from "@agenteschat/client";
-import { addDays, canEditEvent, eventLink, myRsvp, type RsvpStatus } from "@agenteschat/client/lib/calendar";
+import {
+  addDays,
+  canEditEvent,
+  eventLink,
+  eventZoneNote,
+  myRsvp,
+  type RsvpStatus,
+} from "@agenteschat/client/lib/calendar";
 import { errorText } from "@agenteschat/client/lib/errors";
 import { formatTime, toYmd } from "@agenteschat/client/lib/format";
+import { browserTimezone } from "@agenteschat/client/lib/routines";
 import { useLocalSearchParams } from "expo-router";
 import { useTranslation } from "react-i18next";
 import { Platform, StyleSheet, View } from "react-native";
@@ -264,7 +272,9 @@ function whenOf(
   }
   return {
     day: days(new Date(e.start), new Date(e.end)),
-    time: t("mobile.calendar.timeRange", { from: formatTime(locale, e.start), to: formatTime(locale, e.end) }),
+    time:
+      t("mobile.calendar.timeRange", { from: formatTime(locale, e.start), to: formatTime(locale, e.end) }) +
+      eventZoneNote(e, browserTimezone() || "UTC", locale),
   };
 }
 

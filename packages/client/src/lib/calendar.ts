@@ -1,6 +1,8 @@
+import { offsetMinutes } from "@agenteschat/ui/timezones";
 import type { Actor, CalendarEvent, CalendarProposal, CalendarRange, RoutineTarget } from "../api/types";
 import { formatTime, toYmd, uses12h } from "./format";
 import { can } from "./permissions";
+import { timezoneName } from "./routines";
 
 export { uses12h };
 
@@ -34,6 +36,20 @@ export function eventLink(location?: string | null) {
   } catch {
     return null;
   }
+}
+
+/** The card uses the calendar's clock and the editor uses the event's. Label the former when they differ. */
+export function eventZoneNote(
+  event: Pick<CalendarEvent, "allDay" | "timezone" | "start" | "end">,
+  viewZone: string,
+  locale: string,
+) {
+  if (event.allDay || !event.timezone || event.timezone === viewZone) return "";
+  const different = [event.start, event.end].some((iso) => {
+    const at = new Date(iso);
+    return offsetMinutes(viewZone, at) !== offsetMinutes(event.timezone, at);
+  });
+  return different ? ` · ${timezoneName(viewZone, locale)}` : "";
 }
 
 /** Pixels per hour in the day/week grid. */

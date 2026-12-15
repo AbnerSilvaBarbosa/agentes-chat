@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import type { CalendarEvent } from "../src/api/types";
-import { canEditEvent, toItems } from "../src/lib/calendar";
+import { canEditEvent, eventZoneNote, toItems } from "../src/lib/calendar";
 import {
   eventFields,
   eventPreset,
@@ -35,6 +35,13 @@ const daily: CalendarEvent = {
 };
 
 describe("event form", () => {
+  test("details name the calendar's clock only when the event editor will show different hours", () => {
+    expect(eventZoneNote(daily, "UTC", "pt-BR")).toBe(" · UTC");
+    expect(eventZoneNote(daily, zone, "pt-BR")).toBe("");
+    expect(eventZoneNote(daily, "America/Argentina/Buenos_Aires", "pt-BR")).toBe("");
+    expect(eventZoneNote({ ...daily, allDay: true }, "UTC", "pt-BR")).toBe("");
+  });
+
   test("creation uses the grid's zone and keeps a meeting's length across midnight", () => {
     const fields = eventFields(draft, zone);
     expect(saveEvent(fields, null, owner.id).input).toMatchObject({

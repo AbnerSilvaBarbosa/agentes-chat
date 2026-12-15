@@ -4,6 +4,7 @@ import {
   type CalItem,
   canEditEvent,
   eventLink,
+  eventZoneNote,
   myRsvp,
   sameDay,
   shortDay,
@@ -33,6 +34,7 @@ function eventWhen(locale: string, item: CalItem, allDay: string) {
 export function EventDetails({
   item,
   event,
+  viewZone,
   onClose,
   onEdit,
   onDelete,
@@ -41,6 +43,7 @@ export function EventDetails({
 }: {
   item: CalItem;
   event: CalendarEvent;
+  viewZone: string;
   onClose: () => void;
   onEdit: () => void;
   onDelete: () => void;
@@ -112,7 +115,10 @@ export function EventDetails({
       <div className="cal-event__facts">
         <span className="ac-iconline cal-details__row tabular">
           <Icon name="calendar" size={16} tone="muted" />
-          <span>{eventWhen(i18n.language, item, t("calendar.allDay"))}</span>
+          <span>
+            {eventWhen(i18n.language, item, t("calendar.allDay"))}
+            {eventZoneNote(event, viewZone, i18n.language)}
+          </span>
         </span>
         {item.recurring && (
           <span className="ac-iconline cal-details__row">
