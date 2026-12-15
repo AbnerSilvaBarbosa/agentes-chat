@@ -6417,6 +6417,17 @@ export const en = {
     seeChange: "See the change",
     seeScreen: "See the screen",
     otherAnswer: "Another answer",
+    /** The request dock over the composer (`RequestDock`): what waits for the viewer, and its controls. */
+    dock: {
+      label_one: "A request waiting for you",
+      label_other: "{{count}} requests waiting for you",
+      count: "{{at}} of {{count}}",
+      previous: "Previous request",
+      next: "Next request",
+      fold: "Fold the request",
+      unfold: "Open the request",
+      below: "View",
+    },
     /** The activity bar above the composer while a request is out of view. */
     bar: {
       approval: "<b>{{name}}</b> is waiting for your approval",
@@ -21089,6 +21100,9 @@ export const en = {
         textSizeHelp: "Of messages, in every conversation and on all your devices",
         fullMessages: "Show full messages",
         fullMessagesHelp: "Show long messages without “See more”, in every conversation and on all your devices",
+        dockRequests: "Requests above the message box",
+        dockRequestsHelp:
+          "Approvals and questions waiting for you stay above the message box, with a line in the conversation",
         /** On the phone, under the text size slider: the choice sizes the whole app, on top of the system's own setting. */
         textSizePhone: "Applies to the whole app, on top of your phone's text size",
         textXs: "Smaller",

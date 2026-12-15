@@ -9231,6 +9231,23 @@ html:not([data-pointer]) .ac-react:focus-visible {
   box-shadow: var(--focus-ring);
 }
 
+/* The composer's crisp hairline and short shadow (with the focus the line darkens and the card doesn't balloon), on the
+   root: what floats over it with its look takes them too (a conversation's request dock). Dark: its shadow doesn't read
+   on the near-black page, so it keeps a field's edge. */
+:root {
+  --composer-edge: rgba(23, 23, 22, 0.1);
+  --composer-edge-focus: rgba(23, 23, 22, 0.17);
+  --composer-top: var(--top);
+  --composer-shadow: 0 1px 2px rgba(23, 23, 22, 0.05), 0 12px 32px -16px rgba(23, 23, 22, 0.18);
+  --composer-shadow-focus: 0 1px 2px rgba(23, 23, 22, 0.06), 0 16px 40px -18px rgba(23, 23, 22, 0.26);
+}
+[data-theme="dark"] {
+  --composer-edge: var(--field-line);
+  --composer-edge-focus: var(--field-line-hover);
+  --composer-top: var(--field-top);
+  --composer-shadow: 0 1px 2px var(--field-shade), 0 12px 32px -16px rgba(0, 0, 0, 0.7);
+  --composer-shadow-focus: 0 1px 2px rgba(0, 0, 0, 0.45), 0 16px 40px -18px rgba(0, 0, 0, 0.85);
+}
 /* Composer: the floating card at the center of the app, a capsule on one line. Its buttons are circles (36, glyphs 18)
    with a soft face of their own, so each reads as a button at rest; send is the one in the ink. The card's corner is a
    circle's plus the room around it (26), so the corners follow the buttons, and it keeps it as two bands. */
@@ -9247,12 +9264,6 @@ html:not([data-pointer]) .ac-react:focus-visible {
   /* Its files' tiles, `--space-2` in from the corner, and their icons 6 in from theirs. */
   --composer-file-r: calc(var(--composer-r) - var(--space-2));
   --composer-file-icon-r: calc(var(--composer-file-r) - 6px);
-  /* A crisp hairline and a short shadow; with the focus the line darkens and the card doesn't balloon. */
-  --composer-edge: rgba(23, 23, 22, 0.1);
-  --composer-edge-focus: rgba(23, 23, 22, 0.17);
-  --composer-top: var(--top);
-  --composer-shadow: 0 1px 2px rgba(23, 23, 22, 0.05), 0 12px 32px -16px rgba(23, 23, 22, 0.18);
-  --composer-shadow-focus: 0 1px 2px rgba(23, 23, 22, 0.06), 0 16px 40px -18px rgba(23, 23, 22, 0.26);
   /* The buttons' face, and send: a key in the ink with something to send, a quiet circle without. */
   --composer-face: rgba(23, 23, 22, 0.05);
   --composer-face-hover: rgba(23, 23, 22, 0.09);
@@ -9278,11 +9289,6 @@ html:not([data-pointer]) .ac-react:focus-visible {
 }
 /* The capsule has the same rim as a field and casts its own longer shadow over the conversation. */
 [data-theme="dark"] .ac-composer {
-  --composer-edge: var(--field-line);
-  --composer-edge-focus: var(--field-line-hover);
-  --composer-top: var(--field-top);
-  --composer-shadow: 0 1px 2px var(--field-shade), 0 12px 32px -16px rgba(0, 0, 0, 0.7);
-  --composer-shadow-focus: 0 1px 2px rgba(0, 0, 0, 0.45), 0 16px 40px -18px rgba(0, 0, 0, 0.85);
   --composer-face: rgba(255, 255, 255, 0.07);
   --composer-face-hover: rgba(255, 255, 255, 0.12);
   --composer-key: linear-gradient(180deg, #fbfbf9 0%, #e4e4e0 100%);

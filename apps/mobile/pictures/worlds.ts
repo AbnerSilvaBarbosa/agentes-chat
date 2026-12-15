@@ -1727,6 +1727,43 @@ export const WORLDS: Record<string, World> = {
     prepare: teamApi,
   },
   work: workWorld,
+  /**
+   * #eng with three requests waiting for Walter (Ada's merge, Atlas's deploy, Ada's email): the dock above the composer
+   * stacks them, each message keeping a stub that brings its request forward.
+   */
+  dock: {
+    ...workWorld,
+    state: (state) => {
+      const s = work(state);
+      const at = (minutes: number) => new Date(NOW.getTime() - minutes * 60_000).toISOString();
+      const post = (id: string, approvalId: string, title: string, agentId: string, minutes: number) => {
+        const a = s.approvals.find((x) => x.id === approvalId);
+        if (!a) return;
+        Object.assign(a, { messageId: id, threadId: null, status: "pending", canDecide: true, createdAt: at(minutes) });
+        s.messages.push({
+          id,
+          channelId: ENG_ID,
+          threadId: null,
+          author: { type: "agent", id: agentId },
+          body: `Approval request: ${title}`,
+          mentionedAgentIds: [],
+          agentRunId: a.runId,
+          meta: { approvalId, bodyCode: "approval_request", bodyParams: { title } },
+          createdAt: at(minutes),
+        } as (typeof s.messages)[number]);
+      };
+      post("msg-deploy", "ap-deploy", "Run deploy workflow", ATLAS_ID, 40);
+      post("msg-email", EMAIL_APPROVAL_ID, "Send the weekly report to Bento", ADA_ID, 30);
+      // On a running clock (a build to film it in), #eng and its requests are as recent as on the frozen one: an
+      // approval over a day old no longer waits. Frozen, the shift is nothing.
+      const shift = Date.now() - NOW.getTime();
+      const moved = (t: string) => new Date(Date.parse(t) + shift).toISOString();
+      for (const m of s.messages) if (m.channelId === ENG_ID) m.createdAt = moved(m.createdAt);
+      for (const a of s.approvals)
+        if (a.channelId === ENG_ID) Object.assign(a, { createdAt: moved(a.createdAt), expiresAt: moved(a.expiresAt) });
+      return s;
+    },
+  },
   member: { ...workWorld, state: member, prepare: memberApi, made: memberMade },
   worst: { ...workWorld, state: worst },
   "worst-de": { ...workWorld, state: worst, locale: "de" },

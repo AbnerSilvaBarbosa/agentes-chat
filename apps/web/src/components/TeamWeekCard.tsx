@@ -48,6 +48,7 @@ import { AgentAvatar } from "@/components/AgentAvatar";
 import { isReviewing, ProposalAction, proposalOutcome } from "@/components/ChatCards";
 import { useOrg } from "@/components/org-context";
 import { WaitMark } from "@/components/RequestCard";
+import { RequestDockProvider } from "@/components/RequestDock";
 import { CardApproval } from "@/components/RightHandApprovalsCard";
 import { TeamWeekSchedule } from "@/components/TeamWeekSchedule";
 import { useDirectory } from "@/hooks/useDirectory";
@@ -372,11 +373,14 @@ function PlaceRow({
         </span>
       </div>
       {asks && showing && (
-        <div id={list} className="tw__approvals">
-          {asks.map((id) => (
-            <CardApproval key={id} id={id} />
-          ))}
-        </div>
+        // Opened under the row that counts them, in the week's summary: none of them docks over the composer.
+        <RequestDockProvider value={null}>
+          <div id={list} className="tw__approvals">
+            {asks.map((id) => (
+              <CardApproval key={id} id={id} />
+            ))}
+          </div>
+        </RequestDockProvider>
       )}
     </>
   );

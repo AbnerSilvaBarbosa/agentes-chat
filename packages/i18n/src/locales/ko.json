@@ -5444,6 +5444,15 @@
     "seeChange": "변경 내용 보기",
     "seeScreen": "화면 보기",
     "otherAnswer": "다른 답변",
+    "dock": {
+      "label_other": "회원님을 기다리는 요청 {{count}}개",
+      "count": "{{at}} / {{count}}",
+      "previous": "이전 요청",
+      "next": "다음 요청",
+      "fold": "요청 접기",
+      "unfold": "요청 열기",
+      "below": "보기"
+    },
     "bar": {
       "approval": "<b>{{name}}</b>이(가) 승인을 기다려요",
       "secret": "<b>{{name}}</b>이(가) 비밀 정보를 기다려요",
@@ -19070,6 +19079,8 @@
         "textSizeHelp": "메시지 글자예요. 모든 대화와 내 모든 기기에 적용돼요",
         "fullMessages": "메시지 전체 보기",
         "fullMessagesHelp": "긴 메시지를 “더 보기” 없이 보여줘요. 모든 대화와 내 모든 기기에 적용돼요",
+        "dockRequests": "메시지 입력란 위에 요청 표시",
+        "dockRequestsHelp": "나를 기다리는 승인과 질문이 메시지 입력란 위에 남고, 대화에는 한 줄이 표시됩니다",
         "textSizePhone": "휴대폰의 글자 크기 설정에 더해 앱 전체에 적용돼요",
         "textXs": "더 작게",
         "textSm": "작게",
