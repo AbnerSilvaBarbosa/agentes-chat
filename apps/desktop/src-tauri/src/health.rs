@@ -6,7 +6,7 @@
 use std::io::Write;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::{mpsc, Arc, Condvar, Mutex, OnceLock};
+use std::sync::{mpsc, Mutex, OnceLock};
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 use tauri::{AppHandle, Manager};
@@ -109,8 +109,8 @@ pub fn start(app: &AppHandle) {
 /// Asks the main thread for an empty turn and logs every answer that took longer than `STALL`.
 /// While hidden/unfocused, backs off to `IDLE_POLL` so the OS GUI run loop can sleep (App Nap / C-states).
 fn watch(app: &AppHandle) {
-    let ping = Arc::new((Mutex::new(0u64), Condvar::new()));
-    let mut seq = 0u64;
+    // Only one ping at a time. Reuse its slot, and never make the UI wait for the watcher.
+    let (tx, rx) = mpsc::sync_channel(1);
     loop {
         let interval = if ACTIVE.load(Ordering::Relaxed) { STALL } else { IDLE_POLL };
         let slept = Instant::now();
@@ -119,40 +119,31 @@ fn watch(app: &AppHandle) {
         if slept.elapsed() > interval * 2 {
             continue;
         }
-        seq = seq.wrapping_add(1);
-        let expected = seq;
-        let reply = Arc::clone(&ping);
+        let reply = tx.clone();
         let asked = Instant::now();
         if app
             .run_on_main_thread(move || {
-                let (lock, cvar) = &*reply;
-                if let Ok(mut done) = lock.lock() {
-                    *done = expected;
-                    cvar.notify_one();
-                }
+                let _ = reply.try_send(());
             })
             .is_err()
         {
             return;
         }
-        let (lock, cvar) = &*ping;
-        let Ok(mut done) = lock.lock() else { return };
-        let (guard, _) = cvar.wait_timeout_while(done, STALL, |d| *d != expected).unwrap_or_else(|e| e.into_inner());
-        done = guard;
-        if *done == expected {
+        if rx.recv_timeout(STALL).is_ok() {
             continue;
         }
         let doing = last();
-        let (guard, _) =
-            cvar.wait_timeout_while(done, STUCK - STALL, |d| *d != expected).unwrap_or_else(|e| e.into_inner());
-        done = guard;
-        if *done == expected {
+        let answered = match rx.recv_timeout(STUCK - STALL) {
+            Ok(()) => true,
+            Err(mpsc::RecvTimeoutError::Disconnected) => return,
+            Err(mpsc::RecvTimeoutError::Timeout) => {
+                note(app, &stall_line(asked.elapsed(), &doing, false));
+                rx.recv().is_ok()
+            }
+        };
+        if answered {
             note(app, &stall_line(asked.elapsed(), &doing, true));
-            continue;
         }
-        note(app, &stall_line(asked.elapsed(), &doing, false));
-        let _ = cvar.wait_while(done, |d| *d != expected);
-        note(app, &stall_line(asked.elapsed(), &doing, true));
     }
 }
 
