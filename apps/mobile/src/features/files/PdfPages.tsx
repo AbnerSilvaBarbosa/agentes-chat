@@ -1,8 +1,9 @@
 import type { ArtifactDetail } from "@agenteschat/client";
+import { useQuery } from "@tanstack/react-query";
 import { memo, useCallback, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { FlatList, Pressable, StyleSheet, useWindowDimensions, View } from "react-native";
-import { type PageDim, PdfView } from "react-native-pdf-light";
+import { type PageDim, PdfUtil, PdfView } from "react-native-pdf-light";
 import { type SharedValue, useSharedValue } from "react-native-reanimated";
 import { haptics, SCREEN_X, Text } from "@/ui";
 import { useMediaPins, useOpenFileTalk, useRevealHere } from "../live-files/talk/hooks";
@@ -10,8 +11,10 @@ import { commentSelection, draftPin, type MediaPin, pagePins, pinUnder, pointMar
 import { PicturePins } from "../live-files/talk/PicturePins";
 import { useTalkAbout } from "../live-files/talk/store";
 import { LoadFailed } from "../shared/FirstUse";
-import { useColors, useMeId } from "../shared/hooks";
+import { useColors, useMeId, useOrgId } from "../shared/hooks";
+import { pdfCopyKey } from "./logic";
 import { PageBones } from "./PageBones";
+import { readablePages } from "./pdf";
 import { usePdfCopy } from "./pdf-preview";
 
 /** Between two pages, and above the first and under the last. */
@@ -32,10 +35,30 @@ export function PdfPages({ detail }: { detail: ArtifactDetail }) {
   const { width } = useWindowDimensions();
   // The copy its cards' first page was drawn from, when one was (`usePdfCopy`): one download for both.
   const copy = usePdfCopy(detail);
+  const orgId = useOrgId();
+  const path = copy.data?.path;
+  // Only opening the document reads every page. On Android this holds the native PDF lock until it finishes.
+  const pages = useQuery({
+    queryKey: [...pdfCopyKey(orgId, detail.id, detail.shownVersion), "sizes"],
+    queryFn: async () => {
+      if (!path) throw new Error("no PDF");
+      const sizes = await PdfUtil.getPageSizes(path);
+      if (!readablePages(sizes)) throw new Error("invalid PDF pages");
+      return sizes;
+    },
+    enabled: !!path,
+    staleTime: Number.POSITIVE_INFINITY,
+    retry: false,
+  });
+  const retry = async () => {
+    // The system may have removed the cached file since a card first showed it.
+    const fresh = await copy.refetch();
+    if (fresh.isSuccess && pages.isError) await pages.refetch();
+  };
   const pageWidth = Math.max(0, width - SCREEN_X * 2);
   const heights = useMemo(
-    () => (copy.data?.sizes ?? []).map((s) => (s.width > 0 ? Math.round((pageWidth * s.height) / s.width) : pageWidth)),
-    [copy.data, pageWidth],
+    () => (pages.data ?? []).map((s) => Math.max(1, Math.round((pageWidth * s.height) / s.width))),
+    [pages.data, pageWidth],
   );
   const offsets = useMemo(() => {
     let at = GAP;
@@ -73,14 +96,15 @@ export function PdfPages({ detail }: { detail: ArtifactDetail }) {
       list.current?.scrollToOffset({ offset: Math.max(0, (offsets[page - 1] ?? 0) - GAP), animated: true });
   });
 
-  if (copy.isError)
+  if (copy.isError || pages.isError)
     return (
       <View style={[styles.middle, { backgroundColor: c.grouped }]}>
-        <LoadFailed onRetry={() => void copy.refetch()} />
+        <LoadFailed title={t("mobile.files.talk.pdfFailed")} onRetry={() => void retry()} />
       </View>
     );
   if (!copy.data) return <PageBones />;
-  const { path, sizes } = copy.data;
+  if (!pages.data || !path) return <PageBones />;
+  const sizes = pages.data;
   return (
     <View style={styles.fill}>
       <FlatList

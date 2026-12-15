@@ -9,6 +9,7 @@ import {
   pdfCopyKey,
   pdfPreviewable,
 } from "../../src/features/files/logic";
+import { completePdf, readablePages } from "../../src/features/files/pdf";
 
 const src = (file: string) => readFileSync(join(import.meta.dir, "../../src", file), "utf8");
 
@@ -85,5 +86,24 @@ describe("a PDF's first page on its cards", () => {
     expect(tab).toContain("const still = useStillList({ onScrollBeginDrag, onScrollEnd });");
     expect(tab).toMatch(/onMomentumScrollEnd: titled\.onMomentumScrollEnd,\s*onScrollEnd,/);
     expect(tab.match(/ended\?\.\(\);/g)).toHaveLength(2);
+  });
+});
+
+describe("the full PDF reader", () => {
+  test("a partial cache entry needs a fresh download even when it has bytes", () => {
+    expect(completePdf(null, 200)).toBe(false);
+    expect(completePdf(0, 0)).toBe(false);
+    expect(completePdf(120, 200)).toBe(false);
+    expect(completePdf(201, 200)).toBe(false);
+    expect(completePdf(200, 200)).toBe(true);
+  });
+  test("zero pages or broken dimensions show a failure instead of an empty list", () => {
+    const first = { width: 500, height: 900 };
+    expect(readablePages([first, { width: 500, height: 250 }])).toBe(true);
+    expect(readablePages([])).toBe(false);
+    for (const bad of [0, -1, Number.NaN, Number.POSITIVE_INFINITY]) {
+      expect(readablePages([first, { width: bad, height: 300 }])).toBe(false);
+      expect(readablePages([first, { width: 500, height: bad }])).toBe(false);
+    }
   });
 });
