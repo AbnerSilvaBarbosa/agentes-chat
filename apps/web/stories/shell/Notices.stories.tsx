@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, userEvent, waitFor, within } from "storybook/test";
+import type { AppServices } from "@/app/providers";
 import { island } from "@/lib/island";
 import { ADA_ID, GENERAL_ID } from "../../test/fake-api";
 import { notification } from "../../test/fakes/notifications";
@@ -271,11 +272,12 @@ export const IslandChoices: StoryObj = {
 
 export const IslandReply: StoryObj = {
   ...screen(path, {
-    play: async () => {
+    play: async ({ loaded }) => {
+      const { services } = loaded.app as { services: AppServices };
       arrive(reply());
       await openIsland();
       const row = within(document.querySelector(".ni__item") as HTMLElement);
-      await userEvent.click(row.getByRole("button", { name: example("Reply", "Responder", "Antworten") }));
+      await userEvent.click(row.getByRole("button", { name: services.i18n.t("island.reply") }));
       await userEvent.type(
         await row.findByRole("textbox"),
         example("I can check it now.", "Posso conferir agora.", "Ich kann das jetzt prüfen."),
