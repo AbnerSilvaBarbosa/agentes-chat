@@ -28,11 +28,12 @@ export interface SnapshotStorage {
   remove(): Promise<void>;
   /**
    * Optional per-conversation storage (tier 2): keeps each chat's messages, threads, consultations, and cards in its
-   * own key so cold start parses only the lightweight home shell (`read`/`readNow`) and each chat hydrates
-   * synchronously on demand (`hydrateChat`) in under a millisecond.
+   * own key so cold start parses only the lightweight home shell. A chat outside the initial memory
+   * budget can still arrive from disk while the server request is in flight.
    */
   chats?: {
     readNow(chat: string): string | null;
+    read?(chat: string): Promise<string | null>;
     write(chat: string, value: string): Promise<void>;
     remove(chat: string): Promise<void>;
   };
@@ -511,7 +512,9 @@ export function createSnapshot(qc: QueryClient, storage: SnapshotStorage, option
   return {
     /** Puts the saved snapshot in the cache; false when there was none (or it was too old, or another version). */
     async restore(): Promise<boolean> {
+      const at = wipes;
       const raw = await storage.read().catch(() => null);
+      if (at !== wipes) return false;
       const snapshot = readSnapshot(raw);
       if (!snapshot) {
         if (raw) await wipe();
@@ -530,8 +533,8 @@ export function createSnapshot(qc: QueryClient, storage: SnapshotStorage, option
     },
 
     /**
-     * Synchronously hydrates a single chat's tier-2 snapshot into the query cache (messages, threads, consultations,
-     * roster, and cards) in under a millisecond. Returns true if data was hydrated.
+     * Returns true for an immediate hit. Start a single cold read for an indexed chat on a miss.
+     * The user can leave, change accounts or get a fresh answer from the server before that read lands.
      */
     hydrateChat(orgId: string, channelId: string): boolean {
       const chatStore = storage.chats;
@@ -539,15 +542,31 @@ export function createSnapshot(qc: QueryClient, storage: SnapshotStorage, option
       const chat = `${orgId}/${channelId}`;
       if (hydratedChats.has(chat)) return false;
       hydratedChats.add(chat);
-      if (qc.getQueryData(["org", orgId, "channel", channelId, "messages"]) !== undefined) return false;
-      const raw = chatStore.readNow(chat);
-      const saved = readChatSnapshot(raw, owner);
-      if (!saved) {
-        if (raw) void chatStore.remove(chat).catch(() => {});
-        return false;
+      const key = ["org", orgId, "channel", channelId, "messages"];
+      if (qc.getQueryData(key) !== undefined) return false;
+      const who = owner;
+      const restoreChat = (raw: string | null) => {
+        const saved = readChatSnapshot(raw, who);
+        if (!saved) {
+          if (raw) void chatStore.remove(chat).catch(() => {});
+          return false;
+        }
+        hydrateState(saved.state, !keepAges || revalidated);
+        return true;
+      };
+      const warm = chatStore.readNow(chat);
+      if (warm !== null) return restoreChat(warm);
+      if (chatStore.read && chatIndex.includes(chat)) {
+        const at = wipes;
+        void chatStore
+          .read(chat)
+          .then((raw) => {
+            if (at !== wipes || owner !== who || currentOwner() !== who || !chatIndex.includes(chat)) return;
+            if (qc.getQueryData(key) === undefined) restoreChat(raw);
+          })
+          .catch(() => {});
       }
-      hydrateState(saved.state, !keepAges || revalidated);
-      return true;
+      return false;
     },
 
     /** Chat keys (`<orgId>/<channelId>`) known to be persisted in tier-2 storage, most recent first. */

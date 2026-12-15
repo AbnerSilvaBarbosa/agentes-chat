@@ -521,6 +521,51 @@ test("a tiered save dehydrates once and writes a shared card only to the chats t
   }
 });
 
+test("an indexed cold chat reads once, never overtakes fresh messages and cannot survive a wipe", async () => {
+  const qc = new QueryClient();
+  const blobs = new Map<string, string>();
+  const reads: string[] = [];
+  const pending: (() => void)[] = [];
+  const store: SnapshotStorage = {
+    ...memory(),
+    chats: {
+      readNow: () => null,
+      read: (chat) => {
+        reads.push(chat);
+        const captured = blobs.get(chat) ?? null;
+        return new Promise((resolve) => pending.push(() => resolve(captured)));
+      },
+      write: async (chat, value) => {
+        blobs.set(chat, value);
+      },
+      remove: async (chat) => {
+        blobs.delete(chat);
+      },
+    },
+  };
+  qc.setQueryData(keys.me, me("u1"));
+  for (const channelId of ["c1", "c2", "c3"]) {
+    qc.setQueryData(keys.messages("o1", channelId), [msg("saved", { channelId })]);
+  }
+  await createSnapshot(qc, store).flush();
+  const next = new QueryClient();
+  const saved = createSnapshot(next, store);
+  expect(await saved.restore()).toBe(true);
+  for (const channel of ["c1", "c1", "c2", "c3", "absent"]) expect(saved.hydrateChat("o1", channel)).toBe(false);
+  expect(reads).toEqual(["o1/c1", "o1/c2", "o1/c3"]);
+  pending[0]?.();
+  await tick();
+  expect(next.getQueryData(keys.messages("o1", "c1"))).toEqual([msg("saved")]);
+  next.setQueryData(keys.messages("o1", "c2"), [msg("server")]);
+  pending[1]?.();
+  await tick();
+  expect(next.getQueryData(keys.messages("o1", "c2"))).toEqual([msg("server")]);
+  await saved.wipe();
+  pending[2]?.();
+  await tick();
+  expect(next.getQueryData(keys.messages("o1", "c3"))).toBeUndefined();
+});
+
 test("tiered snapshot keeps the startup shell lightweight and hydrates each chat synchronously on demand", async () => {
   let shell: string | null = null;
   const chatBlobs = new Map<string, string>();
