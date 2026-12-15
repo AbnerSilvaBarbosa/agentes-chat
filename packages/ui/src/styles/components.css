@@ -10951,7 +10951,7 @@ html:not([data-pointer]) .ac-msg:focus-within .ac-react--add,
   flex: none;
 }
 /* With no row leading with a mark, no empty column for one. */
-.ac-palette__list:not(:has(.ac-palette__mark:not(:empty))) .ac-palette__mark {
+.ac-palette__list:not([data-has-marks]) .ac-palette__mark {
   display: none;
 }
 /* The name, then what or where it is, on one line: the place gives way first ("…"), the name only past the row's width,
