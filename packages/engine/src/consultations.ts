@@ -2913,8 +2913,6 @@ async function exchangeMessages(
             isNull(messages.deletedAt),
             gte(messages.createdAt, new Date(Math.min(...exchanges.flatMap((e) => e.since?.getTime() ?? [])))),
             or(...inScope),
-            // The same result may also be on the main timeline. The exchange shows only the original.
-            sql`not (${messages.meta} ? 'handOffResult')`,
             ...(ids.length > 0 ? [notInArray(messages.id, ids)] : []),
           ),
         )

@@ -209,6 +209,9 @@ describe("ask_agent", () => {
       expect(thread.at(-1)?.body).toBe(final);
       if (place === "DM" || place === "channel") {
         expect(mainReplies.map((m) => m.body)).toEqual([final]);
+        // A returned answer stands on its own. Only the thread message groups with the run and its work.
+        expect(mainReplies[0]?.agentRunId).toBeNull();
+        expect(thread.at(-1)?.agentRunId).toBeTruthy();
         expect(mainReplies[0]?.meta).toMatchObject({
           replyTo: { messageId: ask.id },
           handOffResult: { fromMessageId: thread.at(-1)?.id },
@@ -1878,8 +1881,12 @@ describe("tell_agent: what comes of work handed off comes back by itself (ADR 00
       (m) => m.author.type === "agent",
     );
     expect(main).toHaveLength(1);
+    // Both apps fold the consulted run's words into the exchange. The returned message must stay visible
+    // when consultation data loads, including if a later message from the coordinator is already on screen.
+    expect(report?.agentRunId).toBe(row?.targetRunId);
     expect(main[0]).toMatchObject({
       author: { id: infra.id },
+      agentRunId: null,
       body: "Taxa de erro em 0,1%, normal.",
       meta: { replyTo: { messageId: await firstAsk() }, handOffResult: { fromMessageId: report?.id } },
     });

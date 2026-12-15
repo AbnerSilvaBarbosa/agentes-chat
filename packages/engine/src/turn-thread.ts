@@ -6,6 +6,7 @@ import { FOLLOW_UP_JOB } from "./follow-through";
 import { handOffRequest, insertMessage, type PostedMessage } from "./messages";
 import { type ArtifactLink, withArtifacts } from "./run-tools";
 import type { AgentRun } from "./runs";
+import { runStretchOf } from "./stretch";
 
 /**
  * A run that answered in a thread of its own (`reply_in_thread`: under the message that asked it in a channel that
@@ -170,7 +171,11 @@ export async function postHandOffResult(
     author: {
       type: "agent",
       agentId: single && first.authorAgentId ? first.authorAgentId : run.agentId,
-      runId: single && first.agentRunId ? first.agentRunId : run.id,
+      // A separate message for the person. Both apps fold messages with the delegate's run id into the
+      // exchange. Keep that link on the original and apply the coordinator's confidentiality guard here.
+      runId: null,
+      forRunId: run.id,
+      stretchId: runStretchOf(run),
       hop: single ? first.hop : run.hop,
     },
     body,
