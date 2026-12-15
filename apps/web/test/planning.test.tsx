@@ -1232,12 +1232,13 @@ describe("Calendário", () => {
 });
 
 describe("sidebar", () => {
-  test("Issues, Rotinas and Calendário are in the workspace navigation", async () => {
-    await go("issues");
+  test("Routines shares the calendar entry unless pinned separately", async () => {
+    await go("routines");
     const nav = screen().getByRole("navigation", { name: "Navegação do workspace" });
+    expect(within(nav).queryByRole("link", { name: "Rotinas" })).toBeNull();
+    expect(within(nav).getByRole("link", { name: "Calendário" }).getAttribute("aria-current")).toBe("page");
     for (const [name, path] of [
       ["Tarefas", "issues"],
-      ["Rotinas", "routines"],
       ["Calendário", "calendar"],
     ]) {
       expect(within(nav).getByRole("link", { name }).getAttribute("href")).toBe(`/org/${ORG_ID}/${path}`);

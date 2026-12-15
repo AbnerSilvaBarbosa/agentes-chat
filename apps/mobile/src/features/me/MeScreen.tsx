@@ -67,7 +67,6 @@ import { useWorkspacesAcross, WorkspaceMark } from "./WorkspacesPages";
 /** The rows of Você's Work group. */
 type WorkRow =
   | "issues"
-  | "routines"
   | "calendar"
   | "members"
   | "store"
@@ -89,7 +88,6 @@ type WorkRow =
 const TEAM_WORK: WorkRow[] = [
   "threads",
   "issues",
-  "routines",
   "calendar",
   "members",
   "store",
@@ -105,7 +103,6 @@ const TEAM_WORK: WorkRow[] = [
  * More; Threads and Team (no row in Agents) live here, Team last.
  */
 const PERSONAL_WORK: WorkRow[] = [
-  "routines",
   "calendar",
   "issues",
   "code",
@@ -288,9 +285,6 @@ function MePage() {
         chevron
         onPress={() => open("/issues")}
       />
-    ),
-    routines: (
-      <GroupedRow key="routines" icon="clock" label={t("routines.title")} chevron onPress={() => open("/routines")} />
     ),
     // The agents' routines, reminders, the tasks due and the events, day by day (the web's Calendário).
     calendar: (

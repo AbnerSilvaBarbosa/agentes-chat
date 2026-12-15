@@ -474,8 +474,9 @@ to another group's run, or to a run of a routine that groups nothing, still take
 The 2026-11-27 change kept a routine that runs every 15 minutes from filling the calendar. It also left people
 switching between two places to see what their agents have scheduled for a given day.
 
-Calendar now offers a Routines view on the web and phone. A day's agenda can show the routines scheduled for that
-day alongside the person's plans, once per routine. A scheduled time is a forecast. Only a run record can tell us
+Calendar is the default entry for both views on the web and phone. A person can still pin a direct shortcut to
+Routines in the web sidebar. A day's agenda shows each scheduled routine once alongside the person's plans.
+A scheduled time is a forecast. Only a run record can tell us
 whether the agent actually ran. Opening a routine shows its existing details and history. Paused and event-driven
 routines remain reachable from the full list, including through existing links.
 
