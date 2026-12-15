@@ -10,6 +10,7 @@
 import { holdSkies } from "@agenteschat/ui";
 import { lazy, type ReactNode, Suspense, useCallback, useEffect, useState } from "react";
 import { useHost } from "../app";
+import { readAppInfo } from "../hooks";
 import type { LayerMode, LayerRoute, LayerState } from "../host/types";
 import { isSheet, routeKey } from "./routes";
 import { SheetFrame } from "./sheets/SheetFrame";
@@ -31,8 +32,7 @@ export function AppLayer() {
   // WebKitGTK in software mode repaints the entire first-run window for each frame of the sky.
   useEffect(() => {
     if (host.platform !== "linux") return;
-    void host
-      .appInfo()
+    void readAppInfo(host)
       .then((info) => holdSkies(info.renderer === "cpu"))
       .catch(() => {});
   }, [host]);
