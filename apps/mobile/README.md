@@ -166,6 +166,11 @@ looking at the phone's Home Screen can read its data. Read access to the dashboa
 - **iPhone** users add **agentes** from the widget gallery. On iOS 17 and later, touch and hold a placement and
   choose **Edit Widget** to pick its card. On iOS 16, all placements show the most recently allowed widget.
 
+On Android, the widgets follow the system theme even when the app is closed. These emulator screenshots use
+the sample dashboard from the phone's picture build.
+
+<img src="../../docs/images/home-widgets-android-light.png" width="240" alt="Revenue and orders on a light Android Home Screen"> <img src="../../docs/images/home-widgets-android-dark.png" width="240" alt="The same widgets with light labels and a dark surface">
+
 Tap a widget to open its full view. In the app, **Home Screen widget → Stop showing data** withdraws that
 choice from the gallery and clears its data. Remove the placement on the Home Screen itself. Removing a
 placement alone leaves the card available in the gallery.
