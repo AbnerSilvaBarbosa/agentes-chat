@@ -1,10 +1,11 @@
 import { type ComponentProps, type ComponentType, createElement, lazy } from "react";
 
-const loaders = new Set<() => Promise<unknown>>();
+type Load = () => Promise<unknown>;
+const loaders = new Set<Load>();
 
 /**
  * A dialog whose code comes when it first renders (React's `lazy`) and, before that, in the background once the
- * workspace's first page is up (`preloadDialogs`): the first page doesn't wait for it, and opening it doesn't either.
+ * workspace's first page is up (`preloadWorkspace`). Opening a dialog always starts its import immediately.
  * Once its code is here it renders directly: a `lazy` still suspends on its first render even with its code loaded,
  * and React holds suspended content back for a moment before showing it.
  */
@@ -47,17 +48,21 @@ export function preloadable<T extends ComponentType<any>>(load: () => Promise<T>
 
 /** Quiet time after the workspace mounts or the person last interacted with it. */
 const PRELOAD_DELAY_MS = 4_000;
-/** How many lazy dialog chunks to fetch per idle slice (avoids 48 concurrent fetches starving conversation switches). */
+/** How many chunks to fetch per idle slice (avoids 48 concurrent fetches starving conversation switches). */
 const PRELOAD_BATCH = 4;
 const PRELOAD_GAP_MS = 350;
 
-/** Fetch the dialogs known so far in small batches. A failure is left for the dialog's own open. */
-export function preloadDialogs() {
+/** One queue for the workspace. A separate timer for chat could load its styles during a page switch. */
+export function preloadWorkspace(conversations: readonly Load[]) {
   if (import.meta.env?.MODE === "test") return;
-  return scheduleDialogPreloads([...loaders]);
+  return scheduleWorkspacePreloads(conversations, [...loaders]);
 }
 
-export function scheduleDialogPreloads(queue: readonly (() => Promise<unknown>)[]) {
+export function scheduleWorkspacePreloads(conversations: readonly Load[], dialogs: readonly Load[]) {
+  const connection = (navigator as Navigator & { connection?: { saveData?: boolean; effectiveType?: string } })
+    .connection;
+  const pages = connection?.saveData || connection?.effectiveType?.endsWith("2g") ? [] : conversations;
+  const queue = [...pages, ...dialogs];
   let cancelled = false;
   let timer = 0;
   let idleId: number | undefined;
@@ -69,7 +74,7 @@ export function scheduleDialogPreloads(queue: readonly (() => Promise<unknown>)[
 
   // An import can attach a stylesheet and force WebKit to lay out the conversation on the next key.
   // Idle callbacks can fire between keystrokes. Check the quiet period when a batch actually starts.
-  const activity = ["focusin", "input", "keydown", "pointerdown", "scroll"];
+  const activity = ["focusin", "input", "keydown", "pointerdown", "click", "scroll"];
   let quietAt = 0;
   const postpone = () => {
     quietAt = performance.now() + PRELOAD_DELAY_MS;
@@ -91,7 +96,10 @@ export function scheduleDialogPreloads(queue: readonly (() => Promise<unknown>)[
       return;
     }
     const end = Math.min(at + PRELOAD_BATCH, queue.length);
-    for (; at < end; at++) void queue[at]?.().catch(() => undefined);
+    for (; at < end; at++) {
+      if (at < pages.length && document.visibilityState === "hidden") continue;
+      void queue[at]?.().catch(() => undefined);
+    }
     if (at < queue.length) {
       timer = window.setTimeout(scheduleIdle, PRELOAD_GAP_MS);
     } else {

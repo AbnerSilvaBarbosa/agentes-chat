@@ -1,5 +1,5 @@
 import { Outlet, useRouterState } from "@tanstack/react-router";
-import { Activity, memo, Suspense, useDeferredValue, useEffect, useState } from "react";
+import { Activity, memo, Suspense, useDeferredValue, useState } from "react";
 import { inDesktopApp } from "@/lib/desktop";
 import { preloadable } from "@/lib/lazy-dialog";
 
@@ -9,29 +9,13 @@ const POOL_MAX = 6;
 const LazyChannelPage = preloadable(() => import("@/pages/ChannelPage").then((m) => m.ChannelPage));
 const LazyDmPage = preloadable(() => import("@/pages/DmPage").then((m) => m.DmPage));
 
+/** The workspace prepares both pages in its first quiet batch. Sidebar intent can load either one sooner. */
+export const conversationChunks = [LazyChannelPage.load, LazyDmPage.load] as const;
+
 /** Preload on sidebar intent. A failed speculative fetch can be tried again on the next visit. */
 export function preloadConversationChunk(kind: "channel" | "dm") {
   const page = kind === "channel" ? LazyChannelPage : LazyDmPage;
   void page.load().catch(() => undefined);
-}
-
-/** Only after the workspace mounts. Signing in and public pages never pay for the chat chunks. */
-function warmConversations() {
-  if (import.meta.env?.MODE === "test") return;
-  const connection = (navigator as Navigator & { connection?: { saveData?: boolean; effectiveType?: string } })
-    .connection;
-  if (connection?.saveData || connection?.effectiveType?.endsWith("2g")) return;
-  const warm = () => {
-    if (document.visibilityState === "hidden") return;
-    preloadConversationChunk("channel");
-    preloadConversationChunk("dm");
-  };
-  if (typeof requestIdleCallback === "function") {
-    const handle = requestIdleCallback(warm, { timeout: 2500 });
-    return () => cancelIdleCallback(handle);
-  }
-  const timer = setTimeout(warm, 1500);
-  return () => clearTimeout(timer);
 }
 
 function ConversationLoadingShell() {
@@ -108,7 +92,6 @@ function parseConversationKey(routeKey: string): RouteMatch {
 
 /** Keep recent conversations mounted, with their effects paused and the DOM hidden when inactive. */
 export function ConversationOutlet({ orgId }: { orgId: string }) {
-  useEffect(warmConversations, []);
   // A saved desktop session can have both its module and history ready on the very first render.
   // Let the workspace commit while React prepares that first conversation. This value stays true
   // for the life of the workspace, so switching chats never waits on a deferred route or a timer.

@@ -19,7 +19,7 @@ import { FeedbackHost } from "@/components/arrival/FeedbackDialog";
 import { ArtifactViewerProvider } from "@/components/artifacts/viewer-context";
 import { CommandMenu } from "@/components/CommandMenu";
 import { ConfirmEmailBanner } from "@/components/ConfirmEmail";
-import { ConversationOutlet } from "@/components/ConversationPool";
+import { ConversationOutlet, conversationChunks } from "@/components/ConversationPool";
 import { ComputerDialogProvider } from "@/components/computer/provider";
 import { ConnectAiProvider } from "@/components/connect-ai-context";
 import { DeleteAgentProvider } from "@/components/DeleteAgentDialog";
@@ -52,7 +52,7 @@ import { HeaderSearchProvider } from "@/hooks/useWorkspaceSearch";
 import { useServerLocale } from "@/i18n";
 import { inDesktopApp } from "@/lib/desktop";
 import { followKeyboard } from "@/lib/keyboard-viewport";
-import { preloadDialogs } from "@/lib/lazy-dialog";
+import { preloadWorkspace } from "@/lib/lazy-dialog";
 import { prefetchShell } from "@/lib/prefetch";
 import { notePlace } from "@/lib/return-to";
 import { rememberPlace, showWorkspace } from "@/lib/start";
@@ -131,9 +131,8 @@ function OrgLayout() {
   useWorkspaceAccent(membership?.accent);
   // An agent picked as the app icon follows its name and look in its workspace (ADR 0179).
   useFollowPickedAgent(orgId);
-  // The dialogs the shell and its pages open (Connect AI, a new agent, a file, a computer, details) left the first
-  // load: their code comes in the background once this page is up, so opening one doesn't wait for it either.
-  useEffect(() => preloadDialogs(), []);
+  // Only a mounted workspace prepares chat and dialog code. Intent and explicit opens still load on demand.
+  useEffect(() => preloadWorkspace(conversationChunks), []);
   useEffect(() => followKeyboard(), []);
   // A workspace shown as being deleted that leaves `GET /me` was deleted for good: on to the person's start.
   const closing = useRef<string | null>(null);

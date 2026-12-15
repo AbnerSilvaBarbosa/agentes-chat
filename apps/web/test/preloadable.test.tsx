@@ -5,7 +5,7 @@ setupDom();
 
 import { cleanup, render } from "@testing-library/react";
 import { Suspense } from "react";
-import { preloadable, scheduleDialogPreloads } from "@/lib/lazy-dialog";
+import { preloadable, scheduleWorkspacePreloads } from "@/lib/lazy-dialog";
 
 afterEach(() => {
   cleanup();
@@ -46,24 +46,25 @@ test("a failed preload does not pin a rejected promise for future visits", async
   expect(fetches).toBe(2);
 });
 
-test("dialog preloads wait for quiet between batches, but an explicit open does not wait", async () => {
+test("chat and dialogs share a quiet batch, but an explicit open does not wait", async () => {
   jest.useFakeTimers();
   const loads: number[] = [];
-  const dialogs = Array.from({ length: 6 }, (_, i) =>
+  const chunks = Array.from({ length: 6 }, (_, i) =>
     preloadable(async () => {
       loads.push(i);
       return () => null;
     }),
   );
-  const stop = scheduleDialogPreloads(dialogs.map((dialog) => dialog.load));
+  const loadsByChunk = chunks.map((chunk) => chunk.load);
+  const stop = scheduleWorkspacePreloads(loadsByChunk.slice(0, 2), loadsByChunk.slice(2));
   try {
     jest.advanceTimersByTime(3500);
     document.body.dispatchEvent(new Event("focusin"));
     jest.advanceTimersByTime(1000);
     expect(loads).toEqual([]);
-    await dialogs[5]?.load();
+    await chunks[5]?.load();
     expect(loads).toEqual([5]);
-    for (const type of ["input", "keydown", "scroll", "pointerdown"]) {
+    for (const type of ["input", "keydown", "scroll", "pointerdown", "click"]) {
       document.body.dispatchEvent(new Event(type));
       jest.advanceTimersByTime(3000);
       expect(loads).toEqual([5]);
@@ -80,6 +81,53 @@ test("dialog preloads wait for quiet between batches, but an explicit open does 
   }
 });
 
+test("a conversation requested during the delay never waits or loads twice", async () => {
+  jest.useFakeTimers();
+  let imports = 0;
+  const page = preloadable(async () => {
+    imports++;
+    return () => <main>eng</main>;
+  });
+  const stop = scheduleWorkspacePreloads([page.load], []);
+  try {
+    jest.advanceTimersByTime(3500);
+    document.body.click();
+    jest.advanceTimersByTime(1000);
+    expect(imports).toBe(0);
+    await page.load();
+    expect(imports).toBe(1);
+    jest.advanceTimersByTime(4000);
+    expect(imports).toBe(1);
+  } finally {
+    stop();
+  }
+});
+
+test("the chat warmup respects data saving, slow links and a window hidden before the batch starts", () => {
+  jest.useFakeTimers();
+  const connection = Object.getOwnPropertyDescriptor(navigator, "connection");
+  const visibility = Object.getOwnPropertyDescriptor(document, "visibilityState");
+  try {
+    for (const network of [{ saveData: true }, { effectiveType: "2g" }, { effectiveType: "slow-2g" }, null]) {
+      Object.defineProperty(navigator, "connection", { configurable: true, value: network });
+      let imports = 0;
+      const stop = scheduleWorkspacePreloads([async () => ++imports], []);
+      try {
+        if (!network) Object.defineProperty(document, "visibilityState", { configurable: true, value: "hidden" });
+        jest.advanceTimersByTime(4500);
+        expect(imports).toBe(0);
+      } finally {
+        stop();
+      }
+    }
+  } finally {
+    if (connection) Object.defineProperty(navigator, "connection", connection);
+    else Reflect.deleteProperty(navigator, "connection");
+    if (visibility) Object.defineProperty(document, "visibilityState", visibility);
+    else Reflect.deleteProperty(document, "visibilityState");
+  }
+});
+
 test("a queued idle callback respects later input and stops when the workspace closes", () => {
   jest.useFakeTimers();
   const pending: (() => void)[] = [];
@@ -91,7 +139,7 @@ test("a queued idle callback respects later input and stops when the workspace c
     cancelIdleCallback: { configurable: true, value: (id: number) => cancelled.push(id) },
   });
   let loads = 0;
-  const stop = scheduleDialogPreloads([async () => ++loads]);
+  const stop = scheduleWorkspacePreloads([async () => ++loads], []);
   try {
     jest.advanceTimersByTime(4000);
     expect(pending).toHaveLength(1);
