@@ -23,6 +23,7 @@ import { renameSheet, SYSTEM, setValues, sheetIds, sheetLocale, writeDocument } 
 import { type ExampleWords, exampleWidgetSpec } from "@agenteschat/ui/widgets/spec";
 import { macWith, planAccount, used } from "../../web/stories/agents/limits";
 import { bundle, installedStudio, packageStory, studioApps } from "../../web/stories/chat/agent-package";
+import { channelEvents } from "../../web/stories/chat/events";
 import { groupedMessages } from "../../web/stories/chat/grouped";
 import { lineOf, lodiOffers, OPEN_PAGE_WHY, openPageOffer } from "../../web/stories/chat/open-page";
 import { OVERNIGHT, VISITED_YESTERDAY } from "../../web/stories/chat/overnight";
@@ -1674,6 +1675,7 @@ export const WORLDS: Record<string, World> = {
   },
   "agent-status": statusWorld,
   grouped: { signedIn: true, state: groupedMessages },
+  events: { signedIn: true, state: channelEvents },
   stopped: { signedIn: true, state: stoppedReplies },
   team: { signedIn: true, state: team, prepare: teamApi, made: firstFile },
   "package-review": { signedIn: true, ...packageStory(bundle) },
