@@ -748,21 +748,33 @@ function RowBody({
   // the screen's edge: a bubble there read as a page, not a message (ADR 0259).
   const wide = bubbled && rowWideOf(m, t, language, names);
 
-  const viaTag =
-    via && !grouped ? (
-      <Tag
-        icon="sparkle"
-        lead={viaMark ? <ProviderLogo id={viaMark} size="xs" /> : undefined}
-        label={t("apps.via", { name: via.name })}
-        hint={t("apps.viaTip", { person: name, name: via.name })}
-      />
-    ) : null;
+  // What it came through, beside its time as on the web: "via Claude Code · 14:02". A run of rows shares its app
+  // (`sameByline`), so that line stands once, where the run's time is: under its last bubble or my last row, else on
+  // its first row's name line. A chat app's stands on each row (its rows group with any other).
+  const lastOfRun = run === "end" || run === "solo";
+  const viaText: ViaText | null = via
+    ? {
+        lead: viaMark ? <ProviderLogo id={viaMark} size="xs" /> : <Icon name="sparkle" size={12} color={c.muted} />,
+        label: t("apps.via", { name: via.name }),
+        hint: t("apps.viaTip", { person: name, name: via.name }),
+      }
+    : surfaceTag
+      ? {
+          lead: surfaceVia(meta)?.forwarded ? (
+            <Icon name="quote" size={12} color={c.muted} />
+          ) : (
+            <MarkIcon uri={iconUri(serverUrl(), surfaceTag.mark)} fallback="chat" size={12} color={c.muted} />
+          ),
+          label: surfaceTag.label,
+          hint: surfaceTag.hint,
+        }
+      : null;
+  const viaFoot = viaText && (!via || lastOfRun) ? viaText : null;
 
   if (onRight) {
     const swipeTime =
       bubbled && m.local !== "failed" ? (
         <SwipeTime>
-          {surfaceTag ? <SurfaceMark tag={surfaceTag} color={c.muted} /> : null}
           <Text variant="caption" tone="muted">
             {when.time(m.createdAt)}
           </Text>
@@ -834,7 +846,6 @@ function RowBody({
         <SwipeSlide on={bubbled} style={styles.meSlide}>
           <RowParts top={cardTop} part={bubblePart}>
             <View style={[styles.meParts, { gap: rhythm.part }]}>
-              {viaTag ? <View style={styles.meEnd}>{viaTag}</View> : null}
               {m.pinned ? (
                 <View style={[styles.pinLine, styles.meEnd, { marginBottom: PIN_GAP - rhythm.part }]}>
                   <PinMark />
@@ -861,6 +872,12 @@ function RowBody({
                 </View>
               ) : null}
               {captioned ? null : attachments}
+              {/* In bubbles the time waits on the pull: what it came through stays under it. */}
+              {bubbled && viaFoot ? (
+                <View style={styles.meEnd}>
+                  <ViaLine via={viaFoot} />
+                </View>
+              ) : null}
               {cards}
               {missionDecision}
               {foot}
@@ -871,7 +888,7 @@ function RowBody({
             bubbles a pull to the left shows it instead. */}
           {m.local !== "failed" && (run === "end" || run === "solo") && !bubbled ? (
             <View style={[styles.meTime, { marginTop: rhythm.part / 2 }]}>
-              {surfaceTag ? <SurfaceMark tag={surfaceTag} color={c.faint} /> : null}
+              {viaFoot ? <ViaLine via={viaFoot} dot /> : null}
               <Text variant="caption" tone="faint">
                 {when.time(m.createdAt)}
               </Text>
@@ -949,21 +966,11 @@ function RowBody({
           forName={remindsMe ? null : reminds || leadingMention(rowBody) || t("channel.unknownPerson")}
         />
       ) : null}
-      {viaTag}
       {asker ? (
         <Tag
           icon="person"
           label={askerId === meId ? t("chat.notice.askedByYou") : t("chat.notice.askedBy", { person: asker })}
           hint={t("chat.notice.askedByTip", { person: asker, agent: name })}
-        />
-      ) : null}
-      {surfaceTag ? (
-        <Tag
-          icon="chat"
-          lead={<MarkIcon uri={iconUri(serverUrl(), surfaceTag.mark)} fallback="chat" size={12} color={c.faint} />}
-          label={surfaceTag.label}
-          hint={surfaceTag.hint}
-          wrap
         />
       ) : null}
       {routine ? (
@@ -992,6 +999,7 @@ function RowBody({
           {agent.role}
         </Text>
       ) : null}
+      {viaText && !bubbled ? <ViaLine via={viaText} dot={!compact} /> : null}
       {!inBubble && !compact ? clock(false) : null}
       {/* A done reply's work, after the time (`workPlaceOf`). */}
       {workAt === "time" ? workLine : null}
@@ -1063,7 +1071,7 @@ function RowBody({
   const inBubble = (bubbled && Boolean(body) && !brainWait && !deviceWait && !choiceReply) || voiced;
   // What a message is says itself on its name's line, quiet (a routine it answers, a reminder, an app, who asked it):
   // a DM's bubbles, which name nobody, show that line for it.
-  const tagged = Boolean(app || via || asker || surfaceTag || reminder || routine || talker || helping || m.pinned);
+  const tagged = Boolean(app || (viaText && !bubbled) || asker || reminder || routine || talker || helping || m.pinned);
   // Whom a reminder is for: me, or someone the workspace names (else the handle its words opened with).
   const remindsMe = reminding?.forUserId ? reminding.forUserId === meId : mentionsMe;
   const reminds = reminding?.forUserId ? dir.nameOf({ type: "person", id: reminding.forUserId }) : "";
@@ -1291,6 +1299,7 @@ function RowBody({
                     </View>
                   ) : null}
                   {media ? <ChatMedia media={media} liveId={m.id} /> : null}
+                  {bubbled && viaFoot ? <ViaLine via={viaFoot} /> : null}
                   {body && words && !m.local && HTTPS_LINK_RE.test(body) ? (
                     <LinkPreviews body={body} messageId={m.id} />
                   ) : null}
@@ -1636,26 +1645,20 @@ function ChoiceReply({ body, meta }: { body: string; meta: Record<string, unknow
  */
 function Tag({
   icon,
-  lead,
   label,
   onPress,
   hint,
-  wrap,
 }: {
-  icon: "bell" | "chat" | "clock" | "sparkle" | "bolt" | "person";
-  /** In place of the icon (an app's mark). */
-  lead?: ReactNode;
+  icon: "bell" | "clock" | "bolt" | "person";
   label: string;
   onPress?: () => void;
   hint?: string;
-  /** The whole label on as many lines as it needs, for a name nobody here chose (an operator's surface). */
-  wrap?: boolean;
 }) {
   const c = useColors();
   const chip = (
     <View style={styles.tag} accessibilityHint={onPress ? undefined : hint}>
-      {lead ?? <Icon name={icon} size={12} color={c.faint} />}
-      <Text variant="footnote" tone="faint" numberOfLines={wrap ? 0 : 1} style={styles.tagWords}>
+      <Icon name={icon} size={12} color={c.faint} />
+      <Text variant="footnote" tone="faint" numberOfLines={1} style={styles.tagWords}>
         {label}
       </Text>
     </View>
@@ -1729,12 +1732,31 @@ function ReminderNote({ onOpen, forName }: { onOpen: (() => void) | null; forNam
   );
 }
 
-/** Beside the time of my own message written on the outside chat surface: its logo, the words read aloud. */
-function SurfaceMark({ tag, color }: { tag: { label: string; hint: string; mark: string | null }; color: string }) {
+interface ViaText {
+  lead: ReactNode;
+  label: string;
+  hint: string;
+}
+
+/**
+ * "via Claude Code" beside a message's time, quiet as the time; a tap says the whole sentence ("Sent by Ana through
+ * Claude Code"), which a screen reader hears too. `dot`: the time follows on its line.
+ */
+function ViaLine({ via, dot }: { via: ViaText; dot?: boolean }) {
+  const toast = useToast();
   return (
-    <View accessible accessibilityLabel={tag.label} accessibilityHint={tag.hint}>
-      <MarkIcon uri={iconUri(serverUrl(), tag.mark)} fallback="chat" size={12} color={color} />
-    </View>
+    <Pressable
+      onPress={() => toast({ title: via.hint })}
+      accessibilityLabel={via.label}
+      accessibilityHint={via.hint}
+      hitSlop={NAME_LINE_SLOP}
+      style={({ pressed }) => [styles.via, pressed && styles.pressedDim]}
+    >
+      {via.lead}
+      <Text variant="caption" tone="muted" style={styles.shrink}>
+        {dot ? `${via.label} ·` : via.label}
+      </Text>
+    </Pressable>
   );
 }
 
@@ -1978,6 +2000,7 @@ const styles = StyleSheet.create({
   notes: { flexDirection: "row", alignItems: "baseline", gap: SPACE[1], flexShrink: 1 },
   // A done reply's work on a line of its own in a DM's bubbles: on the bubbles' words' edge.
   workOnBubble: { paddingLeft: SPACE[3] + SPACE[1] / 2 },
+  via: { flexDirection: "row", alignItems: "center", gap: SPACE[1], flexShrink: 1 },
   pinLine: { flexDirection: "row", alignItems: "center", gap: 4 },
   reacts: { flexDirection: "row", flexWrap: "wrap", gap: 6 },
   // The thumbs up where the finger was, over the row.
