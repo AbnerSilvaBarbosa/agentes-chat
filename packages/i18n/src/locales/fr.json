@@ -5906,6 +5906,11 @@
     "askPlainOther": "J'ai besoin d'un accord pour continuer :",
     "seeDetails": "Voir les détails",
     "hideDetails": "Masquer les détails",
+    "trigger": {
+      "from": "En réponse à {{name}}",
+      "plain": "En réponse à un message",
+      "open": "Ouvrir dans la conversation"
+    },
     "command": "Commande",
     "commandIn": "Commande en {{language}}",
     "notNow": "Pas maintenant",

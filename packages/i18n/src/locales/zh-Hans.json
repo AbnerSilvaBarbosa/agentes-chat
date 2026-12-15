@@ -5503,6 +5503,11 @@
     "askPlainOther": "需要有人同意才能继续：",
     "seeDetails": "查看详情",
     "hideDetails": "隐藏详情",
+    "trigger": {
+      "from": "回复 {{name}}",
+      "plain": "回复一条消息",
+      "open": "在对话中打开"
+    },
     "command": "命令",
     "commandIn": "{{language}} 命令",
     "notNow": "暂不",

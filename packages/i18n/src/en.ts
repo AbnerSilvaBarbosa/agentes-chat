@@ -6485,6 +6485,13 @@ export const en = {
     askPlainOther: "I need an OK to go on:",
     seeDetails: "See details",
     hideDetails: "Hide details",
+    /** The message the request's run answers, quoted in its details with who wrote it and when (ApprovalTriggerQuote). */
+    trigger: {
+      from: "In reply to {{name}}",
+      /** Its author has no name to show (an app, or someone no longer here). */
+      plain: "In reply to a message",
+      open: "Open in conversation",
+    },
     /** Over the command a request runs, in its details. */
     command: "Command",
     commandIn: "Command in {{language}}",

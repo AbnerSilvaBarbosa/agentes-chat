@@ -5502,6 +5502,11 @@
     "askPlainOther": "계속하려면 확인이 필요해요:",
     "seeDetails": "자세히 보기",
     "hideDetails": "자세히 숨기기",
+    "trigger": {
+      "from": "{{name}}님에게 답장",
+      "plain": "메시지에 대한 답장",
+      "open": "대화에서 열기"
+    },
     "command": "명령",
     "commandIn": "{{language}} 명령",
     "notNow": "나중에",

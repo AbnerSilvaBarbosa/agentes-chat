@@ -14003,6 +14003,15 @@
   "approval.hideDetails": {
     "value": "Hide details"
   },
+  "approval.trigger.from": {
+    "value": "In reply to {{name}}"
+  },
+  "approval.trigger.plain": {
+    "value": "In reply to a message"
+  },
+  "approval.trigger.open": {
+    "value": "Open in conversation"
+  },
   "approval.command": {
     "value": "Command"
   },

@@ -5522,6 +5522,11 @@
     "askPlainOther": "Aku perlu persetujuan untuk lanjut:",
     "seeDetails": "Lihat detail",
     "hideDetails": "Sembunyikan detail",
+    "trigger": {
+      "from": "Membalas {{name}}",
+      "plain": "Membalas sebuah pesan",
+      "open": "Buka di percakapan"
+    },
     "command": "Perintah",
     "commandIn": "Perintah {{language}}",
     "notNow": "Jangan sekarang",

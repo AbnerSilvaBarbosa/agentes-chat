@@ -5703,6 +5703,11 @@
     "askPlainOther": "Devam etmek için bir onay gerekiyor:",
     "seeDetails": "Ayrıntıları gör",
     "hideDetails": "Ayrıntıları gizle",
+    "trigger": {
+      "from": "{{name}} adlı kişiye yanıt",
+      "plain": "Bir mesaja yanıt",
+      "open": "Konuşmada aç"
+    },
     "command": "Komut",
     "commandIn": "{{language}} komutu",
     "notNow": "Şimdi değil",

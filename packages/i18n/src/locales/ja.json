@@ -5504,6 +5504,11 @@
     "askPlainOther": "続けるには承認が必要です:",
     "seeDetails": "詳細を見る",
     "hideDetails": "詳細を隠す",
+    "trigger": {
+      "from": "{{name}}への返信",
+      "plain": "メッセージへの返信",
+      "open": "会話で開く"
+    },
     "command": "コマンド",
     "commandIn": "{{language}} のコマンド",
     "notNow": "今はしない",

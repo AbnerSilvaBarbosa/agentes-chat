@@ -6211,6 +6211,13 @@ export const ptBR = {
     askPlainOther: "Preciso de um ok para seguir:",
     seeDetails: "Ver detalhes",
     hideDetails: "Ocultar detalhes",
+    /** The message the request's run answers, quoted in its details with who wrote it and when (ApprovalTriggerQuote). */
+    trigger: {
+      from: "Em resposta a {{name}}",
+      /** Its author has no name to show (an app, or someone no longer here). */
+      plain: "Em resposta a uma mensagem",
+      open: "Abrir na conversa",
+    },
     /** Over the command a request runs, in its details. */
     command: "Comando",
     commandIn: "Comando em {{language}}",

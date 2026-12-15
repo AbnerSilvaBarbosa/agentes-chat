@@ -3455,6 +3455,20 @@ export const useApproval = (orgId: string, approvalId: string, enabled = true) =
 };
 
 /**
+ * The message an approval's run answers (`trigger`), read on its own: a card's cached request comes from a page of
+ * messages or the list, which never carry it, so it would stay absent while that copy is fresh. Only `GET` of one
+ * request has it.
+ */
+export const useApprovalTrigger = (orgId: string, approvalId: string, enabled = true) => {
+  const api = useApi();
+  return useQuery({
+    queryKey: keys.approvalTrigger(orgId, approvalId),
+    queryFn: async () => (await api.approvals.get(orgId, approvalId)).trigger ?? null,
+    enabled,
+  });
+};
+
+/**
  * The requests on one approval card, by its message: for a card older than the org's list reaches. Under the
  * list's key, so whatever refreshes the list refreshes it.
  */

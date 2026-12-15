@@ -67,6 +67,8 @@ export const keys = {
     ["org", orgId, "channel", channelId, "thread", rootId] as const,
   approvals: (orgId: string) => ["org", orgId, "approvals"] as const,
   approval: (orgId: string, approvalId: string) => ["org", orgId, "approvals", approvalId] as const,
+  /** Outside `approvals`: what edits every read of a request there would take this one for a request. */
+  approvalTrigger: (orgId: string, approvalId: string) => ["org", orgId, "approval-trigger", approvalId] as const,
   catalog: ["connector-catalog"] as const,
   connections: (orgId: string) => ["org", orgId, "connections"] as const,
   githubApp: (orgId: string) => ["org", orgId, "github-app"] as const,

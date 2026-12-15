@@ -5731,6 +5731,11 @@
     "askPlainOther": "Ich brauche ein OK, um weiterzumachen:",
     "seeDetails": "Details ansehen",
     "hideDetails": "Details ausblenden",
+    "trigger": {
+      "from": "Antwort auf {{name}}",
+      "plain": "Antwort auf eine Nachricht",
+      "open": "In der Unterhaltung öffnen"
+    },
     "command": "Befehl",
     "commandIn": "Befehl in {{language}}",
     "notNow": "Nicht jetzt",

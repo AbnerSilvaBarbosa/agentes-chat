@@ -6126,6 +6126,11 @@
     "askPlainOther": "Potrzebuję zgody, żeby kontynuować:",
     "seeDetails": "Zobacz szczegóły",
     "hideDetails": "Ukryj szczegóły",
+    "trigger": {
+      "from": "W odpowiedzi do {{name}}",
+      "plain": "W odpowiedzi na wiadomość",
+      "open": "Otwórz w rozmowie"
+    },
     "command": "Polecenie",
     "commandIn": "Polecenie w {{language}}",
     "notNow": "Nie teraz",

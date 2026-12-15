@@ -5727,6 +5727,11 @@
     "askPlainOther": "Ik heb een akkoord nodig om door te gaan:",
     "seeDetails": "Details bekijken",
     "hideDetails": "Details verbergen",
+    "trigger": {
+      "from": "Antwoord op {{name}}",
+      "plain": "Antwoord op een bericht",
+      "open": "Openen in het gesprek"
+    },
     "command": "Opdracht",
     "commandIn": "Opdracht in {{language}}",
     "notNow": "Niet nu",

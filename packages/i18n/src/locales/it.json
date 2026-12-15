@@ -5913,6 +5913,11 @@
     "askPlainOther": "Mi serve un OK per andare avanti:",
     "seeDetails": "Vedi i dettagli",
     "hideDetails": "Nascondi i dettagli",
+    "trigger": {
+      "from": "In risposta a {{name}}",
+      "plain": "In risposta a un messaggio",
+      "open": "Apri nella conversazione"
+    },
     "command": "Comando",
     "commandIn": "Comando in {{language}}",
     "notNow": "Non ora",

@@ -5901,6 +5901,11 @@
     "askPlainOther": "Necesito un OK para seguir:",
     "seeDetails": "Ver detalles",
     "hideDetails": "Ocultar detalles",
+    "trigger": {
+      "from": "En respuesta a {{name}}",
+      "plain": "En respuesta a un mensaje",
+      "open": "Abrir en la conversación"
+    },
     "command": "Comando",
     "commandIn": "Comando en {{language}}",
     "notNow": "Ahora no",
