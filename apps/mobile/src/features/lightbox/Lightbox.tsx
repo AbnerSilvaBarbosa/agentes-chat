@@ -232,12 +232,14 @@ function LightboxView({
   const { chrome, zoomed, onTap, onZoom, onPage, setChrome, onBars } = useViewerControls();
   // A finger on a video's timeline: the pages hold still under it.
   const [holding, setHolding] = useState(false);
-  // Any touch on the bars starts a playing video's rest over (`ViewerVideo`): they go together.
+  // Any touch on the bars lets the page's tap under it go, and starts a playing video's rest over (`ViewerVideo`): they
+  // go together. A picture's pages aren't drawn again for it.
   const [restTick, setRestTick] = useState(0);
+  const videoInSight = items[index]?.kind === "video";
   const touched = useCallback(() => {
     onBars();
-    setRestTick((n) => n + 1);
-  }, [onBars]);
+    if (videoInSight) setRestTick((n) => n + 1);
+  }, [onBars, videoInSight]);
   // 0 at the tile, 1 open; closing once.
   const openProgress = useSharedValue(0);
   const closing = useSharedValue(false);

@@ -68,6 +68,10 @@ export interface ViewerBarsProps {
   onLine: () => void;
   /** A screen pushed from the viewer: the lightbox steps aside for it first. */
   onDrive?: ((go: () => void) => void) | undefined;
+  /**
+   * A finger landed on the bars: the page's own tap under them is let go (Android's ⋮ is a native menu the page still
+   * saw), and a playing video's controls rest again later.
+   */
   onTouch?: (() => void) | undefined;
   /** Answer the message in its conversation: the viewer closes on the way. */
   onReply?: (() => void) | undefined;
@@ -142,7 +146,6 @@ function BarContent({
   const spoken = [author, info?.name, when, place, who].filter(Boolean).join(", ");
   const caption = message && !video ? plainLines(message.body).join("\n").trim() : "";
   const ratio = (detail?.content.kind === "file" ? pictureRatio(detail.content) : null) ?? null;
-  const touch = video ? onTouch : undefined;
   const busy = actions.busy !== null;
 
   const size = info
@@ -185,7 +188,7 @@ function BarContent({
       <Chrome
         visible={chrome}
         drag={drag}
-        onTouch={touch}
+        onTouch={onTouch}
         style={[
           styles.top,
           // Android: Material 3's top app bar, 64 under the status bar, its icon buttons' targets 4 from the edges.
@@ -237,7 +240,7 @@ function BarContent({
       <Chrome
         visible={chrome}
         drag={drag}
-        onTouch={touch}
+        onTouch={onTouch}
         style={[
           styles.bottom,
           {

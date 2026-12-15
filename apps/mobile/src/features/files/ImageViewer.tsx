@@ -148,12 +148,14 @@ function Viewer({
   const { chrome, zoomed, onTap, onZoom, onPage, setChrome, onBars } = useViewerControls();
   // A finger on a video's timeline: the pages hold still under it.
   const [holding, setHolding] = useState(false);
-  // Any touch on the bars starts a playing video's rest over (`ViewerVideo`): they go together.
+  // Any touch on the bars lets the page's tap under it go, and starts a playing video's rest over (`ViewerVideo`): they
+  // go together. A picture's pages aren't drawn again for it (a file whose kind the link doesn't say may be a video).
   const [restTick, setRestTick] = useState(0);
+  const videoInSight = files[index]?.view !== "image";
   const touched = useCallback(() => {
     onBars();
-    setRestTick((n) => n + 1);
-  }, [onBars]);
+    if (videoInSight) setRestTick((n) => n + 1);
+  }, [onBars, videoInSight]);
   // A screen pushed over the viewer (its conversation) lets the video's player go; back, it goes on from its moment.
   const focused = useIsFocused();
   // The pull to close, in finger travel (the picture follows it exactly down and up, loosely sideways), and how far a
