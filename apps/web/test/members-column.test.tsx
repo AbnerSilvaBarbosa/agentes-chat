@@ -115,6 +115,36 @@ describe("the members column", () => {
     expect(body.querySelector(":scope > .channel__col .channel__composer")).toBeTruthy();
   });
 
+  test("the header height is local to the column and survives the next delivery", async () => {
+    widthIs(DESKTOP_QUERY);
+    const Original = globalThis.ResizeObserver;
+    let resize: ((height: number) => void) | undefined;
+    globalThis.ResizeObserver = class extends Original {
+      constructor(private readonly report: ResizeObserverCallback) {
+        super(report);
+      }
+      override observe(target: Element) {
+        if (target.classList.contains("channel__header"))
+          resize = (height) =>
+            this.report(
+              [{ target, borderBoxSize: [{ blockSize: height, inlineSize: 800 }] } as ResizeObserverEntry],
+              this,
+            );
+      }
+    };
+    try {
+      await open();
+      const side = column() as HTMLElement;
+      resize?.(63.5);
+      expect(side.style.getPropertyValue("--side-head-h")).toBe("64px");
+      resize?.(60);
+      expect(side.style.getPropertyValue("--side-head-h")).toBe("60px");
+      expect(side.parentElement?.style.getPropertyValue("--side-head-h")).toBe("");
+    } finally {
+      globalThis.ResizeObserver = Original;
+    }
+  });
+
   test("a warm switch keeps its details and shows only the active column", async () => {
     widthIs(DESKTOP_QUERY);
     const { router } = await open();

@@ -239,7 +239,7 @@ export function SideSheet({
   children: ReactNode;
 }) {
   const { t } = useTranslation();
-  const head = useRef<{ of: Element; stop: () => void } | null>(null);
+  const head = useRef<{ of: HTMLElement; sheet: HTMLElement; stop: () => void } | null>(null);
   useLayoutEffect(() => {
     const sheet = queryVisible(SIDE_COLUMN_DOCK.panel, pages);
     // Never pressed (0): a page drawn within its first 600 ms of `performance.now()` would read as just toggled.
@@ -255,25 +255,24 @@ export function SideSheet({
     return () => {
       sheet?.removeEventListener("animationend", entered);
       if (!sheet || !byHand()) return;
-      // Its width and its header's height stay with the copy that leaves: the work's sheet loses both as it goes.
+      // The grip drops its width as it leaves. The header height already belongs to the sheet.
       sheet.style.setProperty("--side-col-w", `${sheet.offsetWidth}px`);
-      sheet.style.setProperty("--side-head-h", pages.style.getPropertyValue("--side-head-h"));
       leaveAnimated([sheet]);
     };
   }, [pages, moved]);
   // Its header as tall as the page's (`SideHead`), followed as that one grows or another takes its place.
-  const lastHeadH = useRef<string>("");
   useLayoutEffect(() => {
-    const of = queryVisible(":scope > .shell__main > .channel__header", pages);
-    if (head.current?.of === of) return;
+    // A message landing changes neither node. Activity disconnects this effect while the page is hidden.
+    if (head.current?.of.isConnected && head.current.sheet.isConnected) return;
     head.current?.stop();
     head.current = null;
-    if (!(of instanceof HTMLElement)) return;
+    const of = queryVisible(":scope > .shell__main > .channel__header", pages);
+    const sheet = queryVisible(SIDE_COLUMN_DOCK.panel, pages);
+    if (!of || !sheet) return;
+    // Putting the height on pages would invalidate inherited styles in every conversation on each switch.
     const fit = (height: number) => {
       const next = `${Math.round(height)}px`;
-      if (next === lastHeadH.current) return;
-      lastHeadH.current = next;
-      pages.style.setProperty("--side-head-h", next);
+      if (sheet.style.getPropertyValue("--side-head-h") !== next) sheet.style.setProperty("--side-head-h", next);
     };
     // ResizeObserver delivers the first height before paint, without forcing a layout in the reveal commit.
     const watch =
@@ -282,16 +281,14 @@ export function SideSheet({
         : null;
     if (watch) watch.observe(of, { box: "border-box" });
     else fit(of.offsetHeight);
-    head.current = { of, stop: () => watch?.disconnect() };
+    head.current = { of, sheet, stop: () => watch?.disconnect() };
   });
   useLayoutEffect(
     () => () => {
       head.current?.stop();
       head.current = null;
-      lastHeadH.current = "";
-      pages.style.removeProperty("--side-head-h");
     },
-    [pages],
+    [],
   );
   return createPortal(
     <>
