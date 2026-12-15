@@ -28,8 +28,8 @@
     --tile-w: 320px;
     --tile-cover: 180px;
   }
-  /* "+ N files" after the first tiles, a tile of their size: it opens the viewer on the rest. */
-  .artifact-tile--more {
+  /* Keep the last tile's padding and type when the kit's bare button loads after this sheet. */
+  .artifact-cards > .artifact-tile--more {
     align-self: stretch;
     min-height: var(--tile-cover);
     align-items: center;
