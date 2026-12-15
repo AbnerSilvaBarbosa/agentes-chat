@@ -30,7 +30,14 @@ export function pdfLayout(sizes: readonly PageDim[], width: number) {
 export type PdfSheet = ReturnType<typeof pdfLayout>[number];
 
 /** The page at the middle of the viewport. Always report the first and last pages at the ends of a scroll. */
-export function readingPage(layout: readonly PdfSheet[], y: number, viewport: number): number {
+export function readingPage(
+  layout: readonly PdfSheet[],
+  y: number,
+  viewport: number,
+  target?: PdfTarget | null,
+): number {
+  // Several sheets may fit at the same scroll position. Keep an explicit choice at that position.
+  if (target && Math.abs(y - target.offset) < 1) return target.index;
   const last = layout.at(-1);
   if (!last || y <= 0) return 0;
   if (y + viewport >= last.offset + last.length - 1) return last.index;
@@ -45,8 +52,22 @@ export function readingPage(layout: readonly PdfSheet[], y: number, viewport: nu
   return first;
 }
 
+export type PdfTarget = Pick<PdfSheet, "index" | "offset">;
+
 /** Show a small page whole. Start a tall one at the top, or bring its comment's exact spot into view. */
-export function pageOffset(page: PdfSheet, viewport: number, markY?: number): number {
-  if (markY === undefined && page.height >= viewport) return page.offset - PDF_GAP;
-  return Math.max(0, page.offset + page.height * (markY ?? 0.5) - viewport / 2);
+export function pageTarget(
+  layout: readonly PdfSheet[],
+  index: number,
+  viewport: number,
+  markY?: number,
+): PdfTarget | null {
+  const page = layout[index];
+  const last = layout.at(-1);
+  if (!page || !last) return null;
+  const end = last.offset + last.length - viewport;
+  const to =
+    markY === undefined && page.height >= viewport
+      ? page.offset - PDF_GAP
+      : page.offset + page.height * (markY ?? 0.5) - viewport / 2;
+  return { index, offset: Math.max(0, Math.min(end, to)) };
 }

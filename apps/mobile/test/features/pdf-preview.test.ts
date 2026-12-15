@@ -9,7 +9,7 @@ import {
   pdfCopyKey,
   pdfPreviewable,
 } from "../../src/features/files/logic";
-import { completePdf, PDF_GAP, pageOffset, pdfLayout, readablePages, readingPage } from "../../src/features/files/pdf";
+import { completePdf, PDF_GAP, pageTarget, pdfLayout, readablePages, readingPage } from "../../src/features/files/pdf";
 
 const src = (file: string) => readFileSync(join(import.meta.dir, "../../src", file), "utf8");
 
@@ -125,16 +125,27 @@ describe("moving through a PDF", () => {
   });
   test("a page button brings a short sheet to the center and a tall one to its beginning", () => {
     for (const sheet of sheets) {
-      const top = pageOffset(sheet, 400);
+      const top = pageTarget(sheets, sheet.index, 400)?.offset ?? -1;
       expect(readingPage(sheets, top, 400)).toBe(sheet.index);
     }
-    expect(pageOffset(sheets[0], 400)).toBe(0);
-    expect(pageOffset(sheets[1], 400)).toBe(474 + 75 - 200);
-    expect(pageOffset(sheets[2], 400)).toBe(636 - PDF_GAP);
+    expect(pageTarget(sheets, 0, 400)?.offset).toBe(0);
+    expect(pageTarget(sheets, 1, 400)?.offset).toBe(474 + 75 - 200);
+    expect(pageTarget(sheets, 2, 400)?.offset).toBe(636 - PDF_GAP);
   });
   test("a link to a comment near the bottom of a tall sheet reveals the mark, not just its page", () => {
-    expect(pageOffset(sheets[2], 400, 0.9)).toBe(636 + 750 * 0.9 - 200);
-    expect(pageOffset(sheets[0], 400, 0)).toBe(0);
+    expect(pageTarget(sheets, 2, 400, 0.7)?.offset).toBe(636 + 750 * 0.7 - 200);
+    expect(pageTarget(sheets, 2, 400, 0.9)?.offset).toBe(636 + 750 + PDF_GAP - 400);
+    expect(pageTarget(sheets, 0, 400, 0)?.offset).toBe(0);
+  });
+  test("page buttons keep working when multiple pages fit at the same offset", () => {
+    const short = pdfLayout(Array(3).fill({ width: 600, height: 200 }), 300);
+    for (const page of [0, 1, 2, 1, 0]) {
+      const target = pageTarget(short, page, 500);
+      expect(target).toEqual({ index: page, offset: 0 });
+      expect(readingPage(short, 0, 500, target)).toBe(page);
+    }
+    expect(pageTarget(short, -1, 500)).toBeNull();
+    expect(pageTarget(short, 3, 500)).toBeNull();
   });
   test("the indicator follows free scrolling and shows the last sheet at the end, including very short pages", () => {
     const wide = pdfLayout(Array(1000).fill({ width: 600, height: 200 }), 300);

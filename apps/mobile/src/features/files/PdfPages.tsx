@@ -15,7 +15,7 @@ import { LoadFailed } from "../shared/FirstUse";
 import { useColors, useMeId, useOrgId } from "../shared/hooks";
 import { pdfCopyKey } from "./logic";
 import { PageBones } from "./PageBones";
-import { PDF_GAP, type PdfSheet, pageOffset, pdfLayout, readablePages, readingPage } from "./pdf";
+import { PDF_GAP, type PdfSheet, type PdfTarget, pageTarget, pdfLayout, readablePages, readingPage } from "./pdf";
 import { usePdfCopy } from "./pdf-preview";
 
 /**
@@ -81,16 +81,13 @@ export function PdfPages({ detail }: { detail: ArtifactDetail }) {
   const list = useRef<FlatList<PdfSheet>>(null);
   const [index, setIndex] = useState(0);
   const [viewport, setViewport] = useState(0);
-  const landing = useRef<{ index: number; offset: number } | null>(null);
+  const landing = useRef<PdfTarget | null>(null);
   const turn = (to: number, markY?: number) => {
-    const sheet = sheets[to];
-    const last = sheets.at(-1);
-    if (!sheet || !last) return;
-    const end = Math.max(0, last.offset + last.length - viewport);
-    const offset = Math.min(end, pageOffset(sheet, viewport, markY));
-    landing.current = { index: to, offset };
+    const target = pageTarget(sheets, to, viewport, markY);
+    if (!target) return;
+    landing.current = target;
     setIndex(to);
-    list.current?.scrollToOffset({ offset, animated: !reduced });
+    list.current?.scrollToOffset({ offset: target.offset, animated: !reduced });
   };
   useRevealHere(detail.id, count > 0 && viewport > 0 && !!path, (selection) => {
     if (selection.page) turn(selection.page - 1, selection.mark?.y);
@@ -118,12 +115,8 @@ export function PdfPages({ detail }: { detail: ArtifactDetail }) {
         }}
         scrollEventThrottle={64}
         onScroll={({ nativeEvent }) => {
-          const y = nativeEvent.contentOffset.y;
-          const target = landing.current;
           setIndex(
-            target && Math.abs(y - target.offset) < 1
-              ? target.index
-              : readingPage(sheets, y, nativeEvent.layoutMeasurement.height),
+            readingPage(sheets, nativeEvent.contentOffset.y, nativeEvent.layoutMeasurement.height, landing.current),
           );
         }}
         keyExtractor={(_, i) => String(i)}
