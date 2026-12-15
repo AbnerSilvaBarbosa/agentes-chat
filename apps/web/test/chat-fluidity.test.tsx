@@ -336,6 +336,20 @@ describe("a message's attachments", () => {
     expect(loaded[1]?.querySelector(".ac-video")?.hasAttribute("data-ready")).toBe(false);
   });
 
+  test("a tall screenshot reserves its box immediately and opens the same file from its preview", async () => {
+    const files: [string, string][] = [["report.png", "image/png"]];
+    const screenshot = { width: 360, height: 2880 };
+    const [before] = await withFiles(files, true, screenshot);
+    expect(before?.hasAttribute("data-ratio")).toBe(true);
+    cleanup();
+    const [ready] = await withFiles(files, false, screenshot);
+    expect(ready?.style.getPropertyValue("--ratio")).toBe(before?.style.getPropertyValue("--ratio"));
+    const open = screen().getByRole("button", { name: "Abrir report.png" });
+    await act(async () => fireEvent.click(open));
+    await settle(6);
+    expect(screen().getByRole("dialog", { name: /report\.png/ })).toBeTruthy();
+  });
+
   test("a video whose size the server read has its shape before and after its details load, an upright one upright", async () => {
     const ratio = (tile: HTMLElement | undefined) => {
       const player = tile?.querySelector<HTMLElement>(".ac-video--tile");

@@ -1599,6 +1599,16 @@ html:not([data-pointer]) .ac-face-edit:focus-visible {
   --card-well: var(--msg-card-well);
   --msg-well: var(--msg-card-well);
 }
+/* All requests in the same conversation share one edge (ADR 0273). The frame sets their width before any
+   content loads. Bubble requests also respect the width reserved for the speaker. */
+:where(.ac-msg .ac-msg__body) > .rq {
+  --msg-ask-pad: var(--space-3);
+  max-width: var(--msg-ask-w);
+}
+:where(.ac-msg[data-look="bubbles"] .ac-msg__body) > .rq {
+  width: min(var(--bubble-w), var(--msg-ask-bubble-w));
+  max-width: none;
+}
 /*
  * The looks with no bubbles (ADR 0273, addendum of 2026-12-14, second round): a card is a white card with the kit's
  * ring, every corner round (no bubble to join), what it holds on the plate's gray, so it reads as an object under the
@@ -1821,6 +1831,10 @@ html:not([data-pointer]) .ac-msg--grouped:focus-within .ac-msg__gutter--aside > 
 .ac-msg__time {
   font-size: max(11px, calc(var(--msg-text) - 2px));
   color: var(--faint);
+}
+/* A decision with its own time already dates a message that contains only that request. */
+.ac-msg:has(.rq.rq--alone.rq--dated) .ac-msg__head .ac-msg__time {
+  display: none;
 }
 /*
  * Details behind the time (date, model, tokens): a tip (`Tip`) on hover or focus, never in the header. Focus counts

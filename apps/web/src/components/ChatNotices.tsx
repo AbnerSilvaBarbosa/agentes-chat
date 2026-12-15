@@ -21,6 +21,7 @@ import type { AppVia, SurfaceVia } from "@agenteschat/client/lib/via";
 import { stopsMovedOn } from "@agenteschat/client/lib/work";
 import {
   AgentSticker,
+  Button,
   cx,
   EventPill,
   EventPillAction,
@@ -432,14 +433,14 @@ export function RoutineVia({
         {routine.name}
       </DetailsLink>
       {report && (
-        <button
-          type="button"
+        <Button
+          variant="bare"
           className="msg-reminder msg-reminder--link msg-reminder--then"
           aria-expanded={open}
           onClick={onToggle}
         >
           {open ? t("channel.routineReportHide") : t("channel.routineReport")}
-        </button>
+        </Button>
       )}
     </>
   );

@@ -8,7 +8,12 @@ import { said } from "./said";
 
 const meta = {
   title: "Web/Chat/Channel",
-  parameters: { covers: { route: "/org/$orgId/c/$channelId", files: ["pages/ChannelPage.tsx"] } },
+  parameters: {
+    covers: {
+      route: "/org/$orgId/c/$channelId",
+      files: ["pages/ChannelPage.tsx", "components/artifacts/MessageFileCards.tsx"],
+    },
+  },
 } satisfies Meta;
 export default meta;
 

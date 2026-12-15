@@ -47,12 +47,7 @@ test("an attachment's box is the same before and after what it holds loads: noth
   for (const size of ["width", "height", "max-height", "min-height"])
     expect(last(sheet, `${lone} .artifact-tile__picture img`, size)).toBeUndefined();
   expect(css).not.toContain(".artifact-tile__picture[data-loading]");
-  // Known dimensions reserve a crop before decoding. Its height tracks the album when the column narrows.
-  const sized = ".artifact-cards > .artifact-tile[data-ratio]:only-child";
-  expect(last(sheet, sized, "--preview-ratio")).toBe("max(0.75, var(--ratio))");
-  expect(last(sheet, sized, "--tile-w")).toContain("var(--album-height)");
-  expect(last(sheet, ".artifact-cards[data-album]", "aspect-ratio")).toBe("1 / var(--album-height)");
-  expect(last(sheet, `${sized} .artifact-tile__cover`, "aspect-ratio")).toBe("var(--preview-ratio)");
+  // The TallPhoto story measures the actual crop in a narrow column and on a desktop.
   // A video: one box before and after its metadata.
   const kit = topLevel(await Bun.file(join(import.meta.dir, "../../../packages/ui/src/styles/components.css")).text());
   expect(last(kit, ".ac-video--tile:not([data-full]) .ac-video__media", "width")).toBe("320px");

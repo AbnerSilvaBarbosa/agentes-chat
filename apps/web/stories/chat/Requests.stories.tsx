@@ -211,10 +211,36 @@ export const InCompact: StoryObj = screen(`/org/${ORG_ID}/dm/agent/${ADA_ID}`, {
   play: arrived,
 });
 
-/** The code session was suggested to someone else: who it waits for, where the buttons would be, and nothing to press. */
+/** Both requests are for other people. A long list of approvers gets its own line below the title. */
 export const WaitingForSomeoneElse: StoryObj = screen(`/org/${ORG_ID}/dm/agent/${ADA_ID}`, {
-  state: asks("bubbles", "u-joao"),
-  play: arrived,
+  state(s) {
+    const ready = asks("bubbles", "u-joao")(s);
+    const approval = ready.approvals.find((a) => a.id === "ap-merge");
+    if (!approval) throw new Error("Missing merge request");
+    ready.messages = ready.messages.filter(
+      (m) => m.channelId !== approval.channelId || !["q-6", "q-7", "q-8"].includes(m.id),
+    );
+    approval.canDecide = false;
+    approval.approvers = {
+      label: "Rui Almeida, Jo Castro and Marina Lima",
+      requestedByUserId: null,
+      requesterDecides: false,
+    };
+    return ready;
+  },
+  async play() {
+    await waitFor(
+      () => {
+        const card = document.querySelector('[data-ask-id="ap-merge"]');
+        const title = card?.querySelector(".rq__top-words");
+        const names = card?.querySelector(".rq__waits");
+        if (!title || !names?.textContent?.includes("Marina Lima")) throw new Error("Waiting for the approvers");
+        if (title.getBoundingClientRect().bottom > names.getBoundingClientRect().top + 1)
+          throw new Error("The approvers are crowding the title");
+      },
+      { timeout: 5000 },
+    );
+  },
 });
 
 /**
