@@ -1630,6 +1630,22 @@ export const WORLDS: Record<string, World> = {
       updatedAt: ago(1),
     }),
   },
+  "notice-question": {
+    signedIn: true,
+    locale: "pt-BR",
+    notice: notification({
+      id: QUESTION_ID,
+      kind: "agent_question",
+      waiting: true,
+      actors: [{ type: "agent", id: ADA_ID }],
+      source: { channelId: GENERAL_ID, messageId: "m-report", questionId: "q-report" },
+      latest: {
+        text: "Quando devo enviar o relatório?",
+        suggestions: ["Enviar agora", "Esperar a equipe conferir os números amanhã de manhã"],
+      },
+      updatedAt: ago(1),
+    }),
+  },
   "day-greeting": dayGreetingWorld,
   calls: callsWorld,
   "agent-status": statusWorld,

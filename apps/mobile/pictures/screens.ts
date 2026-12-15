@@ -1366,6 +1366,7 @@ export const SHOTS: Shot[] = [
   ...STATUS,
   ...DAY_GREETING,
   inWorld("notice")("Shell", "Notice island", "Mention", main("chat/[channelId].tsx"), `/chat/${ENG_ID}`),
+  inWorld("notice-question")("Shell", "Notice island", "Question", main("chat/[channelId].tsx"), `/chat/${ENG_ID}`),
 ];
 
 const WELCOME_SHEET =
