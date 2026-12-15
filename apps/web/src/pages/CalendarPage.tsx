@@ -1,5 +1,6 @@
 import type { CalendarEvent, CalendarRange, SeriesScope } from "@agenteschat/client";
 import { useCalendar, useCalendarAction, useReminderAction } from "@agenteschat/client";
+import { createsRoutinesFor } from "@agenteschat/client/lib/audience";
 import {
   addDays,
   addMinutes,
@@ -31,19 +32,23 @@ import {
   Icon,
   type IconName,
   ListRow,
+  Menu,
+  MenuItem,
   OPEN_LAYER,
   offsetMinutes,
-  PageHeader,
   Popover,
-  Segmented,
   Toolbar,
   useDelayed,
+  useMatchMedia,
 } from "@agenteschat/ui";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useNavigate } from "@tanstack/react-router";
+import { Suspense, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { Trans, useTranslation } from "react-i18next";
 import { ActorAvatar } from "@/components/AgentAvatar";
 import { actorKey, useActors } from "@/components/actors";
 import { AgendaView } from "@/components/calendar/AgendaView";
+import { CalendarHeader } from "@/components/calendar/CalendarHeader";
+import { AgendaWeek, DayOverview } from "@/components/calendar/DayOverview";
 import { dayLabel, ItemDetails } from "@/components/calendar/EventChip";
 import { EventDialog, type EventDraft, type EventSave } from "@/components/calendar/EventDialog";
 import { MiniMonth } from "@/components/calendar/MiniMonth";
@@ -51,18 +56,20 @@ import { MonthView } from "@/components/calendar/MonthView";
 import { Owners } from "@/components/calendar/Owners";
 import { SeriesPrompt } from "@/components/calendar/SeriesPrompt";
 import { TimeGrid } from "@/components/calendar/TimeGrid";
+import { OpenDetailsContext } from "@/components/details-link";
 import { ErrorState, LoadingList } from "@/components/Loading";
 import { PHONE_QUERY } from "@/components/NavDrawer";
 import { useOrg } from "@/components/org-context";
 import { ZoneSelect } from "@/components/ZoneSelect";
-import { matchesNow } from "@/hooks/useMatchMedia";
+import type { CalendarLocation, CalendarMode } from "@/lib/calendar-search";
+import { lazyDialog } from "@/lib/lazy-dialog";
 import { useOpenParam } from "@/lib/open-param";
 import { useToast } from "@/lib/toast";
 import "./calendar.css";
 
 export { mondayOf } from "@agenteschat/client/lib/calendar";
 
-const VIEWS: CalendarView[] = ["day", "week", "month", "agenda"];
+const RoutineDialog = lazyDialog(() => import("@/pages/RoutinesPage").then((m) => m.RoutineDialog));
 /** A linked event's day goes with it when its details close. */
 const WITH_OPEN = ["day"];
 const SOURCES: { source: ItemSource; icon: IconName }[] = [
@@ -90,29 +97,43 @@ const shortcutsFree = (e: KeyboardEvent) => {
   return !document.querySelector(OPEN_LAYER);
 };
 
-/**
- * Calendário (v2): Dia / Semana / Mês / Agenda, a collapsible side panel
- * (mini month, Agentes e pessoas, Próximos, filters by source), drag to create
- * and to move, recurring events with "Só este / Este e os próximos / Todos".
- * Keys: ←/→ move the day, N creates, T goes to today.
- */
-export function CalendarPage({ today: todayProp, day }: { today?: Date; day?: string }) {
+/** The agenda opens on a single day. An invitation still opens its event in the week grid. */
+export function CalendarPage({ day, zone, view: requested }: CalendarLocation & { view?: CalendarMode }) {
   const { t, i18n } = useTranslation();
   const { org, me } = useOrg();
   const toast = useToast();
   const actors = useActors();
+  const navigate = useNavigate();
+  const openDetails = useContext(OpenDetailsContext);
+  const phone = useMatchMedia(PHONE_QUERY);
   const action = useCalendarAction(org.id);
   const reminders = useReminderAction(org.id);
-  const [today] = useState(() => todayProp ?? new Date());
   const [now, setNow] = useState(() => new Date());
-  // A phone's width holds one day's column, not a week of seven unreadable ones.
-  const [view, setView] = useState<CalendarView>(() => (matchesNow(PHONE_QUERY) ? "day" : "week"));
-  // A link to an event (an invitation's email) says its day, so the view starts on its week.
   const [linked, setLinked] = useOpenParam("open", WITH_OPEN);
+  const [landing] = useState<CalendarMode>(() => (linked ? (phone ? "day" : "week") : "overview"));
+  const mode = requested ?? landing;
+  const overview = mode === "overview";
+  const view: CalendarView = overview ? "day" : mode;
+  const [viewZone, setViewZone] = useState(() => zone ?? browserTimezone() ?? "UTC");
+  const toView = (d: Date) => new Date(d.getTime() + (offsetMinutes(viewZone, d) + d.getTimezoneOffset()) * 60_000);
+  const fromView = (d: Date) => new Date(d.getTime() - (offsetMinutes(viewZone, d) + d.getTimezoneOffset()) * 60_000);
+  const today = toView(now);
   const [focus, setFocus] = useState(() => startOfDay(day ? dateOnly(day) : today));
   const [businessOnly, setBusinessOnly] = useState(false);
-  // Beside a week only from 1440: under it the panel would leave the week columns too narrow for a name.
-  const [panel, setPanel] = useState(() => typeof window === "undefined" || window.innerWidth >= 1440);
+  const [showPanel, setPanel] = useState(() => typeof window === "undefined" || window.innerWidth >= 1440);
+  const panel = !overview && showPanel;
+  const [creatingRoutine, setCreatingRoutine] = useState(false);
+  const [picking, setPicking] = useState(false);
+  const spot = { day: toYmd(focus), zone: viewZone };
+  const setView = (next: CalendarMode) => {
+    setOpenKey(null);
+    void navigate({
+      to: "/org/$orgId/calendar",
+      params: { orgId: org.id },
+      search: { ...spot, view: next },
+      replace: true,
+    });
+  };
   const [filters, setFilters] = useState<Filters>(ALL_SOURCES);
   // Whose items are hidden (Agentes e pessoas), by `actorKey`.
   const [hidden, setHidden] = useState<ReadonlySet<string>>(() => new Set());
@@ -127,13 +148,9 @@ export function CalendarPage({ today: todayProp, day }: { today?: Date; day?: st
   }, []);
 
   const days = viewDays(view, focus, businessOnly);
-  const { from, to } = viewRange(view, focus);
+  const { from, to } = viewRange(overview ? "week" : view, focus);
   const range = useCalendar(org.id, from.toISOString(), to.toISOString());
-  const soon = useCalendar(org.id, startOfDay(now).toISOString(), addDays(startOfDay(now), 14).toISOString());
-  // The calendar can be read in another zone: items are shown at that zone's wall-clock time.
-  const [viewZone, setViewZone] = useState(() => browserTimezone() ?? "UTC");
-  const toView = (d: Date) => new Date(d.getTime() + (offsetMinutes(viewZone, d) + d.getTimezoneOffset()) * 60_000);
-  const fromView = (d: Date) => new Date(d.getTime() - (offsetMinutes(viewZone, d) + d.getTimezoneOffset()) * 60_000);
+  const soon = useCalendar(org.id, startOfDay(now).toISOString(), addDays(startOfDay(now), 14).toISOString(), panel);
   const shiftItems = (list: CalItem[]) =>
     list.map((it) => (it.allDay ? it : { ...it, start: toView(it.start), end: toView(it.end) }));
   // biome-ignore lint/correctness/useExhaustiveDependencies: toView only depends on the zone
@@ -165,7 +182,7 @@ export function CalendarPage({ today: todayProp, day }: { today?: Date; day?: st
   };
   const placeholders = useDelayed(range.isLoading);
   const busy = useMemo(() => new Set(all.map((it) => toYmd(it.start))), [all]);
-  const proposal = range.data?.proposals[0];
+  const proposal = range.data?.proposals.find((p) => !overview || sameDay(toView(new Date(p.start)), focus));
 
   const newAt = (day: Date) => {
     const start = addMinutes(startOfDay(day), 9 * 60);
@@ -286,6 +303,7 @@ export function CalendarPage({ today: todayProp, day }: { today?: Date; day?: st
   );
   const inGrid = items.filter((it) => days.some((d) => onDay(it, d)));
   const posts = can(org, "post");
+  const mayCreateRoutine = actors.dir.agents.some((a) => createsRoutinesFor(a));
   const filtersOff = Object.values(filters).includes(false) || hidden.size > 0;
   const clearFilters = () => {
     setFilters(ALL_SOURCES);
@@ -323,33 +341,63 @@ export function CalendarPage({ today: todayProp, day }: { today?: Date; day?: st
     </Toolbar>
   );
 
-  return (
-    <div className="cal-page" data-panel={panel || undefined}>
-      <PageHeader
-        className="cal-page__header"
-        title={t("calendar.title")}
-        meta={rangeLabel(i18n.language, view, days, focus)}
-        metaLive
-        actions={
-          <>
-            <Button
-              variant="ghost"
-              iconOnly
-              icon="sidebar"
-              aria-label={panel ? t("calendar.hidePanel") : t("calendar.showPanel")}
-              aria-expanded={panel}
-              onClick={() => setPanel((p) => !p)}
-            />
-            {/* Creating an event is posting. An empty agenda holds this button: one way in, in the middle of the page. */}
-            {posts && !agendaEmpty && (
-              <Button variant="primary" icon="plus" kbd={["N"]} onClick={() => newAt(focus)}>
-                {t("calendar.new")}
-              </Button>
-            )}
-          </>
+  const newEvent = posts && !agendaEmpty;
+  const create =
+    newEvent && mayCreateRoutine ? (
+      <Menu
+        align="end"
+        trigger={
+          <Button variant="primary" icon="plus">
+            {t("calendar.create")}
+          </Button>
         }
       >
+        <MenuItem icon="calendar" hint="N" onSelect={() => newAt(focus)}>
+          {t("calendar.new")}
+        </MenuItem>
+        <MenuItem icon="repeat" onSelect={() => setCreatingRoutine(true)}>
+          {t("routines.new")}
+        </MenuItem>
+      </Menu>
+    ) : newEvent ? (
+      <Button variant="primary" icon="plus" onClick={() => newAt(focus)}>
+        {t("calendar.new")}
+      </Button>
+    ) : mayCreateRoutine ? (
+      <Button variant="primary" icon="plus" onClick={() => setCreatingRoutine(true)}>
+        {t("routines.new")}
+      </Button>
+    ) : null;
+  const period = overview ? "week" : view;
+  const label = rangeLabel(i18n.language, overview ? "month" : view, days, focus);
+  return (
+    <div className="cal-page" data-panel={panel || undefined}>
+      <div className="cal-page__header">
+        <CalendarHeader mode={mode} spot={spot} onCalendar={setView} action={create} />
         <div className="cal-page__tools">
+          <Popover
+            label={t("calendar.miniMonth")}
+            open={picking}
+            onOpenChange={setPicking}
+            side="bottom"
+            align="start"
+            trigger={
+              <Button variant="bare" className="cal-period" aria-live="polite">
+                <span>{label}</span>
+                <Icon name="chevronDown" size={14} />
+              </Button>
+            }
+          >
+            <MiniMonth
+              focus={focus}
+              today={today}
+              busy={busy}
+              onPick={(picked) => {
+                setFocus(picked);
+                setPicking(false);
+              }}
+            />
+          </Popover>
           {/* biome-ignore lint/a11y/useSemanticElements: prev / today / next as one compact group */}
           <div className="cal-nav" role="group" aria-label={t("calendar.nav")}>
             <Button
@@ -357,8 +405,8 @@ export function CalendarPage({ today: todayProp, day }: { today?: Date; day?: st
               variant="ghost"
               iconOnly
               icon="chevronLeft"
-              aria-label={t(`calendar.prev.${view}`)}
-              onClick={() => setFocus((f) => stepFocus(view, f, -1))}
+              aria-label={t(`calendar.prev.${period}`)}
+              onClick={() => setFocus((f) => stepFocus(period, f, -1))}
             />
             <Button size="sm" variant="ghost" onClick={() => setFocus(startOfDay(today))}>
               {t("calendar.today")}
@@ -368,45 +416,108 @@ export function CalendarPage({ today: todayProp, day }: { today?: Date; day?: st
               variant="ghost"
               iconOnly
               icon="chevronRight"
-              aria-label={t(`calendar.next.${view}`)}
-              onClick={() => setFocus((f) => stepFocus(view, f, 1))}
+              aria-label={t(`calendar.next.${period}`)}
+              onClick={() => setFocus((f) => stepFocus(period, f, 1))}
             />
           </div>
-          <Segmented
-            label={t("calendar.view")}
-            size="sm"
-            value={view}
-            onValueChange={setView}
-            options={VIEWS.map((v) => ({ value: v, label: t(`calendar.views.${v}`) }))}
-          />
           {view === "week" && (
             <FilterToggle pressed={businessOnly} onPressedChange={setBusinessOnly}>
               {t("calendar.businessDays")}
             </FilterToggle>
           )}
+          <div className="cal-page__options">
+            {(view === "day" || view === "agenda") && (
+              <Menu
+                align="end"
+                trigger={
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    iconOnly
+                    icon={overview ? "list" : view === "day" ? "grid" : "calendar"}
+                    aria-label={t("calendar.view")}
+                  />
+                }
+              >
+                <MenuItem icon="list" onSelect={() => setView("overview")}>
+                  {t("calendar.views.day")}
+                </MenuItem>
+                <MenuItem icon="grid" onSelect={() => setView("day")}>
+                  {t("calendar.grid")}
+                </MenuItem>
+                <MenuItem icon="calendar" onSelect={() => setView("agenda")}>
+                  {t("calendar.next30")}
+                </MenuItem>
+              </Menu>
+            )}
+            {!panel && (
+              <Popover
+                label={t("calendar.filters")}
+                side="bottom"
+                align="end"
+                trigger={
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    icon="filter"
+                    iconOnly={phone}
+                    aria-label={t("calendar.filters")}
+                    aria-pressed={filtersOff}
+                  >
+                    {!phone && t("calendar.filters")}
+                  </Button>
+                }
+              >
+                <div className="cal-filters">
+                  {filterChips}
+                  {owners}
+                  {overview && (
+                    <ZoneSelect value={viewZone} onChange={setViewZone} aria-label={t("calendar.viewZone")} />
+                  )}
+                </div>
+              </Popover>
+            )}
+            {!overview && (
+              <Button
+                variant="ghost"
+                size="sm"
+                iconOnly
+                icon="sidebar"
+                aria-label={panel ? t("calendar.hidePanel") : t("calendar.showPanel")}
+                aria-expanded={panel}
+                onClick={() => setPanel((p) => !p)}
+              />
+            )}
+          </div>
         </div>
-        {!panel && (
-          <Popover
-            label={t("calendar.filters")}
-            side="bottom"
-            align="end"
-            trigger={
-              <Button size="sm" variant="ghost" icon="filter">
-                {t("calendar.filters")}
-              </Button>
-            }
-          >
-            <div className="cal-filters">
-              {filterChips}
-              {owners}
-            </div>
-          </Popover>
-        )}
-      </PageHeader>
+        {overview && <AgendaWeek focus={focus} today={today} items={agendaWaits ? [] : items} onPick={setFocus} />}
+      </div>
       <div className="cal-page__body">
         <div className="cal-page__main">
           {range.isError && !range.data && <ErrorState error={range.error} onRetry={() => void range.refetch()} />}
-          {(view === "day" || view === "week") && (
+          {overview && !agendaWaits && range.data && (
+            <DayOverview
+              focus={focus}
+              today={today}
+              now={toView(now)}
+              instant={now}
+              zone={viewZone}
+              items={inGrid}
+              proposal={
+                proposal && {
+                  value: proposal,
+                  start: toView(new Date(proposal.start)),
+                  end: toView(new Date(proposal.end)),
+                  card: <Proposal proposal={proposal} />,
+                }
+              }
+              openKey={openKey}
+              onOpenKey={onOpenKey}
+              details={details}
+              onClearFilters={filtersOff ? clearFilters : undefined}
+            />
+          )}
+          {!overview && (view === "day" || view === "week") && (
             <TimeGrid
               days={days}
               items={items}
@@ -439,7 +550,7 @@ export function CalendarPage({ today: todayProp, day }: { today?: Date; day?: st
               onFocusDay={setFocus}
             />
           )}
-          {view === "agenda" && agendaWaits && <LoadingList count={4} avatar={false} />}
+          {(overview || view === "agenda") && agendaWaits && <LoadingList count={4} avatar={false} />}
           {view === "agenda" && range.data && !agendaWaits && (
             <AgendaView
               days={days}
@@ -469,7 +580,11 @@ export function CalendarPage({ today: todayProp, day }: { today?: Date; day?: st
             {owners}
             <section className="cal-side__section" aria-label={t("calendar.upcoming")}>
               <h2 className="cal-side__title">{t("calendar.upcoming")}</h2>
-              {upcoming.length === 0 ? (
+              {soon.isLoading ? (
+                <LoadingList count={2} />
+              ) : soon.isError && !soon.data ? (
+                <ErrorState error={soon.error} onRetry={() => void soon.refetch()} />
+              ) : upcoming.length === 0 ? (
                 <p className="small muted">{t("calendar.upcomingEmpty")}</p>
               ) : (
                 <ol className="cal-upcoming">
@@ -516,6 +631,15 @@ export function CalendarPage({ today: todayProp, day }: { today?: Date; day?: st
           </aside>
         )}
       </div>
+      {creatingRoutine && (
+        <Suspense fallback={null}>
+          <RoutineDialog
+            open
+            onClose={() => setCreatingRoutine(false)}
+            onWebhook={(routine) => openDetails?.({ kind: "routine", id: routine.id })}
+          />
+        </Suspense>
+      )}
       {dialog && (
         <EventDialog
           open

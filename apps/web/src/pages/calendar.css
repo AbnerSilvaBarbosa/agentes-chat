@@ -8,6 +8,9 @@
 }
 /* The page's header (PageHeader) where every page's starts: the page's top and side room (`.page`). */
 .cal-page__header {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
   padding: var(--page-top) var(--page-x) 16px;
 }
 /* The bar under it: the way through the weeks, the view, working days. */
@@ -15,8 +18,29 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px 12px;
+  gap: var(--space-2) var(--space-3);
   min-width: 0;
+}
+.cal-page__options {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  margin-inline-start: auto;
+}
+.cal-period {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  border-radius: var(--radius-item);
+  color: var(--ink);
+  font-size: var(--text-h2);
+  font-weight: 600;
+}
+.cal-period span::first-letter {
+  text-transform: uppercase;
+}
+.cal-period:hover {
+  color: var(--muted);
 }
 /* Compact buttons on a track: corners stay concentric (button radius + the 2px inset). */
 .cal-nav {
@@ -978,7 +1002,16 @@ html:not([data-pointer]) .cal-mini__day:focus-visible {
 }
 @media (max-width: 640px) {
   .cal-page__header {
-    padding-bottom: 12px;
+    gap: var(--space-3);
+    padding-bottom: var(--space-3);
+  }
+  .cal-page__tools {
+    gap: var(--space-1);
+  }
+  .cal-period {
+    flex: 1 1 5em;
+    font-size: var(--text-lg);
+    overflow-wrap: anywhere;
   }
   .cal-agenda__day {
     grid-template-columns: minmax(0, 1fr);

@@ -23,15 +23,22 @@ const openDue = async (day: Date) => {
   await click(dueOn(day) as HTMLElement);
   await settle(2);
 };
+const chooseLayout = async (name: string) => {
+  const button = screen().getByRole("button", { name: "Visualização" });
+  await act(async () => fireEvent.keyDown(button, { key: "Enter" }));
+  await settle(3);
+  await click(screen().getByRole("menuitem", { name }));
+  await settle(5);
+};
 const localZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
 const today = new Date();
 const at = (h: number, m = 0) => new Date(today.getFullYear(), today.getMonth(), today.getDate(), h, m);
 
-const go = async (prepare?: (api: ReturnType<typeof createFakeApi>) => Promise<unknown>) => {
+const go = async (prepare?: (api: ReturnType<typeof createFakeApi>) => Promise<unknown>, search = "?view=week") => {
   const state = seedState();
   const api = createFakeApi(state);
   await prepare?.(api);
-  await renderApp(`/org/${ORG_ID}/calendar`, { api });
+  await renderApp(`/org/${ORG_ID}/calendar${search}`, { api });
   await settle(8);
   return { state, api };
 };
@@ -205,7 +212,7 @@ describe("Calendário: views, moves and series", () => {
 
   test("views: Mês and Agenda; T goes back to today; arrows move the day", async () => {
     await go();
-    const range = () => document.querySelector(".ac-pagehead__meta")?.textContent ?? "";
+    const range = () => document.querySelector(".cal-period")?.textContent ?? "";
     const thisWeek = range();
     await act(async () => fireEvent.keyDown(document.body, { key: "ArrowRight" }));
     for (let i = 0; i < 7; i++) await act(async () => fireEvent.keyDown(document.body, { key: "ArrowRight" }));
@@ -220,7 +227,9 @@ describe("Calendário: views, moves and series", () => {
     expect(range()).toBe(new Intl.DateTimeFormat("pt-BR", { month: "long", year: "numeric" }).format(today));
     await click(screen().getByRole("radio", { name: "Agenda" }));
     await settle(4);
-    expect(document.querySelector(".cal-agenda, .cal-agenda__empty")).not.toBeNull();
+    expect(document.querySelector(".cal-overview")).not.toBeNull();
+    await chooseLayout("Próximos 30 dias");
+    expect(document.querySelector(".cal-agenda")).not.toBeNull();
   });
 
   /** Seven reminders today (07:01…07:07): more than a month cell shows. */
@@ -310,6 +319,7 @@ describe("Calendário: views, moves and series", () => {
     await go(async (api) => reminders(api, 2));
     await click(screen().getByRole("radio", { name: "Agenda" }));
     await settle(4);
+    await chooseLayout("Próximos 30 dias");
     const agenda = document.querySelector(".cal-agenda") as HTMLElement;
     const first = agenda.querySelector(".cal-agenda__day") as HTMLElement;
     const row = within(first).getByRole("button", { name: "Lembrete 1, 07:01" });
@@ -533,6 +543,7 @@ describe("Calendário: views, moves and series", () => {
     await go(async (api) => addReminders(api, [{ message: "Pagar o aluguel", at: tomorrow }]));
     const show = screen().queryByRole("button", { name: "Mostrar painel" });
     if (show) await click(show);
+    await settle(4);
     const side = screen().getByRole("region", { name: "Próximos" });
     const rows = [...side.querySelectorAll<HTMLElement>(".ac-row")];
     expect(rows.length).toBeGreaterThan(0);
@@ -580,8 +591,11 @@ describe("Calendário: views, moves and series", () => {
         ? ({ matches: true, media: query } as MediaQueryList)
         : matchMedia.call(window, query)) as typeof window.matchMedia;
     try {
-      await go();
-      expect(screen().getByRole("radio", { name: "Dia" }).getAttribute("aria-checked")).toBe("true");
+      await go(undefined, "");
+      expect(screen().getByRole("radio", { name: "Agenda" }).getAttribute("aria-checked")).toBe("true");
+      expect(document.querySelectorAll(".cal-strip__day")).toHaveLength(7);
+      expect(document.querySelector(".cal-overview")).not.toBeNull();
+      await chooseLayout("Grade do calendário");
       expect(document.querySelectorAll(".cal-week__col")).toHaveLength(1);
     } finally {
       window.matchMedia = matchMedia;

@@ -154,6 +154,12 @@ export function routinePreview(slots: CalendarRange["routines"], now: Date) {
   return { total: sorted.length, preview: sorted.slice(start, start + 3) };
 }
 
+/** The date filter uses the very same forecast as the preview, in time order. Keep the full rows' permissions. */
+export function scheduledRoutines<T extends { id: string }>(list: T[], slots: CalendarRange["routines"], now: Date) {
+  const byId = new Map(list.map((routine) => [routine.id, routine]));
+  return dayRoutines(slots, now).flatMap(({ routineId }) => byId.get(routineId) ?? []);
+}
+
 /** Only events, reminders and due dates occupy the calendar. Routine forecasts stay separate (ADR 0053). */
 export function toItems(range: CalendarRange | undefined): CalItem[] {
   if (!range) return [];
