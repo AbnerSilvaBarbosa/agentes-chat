@@ -1,5 +1,5 @@
 import { Button, EmptyState } from "@agenteschat/ui";
-import { lazy, Suspense, useEffect } from "react";
+import { lazy, Suspense, useLayoutEffect } from "react";
 import { useTranslation } from "react-i18next";
 import type { WindowName } from "./host/types";
 
@@ -18,7 +18,7 @@ export function preloadWindow(name: WindowName) {
 /** One entry, three code-split screens: each web view only parses and executes its own screen. */
 export function WindowView({ name }: { name: WindowName }) {
   const Screen = screens[name];
-  useEffect(() => {
+  useLayoutEffect(() => {
     document.body.dataset.window = name;
   }, [name]);
   return (

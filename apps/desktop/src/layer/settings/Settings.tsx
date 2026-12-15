@@ -8,7 +8,7 @@
  * through its own runners and the app; nothing is granted from the site.
  */
 import { Button, Dialog, DialogSections, SettingRow } from "@agenteschat/ui";
-import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
+import { type ReactNode, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useHost, useSnapshot } from "../../app";
 import { homeServer, serverName } from "../../control/server";
@@ -52,20 +52,6 @@ function useLayerSite(initial?: LayerState["site"]): LayerState["site"] {
   return initial ?? site;
 }
 
-/** The server the window opens now (`servers.json`), read again when asked. */
-function useCurrentServer(): [string | null, () => void] {
-  const host = useHost();
-  const [current, setCurrent] = useState<string | null>(null);
-  const read = useCallback(() => {
-    void host
-      .servers()
-      .then((l) => setCurrent(l.current))
-      .catch(() => {});
-  }, [host]);
-  useEffect(read, [read]);
-  return [current, read];
-}
-
 /** What every section draws from, computed once for the screen. */
 export interface SettingsContext {
   homes: Home[];
@@ -104,7 +90,20 @@ export function Settings({
   const update = useUpdateCheck(false);
   const site = useLayerSite(initialSite);
   const bar = useWindowBar();
-  const [current, readCurrent] = useCurrentServer();
+  const [current, setCurrent] = useState<string | null>(null);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: read once on show and when the local address changes
+  useEffect(() => {
+    let live = true;
+    void host
+      .servers()
+      .then((list) => {
+        if (live) setCurrent(list.current);
+      })
+      .catch(() => {});
+    return () => {
+      live = false;
+    };
+  }, [host, shownAt, local.run, local.publicUrl]);
   const homes = pairedHomes(snap);
   const essentials = useEssentials(update.state, homes);
   const needs = essentials.needs;
@@ -125,16 +124,13 @@ export function Settings({
     setAsked({ section, focus });
     setPicked(null);
     void update.check();
-    readCurrent();
     essentials.reread();
   };
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (shownAt === undefined || shownAt === firstShown.current) return;
     firstShown.current = shownAt;
     again.current();
   }, [shownAt]);
-  // biome-ignore lint/correctness/useExhaustiveDependencies: again when the server here's address moves, or it leaves
-  useEffect(readCurrent, [local.run, local.publicUrl]);
 
   // The asked row, brought into view once its section drew it. No ring: a ring is for keyboard focus alone.
   const askedFocus = picked ? undefined : asked.focus;
@@ -143,31 +139,39 @@ export function Settings({
   useEffect(() => {
     // The site's and the popover's row names are plain words (main_window.rs checks them).
     if (!askedFocus || !/^[a-z]+$/i.test(askedFocus)) return;
-    let tries = 0;
+    let waiting: MutationObserver | undefined;
+    let timeout: ReturnType<typeof setTimeout> | undefined;
     let follow: ResizeObserver | undefined;
     const stop = () => {
+      clearTimeout(timeout);
+      waiting?.disconnect();
       follow?.disconnect();
       for (const type of PERSON_ACTS) window.removeEventListener(type, stop, true);
     };
-    const timer = setInterval(() => {
-      const el = document.querySelector<HTMLElement>(`[data-focus="${askedFocus}"]`);
-      if (!el && ++tries < 20) return;
-      clearInterval(timer);
-      if (!el) return;
+    const find = () => {
+      const page = pageRef.current;
+      const el = page?.querySelector<HTMLElement>(`[data-focus="${askedFocus}"]`);
+      if (!page || !el) return false;
+      waiting?.disconnect();
+      clearTimeout(timeout);
       const center = () => el.scrollIntoView?.({ block: "center" });
       center();
-      // Rows the host answers later (the server here, the workspaces, the versions) move it, above it or by changing
-      // how far the page scrolls: it stays centred while the page settles, until the person scrolls, presses or types.
-      if (!pageRef.current || typeof ResizeObserver === "undefined") return;
-      follow = new ResizeObserver(center);
-      follow.observe(pageRef.current);
-      for (const type of PERSON_ACTS) window.addEventListener(type, stop, { capture: true, passive: true });
-    }, 100);
-    return () => {
-      clearInterval(timer);
-      stop();
+      // Rows the host answers later can move this one. Follow until the person scrolls, presses or types.
+      if (typeof ResizeObserver !== "undefined") {
+        follow = new ResizeObserver(center);
+        follow.observe(page);
+      }
+      return true;
     };
-  }, [askedFocus, open]);
+    for (const type of PERSON_ACTS) window.addEventListener(type, stop, { capture: true, passive: true });
+    if (!find()) {
+      // The dialog portal or a row depending on a host answer can mount later.
+      waiting = new MutationObserver(find);
+      waiting.observe(pageRef.current ?? document.body, { childList: true, subtree: true });
+      timeout = setTimeout(stop, 2000);
+    }
+    return stop;
+  }, [askedFocus, open, shownAt]);
 
   // With no site behind it, ⌘W keeps the settings (the layer's own keys would step it aside onto nothing). Esc is the
   // dialog's own.
@@ -286,7 +290,7 @@ const HEAD_ACTIONS: ReadonlySet<LayerSection> = new Set(["activity", "server"]);
 function TopOnChange({ value }: { value: string }) {
   const mark = useRef<HTMLSpanElement>(null);
   // biome-ignore lint/correctness/useExhaustiveDependencies: again on each section
-  useEffect(() => {
+  useLayoutEffect(() => {
     mark.current?.closest(".ac-dialog__page")?.scrollTo?.({ top: 0 });
   }, [value]);
   return <span ref={mark} hidden />;
