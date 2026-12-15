@@ -10,6 +10,8 @@ import { isAgentOnlyDm } from "./dms";
 import { ForbiddenError } from "./errors";
 import { publishChannelEvent, publishMessageCreated } from "./events";
 import { getMessage, insertMessage, type Message, messageView } from "./messages";
+import { selfWakeSql } from "./notices";
+import { resolveNotifications } from "./notifications";
 import { recordOperatorEvent } from "./operator-events";
 import { can, type Membership } from "./organizations";
 import { enqueue } from "./outbox";
@@ -79,7 +81,8 @@ export type StretchStop = { reason: "runs" | "spend"; limit: number };
 
 /**
  * Whether one more run of `agentId` that agents started would pass its stretch's limits: the stretch's runs at hop
- * 2 or more (the ones agents or their events started; a person's message starts hop 1) against `STRETCH.runs`, or
+ * 2 or more (the ones agents or their events started; a person's message starts hop 1), but for those an agent's own
+ * timer started (`SELF_WAKE_NOTICES`: no other agent in that loop, only its spend counts), against `STRETCH.runs`, or
  * `STRETCH.unattendedRuns` when nobody asked for the work (an agent wrote the stretch's first message, or it is a
  * routine's brief: what a routine's run starts counts like its report's); and this agent's spend on its own such
  * runs, billed to the workspace (a plan costs it nothing), against `STRETCH.budgetShare` of its monthly budget.
@@ -99,12 +102,14 @@ export async function stretchStop(
     spent: string | number | null;
   }>(
     await db.execute(sql`with runs as (
-        select r.id, r.agent_id, r.created_at from ${agentRuns} r
+        select r.id, r.agent_id, r.created_at, exists (select 1 from ${messages} t
+            where t.org_id = r.org_id and t.id = r.trigger_message_id and ${selfWakeSql(sql`t`, sql`r.agent_id`)}) as own
+        from ${agentRuns} r
         where r.org_id = ${orgId}::uuid and r.stretch_id = ${stretchId}::uuid and r.hop >= 2
       ), mine as (select id, created_at from runs where agent_id = ${agentId}::uuid)
       select exists (select 1 from ${agentRuns} s where ${triggerId}::uuid is not null
           and s.trigger_message_id = ${triggerId}::uuid and s.agent_id = ${agentId}::uuid) as started,
-        (select count(*) from runs)::int as runs,
+        (select count(*) from runs where not own)::int as runs,
         ${unattendedSql(orgId, stretchId)} as unattended,
         (select sum(u.cost_nano_usd) from ${usageRecords} u
           where u.org_id = ${orgId}::uuid and u.agent_id = ${agentId}::uuid and u.billed_to = 'org'
@@ -313,6 +318,9 @@ export interface StretchCard {
   continuedByUserId: string | null;
   continuedAt: string | null;
 }
+
+/** The inbox row of a stretch's pause card (`notifyMessage`), done once someone lets the work go on. */
+export const stretchPausedGroup = (stretchId: string) => `stretch_paused:${stretchId}`;
 
 export const stretchCardOf = (meta: Record<string, unknown> | null | undefined): StretchCard | null => {
   const card = meta?.actionCard as Partial<StretchCard> | undefined;
@@ -585,6 +593,7 @@ export async function continueStretch(
     return { row, runs, started };
   });
   if (!done) return { runs: [] };
+  await resolveNotifications(deps, message.orgId, { groupKey: stretchPausedGroup(card.stretchId) }).catch(() => 0);
   if (deps.pubsub) await publishMessageCreated(deps.pubsub, messageView(done.row));
   for (const run of done.runs) {
     await publishChannelEvent(deps.pubsub, {

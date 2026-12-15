@@ -20,6 +20,7 @@ import { personOfMessage, routinePostRun, runAuthorityById, samePrincipal } from
 import { agentLineRank, frontOfLine } from "./computer-queue";
 import { dmAgents, isAgentOnlyDm } from "./dms";
 import { getMessage, type Message } from "./messages";
+import { isSelfWake } from "./notices";
 import { enqueue } from "./outbox";
 import { routineCreatorOf } from "./requester";
 import { rightHandReaches } from "./right-hand";
@@ -271,7 +272,8 @@ export async function startOrJoinRun(
       triggerMessageId: message.id,
       replyInThread: place?.replyInThread ?? repliesInThreadSql(message.channelId, message.threadId, message.meta),
       trigger,
-      hop: options.granted ? 1 : message.hop + 1,
+      // A timer the agent set for itself goes on at the depth of the run that set it: no other agent woke it.
+      hop: options.granted ? 1 : isSelfWake(message, agentId) ? Math.max(1, message.hop) : message.hop + 1,
       stretchId: options.granted ?? stretchOf(message),
       ...(options.background ? { background: true } : {}),
     })
