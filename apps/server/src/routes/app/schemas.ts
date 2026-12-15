@@ -255,6 +255,10 @@ export const ChatPrefs = z
     fullMessages: z.boolean().optional().openapi({
       description: "Show messages in full without See more; absent: long messages are folded.",
     }),
+    dockRequests: z.boolean().optional().openapi({
+      description:
+        "Requests waiting for the person sit over the composer, a line in their message; absent: they do. `false`: the cards stay in the messages.",
+    }),
     feedbackAuto: z.boolean().optional().openapi({
       description:
         "Always send: a report an agent offers about the app goes with its reply, without asking; absent: it asks.",

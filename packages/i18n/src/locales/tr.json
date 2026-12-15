@@ -5642,6 +5642,16 @@
     "seeChange": "Değişikliği gör",
     "seeScreen": "Ekranı gör",
     "otherAnswer": "Başka bir yanıt",
+    "dock": {
+      "label_one": "Seni bekleyen bir istek var",
+      "label_other": "Seni bekleyen {{count}} istek var",
+      "count": "{{at}} / {{count}}",
+      "previous": "Önceki istek",
+      "next": "Sonraki istek",
+      "fold": "İsteği daralt",
+      "unfold": "İsteği aç",
+      "below": "Görüntüle"
+    },
     "bar": {
       "approval": "<b>{{name}}</b> onayınızı bekliyor",
       "secret": "<b>{{name}}</b> gizli bilgi bekliyor",
@@ -19668,6 +19678,8 @@
         "textSizeHelp": "Mesajların, tüm sohbetlerde ve tüm cihazlarınızda",
         "fullMessages": "Mesajların tamamını göster",
         "fullMessagesHelp": "Uzun mesajları “Devamını gör” olmadan gösterir, tüm sohbetlerde ve tüm cihazlarınızda",
+        "dockRequests": "İstekler mesaj alanının üstünde",
+        "dockRequestsHelp": "Seni bekleyen onaylar ve sorular mesaj alanının üstünde kalır, sohbette bir satır görünür",
         "textSizePhone": "Telefonunuzun metin boyutunun üzerine, tüm uygulamada geçerlidir",
         "textXs": "Daha küçük",
         "textSm": "Küçük",

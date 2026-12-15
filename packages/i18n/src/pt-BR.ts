@@ -6143,6 +6143,17 @@ export const ptBR = {
     seeChange: "Ver a mudança",
     seeScreen: "Ver a tela",
     otherAnswer: "Outra resposta",
+    /** The request dock over the composer (`RequestDock`): what waits for the viewer, and its controls. */
+    dock: {
+      label_one: "Um pedido esperando você",
+      label_other: "{{count}} pedidos esperando você",
+      count: "{{at}} de {{count}}",
+      previous: "Pedido anterior",
+      next: "Próximo pedido",
+      fold: "Recolher o pedido",
+      unfold: "Abrir o pedido",
+      below: "Visualizar",
+    },
     /** The activity bar above the composer while a request is out of view. */
     bar: {
       approval: "<b>{{name}}</b> espera sua aprovação",
@@ -20600,6 +20611,9 @@ export const ptBR = {
         textSizeHelp: "Das mensagens, em todas as conversas e nos seus aparelhos",
         fullMessages: "Mostrar mensagens completas",
         fullMessagesHelp: "Mostra mensagens longas sem “Ver mais”, em todas as conversas e nos seus aparelhos",
+        dockRequests: "Pedidos acima do campo de mensagem",
+        dockRequestsHelp:
+          "Aprovações e perguntas que esperam você ficam acima do campo de mensagem, com uma linha na conversa",
         /** On the phone, under the text size slider: the choice sizes the whole app, on top of the system's own setting. */
         textSizePhone: "Vale para o app todo, junto com o tamanho de texto do celular",
         textXs: "Menor",

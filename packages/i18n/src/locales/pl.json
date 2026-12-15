@@ -6059,6 +6059,18 @@
     "seeChange": "Zobacz zmianę",
     "seeScreen": "Zobacz ekran",
     "otherAnswer": "Inna odpowiedź",
+    "dock": {
+      "label_one": "Czeka na ciebie jedna prośba",
+      "label_few": "Czekają na ciebie {{count}} prośby",
+      "label_many": "Czeka na ciebie {{count}} próśb",
+      "label_other": "Czeka na ciebie {{count}} prośby",
+      "count": "{{at}} z {{count}}",
+      "previous": "Poprzednia prośba",
+      "next": "Następna prośba",
+      "fold": "Zwiń prośbę",
+      "unfold": "Otwórz prośbę",
+      "below": "Pokaż"
+    },
     "bar": {
       "approval": "<b>{{name}}</b> czeka na twoje zatwierdzenie",
       "secret": "<b>{{name}}</b> czeka na sekret",
@@ -20983,6 +20995,8 @@
         "textSizeHelp": "Wiadomości, we wszystkich rozmowach i na wszystkich twoich urządzeniach",
         "fullMessages": "Pokazuj całe wiadomości",
         "fullMessagesHelp": "Długie wiadomości bez „Pokaż więcej”, we wszystkich rozmowach i na wszystkich twoich urządzeniach",
+        "dockRequests": "Prośby nad polem wiadomości",
+        "dockRequestsHelp": "Zatwierdzenia i pytania czekające na Ciebie zostają nad polem wiadomości, z jedną linią w rozmowie",
         "textSizePhone": "Dotyczy całej aplikacji, razem z rozmiarem tekstu w telefonie",
         "textXs": "Mniejszy",
         "textSm": "Mały",

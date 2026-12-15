@@ -4,7 +4,7 @@ import { setupDom } from "@agenteschat/ui/testing/dom";
 setupDom();
 
 import { act, cleanup, fireEvent, within } from "@testing-library/react";
-import { ADA_ID, ATLAS_ID, createFakeApi, ENG_ID, ORG_ID, seedDm, seedState } from "./fake-api";
+import { ADA_ID, ATLAS_ID, createFakeApi, ENG_ID, ORG_ID, seedDm, seedState, withChatPrefs } from "./fake-api";
 import { openChannelSettings, renderApp, screen, settle } from "./render";
 
 afterEach(() => cleanup());
@@ -659,5 +659,64 @@ describe("Canal", () => {
     await act(async () => fireEvent.blur(within(dialog).getByLabelText("Descrição")));
     await settle(4);
     expect(state.calls.find((c) => c.method === "chat.update")?.args[2]).toEqual({ topic: "Código e deploys" });
+  });
+});
+
+/** "Pedidos acima do campo de mensagem" (Aparência), off unless the person turns it on. */
+describe("Canal: requests over the composer", () => {
+  const docking = () => withChatPrefs(seedState(), { dockRequests: true });
+
+  test("off by default: a waiting request stays in its message, no dock, no stub", async () => {
+    await open();
+    const card = screen().getByRole("group", { name: "Pedido de aprovação" });
+    expect(card.closest("article")).not.toBeNull();
+    expect(document.querySelector(".rq-dock")).toBeNull();
+    expect(document.querySelector(".rq-stub")).toBeNull();
+  });
+
+  test("on: docked with Ada's face and name, a stub in its message; decided, it goes back there as its record", async () => {
+    const { state } = await open(docking());
+    const card = screen().getByRole("group", { name: "Pedido de aprovação" });
+    expect(card.closest(".rq-dock")).not.toBeNull();
+    expect(card.querySelector(".rq__who")?.textContent).toBe("Ada");
+    expect(card.querySelector(".rq__heading b")?.textContent).toBe("Fazer um merge");
+    const stub = document.querySelector(".rq-stub") as HTMLElement;
+    expect(stub.closest("article")?.textContent).toContain("Ada");
+    // Its text isn't repeated above the stub ("Pedido de aprovação: …").
+    expect(stub.closest("article")?.querySelector(".ac-msg__text")).toBeNull();
+    await act(async () => fireEvent.click(within(card).getByRole("button", { name: "Aprovar merge" })));
+    await settle(4);
+    expect(state.calls.find((c) => c.method === "approvals.approve")?.args).toEqual([ORG_ID, "ap-merge", undefined]);
+    const done = screen().getByRole("group", { name: "Aprovação concluída" });
+    expect(done.closest("article")).not.toBeNull();
+    expect(document.querySelector(".rq-stub")).toBeNull();
+    expect((document.querySelector(".rq-dock") as HTMLElement).hidden).toBe(true);
+  });
+
+  test("on: always in sight, the activity bar never repeats it, and its stub brings it forward", async () => {
+    const undo = asksOutOfView();
+    try {
+      await open(docking());
+      await settle(2);
+      const card = screen().getByRole("group", { name: "Pedido de aprovação" });
+      expect(card.closest(".rq-dock")).not.toBeNull();
+      const bar = document.querySelector(".ac-typing") as HTMLElement | null;
+      expect(bar?.hasAttribute("data-ask") ?? false).toBe(false);
+      await act(async () => fireEvent.click(document.querySelector(".rq-stub") as HTMLElement));
+      expect(card.classList.contains("rq--flash")).toBe(true);
+    } finally {
+      undo();
+    }
+  });
+
+  test("on: the stub says what waits, the request's own words as text (no markup of theirs reaches it)", async () => {
+    const state = docking();
+    const merge = state.approvals.find((a) => a.id === "ap-merge");
+    if (merge) Object.assign(merge, { tool: "request_approval", params: { action: "merge", target: "<b>PR</b> #42" } });
+    await open(state);
+    await settle(2);
+    const stub = document.querySelector(".rq-stub") as HTMLElement;
+    expect(stub.querySelector(".rq-stub__what")?.textContent).toBe("Fazer merge de <b>PR</b> #42");
+    expect(Array.from(stub.querySelectorAll("b"), (b) => b.textContent)).toEqual(["Pede sua aprovação"]);
   });
 });

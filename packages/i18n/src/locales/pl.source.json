@@ -13868,6 +13868,30 @@
   "ask.otherAnswer": {
     "value": "Another answer"
   },
+  "ask.dock.label": {
+    "value": {
+      "one": "A request waiting for you",
+      "other": "{{count}} requests waiting for you"
+    }
+  },
+  "ask.dock.count": {
+    "value": "{{at}} of {{count}}"
+  },
+  "ask.dock.previous": {
+    "value": "Previous request"
+  },
+  "ask.dock.next": {
+    "value": "Next request"
+  },
+  "ask.dock.fold": {
+    "value": "Fold the request"
+  },
+  "ask.dock.unfold": {
+    "value": "Open the request"
+  },
+  "ask.dock.below": {
+    "value": "View"
+  },
   "ask.bar.approval": {
     "value": "<b>{{name}}</b> is waiting for your approval"
   },
@@ -48289,6 +48313,12 @@
   },
   "settings.account.chat.fullMessagesHelp": {
     "value": "Show long messages without “See more”, in every conversation and on all your devices"
+  },
+  "settings.account.chat.dockRequests": {
+    "value": "Requests above the message box"
+  },
+  "settings.account.chat.dockRequestsHelp": {
+    "value": "Approvals and questions waiting for you stay above the message box, with a line in the conversation"
   },
   "settings.account.chat.textSizePhone": {
     "value": "Applies to the whole app, on top of your phone's text size"

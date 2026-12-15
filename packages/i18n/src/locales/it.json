@@ -5849,6 +5849,17 @@
     "seeChange": "Vedi la modifica",
     "seeScreen": "Vedi lo schermo",
     "otherAnswer": "Un'altra risposta",
+    "dock": {
+      "label_one": "Una richiesta ti aspetta",
+      "label_many": "{{count}} richieste ti aspettano",
+      "label_other": "{{count}} richieste ti aspettano",
+      "count": "{{at}} di {{count}}",
+      "previous": "Richiesta precedente",
+      "next": "Richiesta successiva",
+      "fold": "Comprimi la richiesta",
+      "unfold": "Apri la richiesta",
+      "below": "Visualizza"
+    },
     "bar": {
       "approval": "<b>{{name}}</b> aspetta la tua approvazione",
       "secret": "<b>{{name}}</b> aspetta un segreto",
@@ -20371,6 +20382,8 @@
         "textSizeHelp": "Dei messaggi, in tutte le conversazioni e su tutti i tuoi dispositivi",
         "fullMessages": "Mostra i messaggi completi",
         "fullMessagesHelp": "Mostra i messaggi lunghi senza “Mostra altro”, in tutte le conversazioni e su tutti i tuoi dispositivi",
+        "dockRequests": "Richieste sopra il campo del messaggio",
+        "dockRequestsHelp": "Approvazioni e domande in attesa restano sopra il campo del messaggio, con una riga nella conversazione",
         "textSizePhone": "Vale per tutta l'app, oltre alla dimensione del testo del telefono",
         "textXs": "Più piccolo",
         "textSm": "Piccolo",

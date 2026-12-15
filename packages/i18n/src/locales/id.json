@@ -5464,6 +5464,15 @@
     "seeChange": "Lihat perubahannya",
     "seeScreen": "Lihat layarnya",
     "otherAnswer": "Jawaban lain",
+    "dock": {
+      "label_other": "{{count}} permintaan menunggumu",
+      "count": "{{at}} dari {{count}}",
+      "previous": "Permintaan sebelumnya",
+      "next": "Permintaan berikutnya",
+      "fold": "Ciutkan permintaan",
+      "unfold": "Buka permintaan",
+      "below": "Lihat"
+    },
     "bar": {
       "approval": "<b>{{name}}</b> menunggu persetujuanmu",
       "secret": "<b>{{name}}</b> menunggu rahasia",
@@ -19135,6 +19144,8 @@
         "textSizeHelp": "Untuk pesan, di semua percakapan dan di semua perangkatmu",
         "fullMessages": "Tampilkan pesan lengkap",
         "fullMessagesHelp": "Tampilkan pesan panjang tanpa “Lihat selengkapnya”, di semua percakapan dan di semua perangkatmu",
+        "dockRequests": "Permintaan di atas kolom pesan",
+        "dockRequestsHelp": "Persetujuan dan pertanyaan yang menunggu Anda tetap di atas kolom pesan, dengan satu baris di percakapan",
         "textSizePhone": "Berlaku untuk seluruh aplikasi, di atas ukuran teks ponselmu",
         "textXs": "Lebih kecil",
         "textSm": "Kecil",
