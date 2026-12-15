@@ -145,7 +145,7 @@ export function NoticeIsland() {
   // shares a line with the camera. The preview and actions always start below the safe area.
   const room = camera ? null : foldRoom;
   const width = windowWidth - (room ? room.left + room.right : 0);
-  const shape: IslandShape = !lead ? "none" : open ? "open" : small ? "small" : "pill";
+  const shape: IslandShape = open ? "open" : small ? "small" : "pill";
   const top = camera && shape === "small" ? CAMERA.top : insets.top + 4;
   // Open, it stops above the bottom edge, or above the keyboard while one is up, and scrolls inside: long choices and
   // a reply's field never run off the screen or under the keys.
@@ -225,7 +225,11 @@ export function NoticeIsland() {
       >
         <GestureDetector gesture={pan}>
           <Animated.View style={[styles.frame, { width: size.w, height: size.h }, frame]}>
-            <NoticeBackdrop n={lead.n} width={width} top={top} height={h} />
+            {shape === "small" ? (
+              <ReminderBackdrop />
+            ) : (
+              <NoticeBackdrop n={lead.n} width={width} top={top} height={h} />
+            )}
             <Animated.View style={[styles.content, reveal]}>
               <Animated.View
                 key={shape}
@@ -305,6 +309,22 @@ function NoticeBackdrop({
       <LinearGradient colors={[withAlpha(tint, 0.16), base]} style={StyleSheet.absoluteFill} />
       <LinearGradient colors={[base, withAlpha(base, 0.58), withAlpha(base, 0)]} style={styles.tail} />
     </Animated.View>
+  );
+}
+
+/** A request may wait for hours. Keep navigation visible on both sides of its reminder. */
+function ReminderBackdrop() {
+  const { colors } = useTheme();
+  const clear = withAlpha(colors.chrome, 0);
+  return (
+    <LinearGradient
+      pointerEvents="none"
+      start={{ x: 0, y: 0.5 }}
+      end={{ x: 1, y: 0.5 }}
+      colors={[clear, colors.chrome, colors.chrome, clear]}
+      locations={[0, 0.16, 0.84, 1]}
+      style={styles.reminder}
+    />
   );
 }
 
@@ -723,7 +743,8 @@ const styles = StyleSheet.create({
   countText: { fontWeight: "600", fontVariant: ["tabular-nums"] },
   small: { flex: 1, flexDirection: "row", alignItems: "center" },
   smallSplit: { justifyContent: "space-between", paddingLeft: (CAMERA.height - SMALL_FACE) / 2, paddingRight: 16 },
-  smallTogether: { gap: 12, paddingLeft: (TOUCH - SMALL_FACE) / 2, paddingRight: 16 },
+  smallTogether: { gap: 8, justifyContent: "center", paddingHorizontal: 16 },
+  reminder: { position: "absolute", left: -24, right: -24, top: 0, bottom: 0 },
   smallLabel: { flexShrink: 1, fontWeight: "600" },
   row: { paddingHorizontal: 8, paddingVertical: 16, gap: 12 },
   choice: { minHeight: TOUCH, flexDirection: "row", alignItems: "center", gap: 8, paddingVertical: 8 },

@@ -4,7 +4,7 @@ import { TOAST_SIDE } from "../../ui/fold-room";
 export const CAMERA = { width: 126, height: 37, top: 11 };
 export const PILL_HEIGHT = 48;
 
-export type IslandShape = "none" | "pill" | "small" | "open";
+export type IslandShape = "pill" | "small" | "open";
 
 /** Both reading states use the same edges, including on a fold. Only the waiting reminder shrinks. */
 export function islandSize(
@@ -25,10 +25,9 @@ export function islandSize(
 ) {
   const w = Math.max(1, Math.min(width - 2 * TOAST_SIDE, 480));
   switch (shape) {
-    case "none":
-      return camera ? { w: CAMERA.width, h: CAMERA.height } : { w: touch, h: touch };
     case "small":
-      return { w: Math.min(w, camera ? 250 : 200), h: camera ? CAMERA.height : touch };
+      // Leave a full touch target on each side for navigation.
+      return { w: Math.max(1, Math.min(width - 2 * touch, camera ? 250 : 200)), h: camera ? CAMERA.height : touch };
     case "pill":
       return { w, h: Math.max(PILL_HEIGHT, touch) };
     case "open":

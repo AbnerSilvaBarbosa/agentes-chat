@@ -15,7 +15,7 @@ test("opening a notice preserves both edges on a phone, a folded pane or a table
     expect(closed.h).toBe(phone.touch);
     expect(islandSize("open", room).w).toBe(closed.w);
     expect(closed.w).toBeLessThanOrEqual(width - 2 * TOAST_SIDE);
-    expect(islandSize("small", room).w).toBeLessThan(closed.w);
+    expect((width - islandSize("small", room).w) / 2).toBeGreaterThanOrEqual(phone.touch);
   }
   expect(islandSize("pill", { ...phone, width: 1024 }).w).toBe(islandSize("pill", { ...phone, width: 768 }).w);
 });
@@ -25,7 +25,6 @@ test("the camera has room above the text and the waiting reminder leaves it clea
   const closed = islandSize("pill", camera);
   expect(closed.h).toBe(islandSize("pill", phone).h);
   expect(islandSize("open", camera).w).toBe(closed.w);
-  expect(islandSize("none", camera)).toEqual({ w: CAMERA.width, h: CAMERA.height });
   expect(islandSize("small", camera).w).toBeGreaterThan(CAMERA.width);
   expect(islandSize("small", phone).h).toBeGreaterThanOrEqual(phone.touch);
 });
