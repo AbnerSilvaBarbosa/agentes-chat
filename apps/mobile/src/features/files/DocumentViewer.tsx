@@ -24,7 +24,7 @@ import { LoadFailed } from "../shared/FirstUse";
 import { useColors, useDirectory, useMeId, useOrgId } from "../shared/hooks";
 import { copyText, PushedHeader, successHaptic } from "../shared/parts";
 import { useFileActions } from "./actions";
-import { documentPage, documentText } from "./document-preview";
+import { documentPage, documentText, supportsDocumentTalk } from "./document-preview";
 import { FileVoice } from "./FileVoice";
 import { fileInfo, fileRoute, textChunks } from "./logic";
 import { useFileLine } from "./MessageFiles";
@@ -90,8 +90,7 @@ export function DocumentViewer({
   }, [media, detail, focusId]);
   // A PDF's or a page's conversation (ADR 0208): its line under it, and a link to one of its messages opens it over
   // the file. A page's element is marked on the web; here its conversation is about the page.
-  const talkKind = media ? null : mediaKindOfArtifact(detail);
-  const docTalk = talkKind === "pdf" || talkKind === "page" ? detail : undefined;
+  const docTalk = supportsDocumentTalk(info?.view, detail) ? detail : undefined;
   useTalkFocus(docTalk, focusId);
 
   // The copy's word is copyText's to say (Android 13 and later say it themselves); a refusal is said everywhere.
@@ -211,7 +210,7 @@ export function DocumentViewer({
           />
         )
       ) : pdf ? (
-        <PdfPages key={`${detail.id}@${detail.shownVersion}`} detail={detail} />
+        <PdfPages key={`${detail.id}@${detail.shownVersion}`} detail={detail} talkFile={docTalk} />
       ) : info.view === "audio" ? (
         <Middle>
           <View style={styles.audio}>
@@ -227,7 +226,7 @@ export function DocumentViewer({
       ) : (
         noPreview
       )}
-      {docTalk ? <FileTalkLine file={docTalk} /> : null}
+      {docTalk && !pdf ? <FileTalkLine file={docTalk} /> : null}
     </>
   );
 }

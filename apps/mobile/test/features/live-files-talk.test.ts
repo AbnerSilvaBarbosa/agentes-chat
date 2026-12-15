@@ -416,9 +416,7 @@ describe("a picture's, a video's and a PDF's conversation (ADR 0208)", () => {
     expect(zoom).toContain("const gesture = useCompetingGestures(hold, rest);");
     const document = src("features/files/DocumentViewer.tsx");
     // A PDF's or a page's conversation, under it; a page with comments has its line under the message too.
-    expect(document).toContain('const docTalk = talkKind === "pdf" || talkKind === "page" ? detail : undefined;');
     expect(document).toContain("useTalkFocus(docTalk, focusId);");
-    expect(document).toContain("{docTalk ? <FileTalkLine file={docTalk} /> : null}");
     expect(src("features/files/MessageFiles.tsx")).toContain('kind === "pdf" || kind === "page" ? undefined : media,');
     expect(document).toContain("router.replace({ ...route, params: { ...route.params, m: focusId } });");
     // A PDF drawn by the system's renderer on both platforms, a held touch marking its page and point.

@@ -2,18 +2,31 @@ import type { ArtifactDetail } from "@agenteschat/client";
 import { useQuery } from "@tanstack/react-query";
 import { memo, useCallback, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { FlatList, StyleSheet, View } from "react-native";
+import { FlatList, StyleSheet, useWindowDimensions, View } from "react-native";
 import { PdfUtil, PdfView } from "react-native-pdf-light";
 import { type SharedValue, useSharedValue } from "react-native-reanimated";
-import { IconButton, PressScale, SCREEN_X, Text, TOUCH, useReducedMotion } from "@/ui";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import {
+  IconButton,
+  PressScale,
+  SCREEN_X,
+  sidesPastFold,
+  Text,
+  TOUCH,
+  useFoldRoom,
+  useReducedMotion,
+  useTheme,
+} from "@/ui";
 import { useContentWidth } from "@/ui/pane";
+import { CHROME_MAX_SCALE } from "@/ui/type-scale";
 import { useMediaPins, useOpenFileTalk, useRevealHere } from "../live-files/talk/hooks";
 import { commentSelection, draftPin, type MediaPin, pagePins, pinUnder, pointMark } from "../live-files/talk/logic";
 import { PicturePins } from "../live-files/talk/PicturePins";
 import { useTalkAbout } from "../live-files/talk/store";
+import { FileTalkLine } from "../live-files/talk/TalkLine";
 import { LoadFailed } from "../shared/FirstUse";
 import { useColors, useMeId, useOrgId } from "../shared/hooks";
-import { pdfCopyKey } from "./logic";
+import { pdfCopyKey, viewerToolbar } from "./logic";
 import { PageBones } from "./PageBones";
 import { PDF_GAP, type PdfSheet, type PdfTarget, pageTarget, pdfLayout, readablePages, readingPage } from "./pdf";
 import { usePdfCopy } from "./pdf-preview";
@@ -27,7 +40,7 @@ import { usePdfCopy } from "./pdf-preview";
  * the comment is unsent. A message's line about a page scrolls to it. No pinch zoom: the pins stand on the page as
  * laid out, and a zoom of the system's would draw over them.
  */
-export function PdfPages({ detail }: { detail: ArtifactDetail }) {
+export function PdfPages({ detail, talkFile }: { detail: ArtifactDetail; talkFile: ArtifactDetail | undefined }) {
   const { t } = useTranslation();
   const c = useColors();
   const width = useContentWidth();
@@ -59,11 +72,11 @@ export function PdfPages({ detail }: { detail: ArtifactDetail }) {
   const count = sheets.length;
 
   // ── Its conversation (ADR 0208) ──
-  const pins = useMediaPins(detail);
-  const openTalk = useOpenFileTalk(detail);
+  const pins = useMediaPins(talkFile);
+  const openTalk = useOpenFileTalk(talkFile);
   const meId = useMeId();
   // The comment being written about a point of it: its pin stays there while the comment is unsent.
-  const about = useTalkAbout(detail.conversation?.channelId ?? "");
+  const about = useTalkAbout(talkFile?.conversation?.channelId ?? "");
   const draft = useMemo(
     () => draftPin(about, detail.id, meId ? { type: "user", id: meId } : null),
     [about, detail.id, meId],
@@ -92,18 +105,17 @@ export function PdfPages({ detail }: { detail: ArtifactDetail }) {
   useRevealHere(detail.id, count > 0 && viewport > 0 && !!path, (selection) => {
     if (selection.page) turn(selection.page - 1, selection.mark?.y);
   });
-  const label = (at: number) => t("mobile.files.talk.pdfPage", { page: at + 1, count });
-
-  if (copy.isError || pages.isError)
+  const failed = copy.isError || pages.isError;
+  const reader = () => {
+    if (failed)
+      return (
+        <View style={[styles.middle, { backgroundColor: c.grouped }]}>
+          <LoadFailed title={t("mobile.files.talk.pdfFailed")} onRetry={() => void retry()} />
+        </View>
+      );
+    if (!copy.data) return <PageBones />;
+    if (!pages.data || !path) return <PageBones />;
     return (
-      <View style={[styles.middle, { backgroundColor: c.grouped }]}>
-        <LoadFailed title={t("mobile.files.talk.pdfFailed")} onRetry={() => void retry()} />
-      </View>
-    );
-  if (!copy.data) return <PageBones />;
-  if (!pages.data || !path) return <PageBones />;
-  return (
-    <View style={styles.fill}>
       <FlatList
         ref={list}
         key={pageWidth}
@@ -139,32 +151,103 @@ export function PdfPages({ detail }: { detail: ArtifactDetail }) {
             draft={draft?.selection.page === index + 1 ? draft : null}
             zoom={zoom}
             onRetry={copy.refetch}
+            canTalk={!!talkFile}
             onPin={onPin}
             onMark={onMark}
           />
         )}
       />
-      {count > 1 ? (
-        <View style={[styles.nav, { backgroundColor: c.bg }]}>
-          <IconButton
-            small
-            icon="up"
-            label={label(Math.max(0, index - 1))}
-            disabled={index === 0}
-            onPress={() => turn(index - 1)}
-          />
-          <Text variant="footnote" tone="ink2" style={styles.place}>
-            {label(index)}
-          </Text>
-          <IconButton
-            small
-            icon="down"
-            label={label(Math.min(count - 1, index + 1))}
-            disabled={index === count - 1}
-            onPress={() => turn(index + 1)}
-          />
-        </View>
-      ) : null}
+    );
+  };
+  return (
+    <View style={styles.fill}>
+      <View style={styles.fill}>{reader()}</View>
+      <PdfToolbar file={talkFile} index={index} count={failed ? 0 : count} turn={turn} />
+    </View>
+  );
+}
+
+/** One row for the page position and conversation. Keep the conversation available while loading or on error. */
+function PdfToolbar({
+  file,
+  index,
+  count,
+  turn,
+}: {
+  file: ArtifactDetail | undefined;
+  index: number;
+  count: number;
+  turn: (index: number) => void;
+}) {
+  const { t } = useTranslation();
+  const { colors: c, shadows } = useTheme();
+  const width = useContentWidth();
+  const { fontScale } = useWindowDimensions();
+  const insets = useSafeAreaInsets();
+  const sides = sidesPastFold(insets, useFoldRoom());
+  const paddingLeft = SCREEN_X + sides.left;
+  const paddingRight = SCREEN_X + sides.right;
+  const paging = count > 1;
+  const label = (at: number) => t("mobile.files.talk.pdfPage", { page: at + 1, count });
+  const place = (page: number) => t("mobile.files.place", { index: page, count });
+  const { counter, talk } = viewerToolbar(
+    Math.min(560, width - paddingLeft - paddingRight),
+    TOUCH,
+    paging ? place(count) : "",
+    Math.min(fontScale, CHROME_MAX_SCALE),
+    false,
+  );
+  const plate = { backgroundColor: c.glassSolid, boxShadow: shadows.e1 };
+  return (
+    <View
+      style={{
+        backgroundColor: c.grouped,
+        paddingLeft,
+        paddingRight,
+        paddingTop: paging || file ? 8 : 0,
+        paddingBottom: Math.max(insets.bottom, 12),
+      }}
+    >
+      <View style={styles.nav}>
+        {paging ? (
+          <View style={[styles.group, plate]}>
+            <View style={styles.step}>
+              <IconButton
+                small
+                icon="up"
+                label={label(Math.max(0, index - 1))}
+                disabled={index === 0}
+                onPress={() => turn(index - 1)}
+              />
+            </View>
+            <Text
+              variant="footnote"
+              tone="ink"
+              numberOfLines={1}
+              adjustsFontSizeToFit
+              accessibilityLabel={label(index)}
+              maxFontSizeMultiplier={CHROME_MAX_SCALE}
+              style={[styles.place, { width: counter }]}
+            >
+              {place(index + 1)}
+            </Text>
+            <View style={styles.step}>
+              <IconButton
+                small
+                icon="down"
+                label={label(Math.min(count - 1, index + 1))}
+                disabled={index === count - 1}
+                onPress={() => turn(index + 1)}
+              />
+            </View>
+          </View>
+        ) : null}
+        {file ? (
+          <View style={[styles.conversation, { boxShadow: shadows.e1 }]}>
+            <FileTalkLine file={file} viewer={talk} />
+          </View>
+        ) : null}
+      </View>
     </View>
   );
 }
@@ -180,6 +263,7 @@ const PdfPage = memo(function PdfPage({
   draft,
   zoom,
   onRetry,
+  canTalk,
   onPin,
   onMark,
 }: {
@@ -193,6 +277,7 @@ const PdfPage = memo(function PdfPage({
   draft: MediaPin | null;
   zoom: SharedValue<number>;
   onRetry: () => Promise<unknown>;
+  canTalk: boolean;
   onPin: (messageId: string) => void;
   onMark: (page: number, mark: NonNullable<ReturnType<typeof pointMark>>) => void;
 }) {
@@ -219,6 +304,7 @@ const PdfPage = memo(function PdfPage({
     );
   return (
     <PressScale
+      disabled={!canTalk}
       to={1}
       haptic={false}
       onPress={(e) => tap(e.nativeEvent.locationX, e.nativeEvent.locationY)}
@@ -226,7 +312,7 @@ const PdfPage = memo(function PdfPage({
       // The system's own press and hold; a finger that scrolls the pages instead cancels it.
       delayLongPress={450}
       accessibilityLabel={t("mobile.files.talk.pdfPage", { page, count })}
-      accessibilityHint={t("mobile.files.talk.hint.pdf")}
+      accessibilityHint={canTalk ? t("mobile.files.talk.hint.pdf") : undefined}
       style={[styles.page, { width, height }]}
     >
       <PdfView
@@ -245,14 +331,18 @@ const styles = StyleSheet.create({
   fill: { flex: 1 },
   pages: { paddingTop: PDF_GAP },
   nav: {
-    minHeight: TOUCH,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
-    gap: 16,
-    paddingHorizontal: SCREEN_X,
+    gap: 8,
+    maxWidth: 560,
+    width: "100%",
+    alignSelf: "center",
   },
-  place: { flexShrink: 1, textAlign: "center", fontVariant: ["tabular-nums"] },
+  group: { flexDirection: "row", alignItems: "center", borderRadius: TOUCH / 2 },
+  step: { width: TOUCH, height: TOUCH, alignItems: "center", justifyContent: "center" },
+  conversation: { flex: 1, minWidth: TOUCH, borderRadius: TOUCH / 2 },
+  place: { textAlign: "center", fontWeight: "600", fontVariant: ["tabular-nums"] },
   middle: { flex: 1, alignItems: "center", justifyContent: "center", paddingHorizontal: SCREEN_X },
   // A page as paper reads: white whatever the theme, on the gray between pages.
   page: { alignSelf: "center", marginBottom: PDF_GAP, backgroundColor: "#fff" },

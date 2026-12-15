@@ -2,12 +2,15 @@ import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import type { ArtifactDetail } from "@agenteschat/client";
+import { supportsDocumentTalk } from "../../src/features/files/document-preview";
 import {
+  fileInfo,
   isLocalPdf,
   localPdfPath,
   PDF_PREVIEW_MAX_BYTES,
   pdfCopyKey,
   pdfPreviewable,
+  viewerToolbar,
 } from "../../src/features/files/logic";
 import { completePdf, PDF_GAP, pageTarget, pdfLayout, readablePages, readingPage } from "../../src/features/files/pdf";
 
@@ -154,4 +157,29 @@ describe("moving through a PDF", () => {
     expect(readingPage(wide, wide[333].offset + 50 - 250, 500)).toBe(333);
     expect(readingPage(wide, last.offset + last.length - 500, 500)).toBe(999);
   });
+});
+
+test("PDF and gallery counters leave room for the conversation badge at 320 points", () => {
+  const row = 320 - 2 * 16;
+  for (const touch of [44, 48]) {
+    for (const sendCopy of [true, false]) {
+      const { counter, talk } = viewerToolbar(row, touch, "999999 von 999999", 1.3, sendCopy);
+      expect(counter).toBeGreaterThanOrEqual(32);
+      expect(row - 2 * touch - 8 - counter - (sendCopy ? touch + 8 : 0)).toBeGreaterThanOrEqual(72);
+      expect(talk).toBe("icon");
+    }
+  }
+  expect(viewerToolbar(358, 44, "8 de 8", 1, false)).toEqual({ counter: 48, talk: "label" });
+  expect(viewerToolbar(358, 44, "", 1, false)).toEqual({ counter: 0, talk: "preview" });
+});
+
+test("an extension-only PDF can be read with no conversation button or marking gesture", () => {
+  const untyped = upload("report.pdf", "application/octet-stream", 1000);
+  expect(fileInfo(untyped).view).toBe("pdf");
+  expect(supportsDocumentTalk(fileInfo(untyped).view, untyped)).toBe(false);
+  expect(supportsDocumentTalk("pdf", upload("report.pdf", "application/pdf", 1000))).toBe(true);
+  expect(supportsDocumentTalk("html", upload("report.html", "text/html", 1000))).toBe(true);
+  expect(supportsDocumentTalk("html", upload("report.html", "application/octet-stream", 1000))).toBe(false);
+  expect(supportsDocumentTalk("pdf", upload("report.pdf", "text/html", 1000))).toBe(false);
+  expect(supportsDocumentTalk("html", { kind: "html" })).toBe(true);
 });

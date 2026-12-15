@@ -388,13 +388,13 @@ export function viewerControls(
   return state.chrome === chrome && !state.restore ? state : { zoomed: state.zoomed, chrome, restore: false };
 }
 
-/** The gallery keeps both arrows in place at the ends. Give the counter a stable width even
- * across a change in digit count. At narrow widths the conversation keeps its icon and accessible name. */
-export function viewerToolbar(width: number, touch: number, position: string, scale: number) {
-  const gaps = 16;
-  const maxCounter = width - 4 * touch - gaps;
-  const counter = position ? Math.max(0, Math.min(maxCounter, Math.ceil(position.length * 8 * scale))) : 0;
-  const talkWidth = width - touch - 8 - (position ? 2 * touch + counter + 8 : 0);
+/** Keep the arrow positions stable across digit changes. Leave 72 points for a conversation with an unread
+ * badge when possible. The PDF reader already has Send a copy in its native header. */
+export function viewerToolbar(width: number, touch: number, position: string, scale: number, sendCopy = true) {
+  const room = width - (sendCopy ? touch + 8 : 0) - (position ? 2 * touch + 8 : 0);
+  const minTalk = Math.max(touch, Math.min(72, room - 32));
+  const counter = position ? Math.max(0, Math.min(room - minTalk, Math.ceil(position.length * 8 * scale))) : 0;
+  const talkWidth = room - counter;
   const talk = talkWidth >= 224 * scale ? "preview" : talkWidth >= 120 * scale ? "label" : "icon";
   return { counter, talk } as const;
 }

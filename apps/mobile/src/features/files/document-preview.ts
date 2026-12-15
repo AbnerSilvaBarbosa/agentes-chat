@@ -1,5 +1,12 @@
 import { codeLangOfPath, formatJson } from "@agenteschat/client/lib/code";
-import { isCodeName, isJsonFile } from "@agenteschat/client/lib/files";
+import { isCodeName, isJsonFile, mediaKindOfArtifact } from "@agenteschat/client/lib/files";
+import type { FileView } from "./logic";
+
+/** A filename can open a PDF or HTML preview even when the server does not support comments on the upload. */
+export function supportsDocumentTalk(view: FileView | undefined, detail: Parameters<typeof mediaKindOfArtifact>[0]) {
+  const kind = mediaKindOfArtifact(detail);
+  return (view === "pdf" && kind === "pdf") || (view === "html" && kind === "page");
+}
 
 /** Format a JSON upload once. Keep its original text for Copy and for switching back to the source. */
 export function documentText(name: string, mime: string, source: string) {
