@@ -126,6 +126,41 @@ describe("the .agentes archive", () => {
       fails(archive({ mcps: [{ ...notion, ...extra }] }), "reference");
     }
   });
+  test("plugin requests name one of the server's plugins on one of the package's agents", () => {
+    const team = { agents: [agent, { ...agent, name: "Caio", handle: "caio" }] };
+    const plugins = [
+      { plugin: "heygen", agent: "rita", why: "Gravar o vídeo da semana" },
+      { plugin: "heygen", agent: "caio", why: "Gravar os cortes" },
+      { plugin: "whatsapp", agent: "rita", why: "Responder os clientes" },
+    ];
+    const { details, summary } = readAgentPackage(archive({ ...team, plugins }));
+    expect(summary.plugins).toEqual(plugins);
+    expect(details.plugins).toEqual(plugins);
+    expect(readAgentPackage(archive()).summary).not.toHaveProperty("plugins");
+  });
+  test("plugin requests carry no keys, accounts or commands, and name what exists, once", () => {
+    const heygen = { plugin: "heygen", agent: "rita", why: "Gravar o vídeo da semana" };
+    for (const extra of [
+      { token: "secret" },
+      { values: { clientId: "id" } },
+      { phone: "+5511999990000" },
+      { command: "heygen auth login" },
+      { agents: ["rita"] },
+      { agent: "" },
+      { why: "" },
+      { why: "x".repeat(201) },
+    ])
+      fails(archive({ plugins: [{ ...heygen, ...extra }] }), "manifest");
+    fails(archive({ plugins: [{ plugin: "heygen", agent: "rita" }] }), "manifest");
+    fails(archive({ plugins: Array(11).fill(heygen) }), "manifest");
+    for (const plugins of [
+      [{ ...heygen, plugin: "heygen-cli" }],
+      [{ ...heygen, plugin: "HeyGen" }],
+      [{ ...heygen, agent: "other" }],
+      [heygen, { ...heygen, why: "De novo" }],
+    ])
+      fails(archive({ plugins }), "reference");
+  });
   test("unsupported fields, privileged options and undeclared references cannot be installed", () => {
     for (const change of [
       { version: 2 },
