@@ -190,6 +190,7 @@ fn stop_children(app: &AppHandle) {
     };
     app.state::<Runners>().shutdown_all();
     cache::flush_on_quit();
+    window_state::flush_on_quit();
     let _ = server.join();
 }
 

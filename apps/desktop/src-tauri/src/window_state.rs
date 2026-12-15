@@ -88,7 +88,12 @@ const SAMPLE: Duration = Duration::from_millis(120);
 /// In-memory mirror of `window.json` so live drags and zoom changes never re-read from disk.
 static CACHED: Mutex<Option<Saved>> = Mutex::new(None);
 /// Persistent background writer that coalesces rapid frame updates into one atomic write after quiet.
-static WRITER: OnceLock<Sender<(PathBuf, Saved)>> = OnceLock::new();
+static WRITER: OnceLock<Sender<Write>> = OnceLock::new();
+
+enum Write {
+    Save(PathBuf, Saved),
+    Flush(Sender<()>),
+}
 
 fn file(app: &AppHandle) -> Option<PathBuf> {
     app.path().app_config_dir().ok().map(|dir| dir.join("window.json"))
@@ -126,50 +131,58 @@ fn write_atomic(path: &std::path::Path, saved: &Saved) {
     }
 }
 
-fn writer() -> &'static Sender<(PathBuf, Saved)> {
-    WRITER.get_or_init(|| {
-        let (tx, rx) = mpsc::channel::<(PathBuf, Saved)>();
-        let _ = std::thread::Builder::new().name("window-state-writer".into()).spawn(move || {
-            while let Ok(mut pending) = rx.recv() {
-                loop {
-                    match rx.recv_timeout(EVERY) {
-                        Ok(next) => pending = next,
-                        Err(mpsc::RecvTimeoutError::Timeout) => break,
-                        Err(mpsc::RecvTimeoutError::Disconnected) => {
-                            write_atomic(&pending.0, &pending.1);
-                            return;
-                        }
+fn write_loop(rx: mpsc::Receiver<Write>) {
+    while let Ok(mut op) = rx.recv() {
+        let mut pending = None;
+        loop {
+            match op {
+                Write::Save(path, frame) => pending = Some((path, frame)),
+                Write::Flush(done) => {
+                    if let Some((path, frame)) = pending.take() {
+                        write_atomic(&path, &frame);
                     }
+                    let _ = done.send(());
+                    break;
                 }
-                write_atomic(&pending.0, &pending.1);
             }
-        });
+            let Ok(next) = rx.recv_timeout(EVERY) else { break };
+            op = next;
+        }
+        if let Some((path, frame)) = pending {
+            write_atomic(&path, &frame);
+        }
+    }
+}
+
+fn writer() -> &'static Sender<Write> {
+    WRITER.get_or_init(|| {
+        let (tx, rx) = mpsc::channel();
+        let _ = std::thread::Builder::new().name("window-state-writer".into()).spawn(move || write_loop(rx));
         tx
     })
 }
 
-/// Changes what is saved in memory and persists it (immediately when `immediate`, otherwise coalesced off the main
-/// thread on the persistent writer).
-fn mutate(app: &AppHandle, immediate: bool, change: impl FnOnce(&mut Saved)) {
-    let next = {
-        let mut cached = CACHED.lock().unwrap_or_else(|e| e.into_inner());
-        let saved = cached.get_or_insert_with(|| read_disk(app));
-        let before = saved.clone();
-        change(saved);
-        (*saved != before).then(|| saved.clone())
-    };
-    let Some(saved) = next else { return };
-    let Some(path) = file(app) else { return };
-    if immediate {
-        write_atomic(&path, &saved);
-    } else {
-        let _ = writer().send((path, saved));
+/// The background quit path waits for the most recent frame, even if the last sample matched the cached one.
+pub fn flush_on_quit() {
+    let Some(tx) = WRITER.get() else { return };
+    let (done, rx) = mpsc::channel();
+    if tx.send(Write::Flush(done)).is_ok() {
+        let _ = rx.recv_timeout(Duration::from_secs(1));
     }
 }
 
-/// Changes what is saved (read once, change in memory, write off the main thread).
+/// Always queue in the order of the changes, including the final frame. An older resize waiting on the
+/// debounce must never overwrite the frame or zoom saved on close.
 pub fn update(app: &AppHandle, change: impl FnOnce(&mut Saved)) {
-    mutate(app, false, change);
+    let mut cached = CACHED.lock().unwrap_or_else(|e| e.into_inner());
+    let saved = cached.get_or_insert_with(|| read_disk(app));
+    let before = saved.clone();
+    change(saved);
+    if *saved != before {
+        if let Some(path) = file(app) {
+            let _ = writer().send(Write::Save(path, saved.clone()));
+        }
+    }
 }
 
 /// The frame as it is now. Full screen or minimized frames aren't kept (the window comes back as it was
@@ -190,7 +203,7 @@ pub fn remember(window: &tauri::Window, throttle: bool) {
     let maximized = window.is_maximized().unwrap_or(false);
     let scale = window.scale_factor().unwrap_or(1.0);
     let (Ok(position), Ok(size)) = (window.outer_position(), window.inner_size()) else { return };
-    mutate(app, !throttle, |saved| {
+    update(app, |saved| {
         saved.maximized = maximized;
         if !maximized {
             saved.x = Some(f64::from(position.x) / scale);
@@ -211,6 +224,25 @@ mod tests {
         let json = serde_json::to_vec(&saved).unwrap();
         assert_eq!(serde_json::from_slice::<Saved>(&json).unwrap(), saved);
         assert_eq!(serde_json::from_slice::<Saved>(b"{}").unwrap(), Saved::default());
+    }
+
+    #[test]
+    fn quit_persists_the_final_frame_even_during_a_drag() {
+        let path = std::env::temp_dir().join(format!("agentes-window-{}.json", std::process::id()));
+        let (tx, rx) = mpsc::channel();
+        let (done, flushed) = mpsc::channel();
+        for width in [960.0, 970.0, 980.0] {
+            let frame = Saved { width: Some(width), zoom: Some(2), ..Saved::default() };
+            tx.send(Write::Save(path.clone(), frame)).unwrap();
+        }
+        tx.send(Write::Flush(done)).unwrap();
+        drop(tx);
+        write_loop(rx);
+        flushed.try_recv().unwrap();
+        let saved: Saved = serde_json::from_slice(&std::fs::read(&path).unwrap()).unwrap();
+        assert_eq!(saved.width, Some(980.0));
+        assert_eq!(saved.zoom, Some(2));
+        std::fs::remove_file(path).unwrap();
     }
 
     fn f(x: f64, y: f64, width: f64, height: f64) -> Frame {
