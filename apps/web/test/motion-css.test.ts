@@ -24,7 +24,8 @@ test("docking the members panel never animates the conversation's layout or hide
   const glides = [...css.matchAll(/@keyframes side-sheet-(?:in|out) \{([\s\S]*?)\n\}/g)];
   expect(glides).toHaveLength(2);
   for (const [glide] of glides) {
-    for (const [, prop] of glide.matchAll(/([\w-]+)\s*:/g)) expect(["opacity", "transform"]).toContain(prop);
+    const properties = new Set([...glide.matchAll(/([\w-]+)\s*:/g)].map(([, prop]) => prop));
+    expect(properties).toEqual(new Set(["opacity", "transform"]));
   }
   const still = css.replace(/@media [^{]*prefers-reduced-motion: no-preference[^{]*\{[\s\S]*?\n\}/g, "");
   expect(still).not.toMatch(/\[data-entering\]\s*\+\s*\.side-col-grip/);
