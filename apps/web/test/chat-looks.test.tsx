@@ -75,7 +75,7 @@ async function openDm(prefs?: ChatPrefs) {
   await settle(10);
 }
 
-test("a standalone card stops the bubble join until the same row gains words", () => {
+test("a file without text marks its row bare until the same row gains words", () => {
   const { container, rerender } = render(
     <Row author="Ada" time="12:00" grouped bare>
       <div>Arquivo</div>
@@ -637,7 +637,11 @@ test("a sequence of requests has one visible author, one last face and all four 
   expect(turns.map((r) => r.dataset.run)).toEqual(["start", "mid", "mid", "end"]);
   expect(turns.map((r) => Boolean(r.querySelector(".ac-msg__bubble-head")))).toEqual([true, false, false, false]);
   expect(turns.map((r) => Boolean(r.querySelector(".ac-msg__bubble-face")))).toEqual([false, false, false, true]);
-  for (const turn of turns) expect(turn.querySelectorAll(".rq.ac-msgcard--bubble")).toHaveLength(1);
+  for (const turn of turns) {
+    // A file breaks the join. A request has no separate words either, but is itself a bubble.
+    expect(turn.hasAttribute("data-bare")).toBe(true);
+    expect(turn.querySelectorAll(".ac-msg__body > .rq.ac-msgcard--bubble")).toHaveLength(1);
+  }
   expect(turns.at(-1)?.querySelectorAll(".rq__foot button").length).toBeGreaterThanOrEqual(2);
 });
 
@@ -646,6 +650,7 @@ test("a work card under words keeps the face at the end of the whole turn", asyn
   await settle(10);
   for (const id of ["import", "export"]) {
     const turn = row(id);
+    expect(turn.hasAttribute("data-bare")).toBe(false);
     expect(turn.querySelector(".ac-msg__text + .work-card.ac-msgcard--bubble")).toBeTruthy();
     expect(turn.querySelector(".ac-msg__text .ac-msg__bubble-face")).toBeNull();
     expect(turn.querySelectorAll(".ac-msg__bubble-face")).toHaveLength(1);
