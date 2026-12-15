@@ -5,7 +5,6 @@
 import type {
   Agent,
   AgentQuestion,
-  Approval,
   ArtifactRef,
   Channel,
   HeldPlace,
@@ -54,14 +53,12 @@ import {
   useAddChannelMember,
   useAgentGroups,
   useAiStatus,
-  useApproval,
-  useApprovals,
   useArtifact,
   useCachedMessages,
-  useCardApprovals,
   useChannelMembers,
   useChannels,
   useChannelThreads,
+  useChatApprovalCard,
   useConsultations,
   useCreateMission,
   useDmReads,
@@ -108,7 +105,7 @@ import type { AgentTab } from "@agenteschat/client/lib/agent-edit";
 import { foldTalk, TALK_LINE_CHARS, talksToAgent } from "@agenteschat/client/lib/agent-talk";
 import { returnsHere } from "@agenteschat/client/lib/agent-work";
 import { type FoundKey, looksLikeApiKey } from "@agenteschat/client/lib/api-key-text";
-import { approvalCardItems, asOfNow, cardDeadline } from "@agenteschat/client/lib/approval-card";
+import { asOfNow, cardDeadline } from "@agenteschat/client/lib/approval-card";
 import { artifactRefs, talkFileOf } from "@agenteschat/client/lib/artifacts";
 import { canTalk, planKeepsOut, unavailableNotice } from "@agenteschat/client/lib/audience";
 import { callRecapOf } from "@agenteschat/client/lib/call-card";
@@ -6037,20 +6034,12 @@ function MessageApproval({
   members: Map<string, Member>;
 }) {
   const { org } = useOrg();
-  const approvals = useApprovals(org.id);
-  const listed: Approval | undefined = approvals.data?.find((a) => a.id === approvalId);
-  const one = useApproval(org.id, approvalId, !listed && approvals.isSuccess);
-  // Older than the list reaches: its card's requests by the card (the list holds everything newer than the first).
-  const card = useCardApprovals(org.id, messageId, !listed && approvals.isSuccess);
-  const approval = listed ?? one.data;
-  const items = approvalCardItems([...(approvals.data ?? []), ...(card.data ?? [])], messageId, approval);
-  // Drawn again when the card's earliest deadline passes.
-  useExpired(cardDeadline(items));
+  const { approval, items } = useChatApprovalCard(org.id, approvalId, messageId);
+  const current = items.map((item) => asOfNow(item));
+  useExpired(cardDeadline(current));
   if (!approval) return null;
-  // One card, waiting or decided: several requests list on it, each row with how it ended.
-  if (items.length > 1)
-    return <ApprovalGroupAsk items={items.map((a) => asOfNow(a))} agent={agent} members={members} />;
-  return <ApprovalAsk approval={approval} agent={agent} members={members} />;
+  if (current.length > 1) return <ApprovalGroupAsk items={current} agent={agent} members={members} />;
+  return <ApprovalAsk approval={asOfNow(approval)} agent={agent} members={members} />;
 }
 
 /** Above this many members the channel details list gets a search field. */
