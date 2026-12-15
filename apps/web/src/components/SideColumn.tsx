@@ -227,7 +227,7 @@ const MOVED_MS = 600;
  * The docked right column as a sheet of its own (side-column.css): beside the conversation's page on the work's sheet
  * (`pages`), which steps back so both stand on the sidebar's paper, 8 apart, as a file's page and its conversation do.
  * Its handle is the gap between them (`PanelGrip`, its width on `pages`). Opened or closed by hand (`moved`, when the
- * toggle was pressed), it glides in and out, the page giving it its room as it comes (`leaveAnimated` plays the exit).
+ * toggle was pressed), it glides in and out at its final width (`leaveAnimated` plays the exit over the chat).
  */
 export function SideSheet({
   pages,

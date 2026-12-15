@@ -312,39 +312,32 @@ html:not([data-pointer]) .side-row--press:focus-visible {
     --bg: var(--pane);
     --surface: var(--pane);
   }
-  /* Its header and sections keep the column's width while it comes or goes: they slide with its edge, never wrap
-     again. */
-  .shell__pages > .members-side > :is(.side-col__head, .side-col__scroll) {
-    width: var(--side-col-w, 300px);
-  }
 }
-/* Opened or closed by hand, it glides: the page gives it its room as it comes and takes it back as it goes
-   (`data-entering`, and the copy `leaveAnimated` leaves with `data-leaving`). Meanwhile its sections keep no room for a
-   scrollbar (threads.css), which reads the column's width as it moves. */
+/* Give the conversation its final width once. Animating the width of a flex sibling wraps the entire message
+   history again on every frame. Only the panel moves, its inert exit copy over the space the chat reclaimed. */
 @media (min-width: 761px) and (prefers-reduced-motion: no-preference) {
   .shell__pages > .members-side[data-entering] {
     animation: side-sheet-in var(--dur-panel) var(--out);
   }
-  .shell__pages > .members-side[data-leaving] {
-    animation: side-sheet-out var(--dur-base) var(--out) forwards;
+  .shell__pages > .members-side[data-entering] + .side-col-grip {
+    visibility: hidden;
   }
-  .shell__pages > .members-side:is([data-entering], [data-leaving]) > .side-col__scroll > * {
-    margin-inline-end: 0;
+  .shell__pages > .members-side[data-leaving] {
+    position: absolute;
+    inset: 0 0 0 auto;
+    z-index: var(--z-raised);
+    animation: side-sheet-out var(--dur-base) var(--out) forwards;
   }
 }
 @keyframes side-sheet-in {
   from {
-    flex-basis: 0;
-    width: 0;
-    margin-left: 0;
+    transform: translateX(var(--space-2));
     opacity: 0;
   }
 }
 @keyframes side-sheet-out {
   to {
-    flex-basis: 0;
-    width: 0;
-    margin-left: 0;
+    transform: translateX(var(--space-2));
     opacity: 0;
   }
 }
@@ -357,9 +350,6 @@ html:not([data-pointer]) .side-row--press:focus-visible {
   bottom: 0;
   right: var(--side-col-w, 300px);
   width: var(--space-2);
-}
-.shell__pages > .members-side[data-entering] + .side-col-grip {
-  visibility: hidden;
 }
 @media (hover: none) {
   .lf-talk-grip.side-col-grip {

@@ -19,6 +19,17 @@ test("with reduced motion nothing moves: every animation in the app's sheets sit
   }
 });
 
+test("docking the members panel never animates the conversation's layout or hides its grip under reduced motion", async () => {
+  const css = uncommented(await read("src/components/side-column.css"));
+  const glides = [...css.matchAll(/@keyframes side-sheet-(?:in|out) \{([\s\S]*?)\n\}/g)];
+  expect(glides).toHaveLength(2);
+  for (const [glide] of glides) {
+    for (const [, prop] of glide.matchAll(/([\w-]+)\s*:/g)) expect(["opacity", "transform"]).toContain(prop);
+  }
+  const still = css.replace(/@media [^{]*prefers-reduced-motion: no-preference[^{]*\{[\s\S]*?\n\}/g, "");
+  expect(still).not.toMatch(/\[data-entering\]\s*\+\s*\.side-col-grip/);
+});
+
 test("a side panel slides in on the drawer curve and out faster, its scrim fading with it", async () => {
   const css = uncommented(await read("src/components/threads/threads.css"));
   const motion = [...css.matchAll(NO_PREFERENCE)].map(([block]) => block).join("\n");
