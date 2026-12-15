@@ -79,7 +79,33 @@ export function CommandPalette({
       setActive(0);
     }
   }, [open]);
-  const shown = useMemo(() => [...filterPalette(items, q), ...(extra ? extra(q) : [])], [items, extra, q]);
+  // Precompute folded haystacks/subjects once when items change instead of normalizing Unicode on every keystroke.
+  const indexed = useMemo(
+    () =>
+      open
+        ? items.map((item) => ({
+            item,
+            hay: fold(`${item.label} ${item.sub ?? ""} ${item.keywords ?? ""}`),
+            subject: item.subject ? fold(item.subject) : null,
+          }))
+        : [],
+    [open, items],
+  );
+  const shown = useMemo(() => {
+    if (!open) return [];
+    const words = fold(q).split(/\s+/).filter(Boolean);
+    const matched =
+      words.length === 0
+        ? items.filter((i) => !i.searchOnly)
+        : indexed
+            .filter(
+              (entry) =>
+                words.every((w) => entry.hay.includes(w)) &&
+                (!entry.subject || !words.every((w) => entry.subject?.includes(w))),
+            )
+            .map((entry) => entry.item);
+    return [...matched, ...(extra ? extra(q) : [])];
+  }, [open, items, indexed, extra, q]);
   const current = Math.min(active, Math.max(0, shown.length - 1));
   const choose = (item: PaletteItem | undefined) => {
     if (!item) return;
@@ -156,7 +182,9 @@ export function CommandPalette({
                       aria-selected={i === current}
                       data-active={i === current || undefined}
                       className={cx("ac-menu__item", "ac-palette__item")}
-                      onPointerMove={() => setActive(i)}
+                      onPointerMove={() => {
+                        if (i !== current) setActive(i);
+                      }}
                       onClick={() => choose(item)}
                       onKeyDown={() => {}}
                     >

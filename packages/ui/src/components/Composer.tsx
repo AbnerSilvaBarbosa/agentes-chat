@@ -613,6 +613,10 @@ function useOneLinePlaceholder(ref: RefObject<HTMLTextAreaElement | null>, place
  * features, so it measured the words narrower than the box draws them.
  */
 function oneLineAt(el: HTMLTextAreaElement, width: number, oneLine: number): boolean {
+  const room = el.parentElement;
+  const wasRoom = room?.style.minHeight ?? "";
+  // Hold the parent's height while measuring at "auto" so WebKit doesn't clamp the conversation scroller above it.
+  if (room) room.style.minHeight = getComputedStyle(room).height;
   const { width: w, height: h, boxSizing: b } = el.style;
   el.style.boxSizing = "border-box";
   el.style.width = `${width}px`;
@@ -621,6 +625,7 @@ function oneLineAt(el: HTMLTextAreaElement, width: number, oneLine: number): boo
   el.style.boxSizing = b;
   el.style.width = w;
   el.style.height = h;
+  if (room) room.style.minHeight = wasRoom;
   return fits;
 }
 
@@ -634,6 +639,8 @@ function useWideText(ref: RefObject<HTMLTextAreaElement | null>, value: string):
   const [wide, setWide] = useState(false);
   // The last text found not to fit beside the tools: added to (`fitText`'s `grows`), it can't fit either.
   const tooLong = useRef<string | null>(null);
+  // Cache one-line min-height per textarea element instead of calling `getComputedStyle(el)` on every keystroke.
+  const oneLineCache = useRef<{ el: HTMLTextAreaElement; px: number } | null>(null);
   useLayoutEffect(() => {
     const el = ref.current;
     const row = el?.closest<HTMLElement>(".ac-composer__row");
@@ -647,10 +654,16 @@ function useWideText(ref: RefObject<HTMLTextAreaElement | null>, value: string):
       return;
     }
     // A line's border-box height, with the same 2px of slack on both ways.
-    const oneLine = (Number.parseFloat(getComputedStyle(el).minHeight) || 0) + 2;
+    if (oneLineCache.current?.el !== el) {
+      oneLineCache.current = { el, px: (Number.parseFloat(getComputedStyle(el).minHeight) || 0) + 2 };
+    }
+    const oneLine = oneLineCache.current.px;
+    // `useAutoGrow` already wrote `el.style.height` in the preceding layout effect; reading it avoids a second forced
+    // synchronous layout (`el.offsetHeight`) on every single keystroke.
+    const measuredHeight = el.style.height.endsWith("px") ? Number.parseFloat(el.style.height) : el.offsetHeight;
     if (!wide) {
       // Wrapped: taller than its one line.
-      if (el.offsetHeight > oneLine) {
+      if (measuredHeight > oneLine) {
         tooLong.current = value;
         setWide(true);
       }
@@ -658,7 +671,7 @@ function useWideText(ref: RefObject<HTMLTextAreaElement | null>, value: string):
     }
     if (tooLong.current !== null && value.startsWith(tooLong.current)) return;
     // More than a line across the whole card can't be one beside the tools.
-    if (el.offsetHeight > oneLine) return;
+    if (measuredHeight > oneLine) return;
     const tools = [...row.querySelectorAll<HTMLElement>(":scope > .ac-composer__tools")];
     if (oneLineAt(el, el.offsetWidth - tools.reduce((sum, t) => sum + t.offsetWidth, 0), oneLine)) setWide(false);
     else tooLong.current = value;
@@ -754,6 +767,8 @@ export function Composer({
   const caretAfter = useRef<number | null>(null);
   // A selection to restore after the text changes (formatting, an emoji).
   const selectAfter = useRef<[number, number] | null>(null);
+  // Deduplicate `track(text, caret)` when `onChange` and `onSelect` fire back-to-back on every keystroke.
+  const lastTracked = useRef<{ text: string; caret: number } | null>(null);
 
   useAutoGrow(ref, value);
   const wide = useWideText(ref, value);
@@ -867,6 +882,8 @@ export function Composer({
   const current = Math.min(active, Math.max(0, items.length - 1));
 
   const track = (text: string, caret: number) => {
+    if (lastTracked.current?.text === text && lastTracked.current.caret === caret) return;
+    lastTracked.current = { text, caret };
     if (links) {
       const nextLink = linkQuery(text, caret);
       if (nextLink?.start !== linkToken?.start || nextLink?.query !== linkToken?.query) {
