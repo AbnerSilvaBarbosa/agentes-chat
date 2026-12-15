@@ -2288,6 +2288,11 @@ export type ChannelEvent =
       agentRunId?: string | null;
       /** With `message` left out: the person who wrote it (null for an agent), so their typing line ends with it. */
       authorUserId?: string | null;
+      /**
+       * Its run posted it and goes on working (ADR 0112): not that run's end, its working row stays. Absent on a
+       * server from before it, whose apps took every message of a run for its end.
+       */
+      goesOn?: true;
     }
   /** Someone joined or left, or an agent's way of replying changed (agents carry `autoReply`). */
   | {
