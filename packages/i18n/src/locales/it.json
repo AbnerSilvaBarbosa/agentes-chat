@@ -3748,19 +3748,6 @@
     "suggestions_one": "{{count}} suggerimento",
     "suggestions_many": "{{count}} suggerimenti",
     "suggestions_other": "{{count}} suggerimenti",
-    "stat": {
-      "done": "esecuzioni concluse",
-      "stuck": "si sono bloccate",
-      "waiting": "ti aspettano",
-      "budget": "su {{budget}} questo mese"
-    },
-    "worked": "Ha funzionato",
-    "workedRuns_one": "{{name}} ha fatto {{count}} lavoro in #{{channel}}",
-    "workedRuns_many": "{{name}} ha fatto {{count}} lavori in #{{channel}}",
-    "workedRuns_other": "{{name}} ha fatto {{count}} lavori in #{{channel}}",
-    "workedTasks_one": "{{name}} ha chiuso {{count}} attività",
-    "workedTasks_many": "{{name}} ha chiuso {{count}} attività",
-    "workedTasks_other": "{{name}} ha chiuso {{count}} attività",
     "improve": "Da migliorare",
     "needsYou": "Ha bisogno di te",
     "approvals": {

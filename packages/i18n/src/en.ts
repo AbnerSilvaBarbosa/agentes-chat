@@ -4116,19 +4116,6 @@ export const en = {
     dayTitle: "Daily summary",
     suggestions_one: "{{count}} suggestion",
     suggestions_other: "{{count}} suggestions",
-    stat: {
-      /** Runs of the team's agents that finished: never tasks. */
-      done: "runs finished",
-      stuck: "got stuck",
-      waiting: "wait for you",
-      /** Under the money spent this month: the team's monthly budgets added up. */
-      budget: "of {{budget}} this month",
-    },
-    worked: "Worked",
-    workedRuns_one: "{{name}} did {{count}} job in #{{channel}}",
-    workedRuns_other: "{{name}} did {{count}} jobs in #{{channel}}",
-    workedTasks_one: "{{name}} closed {{count}} task",
-    workedTasks_other: "{{name}} closed {{count}} tasks",
     improve: "To improve",
     /** The same heading on the day's card, over what waits on the reader and what is stuck. */
     needsYou: "Needs you",

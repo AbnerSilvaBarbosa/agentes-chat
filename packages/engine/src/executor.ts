@@ -286,6 +286,7 @@ import {
 } from "./continuation";
 import { modelInfoFor } from "./credentials";
 import { sha256 } from "./crypto";
+import { tryWidgetRead } from "./dashboards/recipe-run";
 import { widgetRunWaitChanged } from "./dashboards/refresh-fire";
 import { WIDGET_FAILURES } from "./dashboards/types";
 import { publishDelivery } from "./delivery";
@@ -2286,6 +2287,33 @@ async function executeRunInner(
         thoughtWith: { person: thinksFor, brain: agent.brain ?? "model", account: agent.brainAccountId ?? null },
       }),
     );
+  /**
+   * A background run (a routine's) reached its final answer: it is the run's own record
+   * (`closeRoutineRun`), never a message here. Empty when it stayed quiet.
+   */
+  const finishBackground = async (text: string) => {
+    await deferred;
+    await closeRoutineRun({ db, pubsub: deps.pubsub }, run, { status: "done", text }).catch((error) =>
+      addRunStep(db, run, "error", { reason: "background_finish", message: String(error) }),
+    );
+    if (transcript) transcript.postedUpTo = transcript.messages.length;
+    const done = await transitionRun(db, run.id, "running", "done", {
+      error: null,
+      ...(transcript ? { transcript: storedTranscript(transcript) } : {}),
+    });
+    if (!done) throw new PermanentJobError("run changed state while executing");
+    await publishChannelEvent(deps.pubsub, event("done"));
+    await finished("done");
+    await redispatchPending("done");
+  };
+
+  // A verified scheduled read needs no prompt, embedding, model or computer turn. Manual work, a change,
+  // a resumed turn and a failed proof keep the normal path, with the same run and the same tool authority.
+  const scheduled = fresh && run.background && needsContext ? routineBriefOf(topTrigger?.meta) : null;
+  if (scheduled?.widget && scheduled.trigger === "schedule" && agent && !agent.archivedAt && deps.tools) {
+    const updated = await tryWidgetRead(ctx, deps.tools, scheduled, deps.context?.judge).catch(() => false);
+    if (updated) return finishBackground("");
+  }
   // Claude Code defers our tools itself (its ToolSearch): a new run lists every tool the agent has, the same in every
   // run, instead of the groups a judge picks, so its cached prefix holds across runs and sessions (ADR 0043).
   if (needsContext && deps.toolsOnDemand && agent && brainOf(agent.brain) === "claude_code") {
@@ -4438,24 +4466,6 @@ async function executeRunInner(
     await publishPauseCards(deps, run, pause);
     await publishChannelEvent(deps.pubsub, event("waiting_input"));
     await finished("waiting_input");
-  };
-
-  /**
-   * A background run (a routine's) reached its final answer: it is the run's own record
-   * (`closeRoutineRun`), never a message here. Empty when it stayed quiet.
-   */
-  const finishBackground = async (text: string) => {
-    await deferred;
-    const t = transcript as Transcript;
-    await closeRoutineRun({ db, pubsub: deps.pubsub }, run, { status: "done", text }).catch((error) =>
-      addRunStep(db, run, "error", { reason: "background_finish", message: String(error) }),
-    );
-    t.postedUpTo = t.messages.length;
-    const done = await transitionRun(db, run.id, "running", "done", { error: null, transcript: storedTranscript(t) });
-    if (!done) throw new PermanentJobError("run changed state while executing");
-    await publishChannelEvent(deps.pubsub, event("done"));
-    await finished("done");
-    await redispatchPending("done");
   };
 
   /** What this run already ran, as a dropped turn's resume names it: a fresh session must not repeat it. */

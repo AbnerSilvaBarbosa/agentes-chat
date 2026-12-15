@@ -8,6 +8,7 @@ import {
   integer,
   jsonb,
   pgTable,
+  primaryKey,
   text,
   timestamp,
   uniqueIndex,
@@ -208,6 +209,46 @@ export const dashboardWidgetUpdates = pgTable(
     createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [index("dashboard_widget_updates_widget").on(t.widgetId, t.createdAt)],
+);
+
+/** A field of a successful read (ADR 0308). A text template has one literal {value} slot. */
+export type WidgetReadField =
+  | { kind: "column"; name: string }
+  | { kind: "json"; path: string[] }
+  | { kind: "text"; line: string; decimal: "." | "," };
+
+/**
+ * Private to the engine. Reference the original tool_call instead of copying its arguments. An erased run leaves
+ * no usable read: the next scheduled refresh goes back to the agent. The fingerprint binds the call, its field
+ * and the widget's instructions, so changing sources also starts a fresh series.
+ */
+export const dashboardWidgetRecipes = pgTable("dashboard_widget_recipes", {
+  widgetId: uuid()
+    .primaryKey()
+    .references(() => dashboardWidgets.id, { onDelete: "cascade" }),
+  orgId: uuid()
+    .notNull()
+    .references(() => organizations.id, { onDelete: "cascade" }),
+  stepId: uuid().notNull(),
+  field: jsonb().$type<WidgetReadField>().notNull(),
+  fingerprint: text().notNull(),
+  reviewedAt: timestamp({ withTimezone: true }).notNull(),
+  /** The alert condition and recipient that already heard about the current incident, hashed. */
+  activeAlert: text(),
+});
+
+/** One good reading per half-hour slot, for comparing like periods beyond the short history on the card. */
+export const dashboardWidgetSamples = pgTable(
+  "dashboard_widget_samples",
+  {
+    widgetId: uuid()
+      .notNull()
+      .references(() => dashboardWidgetRecipes.widgetId, { onDelete: "cascade" }),
+    orgId: uuid().notNull(),
+    at: timestamp({ withTimezone: true }).notNull(),
+    value: doublePrecision().notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.widgetId, t.at] })],
 );
 
 /**

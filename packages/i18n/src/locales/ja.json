@@ -3462,15 +3462,6 @@
     "title": "チームの1週間",
     "dayTitle": "今日のまとめ",
     "suggestions_other": "{{count}}件の提案",
-    "stat": {
-      "done": "完了した実行",
-      "stuck": "止まった",
-      "waiting": "あなたを待っています",
-      "budget": "今月の予算 {{budget}} のうち"
-    },
-    "worked": "うまくいったこと",
-    "workedRuns_other": "{{name}} が #{{channel}} で {{count}} 件の仕事をしました",
-    "workedTasks_other": "{{name}} がタスクを {{count}} 件完了しました",
     "improve": "改善できること",
     "needsYou": "あなたの対応が必要",
     "approvals": {

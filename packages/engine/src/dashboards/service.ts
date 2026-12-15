@@ -40,6 +40,7 @@ import {
   viewerOf,
 } from "./access";
 import { publishDashboardChanged, publishWidgetChanged, widgetEvent } from "./events";
+import { forgetWidgetRecipe } from "./recipe-store";
 import { dropWidgetRoutine, refreshWidgetNow, syncWidgetRoutine } from "./refresh";
 import { mayContinueWidgetWait, widgetRunWaits } from "./refresh-fire";
 import {
@@ -1196,11 +1197,28 @@ export async function updateWidget(
   if ((set.prompt !== undefined || set.agentId !== undefined || target) && widget.createdByUserId !== actorId)
     set.createdByUserId = actorId;
   const at = nowOf(deps);
-  const [updated] = await deps.db
-    .update(dashboardWidgets)
-    .set({ ...set, updatedAt: at })
-    .where(eq(dashboardWidgets.id, widget.id))
-    .returning();
+  const updated = await deps.db.transaction(async (tx) => {
+    const [row] = await tx
+      .update(dashboardWidgets)
+      .set({ ...set, updatedAt: at })
+      .where(and(eq(dashboardWidgets.orgId, orgId), eq(dashboardWidgets.id, widget.id)))
+      .returning();
+    if (set.prompt !== undefined || set.agentId !== undefined || target) await forgetWidgetRecipe(tx, widget);
+    else if (
+      patch.alert &&
+      (set.alertEnabled !== widget.alertEnabled ||
+        set.alertCondition !== widget.alertCondition ||
+        set.alertUserId !== widget.alertUserId)
+    ) {
+      // Turning a rule off and on between readings starts a new watch, keeping the same measurements.
+      const recipes = schema.dashboardWidgetRecipes;
+      await tx
+        .update(recipes)
+        .set({ activeAlert: null })
+        .where(and(eq(recipes.orgId, orgId), eq(recipes.widgetId, widget.id)));
+    }
+    return row;
+  });
   let row = updated ?? widget;
   if (routineChanged && (row.routineId || row.schedule !== "manual")) {
     // A new agent's routine is the person's who handed it over: its runs answer to them, as a new widget's would.
