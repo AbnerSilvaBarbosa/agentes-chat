@@ -27504,7 +27504,6 @@ export const ptBR = {
       place: "Chamada de voz em {{place}}",
       dm: "Chamada de voz",
       decline: "Recusar",
-      reply: "Responder",
       answer: "Atender",
     },
     stillHere: {
