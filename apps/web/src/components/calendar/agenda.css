@@ -110,10 +110,16 @@
 }
 .cal-entry__people,
 .cal-entry__mark {
-  min-height: 1lh;
+  min-height: 22px;
   display: grid;
   place-items: center;
   color: var(--muted);
+}
+@supports (top: 1lh) {
+  .cal-entry__people,
+  .cal-entry__mark {
+    min-height: 1lh;
+  }
 }
 .cal-entry__dot {
   width: var(--space-2);
@@ -155,8 +161,9 @@
   font-weight: 500;
 }
 .cal-forecast__link {
+  --forecast-line: var(--space-6);
   align-items: start;
-  line-height: var(--space-6);
+  line-height: var(--forecast-line);
 }
 .cal-forecast__link time {
   line-height: inherit;
@@ -164,7 +171,7 @@
 .cal-forecast__agent {
   display: grid;
   place-content: center;
-  min-height: 1lh;
+  min-height: var(--forecast-line);
 }
 .cal-forecast__all {
   grid-template-columns: minmax(0, 1fr) auto;
