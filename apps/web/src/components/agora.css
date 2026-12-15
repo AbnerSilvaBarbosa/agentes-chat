@@ -60,7 +60,7 @@
   .agora.ac-popover {
     width: min(292px, calc(100vw - 68px));
   }
-  .agora.agora--column.ac-popover {
+  .agora.agora--column {
     width: min(356px, calc(100vw - 68px));
   }
 }

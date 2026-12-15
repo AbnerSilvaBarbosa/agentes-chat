@@ -6047,8 +6047,7 @@ html:not([data-pointer]) .tr-subj__h:focus-visible {
 .channel__messages .ac-msg:is(:hover, :focus-within, .ac-msg--streaming),
 .channel__messages .ac-msg:has(.ac-msg__actions[data-open="true"], [aria-expanded="true"]),
 .channel__messages > .dm-intro,
-.chat-look__mini .channel__messages > .ac-msg,
-.channel__messages > .ac-msg[data-newest] {
+.channel__messages > [data-newest] {
   content-visibility: visible;
   overflow-anchor: auto;
 }
