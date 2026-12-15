@@ -19,7 +19,7 @@ import { LiveFileCard } from "../live-files/LiveFileCard";
 import { opensLive } from "../live-files/routes";
 import { BUBBLE_RADIUS } from "../shared/bubble-part";
 import { useColors, useOrgId } from "../shared/hooks";
-import { AttachmentTile } from "./AttachmentTile";
+import { AttachmentTile, openAttachment } from "./AttachmentTile";
 import { FileHold } from "./FileHold";
 import { FileVoice } from "./FileVoice";
 import { ImageStack, type StackImage } from "./ImageStack";
@@ -219,7 +219,12 @@ export function MessageFiles({ files: all, align = "start" }: { files: MessageFi
       {tiles.length > 0 ? (
         <View style={[styles.grid, { width: blockWidth }, align === "end" && styles.gridEnd]}>
           {tiles.map(({ file, detail, failed, picture }) => (
-            <FileHold key={file.id} file={file} detail={detail} onOpen={() => openFile({ ...file, detail }, media)}>
+            <FileHold
+              key={file.id}
+              file={file}
+              detail={detail}
+              onOpen={() => openAttachment({ ...file, detail }, media)}
+            >
               {(onHold) => (
                 <AttachmentTile
                   file={file}

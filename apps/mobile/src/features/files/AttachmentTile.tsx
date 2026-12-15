@@ -4,25 +4,29 @@ import { formatBytes } from "@agenteschat/client/lib/files";
 import { Image } from "expo-image";
 import { LinearGradient } from "expo-linear-gradient";
 import type { TFunction } from "i18next";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Text as RNText, StyleSheet, View } from "react-native";
+import Animated from "react-native-reanimated";
 import { Icon, type IconName, LineIcon, PressScale, Text } from "@/ui";
 import { useMessageCardCorners } from "../chat/look";
 import { MessageText } from "../chat/MessageText";
+import { lightboxKey, openMedia } from "../lightbox/open";
+import { useLightboxTile } from "../lightbox/store";
 import { LiveCover } from "../live-files/shared/LiveCover";
 import { useColors, useOrgId } from "../shared/hooks";
 import { MONO } from "../shared/parts";
-import { extensionOf, type FileInfo, type FileRef, fileInfo, isCodeName, makesSmall } from "./logic";
+import { extensionOf, type FileInfo, type FileRef, fileInfo, isCodeName, mediaViewOf } from "./logic";
+import { messagePicture } from "./message-picture";
 import { openFile } from "./open";
 import { PdfCover } from "./pdf-preview";
-import { pictureFade, useTilePicture } from "./source";
+import { pictureFade, pictureKey, useTilePicture } from "./source";
 
 /**
  * An attachment as a tile (as on the web): what it holds drawn small on top (its cover: a document's start, a table's
  * first rows, a change's files, a text file's first lines, else its type) and its name, whole, with its kind and size
  * under it. A picture is only the picture: its name and size are what a screen reader hears and what the picture
- * viewer's header says. A tap opens it (`openFile`): a picture or a video in the picture viewer, among the message's
- * (`siblings`), the rest in the file screen.
+ * viewer's header says. A picture opens in the same lightbox as a lone picture or one in a stack.
  */
 
 /** What a cover shows of a table, a code change or a text file: the rest is in the file screen. */
@@ -53,8 +57,13 @@ const KIND_ICON: Record<Exclude<ArtifactContent["kind"], "file">, IconName> = {
 
 export interface TileFile {
   id: string;
-  version?: number;
   title: string;
+}
+
+/** A tap and the attachment menu's Open take the same path, including the thumbnail handoff. */
+export function openAttachment(ref: FileRef, siblings?: readonly FileRef[]) {
+  if (mediaViewOf(ref) === "image") openMedia(ref, siblings ?? []);
+  else openFile(ref, siblings);
 }
 
 export function AttachmentTile({
@@ -95,12 +104,8 @@ export function AttachmentTile({
     : metaOf(t, detail, i18n.language || "en");
   const icon: IconName =
     !content || content.kind === "file" ? (picture ? "image" : fileIconOf(info?.type)) : KIND_ICON[content.kind];
-  const open = () => openFile({ ...file, detail }, siblings);
+  const open = () => openAttachment({ ...file, detail }, siblings);
   const coverHeight = single ? 150 : 104;
-  // A picture draws its small copy from the first frame, at the message's version, never waiting for its details (the
-  // same version they load at, so nothing draws again when they come); by its details once they're here.
-  const pictureVersion =
-    info?.view === "image" ? detail?.shownVersion : !detail && seen && !failed ? file.version : undefined;
   return (
     // Opening it is navigation: the tile gives under the finger, no tap.
     <PressScale
@@ -116,12 +121,13 @@ export function AttachmentTile({
         accessible={false}
         importantForAccessibility="no-hide-descendants"
       >
-        {pictureVersion !== undefined ? (
+        {picture && detail ? (
           <PictureCover
-            fileId={file.id}
-            version={pictureVersion}
+            key={pictureKey(file.id, detail.shownVersion)}
+            file={file}
+            detail={detail}
+            radius={cardCorners?.borderTopRightRadius ?? styles.tile.borderRadius}
             points={Math.max(width, coverHeight)}
-            small={makesSmall(detail, file.title)}
           />
         ) : !detail ? (
           <View style={[StyleSheet.absoluteFill, { backgroundColor: c.sunken }]}>
@@ -322,24 +328,31 @@ function FilesCover({ files }: { files: { path: string; patch: string }[] }) {
 
 /** A picture's cover: the server's small copy at the cover's pixels (`useTilePicture`), cropped to the cover. */
 function PictureCover({
-  fileId,
-  version,
+  file,
+  detail,
+  radius,
   points,
-  small,
 }: {
-  fileId: string;
-  version: number;
+  file: TileFile;
+  detail: ArtifactDetail;
+  radius: number;
   /** The cover's longest side. */
   points: number;
-  /** The server makes it small (`makesSmall`). */
-  small: boolean;
 }) {
   const orgId = useOrgId();
   const c = useColors();
-  const picture = useTilePicture(orgId, fileId, version, { points, small });
+  const tile = messagePicture(file, detail);
+  const picture = useTilePicture(orgId, tile.id, tile.version, { points, small: tile.small });
   const { key, source, failed } = picture;
+  const [aspect, setAspect] = useState<number | null>(null);
+  const tileRef = useLightboxTile(lightboxKey({ ...file, detail }), {
+    image: failed ? null : source,
+    aspect,
+    radius,
+    contain: false,
+  });
   return (
-    <View style={[StyleSheet.absoluteFill, { backgroundColor: c.sunken }]}>
+    <Animated.View ref={tileRef} collapsable={false} style={[StyleSheet.absoluteFill, { backgroundColor: c.sunken }]}>
       {source && !failed ? (
         <Image
           source={source}
@@ -347,14 +360,17 @@ function PictureCover({
           cachePolicy="memory-disk"
           contentFit="cover"
           transition={pictureFade(key)}
-          onLoad={picture.drawn}
+          onLoad={(e) => {
+            picture.drawn();
+            if (e.source.width > 0 && e.source.height > 0) setAspect(e.source.width / e.source.height);
+          }}
           style={StyleSheet.absoluteFill}
           onError={picture.onError}
           accessible={false}
         />
       ) : null}
       {failed ? <TypeCover icon="image" label="" /> : null}
-    </View>
+    </Animated.View>
   );
 }
 
