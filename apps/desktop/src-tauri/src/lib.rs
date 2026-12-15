@@ -390,9 +390,12 @@ fn runners_list(runners: tauri::State<'_, Runners>) -> Vec<RunnerInfo> {
     runners.list()
 }
 
+/// Off the main thread: writing to a busy runner's stdin pipe must never stall the UI thread.
 #[tauri::command]
-fn runner_send(runners: tauri::State<'_, Runners>, home_id: String, line: String) -> Result<(), String> {
-    runners.send(&home_id, &line)
+async fn runner_send(app: AppHandle, home_id: String, line: String) -> Result<(), String> {
+    tauri::async_runtime::spawn_blocking(move || app.state::<Runners>().send(&home_id, &line))
+        .await
+        .map_err(|e| e.to_string())?
 }
 
 /// Off the main thread: it makes the home's folders and starts its runner.
@@ -922,24 +925,23 @@ pub fn run() {
             if let Some(ns) = handle.get_webview_window("popover").and_then(|w| w.ns_window().ok()) {
                 keep_out_of_window_list(ns);
             }
-            // Start at login written before the flag existed: write it again, now with the flag.
-            let launcher = handle.autolaunch();
-            if launcher.is_enabled().unwrap_or(false) {
-                let _ = launcher.enable();
-            }
-            // The server here first (its own homes start with the rest); nothing starts without homes (no
-            // workspace lets its agents work on this computer yet).
+            // The server here first (reads one small JSON file; migrates its address before the window opens and
+            // starts the local server early if configured).
             local_server::load(&handle);
-            app.state::<Runners>().start_all(&handle);
-            host_sync::start(&handle);
-            // Every server's workspaces, for the site's menu and Preferences (ADR 0154).
-            workspaces::start(&handle);
-            main_window::stop_from_notices(&handle);
+            // Start at login written before the flag existed: migrate off the main thread so startup isn't blocked
+            // on LaunchAgent/Registry/.desktop disk I/O.
+            {
+                let handle = handle.clone();
+                tauri::async_runtime::spawn_blocking(move || {
+                    let launcher = handle.autolaunch();
+                    if launcher.is_enabled().unwrap_or(false) {
+                        let _ = launcher.enable();
+                    }
+                });
+            }
             deep_link::setup(&handle);
-            // Started at login: in the background (the popover, the tray). Opened by hand: the main window on
-            // the server open now, or the first run while there is none. Opened again by macOS in the middle of a
-            // setup (the "Quit & Reopen" after a permission): the main window on the page it showed, and the setup's
-            // screen over it (the app layer, ADR 0265).
+            // Started at login: in the background (the popover, the tray). Opened by hand: the main window opens
+            // immediately BEFORE sidecar runners and background loops start so the site begins loading on frame 0.
             let at_login = started_at_login(std::env::args(), reopened);
             let resume = prepare::resume(&handle, at_login);
             if servers::current(&handle).is_none() {
@@ -957,10 +959,23 @@ pub fn run() {
             if graphics::fall_back(&handle) && !at_login {
                 let _ = app_layer::show(&handle, app_layer::Route::settings(Some(app_layer::Section::App), None));
             }
-            // The app icon picked on this computer (ADR 0179).
-            app_icon::show(&handle);
+            // The app icon picked on this computer (ADR 0179); `main_window::build` already applied it when opened.
+            if handle.get_window(main_window::LABEL).is_none() {
+                app_icon::show(&handle);
+            }
             // A start at login: on a Mac out of the Dock, in the menu bar.
             background::settle(&handle, None);
+            // Spawn sidecar runners off the main thread so process startup never delays the main window's first paint.
+            {
+                let handle = handle.clone();
+                tauri::async_runtime::spawn_blocking(move || {
+                    handle.state::<Runners>().start_all(&handle);
+                });
+            }
+            host_sync::start(&handle);
+            // Every server's workspaces, for the site's menu and Preferences (ADR 0154).
+            workspaces::start(&handle);
+            main_window::stop_from_notices(&handle);
             bench::setup_done(&handle);
             Ok(())
         });

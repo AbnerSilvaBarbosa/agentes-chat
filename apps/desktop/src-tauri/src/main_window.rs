@@ -1541,7 +1541,7 @@ pub fn notify_site_set(app: AppHandle, webview: tauri::Webview, on: bool) -> Res
 /// The page's own server, when it is one of the app's (the window shows only those).
 fn page_origin(app: &AppHandle, webview: &tauri::Webview) -> Option<String> {
     let origin = webview.url().ok()?.origin().ascii_serialization();
-    servers::get(app).servers.contains(&origin).then_some(origin)
+    servers::contains(app, &origin).then_some(origin)
 }
 
 /// The system's own dialog before a page pairs this computer: the server's host from the app, the
@@ -1577,13 +1577,44 @@ pub async fn pair_ask(app: AppHandle, webview: tauri::Webview, server: String, o
 }
 
 #[tauri::command]
-pub async fn this_mac(app: AppHandle, webview: tauri::Webview, request: Value) -> Result<Value, String> {
+pub async fn this_mac(app: AppHandle, webview: tauri::Webview, mut request: Value) -> Result<Value, String> {
     // The site itself, not the cover that shares its window.
     if webview.label() != LABEL {
         return Err("only the main window asks this".into());
     }
-    let mut request = checked(&request)?;
     let origin = page_origin(&app, &webview).ok_or("not a server of this app")?;
+    // Fast-path local snapshot cache operations: avoid cloning up to 2 MiB through `checked()` and avoid
+    // hitting `.env` / `answers_within` on every cache read/write.
+    if let Some(kind) = request.get("kind").and_then(Value::as_str) {
+        match kind {
+            "cacheGet" => {
+                let key = request.get("key").and_then(Value::as_str).ok_or("bad cache key")?;
+                let value = crate::cache::get(&app, &origin, key);
+                return Ok(json!({ "value": value }));
+            }
+            "cacheSet" => {
+                let obj = request.as_object_mut().ok_or("bad request")?;
+                let key = obj.get("key").and_then(Value::as_str).ok_or("bad cache key")?.to_string();
+                let value = match obj.remove("value") {
+                    Some(Value::String(s)) => s,
+                    _ => return Err("bad cache value".into()),
+                };
+                crate::cache::set(&app, &origin, &key, value)?;
+                return Ok(json!({}));
+            }
+            "cacheRemove" => {
+                let key = request.get("key").and_then(Value::as_str).ok_or("bad cache key")?;
+                crate::cache::remove(&app, &origin, key)?;
+                return Ok(json!({}));
+            }
+            "cacheClear" => {
+                crate::cache::clear(&app, &origin);
+                return Ok(json!({}));
+            }
+            _ => {}
+        }
+    }
+    let mut request = checked(&request)?;
     let server_here = crate::local_server::is_here(&app, &origin);
     // The server here's pages count only while its own child answers there: another program can listen on
     // its port while it is down. A page that loaded as it came up waits for that a moment.
@@ -1600,26 +1631,6 @@ pub async fn this_mac(app: AppHandle, webview: tauri::Webview, request: Value) -
     }
     // What the app itself answers (the popover isn't needed).
     match request["kind"].as_str() {
-        Some("cacheGet") => {
-            let key = request["key"].as_str().unwrap_or_default();
-            let value = crate::cache::get(&app, &origin, key);
-            return Ok(json!({ "value": value }));
-        }
-        Some("cacheSet") => {
-            let key = request["key"].as_str().unwrap_or_default();
-            let value = request["value"].as_str().unwrap_or_default().to_string();
-            crate::cache::set(&app, &origin, key, value)?;
-            return Ok(json!({}));
-        }
-        Some("cacheRemove") => {
-            let key = request["key"].as_str().unwrap_or_default();
-            crate::cache::remove(&app, &origin, key)?;
-            return Ok(json!({}));
-        }
-        Some("cacheClear") => {
-            crate::cache::clear(&app, &origin);
-            return Ok(json!({}));
-        }
         // Its opening (once) and its web view's memory, for the site's speed report.
         Some("vitals") => {
             let measurer = app.clone();

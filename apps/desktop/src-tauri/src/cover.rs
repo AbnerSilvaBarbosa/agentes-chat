@@ -153,9 +153,13 @@ pub fn hide(app: &AppHandle) {
         if !current(&app) {
             return;
         }
-        if let Some(cover) = &cover {
-            let _ = cover.eval("window.__coverFade?.()");
-            std::thread::sleep(FADE);
+        // On Windows the cover WebView2 is opaque (transparent(false)), so fading the wordmark onto a solid blue
+        // backdrop before snapping away only adds 260 ms of dead cold-start latency.
+        if !cfg!(target_os = "windows") {
+            if let Some(cover) = &cover {
+                let _ = cover.eval("window.__coverFade?.()");
+                std::thread::sleep(FADE);
+            }
         }
         {
             let mut shown = lock(&app);
@@ -222,9 +226,13 @@ pub fn page_ready(
     if webview.label() != main_window::LABEL {
         return Err("only the site says it painted".into());
     }
-    if let Some(path) = pending_path(&app).filter(|p| p.exists()) {
-        let _marker = MARKER.lock();
-        let _ = std::fs::remove_file(path);
+    if let Some(path) = pending_path(&app) {
+        tauri::async_runtime::spawn_blocking(move || {
+            if path.exists() {
+                let _marker = MARKER.lock();
+                let _ = std::fs::remove_file(path);
+            }
+        });
     }
     if site == Some(true) {
         crate::vitals::painted();

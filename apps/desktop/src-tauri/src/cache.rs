@@ -7,12 +7,12 @@
 //! - hydrate any of the last ~40 conversations synchronously via tier-2 `chats.readNow`, and
 //! - write updates off the UI thread with zero IndexedDB stalls.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::mpsc::{self, Sender};
 use std::sync::{Mutex, OnceLock};
-use std::time::SystemTime;
+use std::time::{Duration, SystemTime};
 
 use serde_json::{Map, Value};
 use sha2::{Digest, Sha256};
@@ -74,26 +74,56 @@ fn store() -> &'static Mutex<HashMap<String, OriginStore>> {
     STORE.get_or_init(|| Mutex::new(HashMap::new()))
 }
 
+/// Coalesce burst writes to the same file within this window so rapid streaming/switch saves write once.
+const WRITE_COALESCE: Duration = Duration::from_millis(180);
+
 fn writer() -> &'static Sender<DiskOp> {
     WRITER.get_or_init(|| {
         let (tx, rx) = mpsc::channel::<DiskOp>();
         let _ = std::thread::Builder::new().name("web-cache-writer".into()).spawn(move || {
-            while let Ok(op) = rx.recv() {
+            let mut dirs_created: HashSet<PathBuf> = HashSet::new();
+            let mut pending: HashMap<(PathBuf, String), String> = HashMap::new();
+            let flush = |pending: &mut HashMap<(PathBuf, String), String>, dirs: &mut HashSet<PathBuf>| {
+                for ((dir, file), value) in pending.drain() {
+                    if !dirs.contains(&dir) && fs::create_dir_all(&dir).is_ok() {
+                        dirs.insert(dir.clone());
+                    }
+                    let target = dir.join(&file);
+                    let tmp = dir.join(format!("{file}.tmp"));
+                    if fs::write(&tmp, value.as_bytes()).is_ok() {
+                        let _ = fs::rename(&tmp, &target);
+                    }
+                }
+            };
+            let apply = |op: DiskOp, pending: &mut HashMap<(PathBuf, String), String>, dirs: &mut HashSet<PathBuf>| {
                 match op {
                     DiskOp::Write { dir, file, value } => {
-                        if fs::create_dir_all(&dir).is_ok() {
-                            let target = dir.join(&file);
-                            let tmp = dir.join(format!("{file}.tmp"));
-                            if fs::write(&tmp, value.as_bytes()).is_ok() {
-                                let _ = fs::rename(&tmp, &target);
-                            }
-                        }
+                        pending.insert((dir, file), value);
                     }
                     DiskOp::Remove { dir, file } => {
+                        pending.remove(&(dir.clone(), file.clone()));
                         let _ = fs::remove_file(dir.join(&file));
                     }
                     DiskOp::Clear { dir } => {
+                        pending.retain(|(d, _), _| d != &dir);
+                        dirs.remove(&dir);
                         let _ = fs::remove_dir_all(&dir);
+                    }
+                }
+            };
+            while let Ok(op) = rx.recv() {
+                apply(op, &mut pending, &mut dirs_created);
+                while !pending.is_empty() {
+                    match rx.recv_timeout(WRITE_COALESCE) {
+                        Ok(next) => apply(next, &mut pending, &mut dirs_created),
+                        Err(mpsc::RecvTimeoutError::Timeout) => {
+                            flush(&mut pending, &mut dirs_created);
+                            break;
+                        }
+                        Err(mpsc::RecvTimeoutError::Disconnected) => {
+                            flush(&mut pending, &mut dirs_created);
+                            return;
+                        }
                     }
                 }
             }
@@ -142,11 +172,11 @@ fn key_for_file(name: &str) -> Option<String> {
     Some(format!("chat:{org}/{channel}"))
 }
 
-fn load_from_disk(dir: &Path) -> Vec<(String, String, SystemTime)> {
+fn list_disk_files(dir: &Path) -> Vec<(String, PathBuf, SystemTime, u64)> {
     let Ok(read_dir) = fs::read_dir(dir) else {
         return Vec::new();
     };
-    let mut files: Vec<(String, PathBuf, SystemTime)> = Vec::new();
+    let mut files: Vec<(String, PathBuf, SystemTime, u64)> = Vec::new();
     for entry in read_dir.flatten() {
         let name = entry.file_name();
         let Some(name) = name.to_str() else { continue };
@@ -156,7 +186,7 @@ fn load_from_disk(dir: &Path) -> Vec<(String, String, SystemTime)> {
             continue;
         }
         let mtime = meta.modified().unwrap_or(SystemTime::UNIX_EPOCH);
-        files.push((key, entry.path(), mtime));
+        files.push((key, entry.path(), mtime, meta.len()));
     }
     // Newest first so the shell and most recent chats load before we hit any cap.
     files.sort_by(|a, b| {
@@ -164,13 +194,38 @@ fn load_from_disk(dir: &Path) -> Vec<(String, String, SystemTime)> {
         let b_shell = b.0 == "shell";
         b_shell.cmp(&a_shell).then_with(|| b.2.cmp(&a.2))
     });
+    files
+}
+
+fn load_from_disk(dir: &Path) -> Vec<(String, String, SystemTime)> {
     let mut loaded = Vec::new();
-    for (key, path, mtime) in files.into_iter().take(MAX_ENTRIES_PER_ORIGIN) {
+    for (key, path, mtime, _) in list_disk_files(dir).into_iter().take(MAX_ENTRIES_PER_ORIGIN) {
         if let Ok(value) = fs::read_to_string(&path) {
             loaded.push((key, value, mtime));
         }
     }
     loaded
+}
+
+/// Fast startup path: reads only `shell` + newest chats up to `MAX_PRELOAD_BYTES` synchronously so `main_window::build`
+/// never blocks on reading 64 cold cache files from disk. Returns `(loaded, has_more)`.
+fn load_preload_from_disk(dir: &Path) -> (Vec<(String, String, SystemTime)>, bool) {
+    let files = list_disk_files(dir);
+    let mut loaded = Vec::new();
+    let mut total_bytes: usize = 0;
+    let mut skipped = false;
+    for (key, path, mtime, len) in files.into_iter().take(MAX_ENTRIES_PER_ORIGIN) {
+        let size = usize::try_from(len).unwrap_or(MAX_VALUE_BYTES);
+        if key != "shell" && total_bytes.saturating_add(size) > MAX_PRELOAD_BYTES {
+            skipped = true;
+            continue;
+        }
+        if let Ok(value) = fs::read_to_string(&path) {
+            total_bytes = total_bytes.saturating_add(value.len());
+            loaded.push((key, value, mtime));
+        }
+    }
+    (loaded, skipped)
 }
 
 fn ensure_loaded(app: &AppHandle, origin: &str) {
@@ -264,8 +319,33 @@ pub fn clear(app: &AppHandle, origin: &str) {
 
 /// Builds a lightweight `initialization_script` that pre-populates `window.__agentesDesktopCache` synchronously
 /// for `origin` before the web app's first line of JS executes (shell + most recent chats up to `MAX_PRELOAD_BYTES`).
+/// Reads only up to `MAX_PRELOAD_BYTES` synchronously and hydrates any remaining cold entries in the background.
 pub fn preload_script(app: &AppHandle, origin: &str) -> String {
-    ensure_loaded(app, origin);
+    let already_loaded = {
+        let map = store().lock().unwrap_or_else(|e| e.into_inner());
+        map.get(origin).is_some_and(|s| s.loaded)
+    };
+    if !already_loaded {
+        let (disk, has_more) = origin_dir(app, origin).map(|d| load_preload_from_disk(&d)).unwrap_or_default();
+        {
+            let mut map = store().lock().unwrap_or_else(|e| e.into_inner());
+            let entry = map.entry(origin.to_string()).or_default();
+            if !entry.loaded {
+                for (key, value, _) in disk.into_iter().rev() {
+                    entry.entries.entry(key.clone()).or_insert(value);
+                    entry.touch(&key);
+                }
+                if !has_more {
+                    entry.loaded = true;
+                }
+            }
+        }
+        if has_more {
+            let app_bg = app.clone();
+            let origin_bg = origin.to_string();
+            tauri::async_runtime::spawn_blocking(move || ensure_loaded(&app_bg, &origin_bg));
+        }
+    }
     let mut payload = Map::new();
     let mut total_bytes: usize = 0;
     {
@@ -293,10 +373,13 @@ pub fn preload_script(app: &AppHandle, origin: &str) -> String {
             }
         }
     }
+    if payload.is_empty() {
+        return String::new();
+    }
     let origin_json = serde_json::to_string(origin).unwrap_or_else(|_| "\"\"".into());
     let data_json = serde_json::to_string(&Value::Object(payload)).unwrap_or_else(|_| "{}".into());
     format!(
-        "if (window.location && window.location.origin === {origin_json}) {{ window.__agentesDesktopCache = Object.assign(Object.create(null), {data_json}); }}"
+        "if (window === window.top && window.location && window.location.origin === {origin_json}) {{ window.__agentesDesktopCache = Object.assign(Object.create(null), {data_json}); }}"
     )
 }
 

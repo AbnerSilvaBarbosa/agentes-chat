@@ -410,6 +410,16 @@ fn own_page(url: &Url) -> bool {
 pub fn show(app: &AppHandle, route: Route) -> Result<(), String> {
     main_window::ensure_window(app)?;
     ensure_layer(app)?;
+    // Size the hidden layer to the window's logical size before emitting the route so React lays out and starts
+    // entrance animations at real dimensions instead of 0x0.
+    if let (Some(layer), Some(Ok(size))) = (
+        app.get_webview(LABEL),
+        app.get_window(main_window::LABEL).map(|w| main_window::window_points(&w)),
+    ) {
+        if !lock(app).shown {
+            let _ = layer.set_size(size);
+        }
+    }
     let mode = mode_for(&route, site_there(app), OVERLAY);
     let (seq, wait) = {
         let mut inner = lock(app);
@@ -454,7 +464,7 @@ fn reveal(app: &AppHandle, seq: u64) {
         }
     }
     // Named after what fills it (the Dock's list, the Window menu), never a second "agentes.chat".
-    let title = route.as_ref().and_then(Route::title_key).and_then(|k| crate::menus::labels(app).get(k).cloned());
+    let title = route.as_ref().and_then(Route::title_key).and_then(|k| crate::menus::label(app, k));
     if let (Mode::Full, Some(title), Some(window)) = (mode, title, app.get_window(main_window::LABEL)) {
         let _ = window.set_title(&title);
     }
