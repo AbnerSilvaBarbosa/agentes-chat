@@ -10,7 +10,15 @@ import {
   type VideoThumbnail,
   VideoView,
 } from "expo-video";
-import { type MutableRefObject, type ReactNode, useCallback, useEffect, useRef, useState } from "react";
+import {
+  type MutableRefObject,
+  type ReactNode,
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
 import { useTranslation } from "react-i18next";
 import {
   AccessibilityInfo,
@@ -37,6 +45,7 @@ import { type FileRef, stillAt, videoClock, videoHeight } from "./logic";
 import { ControlsFade, VideoBar } from "./VideoBar";
 import {
   BAR_REST_MS,
+  canSeek,
   controlsRest,
   ENDED_REST_MS,
   firstPhase,
@@ -631,10 +640,17 @@ function LiveVideo({
   const track = (seconds: number, glide: boolean) => {
     const s = Number.isFinite(seconds) && seconds > 0 ? seconds : 0;
     at.current = s;
+    // Hand off the latest moment even with no controls in sight. Leave the UI thread and clock subscribers idle.
+    if (!showingNow.current) return;
     clock.set(s);
     const to = fractionOf(s, length.current);
     progress.value = glide ? withTiming(to, GLIDE) : to;
   };
+  useLayoutEffect(() => {
+    if (!showing) return;
+    clock.set(at.current);
+    progress.value = fractionOf(at.current, length.current);
+  }, [showing, clock, progress]);
   const tell = (now: VideoPhase) =>
     momentTo.current?.({ time: resumeAt(at.current, length.current, now === "ended"), playing: now === "playing" });
 
@@ -657,7 +673,7 @@ function LiveVideo({
   }, [player, onPlayer]);
 
   useEventListener(player, "sourceLoad", ({ duration: d }) => {
-    length.current = Number.isFinite(d) && d > 0 ? d : 0;
+    length.current = canSeek(d) ? d : 0;
     setDuration(length.current);
     loaded.current = true;
     const to = pending.current;

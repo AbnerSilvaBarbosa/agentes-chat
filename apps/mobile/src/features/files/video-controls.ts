@@ -80,6 +80,12 @@ export function videoTime(seconds: number, duration: number, withLength: boolean
   return withLength ? `${now} / ${length}` : now;
 }
 
+/** Until the length arrives a touch has no target. In particular it must never reset a resumed video to zero. */
+export function canSeek(duration: number): boolean {
+  "worklet";
+  return duration > 0 && Number.isFinite(duration);
+}
+
 /**
  * Leave a useful stretch of timeline (80), even on a split screen with large text and an hours-long clip.
  * Budget a tabular digit per character, including the narrower separators. The track and clock each have
@@ -91,7 +97,7 @@ export function barParts(width: number, variant: VideoVariant, duration: number,
   const digits = videoClock(duration).length;
   const digit = 8 * scale;
   const clock = digits * digit <= room;
-  const length = variant === "viewer" && duration > 0 && (digits * 2 + 3) * digit <= room;
+  const length = variant === "viewer" && canSeek(duration) && (digits * 2 + 3) * digit <= room;
   return { clock, length, sound };
 }
 
@@ -120,13 +126,13 @@ export function knobAt(fraction: number, width: number, knob: number): number {
 /** The moment a fraction of the timeline stands for (0 while the length is unknown). */
 export function momentAt(fraction: number, duration: number): number {
   "worklet";
-  return duration > 0 && Number.isFinite(duration) ? unit(fraction) * duration : 0;
+  return canSeek(duration) ? unit(fraction) * duration : 0;
 }
 
 /** Where a moment stands on the timeline, 0 to 1 (0 while the length is unknown). */
 export function fractionOf(seconds: number, duration: number): number {
   "worklet";
-  return duration > 0 && Number.isFinite(duration) ? unit(seconds / duration) : 0;
+  return canSeek(duration) ? unit(seconds / duration) : 0;
 }
 
 /** Whether a scrubbing finger's new second goes to the clock now: a new second, and not sooner than `SCRUB_TELL_MS`. */

@@ -15,6 +15,7 @@ import { useColors } from "../shared/hooks";
 import { videoClock } from "./logic";
 import {
   barParts,
+  canSeek,
   KNOB,
   knobAt,
   momentAt,
@@ -104,14 +105,20 @@ export function VideoBar({
           <Icon name={key.icon} size={20} color={c.ink} filled />
         )}
       </PressScale>
-      <Timeline
-        progress={progress}
-        duration={duration}
-        clock={clock}
-        onSeek={onSeek}
-        onHold={onHold}
-        onScrub={setScrubAt}
-      />
+      {canSeek(duration) ? (
+        <Timeline
+          progress={progress}
+          duration={duration}
+          clock={clock}
+          onSeek={onSeek}
+          onHold={onHold}
+          onScrub={setScrubAt}
+        />
+      ) : (
+        <View style={styles.timeline}>
+          <View style={[styles.rail, { backgroundColor: c.line2 }]} />
+        </View>
+      )}
       {parts.clock ? <Clock clock={clock} duration={duration} withLength={parts.length} scrubAt={scrubAt} /> : null}
       {parts.sound ? (
         <PressScale

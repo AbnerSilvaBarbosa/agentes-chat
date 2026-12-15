@@ -5,6 +5,7 @@ import { initialViewerControls, viewerControls } from "../../src/features/files/
 import {
   BAR_REST_MS,
   barParts,
+  canSeek,
   controlsRest,
   END_SLACK_S,
   firstPhase,
@@ -101,6 +102,14 @@ describe("our video player's rules, the web's on a touch screen", () => {
     expect(barParts(360, "tile", 90, 1, 44)).toEqual({ clock: true, length: false, sound: true });
     expect(barParts(240, "tile", 90, 1, 48)).toEqual({ clock: true, length: false, sound: false });
     expect(barParts(180, "tile", 90, 1, 48)).toEqual({ clock: false, length: false, sound: false });
+  });
+
+  test("a video resumed while loading cannot be scrubbed back to zero by accident", () => {
+    for (const duration of [0, -1, Number.NaN, Number.POSITIVE_INFINITY]) {
+      expect(canSeek(duration)).toBe(false);
+      expect(barParts(600, "viewer", duration, 1, 44).length).toBe(false);
+    }
+    expect(canSeek(0.5)).toBe(true);
   });
 
   test("a touch on the timeline lands where the knob's middle would be, never past either end", () => {
