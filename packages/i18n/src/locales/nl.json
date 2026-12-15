@@ -21539,7 +21539,7 @@
     },
     "request_public_link": {
       "label": "Openbare link aanvragen",
-      "description": "Vraagt je een openbare link te bevestigen voor een Drive-bestand, een map of de gedeelde Drive."
+      "description": "Vraagt je een openbare link naar één Drive-bestand te bevestigen."
     },
     "list_issues": {
       "label": "Taken bekijken",
@@ -23784,14 +23784,9 @@
     "never": "Verloopt niet",
     "day": "24 uur",
     "file": "Iedereen met de link kan deze versie zonder inloggen bekijken en downloaden.",
-    "files": "Iedereen met de link kan de opgeslagen versies zonder inloggen bekijken en downloaden. Privébestanden, gesprekken en latere uploads blijven uitgesloten.",
-    "countLabel": "Te delen bestanden · {{total}}",
-    "empty": "Hier zijn geen bestanden die met de hele werkruimte worden gedeeld.",
-    "tooMany": "Kies een map met maximaal {{limit}} bestanden om via een link te delen.",
     "loading": "Link controleren",
     "failed": "Kan deze link niet controleren. Probeer het opnieuw.",
-    "review": "De selectie is gewijzigd. Controleer de bestanden voor je een nieuwe link maakt.",
-    "shared": "Gedeelde Drive",
+    "review": "Het bestand of de link is gewijzigd. Controleer dit voordat je een nieuwe link maakt.",
     "unavailable": "Deze link is niet beschikbaar",
     "unavailableText": "De link is mogelijk verlopen of ingetrokken. Vraag een nieuwe link aan.",
     "noPreview": "Download het bestand om het op je apparaat te openen.",
