@@ -47,7 +47,14 @@ export interface StoredEndpoint {
  */
 export interface StoredModelList {
   at: string;
-  models: { id: string; label?: string; contextWindow?: number; maxOutputTokens?: number }[];
+  models: {
+    id: string;
+    label?: string;
+    contextWindow?: number;
+    maxOutputTokens?: number;
+    efforts?: string[];
+    reasoningContent?: true;
+  }[];
 }
 
 export const providerCredentials = pgTable(
