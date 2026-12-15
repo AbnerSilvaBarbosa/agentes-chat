@@ -279,7 +279,7 @@ import { useApi } from "@/api/context";
 import { useInCall } from "@/calls/CallProvider";
 import { ConversationCall } from "@/calls/ConversationCall";
 import { RecapCard } from "@/calls/RecapCard";
-import { anchorShift, anchorsScroll, listMover, markDrawn, type RowResize, topInList } from "@/chat/anchor";
+import { anchorShift, anchorsScroll, listMover, markDrawn, markNewest, type RowResize, topInList } from "@/chat/anchor";
 import { tokenizeBody } from "@/chat/body";
 import { ChatMedia } from "@/chat/ChatMedia";
 import { ChatVoice } from "@/chat/ChatVoice";
@@ -1812,6 +1812,10 @@ function ChannelView({
   // Newest at the bottom: follow new messages and streaming text while the person is at the
   // bottom; if they scrolled up, the round button at the top right leads back instead of jumping.
   const scroller = useRef<HTMLElement>(null);
+  // Before measuring a scroll destination, including the first reveal of a pooled list.
+  useLayoutEffect(() => {
+    if (scroller.current) markNewest(scroller.current);
+  });
   // More than a screen above the end: the round button shows even with nothing new below. Never while pinned to
   // the end, so it stays gone while its own click glides down.
   const [far, setFar] = useState(false);
@@ -2154,6 +2158,8 @@ function ChannelView({
       typeof MutationObserver === "undefined"
         ? null
         : new MutationObserver((records) => {
+            // A live block can draw a row without rendering the page.
+            markNewest(el);
             for (const r of records) {
               for (const n of Array.from(r.addedNodes)) if (n instanceof Element) ro.observe(n);
               for (const n of Array.from(r.removedNodes)) if (n instanceof Element) ro.unobserve(n);

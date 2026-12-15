@@ -32,6 +32,24 @@ export function anchorShift(rows: readonly RowResize[], scrollTop: number): numb
 export const anchorsScroll = () =>
   typeof CSS !== "undefined" && typeof CSS.supports === "function" && CSS.supports("overflow-anchor", "auto");
 
+const newest = new WeakMap<HTMLElement, Element[]>();
+
+/**
+ * The newest three messages keep their real heights even before scrolling to them (layout.css).
+ * Counting from the end in CSS made a single append invalidate every older row. Walk back only
+ * to the third message, skipping dividers and other controls, and write only the changed edges.
+ */
+export function markNewest(list: HTMLElement) {
+  const next: Element[] = [];
+  for (let row = list.lastElementChild; row && next.length < 3; row = row.previousElementSibling) {
+    if (row.classList.contains("ac-msg")) next.push(row);
+  }
+  const before = newest.get(list) ?? [];
+  for (const row of before) if (!next.includes(row)) row.removeAttribute("data-newest");
+  for (const row of next) if (!before.includes(row)) row.setAttribute("data-newest", "");
+  newest.set(list, next);
+}
+
 /**
  * Scroll anchoring keeps the first row on screen where it is. A row the browser never drew stands at its placeholder's
  * height (layout.css) and, once drawn, grows down from its top: as the anchor, it pushes what the person reads down by
