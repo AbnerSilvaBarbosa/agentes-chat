@@ -3,6 +3,7 @@ import {
   type AiAccounts,
   type ApiClient,
   ApiError,
+  type AppNotification,
   type Approval,
   type BrowserProfile,
   type CodeSession,
@@ -63,6 +64,8 @@ export type World = {
   prepare?: (api: ApiClient) => void;
   /** Frames pushed on the first socket once it is open (an agent at work: `agent.run`). */
   live?: (socket: FakeSocket) => void;
+  /** A notice that arrives while reading a different conversation. */
+  notice?: AppNotification;
   /**
    * What the world adds through the fake's own api before any screen reads it, and fixed ids for what the fake names
    * as it seeds (`mockId`: a name that changes with the order screens first read things): each key stands for the id
@@ -1616,6 +1619,17 @@ const dayGreetingWorld: World = {
 };
 
 export const WORLDS: Record<string, World> = {
+  notice: {
+    signedIn: true,
+    notice: notification({
+      id: "n-mention",
+      kind: "mention",
+      actors: [{ type: "agent", id: ADA_ID }],
+      source: { channelId: GENERAL_ID, messageId: "m-1" },
+      latest: { text: "The report is ready. Can you check the numbers before I share it with the team?" },
+      updatedAt: ago(1),
+    }),
+  },
   "day-greeting": dayGreetingWorld,
   calls: callsWorld,
   "agent-status": statusWorld,
