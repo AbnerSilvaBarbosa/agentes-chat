@@ -141,7 +141,15 @@ const busyDay = async (api: ApiClient) => {
   }
 };
 
-export const ManyRoutines: StoryObj = screen(path, { prepare: busyDay });
+export const ManyRoutines: StoryObj = screen(path, {
+  prepare: busyDay,
+  play: async () => {
+    const next = await page().findByText("Triage support requests", {}, { timeout: 5000 });
+    const summary = next.closest("details")?.querySelector("summary");
+    if (summary) await userEvent.click(summary);
+    await expect(next).toBeVisible();
+  },
+});
 
 export const RoutinesForDay: StoryObj = screen(`/org/${ORG_ID}/routines?day=2026-10-14&scheduled=true&zone=UTC`, {
   prepare: busyDay,

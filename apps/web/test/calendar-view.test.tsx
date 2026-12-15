@@ -4,7 +4,15 @@ import { setupDom } from "@agenteschat/ui/testing/dom";
 setupDom();
 
 import type { CalendarReminder } from "@agenteschat/client";
-import { type CalItem, HOUR_PX, mondayOf, shortDay, startOfDay, viewDays } from "@agenteschat/client/lib/calendar";
+import {
+  addDays,
+  type CalItem,
+  HOUR_PX,
+  mondayOf,
+  shortDay,
+  startOfDay,
+  viewDays,
+} from "@agenteschat/client/lib/calendar";
 import { toYmd } from "@agenteschat/client/lib/format";
 import { act, cleanup, fireEvent, within } from "@testing-library/react";
 import { MonthView } from "@/components/calendar/MonthView";
@@ -586,13 +594,19 @@ describe("Calendário: views, moves and series", () => {
       await go(undefined, "");
       expect(screen().getByRole("radio", { name: "Agenda" }).getAttribute("aria-checked")).toBe("true");
       expect(screen().getByRole("region", { name: "Próximos 30 dias" })).toBeTruthy();
-      await click(screen().getByRole("button", { name: "Escolher dia" }));
-      expect(screen().getByRole("dialog", { name: "Escolher dia" })).toBeTruthy();
-      await act(async () => fireEvent.keyDown(document.activeElement ?? window, { key: "Escape" }));
-      await settle(2);
+      await click(screen().getByRole("button", { name: /^Hoje, .+, Escolher dia$/ }));
+      const picker = within(screen().getByRole("dialog", { name: "Escolher dia" }));
+      const next = addDays(today, 1);
+      const name = new Intl.DateTimeFormat("pt-BR", { dateStyle: "full" }).format(next);
+      await click(picker.getByRole("button", { name }));
+      await settle(4);
+      expect(screen().queryByRole("dialog", { name: "Escolher dia" })).toBeNull();
+      expect(screen().getByRole("button", { name: /^Amanhã, .+, Escolher dia$/ })).toBeTruthy();
+      expect(screen().getByRole("button", { name: "Hoje" })).toBeTruthy();
       await click(screen().getByRole("radio", { name: "Dia" }));
       await settle(4);
       expect(document.querySelectorAll(".cal-week__col")).toHaveLength(1);
+      expect(document.querySelector(".cal-week__col")?.getAttribute("data-day")).toBe(toYmd(next));
     } finally {
       window.matchMedia = matchMedia;
     }

@@ -2,7 +2,7 @@ import type { CalendarProposal } from "@agenteschat/client";
 import { type CalItem, type DayRow, itemOwners, rowsOn, sameDay, uses12h } from "@agenteschat/client/lib/calendar";
 import { formatTime, toYmd, upperFirst } from "@agenteschat/client/lib/format";
 import { AvatarStack, Button, EmptyState, Icon, Popover } from "@agenteschat/ui";
-import { type ReactNode, useMemo } from "react";
+import { type ReactElement, type ReactNode, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { useActors } from "@/components/actors";
 import { useRightHandLook } from "@/hooks/useRightHandLook";
@@ -23,6 +23,7 @@ export function AgendaView({
   onNew,
   onClearFilters,
   tools,
+  datePicker,
   routines,
 }: {
   days: Date[];
@@ -37,6 +38,7 @@ export function AgendaView({
   onNew?: () => void;
   onClearFilters?: () => void;
   tools: ReactNode;
+  datePicker?: (trigger: ReactElement) => ReactNode;
   routines?: ReactNode;
 }) {
   const { t, i18n } = useTranslation();
@@ -48,25 +50,48 @@ export function AgendaView({
   );
   const weekday = new Intl.DateTimeFormat(locale, { weekday: "long" });
   const date = new Intl.DateTimeFormat(locale, { day: "numeric", month: "long" });
-  const dated = new Intl.DateTimeFormat(locale, { day: "numeric", month: "long", year: "numeric" });
+  const dated = new Intl.DateTimeFormat(locale, {
+    day: "numeric",
+    month: datePicker ? "short" : "long",
+    year: "numeric",
+  });
   const relative = new Intl.RelativeTimeFormat(locale, { numeric: "auto" });
   const tomorrow = new Date(today.getFullYear(), today.getMonth(), today.getDate() + 1);
-  const heading = (d: Date) =>
-    sameDay(d, today)
+  const heading = (d: Date, first: boolean) => {
+    const name = sameDay(d, today)
       ? t("calendar.today")
       : upperFirst(sameDay(d, tomorrow) ? relative.format(1, "day") : weekday.format(d), locale);
+    const text = (today.getFullYear() === d.getFullYear() ? date : dated).format(d);
+    const stamp = (
+      <time className="muted" dateTime={toYmd(d)}>
+        {text}
+      </time>
+    );
+    if (first && datePicker) {
+      return datePicker(
+        <Button variant="bare" className="cal-agenda__pick" aria-label={`${name}, ${text}, ${t("calendar.miniMonth")}`}>
+          <span>
+            {name}
+            <Icon name="chevronDown" size={14} tone="muted" />
+          </span>
+          {stamp}
+        </Button>,
+      );
+    }
+    return (
+      <>
+        {name}
+        {stamp}
+      </>
+    );
+  };
 
   return (
     <section className="cal-agenda" data-ampm={uses12h(locale) || undefined} aria-label={t("calendar.next30")}>
       {groups.map(({ d, rows }, i) => (
         <section key={toYmd(d)} className="cal-agenda__day" aria-label={dayLabel(locale, d)}>
           <div className="cal-agenda__head">
-            <h2 className="cal-agenda__title">
-              {heading(d)}
-              <time className="muted" dateTime={toYmd(d)}>
-                {(today.getFullYear() === d.getFullYear() ? date : dated).format(d)}
-              </time>
-            </h2>
+            <h2 className="cal-agenda__title">{heading(d, i === 0)}</h2>
             {i === 0 && tools}
           </div>
           {i === 0 && routines}

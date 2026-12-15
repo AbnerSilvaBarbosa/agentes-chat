@@ -45,7 +45,7 @@ import {
   useMatchMedia,
 } from "@agenteschat/ui";
 import { useNavigate } from "@tanstack/react-router";
-import { Suspense, useContext, useEffect, useMemo, useRef, useState } from "react";
+import { type ReactElement, Suspense, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { Trans, useTranslation } from "react-i18next";
 import { ActorAvatar } from "@/components/AgentAvatar";
 import { actorKey, useActors } from "@/components/actors";
@@ -393,23 +393,14 @@ export function CalendarPage({ day, zone, view: requested }: CalendarLocation & 
       : view === "day"
         ? shortDay(i18n.language, focus)
         : new Intl.DateTimeFormat(i18n.language, { month: "short", year: "numeric" }).format(focus);
-  const picker = (
+  const withPicker = (trigger: ReactElement) => (
     <Popover
       label={t("calendar.miniMonth")}
       open={picking}
       onOpenChange={setPicking}
       side="bottom"
       align="start"
-      trigger={
-        agenda ? (
-          <Button variant="ghost" size="sm" iconOnly icon="calendar" aria-label={t("calendar.miniMonth")} />
-        ) : (
-          <Button variant="bare" className="cal-period" aria-live="polite" aria-label={label}>
-            <span>{shortLabel}</span>
-            <Icon name="chevronDown" size={14} />
-          </Button>
-        )
-      }
+      trigger={trigger}
     >
       <MiniMonth
         focus={focus}
@@ -422,33 +413,32 @@ export function CalendarPage({ day, zone, view: requested }: CalendarLocation & 
       />
     </Popover>
   );
+  const toToday = (
+    <Button size="sm" variant="ghost" onClick={() => setFocus(startOfDay(today))}>
+      {t("calendar.today")}
+    </Button>
+  );
   const navigation = (
-    <>
-      {/* biome-ignore lint/a11y/useSemanticElements: prev / today / next as one compact group */}
-      <div className="cal-nav" role="group" aria-label={t("calendar.nav")}>
-        <Button
-          size="sm"
-          variant="ghost"
-          iconOnly
-          icon="chevronLeft"
-          aria-label={t(`calendar.prev.${period}`)}
-          onClick={() => setFocus((f) => stepFocus(period, f, -1))}
-        />
-        {(!agenda || !sameDay(focus, today)) && (
-          <Button size="sm" variant="ghost" onClick={() => setFocus(startOfDay(today))}>
-            {t("calendar.today")}
-          </Button>
-        )}
-        <Button
-          size="sm"
-          variant="ghost"
-          iconOnly
-          icon="chevronRight"
-          aria-label={t(`calendar.next.${period}`)}
-          onClick={() => setFocus((f) => stepFocus(period, f, 1))}
-        />
-      </div>
-    </>
+    <nav className="cal-nav" aria-label={t("calendar.nav")}>
+      {agenda && !sameDay(focus, today) && toToday}
+      <Button
+        size="sm"
+        variant="ghost"
+        iconOnly
+        icon="chevronLeft"
+        aria-label={t(`calendar.prev.${period}`)}
+        onClick={() => setFocus((f) => stepFocus(period, f, -1))}
+      />
+      {!agenda && toToday}
+      <Button
+        size="sm"
+        variant="ghost"
+        iconOnly
+        icon="chevronRight"
+        aria-label={t(`calendar.next.${period}`)}
+        onClick={() => setFocus((f) => stepFocus(period, f, 1))}
+      />
+    </nav>
   );
   const filterButton = (
     <Popover
@@ -484,7 +474,12 @@ export function CalendarPage({ day, zone, view: requested }: CalendarLocation & 
         <CalendarHeader mode={view} spot={spot} onCalendar={setView} action={create} />
         {!agenda && (
           <div className="cal-page__tools">
-            {picker}
+            {withPicker(
+              <Button variant="bare" className="cal-period" aria-live="polite" aria-label={label}>
+                <span>{shortLabel}</span>
+                <Icon name="chevronDown" size={14} />
+              </Button>,
+            )}
             {navigation}
             {!compact && workdays}
             <div className="cal-page__options">
@@ -547,10 +542,10 @@ export function CalendarPage({ day, zone, view: requested }: CalendarLocation & 
               items={items}
               proposals={proposals}
               proposalDetails={(p) => <Proposal proposal={p} />}
+              datePicker={compact ? withPicker : undefined}
               routines={compact && routines}
               tools={
                 <div className="cal-page__options">
-                  {compact && picker}
                   {navigation}
                   {filterButton}
                 </div>

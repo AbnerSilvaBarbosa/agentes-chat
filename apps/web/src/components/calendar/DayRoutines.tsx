@@ -45,7 +45,7 @@ export function DayRoutines({
             item={{ kind: "routine", id: slot.routineId }}
             className="cal-forecast__link"
           >
-            {actors.avatar(agent, "sm")}
+            <span className="cal-forecast__agent">{actors.avatar(agent, compact ? "xs" : "sm")}</span>
             <span>{slot.name}</span>
             <time className="small muted tabular" dateTime={slot.at}>
               {time}
@@ -75,7 +75,7 @@ export function DayRoutines({
           </span>
         }
       >
-        {list}
+        <div>{list}</div>
       </Disclosure>
     );
   }
