@@ -24,6 +24,13 @@ test("the package fan counts cards without watching every descendant for a third
   expect(sheet).not.toMatch(/:has\(\s*:nth-child\(/);
 });
 
+test("changing link icons in chat does not invalidate the issue assignee stack in WebKit", async () => {
+  // Even a direct-child image check invalidated unrelated conversations with the board closed.
+  const sheet = await builtCss("src/pages/issues.css");
+  expect(sheet).toContain(".issue-faces");
+  expect(sheet).not.toMatch(/\.issue-faces[^{}]*:has\(\s*>?\s*img\b/);
+});
+
 test("the activity bar's room opens and closes in a glide (by its cap, from 0), still with reduced motion", () => {
   // Room while something waits on the reader, someone types (`data-typing`) or comes back here (a return,
   // `data-rest`), else none.
