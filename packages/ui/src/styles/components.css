@@ -2288,13 +2288,13 @@ html:not([data-pointer]) .ac-msg__time--details:focus-visible {
 }
 /* While it shows: the room a list keeps under its last row, and toasts above it. The room outranks a page's own bottom
    padding (`.page`, a lone class in the same layer, later); with no bar the list keeps its own. */
-:root:has(.ac-bulkbar) {
+:root[data-bulkbar] {
   --bulkbar-room: calc(var(--space-6) + var(--control-h-sm) + 2 * var(--action-clear) + var(--space-4));
 }
-:root:has(.ac-bulkbar) .ac-bulkbar-room {
+:root[data-bulkbar] .ac-bulkbar-room {
   padding-bottom: var(--bulkbar-room);
 }
-:root:has(.ac-bulkbar) .ac-toasts {
+:root[data-bulkbar] .ac-toasts {
   bottom: var(--bulkbar-room);
 }
 @media (max-width: 640px) {
