@@ -138,6 +138,30 @@ export function timingDm(state: FakeState) {
   }
 }
 
+/** The viewer opens the same uploads as the deck in Ada's DM. The native image loader reads
+ * their bundled copies (gallery.ts) while the in-memory uploader needs only the file metadata. */
+export const GALLERY = [
+  {
+    id: "gallery-night",
+    name: "image-20261204172356-847206.png",
+    size: 5438,
+    asset: () => require("../assets/app-icons/night/preview.png"),
+  },
+  { id: "gallery-sky", name: "Sky.png", size: 5587, asset: () => require("../assets/app-icons/sky/preview.png") },
+  { id: "gallery-moon", name: "Moon.png", size: 4865, asset: () => require("../assets/app-icons/moon/preview.png") },
+];
+
+async function gallery(api: ApiClient) {
+  const ids: Record<string, string> = {};
+  for (const { id, name, size } of GALLERY) {
+    const part = { name, size, type: "image/png" } as File;
+    const file = await api.artifacts.upload(ORG_ID, part, { channelId: DM_ADA_ID });
+    ids[id] = file.id;
+  }
+  await api.chat.post(ORG_ID, DM_ADA_ID, { body: "Which icon do you prefer?", attachments: Object.values(ids) });
+  return ids;
+}
+
 /** A file whose bytes are local, so holding, exporting and cancelling work with no real server or account. */
 export async function demoAttachment(api: ApiClient) {
   const doc = await api.artifacts.create(ORG_ID, {
@@ -1650,6 +1674,7 @@ export const WORLDS: Record<string, World> = {
   calls: callsWorld,
   "agent-status": statusWorld,
   grouped: { signedIn: true, state: groupedMessages },
+  gallery: { signedIn: true, state: team, locale: "pt-BR", made: gallery },
   team: { signedIn: true, state: team, prepare: teamApi, made: firstFile },
   "package-review": { signedIn: true, ...packageStory(bundle) },
   "package-apps": { signedIn: true, ...packageStory(studioApps) },

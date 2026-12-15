@@ -4,7 +4,17 @@ import { Image } from "react-native";
 import { ORG_ID } from "../../web/test/fake-api";
 import { rememberLocalCopy } from "../src/features/files/source";
 import { uploadPart } from "../src/features/files/upload-part";
-import { DESIGN_ID } from "./worlds";
+import { DESIGN_ID, GALLERY } from "./worlds";
+
+/** Gallery shots open version 1 by link and the latest copy from the message. */
+export function keepGalleryPictures() {
+  for (const { id, asset } of GALLERY) {
+    const uri = Image.resolveAssetSource(asset())?.uri;
+    if (!uri) throw new Error(`Missing gallery picture: ${id}`);
+    rememberLocalCopy(ORG_ID, id, uri, 1);
+    rememberLocalCopy(ORG_ID, id, uri);
+  }
+}
 
 /** Exercise paging, zoom and dismissal in the manual Simulator build using bundled files only. */
 export async function demoGallery(api: ApiClient) {
