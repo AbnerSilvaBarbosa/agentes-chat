@@ -464,9 +464,8 @@ describe("floating layers", () => {
         addEventListener: () => watching++,
         removeEventListener: () => watching--,
       })) as unknown as typeof window.matchMedia;
-      const menu = renderHook((side: "top" | "bottom" | "left") => useSideWithRoom(side), {
-        initialProps: "bottom" as const,
-      });
+      type Side = "top" | "bottom" | "left";
+      const menu = renderHook<Side, Side>((side) => useSideWithRoom(side), { initialProps: "bottom" });
       expect(watching).toBe(0);
       menu.rerender("left");
       expect(watching).toBe(1);
