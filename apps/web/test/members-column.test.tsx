@@ -8,7 +8,17 @@ import { act, cleanup, fireEvent, within } from "@testing-library/react";
 import { COMPACT_QUERY, DESKTOP_QUERY } from "@/components/NavDrawer";
 import { TABLET_QUERY } from "@/components/sidebar-state";
 import { STORAGE_KEYS } from "@/lib/storage";
-import { ADA_ID, ATLAS_ID, createFakeApi, ENG_ID, type FakeState, ORG_ID, seedState, withRightHand } from "./fake-api";
+import {
+  ADA_ID,
+  ATLAS_ID,
+  createFakeApi,
+  ENG_ID,
+  type FakeState,
+  GENERAL_ID,
+  ORG_ID,
+  seedState,
+  withRightHand,
+} from "./fake-api";
 import { openChannelSettings, renderApp, screen, settle } from "./render";
 
 let media: { mockRestore: () => void } | null = null;
@@ -54,7 +64,7 @@ const open = async (state: FakeState = seedState()) => {
   const r = await renderApp(`/org/${ORG_ID}/c/${ENG_ID}`, { api: createFakeApi(state) });
   await settle(6);
   await act(async () => r.sockets.last().open());
-  return { state, sockets: r.sockets };
+  return { state, sockets: r.sockets, router: r.router };
 };
 
 describe("the members column", () => {
@@ -103,6 +113,29 @@ describe("the members column", () => {
     // The messages and the composer stay in the chat's column, not under the members.
     expect(body.querySelector(":scope > .channel__col .channel__messages")).toBeTruthy();
     expect(body.querySelector(":scope > .channel__col .channel__composer")).toBeTruthy();
+  });
+
+  test("a warm switch keeps its details and shows only the active column", async () => {
+    widthIs(DESKTOP_QUERY);
+    const { router } = await open();
+    const first = column();
+    const pages = first?.parentElement;
+    expect(first).toBeTruthy();
+    const visit = async (channelId: string) => {
+      await act(() => router.navigate({ to: "/org/$orgId/c/$channelId", params: { orgId: ORG_ID, channelId } }));
+      await settle(8);
+    };
+    await visit(GENERAL_ID);
+    expect(first?.isConnected).toBe(true);
+    expect(first?.style.display).toBe("none");
+    expect(column()).toBeNull();
+    expect(screen().getByRole("complementary", { name: "Membros de #general" })).toBeTruthy();
+    expect(pages?.hasAttribute("data-side-column")).toBe(true);
+    await visit(ENG_ID);
+    expect(column()).toBe(first);
+    expect(screen().queryByRole("complementary", { name: "Membros de #general" })).toBeNull();
+    await act(async () => fireEvent.click(toggle()));
+    expect(pages?.hasAttribute("data-side-column")).toBe(false);
   });
 
   test("open as the page first draws, it stands there however early that is; pressed, it glides in", async () => {

@@ -1318,7 +1318,9 @@ function ChannelView({
   const columnMoved = useRef(0);
   const pageRef = useCallback((el: HTMLElement | null) => {
     root.current = el;
-    setPage(el);
+    // Activity detaches refs while hidden, including the docked portal's. Keep its host so revealing
+    // a conversation restores both sheets in one commit, with the details still scrolled into place.
+    if (el) setPage(el);
   }, []);
   // Opened from a sidebar row's "Adicionar pessoas ou agentes": straight to adding, and closing that closes it all.
   const [addFirst, setAddFirst] = useState(false);
