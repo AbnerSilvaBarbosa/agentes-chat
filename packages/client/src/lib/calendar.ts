@@ -25,6 +25,17 @@ export const myRsvp = (event: Pick<CalendarEvent, "rsvp"> | undefined, userId: s
 export const canEditEvent = (org: Parameters<typeof can>[0], creator: Actor | undefined, meId: string | null) =>
   (creator?.type === "person" && creator.id === meId) || can(org, "configure");
 
+/** Keep long meeting tokens out of the event summary. A room name stays plain text. */
+export function eventLink(location?: string | null) {
+  if (!location || !/^https?:\/\//i.test(location)) return null;
+  try {
+    const url = new URL(location);
+    return { href: location, label: location.length > 42 || url.username ? url.host : location };
+  } catch {
+    return null;
+  }
+}
+
 /** Pixels per hour in the day/week grid. */
 export const HOUR_PX = 44;
 /** Snap for drag-to-create, move and resize. */

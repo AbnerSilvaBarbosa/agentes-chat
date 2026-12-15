@@ -225,6 +225,30 @@ export const EventResponse: StoryObj = {
   tags: ["narrow", "long-text"],
 };
 
+/** Long notes and a meeting link still leave room to answer the invitation. */
+export const EventWithAgenda: StoryObj = {
+  ...screen(onWednesday, {
+    prepare: (api) =>
+      add(api, [
+        event("Quarterly planning and product review", "2026-10-14T12:30:00Z", "2026-10-14T13:15:00Z", {
+          location: "https://meet.example.com/planning/quarterly-review?room=product",
+          description:
+            "Welcome\nReview the previous quarter\nChoose priorities\nPlan the next customer interviews\nAssign follow-ups",
+          participants: [
+            { type: "person", id: "u-walter" },
+            { type: "person", id: "u-joao" },
+          ],
+        }),
+      ]),
+    play: async () => {
+      const [chip] = await page().findAllByText("Quarterly planning and product review", {}, { timeout: 5000 });
+      await userEvent.click(chip as HTMLElement);
+      await expect(await page().findByRole("link", { name: "meet.example.com" })).toBeVisible();
+    },
+  }),
+  tags: ["narrow"],
+};
+
 async function editStandup(context: { loaded: Record<string, unknown> }) {
   const { t } = storyI18n(context);
   await openStandup();

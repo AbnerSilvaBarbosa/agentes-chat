@@ -1,7 +1,15 @@
 import type { CalendarEvent } from "@agenteschat/client";
-import { addDays, type CalItem, canEditEvent, myRsvp, sameDay, shortDay } from "@agenteschat/client/lib/calendar";
+import {
+  addDays,
+  type CalItem,
+  canEditEvent,
+  eventLink,
+  myRsvp,
+  sameDay,
+  shortDay,
+} from "@agenteschat/client/lib/calendar";
 import { formatTime, toYmd } from "@agenteschat/client/lib/format";
-import { Button, CloseButton, Icon, Segmented } from "@agenteschat/ui";
+import { Button, CloseButton, CountBadge, Disclosure, Icon, Segmented } from "@agenteschat/ui";
 import { useTranslation } from "react-i18next";
 import { actorKey, useActors } from "@/components/actors";
 import { useOrg } from "@/components/org-context";
@@ -51,7 +59,26 @@ export function EventDetails({
     (p) => actorKey(p) !== actorKey(createdBy) && !(p.type === "person" && p.id === actors.meId),
   );
   const rule = event.rule && event.rule.freq !== "once" ? fromApiRule(event.rule, toYmd(item.start)) : null;
-  const link = location && /^https?:\/\//i.test(location);
+  const link = eventLink(location);
+  const notes = description && <p className="cal-event__description">{description}</p>;
+  const guests = people.length > 0 && (
+    <ul className="cal-details__people" aria-label={t("calendar.form.participants")}>
+      {people.map((p) => {
+        const answer = p.type === "person" ? answers.get(p.id) : undefined;
+        return (
+          <li key={actorKey(p)}>
+            {actors.avatar(p)}
+            <span>
+              {actors.name(p)}
+              {answer && answer !== "needs_action" && (
+                <span className="muted">{` · ${t(`calendar.rsvp.${answer}`)}`}</span>
+              )}
+            </span>
+          </li>
+        );
+      })}
+    </ul>
+  );
   return (
     <section className="cal-details cal-event" aria-label={item.title}>
       <div className="cal-event__head">
@@ -101,8 +128,8 @@ export function EventDetails({
           <span className="ac-iconline cal-details__row">
             <Icon name={link ? "link" : "pin"} size={16} tone="muted" />
             {link ? (
-              <a className="ac-link" href={location} target="_blank" rel="noreferrer">
-                {location}
+              <a className="ac-link" href={link.href} title={link.href} target="_blank" rel="noreferrer">
+                {link.label}
               </a>
             ) : (
               <span>{location}</span>
@@ -110,29 +137,28 @@ export function EventDetails({
           </span>
         )}
       </div>
-      {description && <p className="cal-event__description">{description}</p>}
+      {description && (description.length > 160 || description.split("\n").length > 3) ? (
+        <Disclosure summary={t("calendar.form.description")}>{notes}</Disclosure>
+      ) : (
+        notes
+      )}
       <div className="cal-event__group">
         <div className="cal-details__owner">
           {actors.avatar(createdBy)}
           <span>{t("calendar.organizer", { name: actors.name(createdBy) })}</span>
         </div>
-        {people.length > 0 && (
-          <ul className="cal-details__people" aria-label={t("calendar.form.participants")}>
-            {people.map((p) => {
-              const answer = p.type === "person" ? answers.get(p.id) : undefined;
-              return (
-                <li key={actorKey(p)}>
-                  {actors.avatar(p)}
-                  <span>
-                    {actors.name(p)}
-                    {answer && answer !== "needs_action" && (
-                      <span className="muted">{` · ${t(`calendar.rsvp.${answer}`)}`}</span>
-                    )}
-                  </span>
-                </li>
-              );
-            })}
-          </ul>
+        {people.length > 5 ? (
+          <Disclosure
+            summary={
+              <span className="ac-iconline">
+                {t("calendar.form.participants")} <CountBadge>{people.length}</CountBadge>
+              </span>
+            }
+          >
+            {guests}
+          </Disclosure>
+        ) : (
+          guests
         )}
       </div>
       {mine && (

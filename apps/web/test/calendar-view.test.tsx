@@ -211,6 +211,32 @@ describe("Calendário: views, moves and series", () => {
     expect(screen().queryByRole("region", { name: "Planejamento" })).toBeNull();
   });
 
+  test("long meeting links and notes leave the invitation controls in reach", async () => {
+    const location = "https://meet.example.com/rooms/product-planning?guest=calendar";
+    const description = "Abertura\nResultados\nPerguntas\nPróximos passos";
+    await go((api) =>
+      api.calendar.create(ORG_ID, {
+        title: "Revisão",
+        start: at(15).toISOString(),
+        end: at(16).toISOString(),
+        recurrence: "none",
+        location,
+        description,
+        participants: [{ type: "person", id: "u-walter" }],
+      }),
+    );
+    await click(screen().getByRole("button", { name: "Revisão, 15:00–16:00" }));
+    await settle(3);
+    const details = within(screen().getByRole("region", { name: "Revisão" }));
+    expect(details.getByRole("link", { name: "meet.example.com" }).getAttribute("href")).toBe(location);
+    expect(details.getByRole("radio", { name: "Vou" })).toBeTruthy();
+    const note = details.getByText("Descrição").closest("details");
+    expect(note?.open).toBe(false);
+    await click(details.getByText("Descrição"));
+    expect(note?.open).toBe(true);
+    expect(note?.textContent).toContain("Próximos passos");
+  });
+
   test("a single event names what would be deleted and can be kept", async () => {
     const { state } = await go();
     const ask = async () => {

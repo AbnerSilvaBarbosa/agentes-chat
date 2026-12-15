@@ -7,7 +7,7 @@ import {
   useChannels,
   useIssues,
 } from "@agenteschat/client";
-import { addDays, canEditEvent, myRsvp, type RsvpStatus } from "@agenteschat/client/lib/calendar";
+import { addDays, canEditEvent, eventLink, myRsvp, type RsvpStatus } from "@agenteschat/client/lib/calendar";
 import { errorText } from "@agenteschat/client/lib/errors";
 import { formatTime, toYmd } from "@agenteschat/client/lib/format";
 import { useLocalSearchParams } from "expo-router";
@@ -149,6 +149,7 @@ export function EventScreen() {
   const repeats =
     isSeries(event) && event.rule ? repeatWord(t, locale, fromApiRule(event.rule, toYmd(new Date(event.start)))) : null;
   const location = event.location;
+  const link = eventLink(location);
   return (
     <SettingsPage
       title=""
@@ -173,8 +174,8 @@ export function EventScreen() {
             <GroupedRow
               key="location"
               label={t("calendar.location")}
-              value={location}
-              {...(/^https?:\/\//i.test(location) ? { onPress: () => openLink(location), chevron: true } : {})}
+              value={link?.label ?? location}
+              {...(link ? { onPress: () => openLink(link.href), chevron: true } : {})}
             />
           ) : null}
           {repeats ? <GroupedRow key="repeat" label={t("mobile.calendar.repeats")} value={repeats} /> : null}
