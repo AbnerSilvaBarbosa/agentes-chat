@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 import { join } from "node:path";
-import { atRule, declarations, topLevel } from "./built-css";
+import { atRule, builtCss, declarations, topLevel } from "./built-css";
 
 const css = await Bun.file(join(import.meta.dir, "../src/layout.css")).text();
 const tiles = await Bun.file(join(import.meta.dir, "../src/components/artifacts/attachment-tiles.css")).text();
@@ -8,6 +8,14 @@ const last = (sheet: string, selector: string, property: string) =>
   declarations(sheet, selector)
     .filter(([p]) => p === property)
     .at(-1)?.[1];
+
+test("inserting messages does not invalidate time labels across every retained conversation in WebKit", async () => {
+  const sheet = await builtCss();
+  const labels = sheet.match(/[^{}]*\.ac-msg__via-label::?after[^{}]*(?=\{)/g) ?? [];
+  expect(labels.length).toBeGreaterThan(0);
+  // A sibling lookup on the mark followed by a descendant lookup on the label scans unrelated rows on insertion.
+  for (const selector of labels) expect(selector).not.toMatch(/:has\(\s*\+/);
+});
 
 test("the activity bar's room opens and closes in a glide (by its cap, from 0), still with reduced motion", () => {
   // Room while something waits on the reader, someone types (`data-typing`) or comes back here (a return,

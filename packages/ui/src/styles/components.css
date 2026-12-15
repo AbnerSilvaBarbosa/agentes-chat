@@ -8512,12 +8512,15 @@ html:not([data-pointer]) .ac-msg:focus-within .ac-msg__actions,
   min-height: 16px;
   line-height: 16px;
 }
-.ac-msg__mark:has(+ :is(.ac-msg__time, .ac-msg__own-time)) .ac-msg__via-label::after {
+/* A head mark always precedes the time. In my foot it stands alone until the last row of the run.
+   Looking ahead from the mark with :has() made WebKit revisit other conversations on every row insertion. */
+.ac-msg__head > .ac-msg__mark .ac-msg__via-label::after,
+.ac-msg__own-foot > .ac-msg__mark:not(:last-child) .ac-msg__via-label::after {
   content: "·";
   padding-inline-start: var(--space-1);
   color: var(--faint);
 }
-.ac-msg__head > .ac-msg__mark:has(+ .ac-msg__time) .ac-msg__via-label::after {
+.ac-msg__head > .ac-msg__mark .ac-msg__via-label::after {
   padding-inline-start: var(--space-2);
 }
 /* A grouped row's gutter is a face wide: the glyph alone there, the words in its tip. */
