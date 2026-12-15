@@ -576,6 +576,28 @@ describe("opening at the last read message", () => {
     expect(document.querySelector(".channel__unread")?.nextElementSibling).toBe(row("a1"));
   });
 
+  test("reopening a DM uses the read boundary that changed while its observers slept", async () => {
+    const state = withChatPrefs(seedState(), { openAt: "read" });
+    const id = seedDm(state, { type: "agent", id: ADA_ID }, { ago: 60 });
+    const { router, services } = await renderApp(`/org/${ORG_ID}/dm/agent/${ADA_ID}`, { api: createFakeApi(state) });
+    await settle(10);
+    await act(() => router.navigate({ to: "/org/$orgId/c/$channelId", params: { orgId: ORG_ID, channelId: ENG_ID } }));
+    await settle(10);
+    state.messages.push(said(id, "incoming", ADA_ID, "Chegou.", 5));
+    const dm = state.dms.find((d) => d.channelId === id);
+    if (dm) Object.assign(dm, { unread: 1, lastReadAt: ago(30) });
+    await act(async () => {
+      await services.queryClient.invalidateQueries({ queryKey: keys.dms(ORG_ID) });
+      await services.queryClient.invalidateQueries({ queryKey: keys.messages(ORG_ID, id), refetchType: "none" });
+    });
+    await act(() =>
+      router.navigate({ to: "/org/$orgId/dm/agent/$agentId", params: { orgId: ORG_ID, agentId: ADA_ID } }),
+    );
+    await settle(10);
+    const line = row("incoming").previousElementSibling;
+    expect(line?.classList.contains("channel__unread")).toBe(true);
+  });
+
   test("by default it opens there too: the line before the first unread message", async () => {
     await openUnread({});
     expect(document.querySelector(".channel__unread")?.nextElementSibling).toBe(row("a1"));

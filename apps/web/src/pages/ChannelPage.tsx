@@ -8,6 +8,7 @@ import type {
   Approval,
   ArtifactRef,
   Channel,
+  DirectMessage,
   HeldPlace,
   LiveSelection,
   Member,
@@ -1843,10 +1844,13 @@ function ChannelView({
   // reading moves it. Threads open at their end. Re-evaluated when a pooled `<Activity>` conversation re-activates.
   const dmRead = useDms(org.id).data?.find((d) => d.channelId === channel.id);
   const computeReadFrom = () => {
-    const unread = channel.unreadCount ?? dmRead?.unread ?? 0;
-    return !thread && !focusMessageId && !adjustThreadId && opensAtLastRead(org.chatPrefs, unread)
-      ? { at: channel.lastReadAt ?? dmRead?.lastReadAt }
-      : null;
+    if (thread || focusMessageId || adjustThreadId) return null;
+    // Activity reconnects layout effects before a sleeping query observer catches up. Use the latest
+    // unread boundary from the sidebar's cache before this visit marks the conversation read.
+    const current = qc.getQueryData<Channel[]>(keys.channels(org.id))?.find((c) => c.id === channel.id) ?? channel;
+    const dm = qc.getQueryData<DirectMessage[]>(keys.dms(org.id))?.find((d) => d.channelId === channel.id) ?? dmRead;
+    const unread = current.unreadCount ?? dm?.unread ?? 0;
+    return opensAtLastRead(org.chatPrefs, unread) ? { at: current.lastReadAt ?? dm?.lastReadAt } : null;
   };
   const [readFrom, setReadFrom] = useState(computeReadFrom);
   const computeReadFromRef = useRef(computeReadFrom);
