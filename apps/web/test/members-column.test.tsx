@@ -143,10 +143,10 @@ describe("the members column", () => {
     try {
       await open();
       const side = column() as HTMLElement;
-      resize?.(63.5);
-      expect(side.style.getPropertyValue("--side-head-h")).toBe("64px");
-      resize?.(60);
-      expect(side.style.getPropertyValue("--side-head-h")).toBe("60px");
+      for (const measured of [63.5, 60]) {
+        resize?.(measured);
+        expect(side.style.getPropertyValue("--side-head-h")).toBe(`${Math.round(measured)}px`);
+      }
       expect(side.parentElement?.style.getPropertyValue("--side-head-h")).toBe("");
     } finally {
       globalThis.ResizeObserver = Original;
