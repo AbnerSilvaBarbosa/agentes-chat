@@ -631,8 +631,9 @@ test("the kit sets the shared bubble corners and a request draws no sky", () => 
 });
 
 test("the previews' rows wrap, never cut, and the picture cards are gone", () => {
-  const looks = readFileSync(new URL("../src/chat/looks.css", import.meta.url), "utf8");
+  const looks = readFileSync(new URL("../src/components/chat-samples.css", import.meta.url), "utf8");
   const mini = [...looks.matchAll(/\.chat-look__(mini|stage)[^{]*\{([^}]*)\}/g)].map((m) => m[2]).join("\n");
+  expect(mini).not.toBe("");
   expect(mini).not.toContain("nowrap");
   expect(looks).not.toContain(".chat-look__cards");
 });
