@@ -94,6 +94,54 @@ describe("the calendar's day", () => {
     expect(screen().getByRole("button", { name }).getAttribute("aria-pressed")).toBe("true");
   });
 
+  test("the agenda and hourly grid include the first hour of the selected day in its own zone", async () => {
+    const api = createFakeApi(seedState());
+    await api.calendar.create(ORG_ID, {
+      title: "Virada de plantão",
+      start: "2027-01-25T15:30:00Z",
+      end: "2027-01-25T15:45:00Z",
+      recurrence: "none",
+      participants: [],
+    });
+    await renderApp(`${calendar}?day=2027-01-26&zone=Asia%2FTokyo`, { api });
+    await settle(8);
+    const event = { name: "Virada de plantão, 00:30–00:45" };
+    expect(screen().getByRole("button", event)).toBeTruthy();
+    await click(screen().getByRole("radio", { name: "Dia" }));
+    expect(screen().getByRole("button", event)).toBeTruthy();
+  });
+
+  test("the agenda orders pending proposals by time and offers a response on each one", async () => {
+    const api = createFakeApi(seedState());
+    const range = api.calendar.range;
+    api.calendar.range = async (...args) => ({
+      ...(await range(...args)),
+      proposals: ["15", "09"].map((hour) => ({
+        id: `proposal-${hour}`,
+        agentId: ADA_ID,
+        title: `Conversa às ${hour}`,
+        start: `2027-01-26T${hour}:00:00Z`,
+        end: `2027-01-26T${hour}:30:00Z`,
+        participants: [],
+        note: null,
+        status: "pending" as const,
+      })),
+    });
+    await renderApp(`${calendar}?day=2027-01-26&zone=UTC`, { api });
+    await settle(8);
+    const proposals = screen().getAllByRole("button", { name: /Proposta de evento/ });
+    expect(proposals.map((p) => p.getAttribute("aria-label"))).toEqual([
+      "Conversa às 09, 09:00–09:30, Proposta de evento",
+      "Conversa às 15, 15:00–15:30, Proposta de evento",
+    ]);
+    await click(proposals[1] as HTMLElement);
+    expect(screen().getByRole("button", { name: "Confirmar e convidar" })).toBeTruthy();
+    await click(screen().getByRole("button", { name: "Próximo dia" }));
+    expect(screen().queryByRole("button", { name: /Proposta de evento/ })).toBeNull();
+    expect(screen().getByText("Agenda livre nos próximos 30 dias")).toBeTruthy();
+    expect(screen().queryAllByRole("button", { name: "Criar" })).toHaveLength(0);
+  });
+
   test("the two midnights of a selected day follow the calendar's chosen timezone", () => {
     expect(routineDayRange("2026-03-08", "America/New_York")).toEqual([
       "2026-03-08T05:00:00.000Z",

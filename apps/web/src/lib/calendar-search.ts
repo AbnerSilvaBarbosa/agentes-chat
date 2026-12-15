@@ -32,8 +32,13 @@ export function routineSearch(
   return { ...openSearch(search), ...spot, scheduled: spot.day && search.scheduled === true ? true : undefined };
 }
 
-/** The two midnights can have different UTC offsets. Both screens need the very same day. */
+/** A half-open range of calendar dates. Each midnight has its own UTC offset. */
+export function calendarBounds(from: Date, to: Date, zone: string) {
+  const midnight = (d: Date) => zonedInstant(toYmd(d), "00:00", zone).toISOString();
+  return [midnight(from), midnight(to)] as const;
+}
+
 export function routineDayRange(day: string, zone: string) {
-  const next = toYmd(addDays(dateOnly(day), 1));
-  return [zonedInstant(day, "00:00", zone).toISOString(), zonedInstant(next, "00:00", zone).toISOString()] as const;
+  const start = dateOnly(day);
+  return calendarBounds(start, addDays(start, 1), zone);
 }

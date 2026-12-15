@@ -64,7 +64,7 @@ import { ErrorState, LoadingList } from "@/components/Loading";
 import { PHONE_QUERY } from "@/components/NavDrawer";
 import { useOrg } from "@/components/org-context";
 import { ZoneSelect } from "@/components/ZoneSelect";
-import type { CalendarLocation } from "@/lib/calendar-search";
+import { type CalendarLocation, calendarBounds } from "@/lib/calendar-search";
 import { lazyDialog } from "@/lib/lazy-dialog";
 import { useOpenParam } from "@/lib/open-param";
 import { useToast } from "@/lib/toast";
@@ -121,7 +121,8 @@ export function CalendarPage({ day, zone, view: requested }: CalendarLocation & 
   const [viewZone, setViewZone] = useState(() => zone ?? browserTimezone() ?? "UTC");
   const toView = (d: Date) => new Date(d.getTime() + (offsetMinutes(viewZone, d) + d.getTimezoneOffset()) * 60_000);
   const fromView = (d: Date) => new Date(d.getTime() - (offsetMinutes(viewZone, d) + d.getTimezoneOffset()) * 60_000);
-  const today = toView(now);
+  const nowInZone = toView(now);
+  const today = startOfDay(nowInZone);
   const [focus, setFocus] = useState(() => startOfDay(day ? dateOnly(day) : today));
   const [businessOnly, setBusinessOnly] = useState(false);
   const [showPanel, setPanel] = useState(() => typeof window === "undefined" || window.innerWidth >= 1440);
@@ -153,8 +154,8 @@ export function CalendarPage({ day, zone, view: requested }: CalendarLocation & 
 
   const days = viewDays(view, focus, businessOnly);
   const { from, to } = viewRange(view, focus);
-  const range = useCalendar(org.id, from.toISOString(), to.toISOString());
-  const soon = useCalendar(org.id, startOfDay(now).toISOString(), addDays(startOfDay(now), 14).toISOString(), panel);
+  const range = useCalendar(org.id, ...calendarBounds(from, to, viewZone));
+  const soon = useCalendar(org.id, ...calendarBounds(today, addDays(today, 14), viewZone), panel);
   const shiftItems = (list: CalItem[]) =>
     list.map((it) => (it.allDay ? it : { ...it, start: toView(it.start), end: toView(it.end) }));
   // biome-ignore lint/correctness/useExhaustiveDependencies: toView only depends on the zone
@@ -169,7 +170,7 @@ export function CalendarPage({ day, zone, view: requested }: CalendarLocation & 
   const events = useMemo(() => eventsByKey(range.data), [range.data]);
   const upcoming = upcomingItems(
     shiftItems(toItems(soon.data)).filter((it) => filters[it.source] && ownerShown(it)),
-    now,
+    nowInZone,
   );
   // Once the linked event has loaded, its details open; closing them drops the link.
   const shownLink = useRef<string | null>(null);
@@ -187,7 +188,9 @@ export function CalendarPage({ day, zone, view: requested }: CalendarLocation & 
   const placeholders = useDelayed(range.isLoading);
   const proposals = (range.data?.proposals ?? [])
     .filter((p) => p.status === "pending" && filters.agent && !hidden.has(actorKey({ type: "agent", id: p.agentId })))
-    .map((p) => ({ ...p, start: toView(new Date(p.start)).toISOString(), end: toView(new Date(p.end)).toISOString() }));
+    .map((p) => ({ ...p, start: toView(new Date(p.start)).toISOString(), end: toView(new Date(p.end)).toISOString() }))
+    // The server includes all outstanding requests. Only proposals in these 30 days make the agenda nonempty.
+    .filter((p) => !agenda || (new Date(p.start) >= from && new Date(p.start) < to));
   const busy = busyDays(items, proposals, from, to);
 
   const newAt = (day: Date) => {
@@ -506,7 +509,7 @@ export function CalendarPage({ day, zone, view: requested }: CalendarLocation & 
               days={days}
               items={items}
               today={today}
-              now={toView(now)}
+              now={nowInZone}
               loading={placeholders}
               focusDay={focus}
               openKey={openKey}
@@ -526,7 +529,7 @@ export function CalendarPage({ day, zone, view: requested }: CalendarLocation & 
               month={focus.getMonth()}
               items={items}
               today={today}
-              now={toView(now)}
+              now={nowInZone}
               focusDay={focus}
               openKey={openKey}
               onOpenKey={onOpenKey}
@@ -551,7 +554,7 @@ export function CalendarPage({ day, zone, view: requested }: CalendarLocation & 
                 </div>
               }
               today={today}
-              now={toView(now)}
+              now={nowInZone}
               openKey={openKey}
               onOpenKey={onOpenKey}
               details={details}
@@ -582,7 +585,7 @@ export function CalendarPage({ day, zone, view: requested }: CalendarLocation & 
               ) : (
                 <ol className="cal-upcoming">
                   {upcoming.map((it) => {
-                    const day = sameDay(it.start, now) ? t("calendar.today") : dayLabel(i18n.language, it.start);
+                    const day = sameDay(it.start, today) ? t("calendar.today") : dayLabel(i18n.language, it.start);
                     return (
                       <li key={it.key}>
                         <ListRow
