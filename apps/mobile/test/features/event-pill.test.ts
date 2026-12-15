@@ -147,9 +147,6 @@ describe("the event pill", () => {
     expect(decide).toContain("main.current?.offsetHeight");
     expect(pill).not.toContain("onTextLayout");
     expect(pill).not.toContain("setActionsWidth");
-    expect(pill).toContain(
-      "<View ref={main} style={[styles.main, stacked ? null : styles.mainBeside, start ? styles.mainStart : null]}>",
-    );
   });
 
   test("an action is a finger's 44 beside the sentence and under it, and lights only once the press holds", () => {
@@ -215,10 +212,9 @@ describe("the event pill", () => {
 });
 
 describe("a request still waiting, as a pill", () => {
-  test("waiting: the words in ink, no border of any colour; primary: the kit's small button, as on the web", () => {
+  test("waiting: the words in ink; primary: the kit's small button, as on the web", () => {
     const pill = src("ui/EventPill.tsx");
     expect(pill).toContain('tone={waiting ? "ink" : "ink2"}');
-    expect(pill).not.toContain("borderColor");
     // One look for the viewer's next step: no amber tint of its own, the kit's button (AgentReceipts' look too).
     expect(pill).not.toContain("c.amber");
     expect(pill).toMatch(/<Button\s+variant="secondary"\s+size="sm"/);

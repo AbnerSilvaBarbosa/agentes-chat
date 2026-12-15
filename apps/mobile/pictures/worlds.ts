@@ -24,6 +24,7 @@ import { type ExampleWords, exampleWidgetSpec } from "@agenteschat/ui/widgets/sp
 import { macWith, planAccount, used } from "../../web/stories/agents/limits";
 import { bundle, installedStudio, packageStory, studioApps } from "../../web/stories/chat/agent-package";
 import { views as landscapes, report } from "../../web/stories/chat/album";
+import { channelEvents } from "../../web/stories/chat/events";
 import { groupFaces } from "../../web/stories/chat/group-faces";
 import { groupedMessages } from "../../web/stories/chat/grouped";
 import { lineOf, lodiOffers, OPEN_PAGE_WHY, openPageOffer } from "../../web/stories/chat/open-page";
@@ -1690,8 +1691,9 @@ export const WORLDS: Record<string, World> = {
     },
   },
   "agent-status": statusWorld,
-  grouped: { signedIn: true, state: groupedMessages },
   "group-faces": { signedIn: true, state: (state) => groupFaces(state) },
+  grouped: { signedIn: true, state: groupedMessages },
+  events: { signedIn: true, state: channelEvents },
   gallery: {
     signedIn: true,
     state: galleryConversation,
