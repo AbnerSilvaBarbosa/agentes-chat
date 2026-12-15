@@ -208,21 +208,52 @@ const SNAPSHOT_CARDS = 40;
  * `polls`, `choices`, `blocks`), so a chat opened from the snapshot draws them whole too, never a file's tile that
  * turns into the card when the server answers.
  */
+function indexCardQueries(loaded: Query[]): Map<string, Query[]> {
+  const index = new Map<string, Query[]>();
+  for (const q of loaded) {
+    const [org, , list, a, b] = q.queryKey;
+    if (org !== "org") continue;
+    let id: string | null = null;
+    if (list === "artifacts" && a === "one" && typeof b === "string" && isCardKind((q.state.data as Artifact).kind)) {
+      id = b;
+    } else if ((list === "polls" || list === "choices" || list === "blocks") && typeof a === "string") {
+      id = a;
+    }
+    if (!id) continue;
+    let bucket = index.get(id);
+    if (!bucket) {
+      bucket = [];
+      index.set(id, bucket);
+    }
+    bucket.push(q);
+  }
+  return index;
+}
+
+function cardQueriesFromIndex(index: Map<string, Query[]>, chats: Query[]): Query[] {
+  if (index.size === 0) return [];
+  const out: Query[] = [];
+  const seen = new Set<string>();
+  for (const q of chats) {
+    if (chatPart(q.queryKey)?.part !== "messages" || !Array.isArray(q.state.data)) continue;
+    for (const m of trimMessages(q.state.data as Message[])) {
+      for (const ref of artifactRefs(m.meta)) {
+        const hits = index.get(ref.id);
+        if (!hits) continue;
+        for (const hit of hits) {
+          if (seen.has(hit.queryHash)) continue;
+          seen.add(hit.queryHash);
+          out.push(hit);
+          if (out.length >= SNAPSHOT_CARDS * 2) return out;
+        }
+      }
+    }
+  }
+  return out;
+}
+
 function cardQueries(loaded: Query[], chats: Query[]): Query[] {
-  const ids = new Set(
-    chats.flatMap((q) =>
-      chatPart(q.queryKey)?.part === "messages" && Array.isArray(q.state.data)
-        ? trimMessages(q.state.data as Message[]).flatMap((m) => artifactRefs(m.meta).map((r) => r.id))
-        : [],
-    ),
-  );
-  return loaded
-    .filter(({ queryKey: [org, , list, a, b], state }) => {
-      if (org !== "org") return false;
-      if (list === "artifacts") return a === "one" && ids.has(b as string) && isCardKind((state.data as Artifact).kind);
-      return (list === "polls" || list === "choices" || list === "blocks") && ids.has(a as string);
-    })
-    .slice(0, SNAPSHOT_CARDS * 2);
+  return cardQueriesFromIndex(indexCardQueries(loaded), chats);
 }
 
 /** The queries worth keeping: the allow-list, loaded, and only the chats most recently updated, with their cards. */
@@ -378,6 +409,7 @@ export function createSnapshot(qc: QueryClient, storage: SnapshotStorage, option
     }
 
     const nextWritten = new Map<string, { state: unknown; json: string }>();
+    const cardIndex = indexCardQueries(loaded);
     const now = Date.now();
     const at = wipes;
     const writes: Promise<void>[] = [];
@@ -385,7 +417,7 @@ export function createSnapshot(qc: QueryClient, storage: SnapshotStorage, option
     for (const chat of activeChats) {
       const group = byChat.get(chat);
       if (!group || group.length === 0) continue;
-      const chatWithCards = [...group, ...cardQueries(loaded, group)];
+      const chatWithCards = [...group, ...cardQueriesFromIndex(cardIndex, group)];
       const { parts, dirty: chatDirty } = serializeQueries(chatWithCards, nextWritten);
       const signature = chatWithCards.map((q) => q.queryHash).join("\0");
       if (chatDirty || writtenChatKeys.get(chat) !== signature) {
