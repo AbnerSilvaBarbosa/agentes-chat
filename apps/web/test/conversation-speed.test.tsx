@@ -3,7 +3,7 @@ import { setupDom } from "@agenteschat/ui/testing/dom";
 
 setupDom();
 
-import { keys, type Message } from "@agenteschat/client";
+import { keys, type Message, outbox } from "@agenteschat/client";
 import { act, cleanup, fireEvent, within } from "@testing-library/react";
 import * as React from "react";
 import { ADA_ID, createFakeApi, GENERAL_ID, ORG_ID, seedState } from "./fake-api";
@@ -59,8 +59,13 @@ describe("conversations load fast", () => {
         pages.push({ before: options?.before, limit: options?.limit });
       return real(orgId, channelId, options);
     };
+    const outboxListener = spyOn(outbox, "subscribe");
     const { services } = await renderApp(`/org/${ORG_ID}/c/${GENERAL_ID}`, { api });
     await settle(8);
+    // A delivered row cannot be waiting for a connection. Only the app's sender needs this subscription.
+    const subscriptions = outboxListener.mock.calls.length;
+    outboxListener.mockRestore();
+    expect(subscriptions).toBeLessThan(3);
     expect(document.body.textContent).toContain("Mensagem antiga 129");
     expect(document.body.textContent).not.toContain("Mensagem antiga 29");
     // The cache calls every listener on every event, each observer a row adds included: one per row makes a long
