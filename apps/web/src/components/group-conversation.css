@@ -47,9 +47,13 @@
   box-shadow: 0 0 0 1px var(--line);
 }
 /* A fine seam only between the cells. The first portrait of three fills the left column. */
-.group-face[data-count="3"] .group-face__cell:not(:first-child),
-.group-face[data-count="4"] .group-face__cell:nth-child(even) {
-  box-shadow: inset 1px 0 var(--pane);
+.group-face[data-count="3"] .group-face__cell:not(:first-child)::after,
+.group-face[data-count="4"] .group-face__cell:nth-child(even)::after {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 1px;
+  background: var(--pane);
 }
 .group-face[data-count="3"] .group-face__cell:last-child::before,
 .group-face[data-count="4"] .group-face__cell:nth-child(n + 3)::before {
