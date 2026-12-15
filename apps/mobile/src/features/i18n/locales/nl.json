@@ -1271,6 +1271,19 @@
     "next": "Volgende afbeelding",
     "noPreviewTitle": "Geen voorbeeld",
     "noPreview": "Dit bestand opent niet in de app. Stuur het naar een andere app om het te openen.",
+    "album": {
+      "photos_one": "{{count}} foto",
+      "photos_other": "{{count}} foto's",
+      "videos_one": "{{count}} video",
+      "videos_other": "{{count}} video's",
+      "both": "{{photos}}, {{videos}}",
+      "videoOf": "Video {{index}} van {{count}}",
+      "saveAll_one": "Bewaren in Foto's",
+      "saveAll_other": "Alle {{count}} bewaren in Foto's",
+      "saving": "Bewaren in Foto's…",
+      "savedAll_one": "Bewaard in Foto's",
+      "savedAll_other": "{{count}} bewaard in Foto's"
+    },
     "video": {
       "play": "Afspelen",
       "pause": "Pauzeren",

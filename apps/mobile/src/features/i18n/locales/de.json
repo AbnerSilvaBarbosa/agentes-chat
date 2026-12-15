@@ -1271,6 +1271,19 @@
     "next": "Nächstes Bild",
     "noPreviewTitle": "Keine Vorschau",
     "noPreview": "Diese Datei öffnet sich nicht in der App. Sende sie an eine andere App, um sie zu öffnen.",
+    "album": {
+      "photos_one": "{{count}} Foto",
+      "photos_other": "{{count}} Fotos",
+      "videos_one": "{{count}} Video",
+      "videos_other": "{{count}} Videos",
+      "both": "{{photos}}, {{videos}}",
+      "videoOf": "Video {{index}} von {{count}}",
+      "saveAll_one": "In Fotos sichern",
+      "saveAll_other": "Alle {{count}} in Fotos sichern",
+      "saving": "Wird in Fotos gesichert…",
+      "savedAll_one": "In Fotos gesichert",
+      "savedAll_other": "{{count}} in Fotos gesichert"
+    },
     "video": {
       "play": "Abspielen",
       "pause": "Pausieren",

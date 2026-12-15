@@ -3125,6 +3125,39 @@
   "files.noPreview": {
     "value": "This file doesn't open in the app. Send it to another app to open it."
   },
+  "files.album.photos": {
+    "value": {
+      "one": "{{count}} photo",
+      "other": "{{count}} photos"
+    }
+  },
+  "files.album.videos": {
+    "value": {
+      "one": "{{count}} video",
+      "other": "{{count}} videos"
+    }
+  },
+  "files.album.both": {
+    "value": "{{photos}}, {{videos}}"
+  },
+  "files.album.videoOf": {
+    "value": "Video {{index}} of {{count}}"
+  },
+  "files.album.saveAll": {
+    "value": {
+      "one": "Save to Photos",
+      "other": "Save all {{count}} to Photos"
+    }
+  },
+  "files.album.saving": {
+    "value": "Saving to Photos…"
+  },
+  "files.album.savedAll": {
+    "value": {
+      "one": "Saved to Photos",
+      "other": "{{count}} saved to Photos"
+    }
+  },
   "files.video.play": {
     "value": "Play"
   },

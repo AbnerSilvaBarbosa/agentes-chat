@@ -1189,6 +1189,15 @@
     "next": "下一张图片",
     "noPreviewTitle": "无预览",
     "noPreview": "这个文件无法在应用里打开。请发送到其他应用打开。",
+    "album": {
+      "photos_other": "{{count}} 张照片",
+      "videos_other": "{{count}} 个视频",
+      "both": "{{photos}}，{{videos}}",
+      "videoOf": "第 {{index}} 个视频，共 {{count}} 个",
+      "saveAll_other": "将 {{count}} 项全部保存到相册",
+      "saving": "正在保存到相册…",
+      "savedAll_other": "已将 {{count}} 项保存到相册"
+    },
     "video": {
       "play": "播放",
       "pause": "暂停",

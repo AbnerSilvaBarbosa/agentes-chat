@@ -1271,6 +1271,19 @@
     "next": "Sonraki görsel",
     "noPreviewTitle": "Önizleme yok",
     "noPreview": "Bu dosya uygulamada açılmıyor. Açmak için başka bir uygulamaya gönderin.",
+    "album": {
+      "photos_one": "{{count}} fotoğraf",
+      "photos_other": "{{count}} fotoğraf",
+      "videos_one": "{{count}} video",
+      "videos_other": "{{count}} video",
+      "both": "{{photos}}, {{videos}}",
+      "videoOf": "Video {{index}} / {{count}}",
+      "saveAll_one": "Fotoğraflar'a kaydet",
+      "saveAll_other": "{{count}} öğeyi Fotoğraflar'a kaydet",
+      "saving": "Fotoğraflar'a kaydediliyor…",
+      "savedAll_one": "Fotoğraflar'a kaydedildi",
+      "savedAll_other": "{{count}} öğe Fotoğraflar'a kaydedildi"
+    },
     "video": {
       "play": "Oynat",
       "pause": "Duraklat",

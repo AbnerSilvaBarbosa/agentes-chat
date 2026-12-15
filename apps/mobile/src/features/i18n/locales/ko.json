@@ -1189,6 +1189,15 @@
     "next": "다음 사진",
     "noPreviewTitle": "미리보기 없음",
     "noPreview": "이 파일은 앱에서 열리지 않아요. 다른 앱으로 보내서 여세요.",
+    "album": {
+      "photos_other": "사진 {{count}}장",
+      "videos_other": "동영상 {{count}}개",
+      "both": "{{photos}}, {{videos}}",
+      "videoOf": "동영상 {{count}}개 중 {{index}}번째",
+      "saveAll_other": "{{count}}개 모두 사진에 저장",
+      "saving": "사진에 저장하는 중…",
+      "savedAll_other": "{{count}}개를 사진에 저장했어요"
+    },
     "video": {
       "play": "재생",
       "pause": "일시정지",

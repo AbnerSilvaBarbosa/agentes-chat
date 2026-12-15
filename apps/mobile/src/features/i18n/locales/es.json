@@ -1350,6 +1350,23 @@
     "next": "Imagen siguiente",
     "noPreviewTitle": "Sin vista previa",
     "noPreview": "Este archivo no se abre en la app. Envíalo a otra app para abrirlo.",
+    "album": {
+      "photos_one": "{{count}} foto",
+      "photos_many": "{{count}} fotos",
+      "photos_other": "{{count}} fotos",
+      "videos_one": "{{count}} video",
+      "videos_many": "{{count}} videos",
+      "videos_other": "{{count}} videos",
+      "both": "{{photos}}, {{videos}}",
+      "videoOf": "Video {{index}} de {{count}}",
+      "saveAll_one": "Guardar en Fotos",
+      "saveAll_many": "Guardar los {{count}} en Fotos",
+      "saveAll_other": "Guardar los {{count}} en Fotos",
+      "saving": "Guardando en Fotos…",
+      "savedAll_one": "Guardado en Fotos",
+      "savedAll_many": "{{count}} guardados en Fotos",
+      "savedAll_other": "{{count}} guardados en Fotos"
+    },
     "video": {
       "play": "Reproducir",
       "pause": "Pausar",
