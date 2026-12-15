@@ -12033,6 +12033,13 @@ export const en = {
   },
   calendar: {
     title: "Calendar",
+    create: "Create",
+    dayRoutines: "Routines for the day",
+    todayRoutines: "Today’s routines",
+    allRoutines: "View all routines",
+    seeDayRoutines: "View all {{total}} for the day",
+    next30: "Next 30 days",
+    emptyDay: "Nothing scheduled for this day.",
     prev: { day: "Previous day", week: "Previous week", month: "Previous month", agenda: "Previous period" },
     next: { day: "Next day", week: "Next week", month: "Next month", agenda: "Next period" },
     today: "Today",

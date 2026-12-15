@@ -10654,6 +10654,13 @@
   },
   "calendar": {
     "title": "カレンダー",
+    "create": "作成",
+    "dayRoutines": "この日のルーティン",
+    "todayRoutines": "今日のルーティン",
+    "allRoutines": "すべてのルーティンを見る",
+    "seeDayRoutines": "この日の全{{total}}件を見る",
+    "next30": "今後30日間",
+    "emptyDay": "この日に予定はありません。",
     "prev": {
       "day": "前の日",
       "week": "前の週",

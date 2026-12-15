@@ -11154,6 +11154,13 @@
   },
   "calendar": {
     "title": "Agenda",
+    "create": "Maken",
+    "dayRoutines": "Routines voor deze dag",
+    "todayRoutines": "Routines van vandaag",
+    "allRoutines": "Alle routines bekijken",
+    "seeDayRoutines": "Alle {{total}} routines voor deze dag bekijken",
+    "next30": "Komende 30 dagen",
+    "emptyDay": "Niets gepland voor deze dag.",
     "prev": {
       "day": "Vorige dag",
       "week": "Vorige week",

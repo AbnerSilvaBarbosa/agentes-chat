@@ -11114,6 +11114,13 @@
   },
   "calendar": {
     "title": "Kalender",
+    "create": "Erstellen",
+    "dayRoutines": "Routinen für diesen Tag",
+    "todayRoutines": "Heutige Routinen",
+    "allRoutines": "Alle Routinen anzeigen",
+    "seeDayRoutines": "Alle {{total}} für diesen Tag anzeigen",
+    "next30": "Nächste 30 Tage",
+    "emptyDay": "Für diesen Tag ist nichts geplant.",
     "prev": {
       "day": "Vorheriger Tag",
       "week": "Vorherige Woche",

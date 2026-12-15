@@ -11804,6 +11804,13 @@ export const ptBR = {
   },
   calendar: {
     title: "Calendário",
+    create: "Criar",
+    dayRoutines: "Rotinas do dia",
+    todayRoutines: "Rotinas de hoje",
+    allRoutines: "Ver todas as rotinas",
+    seeDayRoutines: "Ver as {{total}} do dia",
+    next30: "Próximos 30 dias",
+    emptyDay: "Nada marcado para este dia.",
     prev: { day: "Dia anterior", week: "Semana anterior", month: "Mês anterior", agenda: "Período anterior" },
     next: { day: "Próximo dia", week: "Próxima semana", month: "Próximo mês", agenda: "Próximo período" },
     today: "Hoje",

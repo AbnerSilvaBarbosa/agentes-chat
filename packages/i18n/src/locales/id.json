@@ -10707,6 +10707,13 @@
   },
   "calendar": {
     "title": "Kalender",
+    "create": "Buat",
+    "dayRoutines": "Rutinitas pada hari tersebut",
+    "todayRoutines": "Rutinitas hari ini",
+    "allRoutines": "Lihat semua rutinitas",
+    "seeDayRoutines": "Lihat {{total}} rutinitas pada hari tersebut",
+    "next30": "30 hari ke depan",
+    "emptyDay": "Tidak ada jadwal pada hari tersebut.",
     "prev": {
       "day": "Hari sebelumnya",
       "week": "Minggu sebelumnya",

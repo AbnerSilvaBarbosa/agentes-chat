@@ -10696,6 +10696,13 @@
   },
   "calendar": {
     "title": "日历",
+    "create": "创建",
+    "dayRoutines": "当天的例行工作",
+    "todayRoutines": "今天的例行工作",
+    "allRoutines": "查看所有例行工作",
+    "seeDayRoutines": "查看当天全部 {{total}} 项例行工作",
+    "next30": "未来 30 天",
+    "emptyDay": "当天没有安排。",
     "prev": {
       "day": "前一天",
       "week": "上一周",
