@@ -532,7 +532,7 @@ import { type Approval, type InvokeResult, isSensitive, type ToolGateway } from 
 import { toolKind } from "./tools/run-policy";
 import { grantedScopeKeys, grantKey } from "./tools/scopes";
 import type { ToolContext, ToolDefinition, ToolOutput } from "./tools/types";
-import { closeDoneTurnThread } from "./turn-thread";
+import { closeDoneTurnThread, postHandOffResult } from "./turn-thread";
 import { slowMarks, type TurnTrace, turnRecorder } from "./turn-trace";
 import {
   budgetUsedPercent,
@@ -8009,7 +8009,7 @@ async function executeRunInner(
       }
       // A move made since (a computer brain's tool, through the bridge): the report goes home, or it waits in line.
       if (await workWaitsInLine()) return parkQueuedWork();
-      const reply = await db.transaction(async (tx) => {
+      const { reply, handOffResult } = await db.transaction(async (tx) => {
         // Told to wrap up near its cap, or found stuck twice: this is where it stands, and Continuar under it goes
         // on from here.
         const ended =
@@ -8042,12 +8042,13 @@ async function executeRunInner(
           transcript: storedTranscript(t),
         });
         if (!done) throw new PermanentJobError("run changed state while executing");
-        return message;
+        return { reply: message, handOffResult: message ? await postHandOffResult(tx, done, message) : null };
       });
       prof.mark("persist");
       if (reply) {
-        const [view] = await withWikiLinks(db, run.orgId, [messageView(reply)]);
-        if (view) await publishMessageCreated(deps.pubsub, view);
+        const posted = handOffResult ? [reply, handOffResult] : [reply];
+        for (const view of await withWikiLinks(db, run.orgId, posted.map(messageView)))
+          await publishMessageCreated(deps.pubsub, view);
       }
       if (reply && typeof issueId === "string" && !isConfidential(reply.meta)) {
         await mirrorReplyToIssue({ db, pubsub: deps.pubsub }, run, issueId, reply.body).catch(() => {});

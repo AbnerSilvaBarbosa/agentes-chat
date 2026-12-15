@@ -1,7 +1,10 @@
 import type { PubSub } from "@agenteschat/adapters";
 import { type Executor, rowsOf, sql } from "@agenteschat/db";
+import { confidentialThreadSql, isConfidential } from "./confidential";
 import { publishChannelEvent } from "./events";
 import { FOLLOW_UP_JOB } from "./follow-through";
+import { handOffRequest, insertMessage, type PostedMessage } from "./messages";
+import type { AgentRun } from "./runs";
 
 /**
  * A run that answered in a thread of its own (`reply_in_thread`: under the message that asked it in a channel that
@@ -52,4 +55,53 @@ export async function closeDoneTurnThread(
   if (pubsub)
     await publishChannelEvent(pubsub, { type: "thread.updated", ...closed, change: "closed", state: "closed" });
   return closed;
+}
+
+/**
+ * A hand-off moved the turn out of the main timeline (ADR 0095). Keep its progress and cards in that thread.
+ * Once the agent answers the returned result, show just the answer back under the person's request as well.
+ * Done in the transaction that closes the run, so a retry can never send it twice.
+ */
+export async function postHandOffResult(tx: Executor, run: AgentRun, answer: PostedMessage) {
+  if (
+    !run.replyInThread ||
+    run.background ||
+    run.workId ||
+    answer.threadId !== run.threadRootId ||
+    answer.channelId !== run.channelId ||
+    isConfidential(answer.meta) ||
+    answer.meta.stepLimit
+  )
+    return null;
+  const replyTo = await handOffRequest(tx, run.orgId, run.channelId, run.threadRootId);
+  if (!replyTo) return null;
+
+  // The first "I asked" is also a run's closing message. Only a turn that actually read the return counts, whether
+  // that return started the turn or joined it while it worked (including before an approval or a restart).
+  const [ready] = rowsOf<{ ready: boolean }>(
+    await tx.execute(sql`
+    select true as ready
+    where not ${confidentialThreadSql(sql`${run.orgId}::uuid`, sql`${run.threadRootId}::uuid`)}
+      and exists (select 1 from messages n where n.org_id = ${run.orgId}::uuid and n.channel_id = ${run.channelId}::uuid
+        and n.thread_id = ${run.threadRootId}::uuid and n.author_agent_id = ${run.agentId}::uuid
+        and n.meta->'notice'->>'kind' = 'consult_reply'
+        and (n.id = ${run.triggerMessageId}::uuid or n.id in (
+          select jsonb_array_elements_text(s.data->'steeredMessageIds')::uuid from agent_run_steps s
+          where s.run_id = ${run.id}::uuid and s.kind = 'context' and s.data ? 'steeredMessageIds')))
+      and not exists (select 1 from agent_runs r join agent_consultations c on c.asker_run_id = r.id
+        where r.org_id = ${run.orgId}::uuid and r.channel_id = ${run.channelId}::uuid
+          and r.thread_root_id = ${run.threadRootId}::uuid and r.agent_id = ${run.agentId}::uuid
+          and (c.status = 'open' or c.reported_at is null))`),
+  );
+  if (!ready) return null;
+
+  // The original holds the work, actions and other interactive cards. Only the words and their files go back.
+  const { artifacts, media, readOutside } = answer.meta;
+  return insertMessage(tx, {
+    orgId: run.orgId,
+    channelId: run.channelId,
+    author: { type: "agent", agentId: run.agentId, runId: run.id, hop: run.hop },
+    body: [...(answer.before ?? []), answer].map((part) => part.body).join("\n\n"),
+    meta: { replyTo, handOffResult: { fromMessageId: answer.id }, artifacts, media, readOutside },
+  });
 }

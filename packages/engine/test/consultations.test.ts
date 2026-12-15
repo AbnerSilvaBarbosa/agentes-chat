@@ -40,6 +40,7 @@ import {
   type MachineHub,
   onConsultedRunFinished,
   openAgentDm,
+  openDm,
   postPersonMessage,
   recoverStaleRuns,
   releaseInbox,
@@ -52,6 +53,7 @@ import {
   stretchCardOf,
   type ToolContext,
   taskNotice,
+  updateChannel,
   wakesLater,
 } from "../src";
 import { type Fixture, setup } from "./fixtures";
@@ -182,6 +184,49 @@ describe("ask_agent", () => {
       expect.objectContaining({ type: "agent.consulted", agentId: f.agent.id, consultedAgentId: infra.id }),
     );
   });
+
+  for (const place of ["DM", "channel", "existing thread", "channel with threaded replies"]) {
+    test(`only the final answer returns to the original conversation — ${place}`, async () => {
+      f = await setup({ askAgent: true, reply: consultReply(() => answer("Staging deploys with deploy.sh")) });
+      await addInfra();
+      const channel = place === "DM" ? await openDm(f.db, f.owner.id, f.org.id, { agentId: f.agent.id }) : f.general;
+      if (place === "channel with threaded replies")
+        await updateChannel(f.db, f.owner.id, f.org.id, channel.id, { replyInThreads: true });
+      const events = f.listen(channel.id);
+      const root = place === "existing thread" ? await post("Staging") : null;
+      const ask = await postPersonMessage({ db: f.db, pubsub: f.pubsub }, f.owner.id, f.org.id, channel.id, {
+        body: "@dev how do we deploy to staging?",
+        threadId: root?.id,
+      });
+      await drainOutbox(f.db, f.handlers);
+
+      const thread = await listMessages(f.db, f.owner.id, f.org.id, channel.id, { threadId: root?.id ?? ask.id });
+      expect(thread.some((m) => m.body.startsWith("Asked @infra"))).toBe(true);
+      expect(thread.some((m) => m.meta.notice)).toBe(true);
+      const timeline = await listMessages(f.db, f.owner.id, f.org.id, channel.id);
+      const mainReplies = timeline.filter((m) => m.author.type === "agent");
+      const final = "Relaying: Staging deploys with deploy.sh";
+      expect(thread.at(-1)?.body).toBe(final);
+      if (place === "DM" || place === "channel") {
+        expect(mainReplies.map((m) => m.body)).toEqual([final]);
+        expect(mainReplies[0]?.meta).toMatchObject({
+          replyTo: { messageId: ask.id },
+          handOffResult: { fromMessageId: thread.at(-1)?.id },
+        });
+        const resultId = mainReplies[0]?.id;
+        expect(events.filter((e) => e.type === "message.created" && e.messageId === resultId)).toHaveLength(1);
+        // It already rang and routed from the thread.
+        const jobs = await f.db
+          .select()
+          .from(schema.outbox)
+          .where(sql`${schema.outbox.payload}->>'messageId' = ${resultId}`);
+        expect(jobs.map((j) => j.kind)).not.toContain("message.posted");
+        expect(jobs.map((j) => j.kind)).not.toContain("notifications.message");
+      } else {
+        expect(mainReplies).toEqual([]);
+      }
+    });
+  }
 
   test("the consulted run and the asker's relay are told the person's language, though agents asked in English", async () => {
     const prompts: { dm: boolean; system: string; last: string }[] = [];
