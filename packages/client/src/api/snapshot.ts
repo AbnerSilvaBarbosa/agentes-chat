@@ -211,7 +211,7 @@ const SNAPSHOT_CARDS = 40;
 function indexCardQueries(loaded: Query[]): Map<string, Query[]> {
   const index = new Map<string, Query[]>();
   for (const q of loaded) {
-    const [org, , list, a, b] = q.queryKey;
+    const [org, orgId, list, a, b] = q.queryKey;
     if (org !== "org") continue;
     let id: string | null = null;
     if (list === "artifacts" && a === "one" && typeof b === "string" && isCardKind((q.state.data as Artifact).kind)) {
@@ -220,10 +220,11 @@ function indexCardQueries(loaded: Query[]): Map<string, Query[]> {
       id = a;
     }
     if (!id) continue;
-    let bucket = index.get(id);
+    const key = `${orgId}/${id}`;
+    let bucket = index.get(key);
     if (!bucket) {
       bucket = [];
-      index.set(id, bucket);
+      index.set(key, bucket);
     }
     bucket.push(q);
   }
@@ -238,7 +239,7 @@ function cardQueriesFromIndex(index: Map<string, Query[]>, chats: Query[]): Quer
     if (chatPart(q.queryKey)?.part !== "messages" || !Array.isArray(q.state.data)) continue;
     for (const m of trimMessages(q.state.data as Message[])) {
       for (const ref of artifactRefs(m.meta)) {
-        const hits = index.get(ref.id);
+        const hits = index.get(`${q.queryKey[1]}/${ref.id}`);
         if (!hits) continue;
         for (const hit of hits) {
           if (seen.has(hit.queryHash)) continue;
@@ -328,23 +329,18 @@ export function createSnapshot(qc: QueryClient, storage: SnapshotStorage, option
     idle = null;
   };
 
-  /** Turns `queries` into serialized JSON fragments, reusing cached JSON for any query whose `state` is unchanged. */
-  const serializeQueries = (
-    queries: Query[],
-    nextWritten: Map<string, { state: unknown; json: string }>,
-  ): { parts: string[]; dirty: boolean } => {
-    const parts: string[] = [];
-    const seen = new Set<string>();
+  /**
+   * Dehydrate once per save. Each dehydrate walks the entire query cache, even with a filter. A card
+   * shared by two chats is encoded only once, but a change to it must still mark both chats dirty.
+   */
+  const serializeQueries = (groups: Query[][]) => {
+    const nextWritten = new Map<string, { state: unknown; json: string }>();
     const changed = new Map<string, unknown>();
-    for (const q of queries) {
-      if (seen.has(q.queryHash)) continue;
-      seen.add(q.queryHash);
-      const last = written.get(q.queryHash);
-      if (last && last.state === q.state) {
-        parts.push(last.json);
-        nextWritten.set(q.queryHash, last);
-      } else {
-        changed.set(q.queryHash, q.state);
+    for (const queries of groups) {
+      for (const q of queries) {
+        const last = written.get(q.queryHash);
+        if (last && last.state === q.state) nextWritten.set(q.queryHash, last);
+        else changed.set(q.queryHash, q.state);
       }
     }
     if (changed.size > 0) {
@@ -355,20 +351,21 @@ export function createSnapshot(qc: QueryClient, storage: SnapshotStorage, option
       });
       for (const q of state.queries) {
         const json = JSON.stringify(trimmed(q));
-        parts.push(json);
         nextWritten.set(q.queryHash, { state: changed.get(q.queryHash), json });
       }
     }
-    return { parts, dirty: changed.size > 0 };
+    written = nextWritten;
+    return {
+      dirty: (queries: Query[]) => queries.some((q) => changed.has(q.queryHash)),
+      parts: (queries: Query[]) => queries.map((q) => nextWritten.get(q.queryHash)?.json).join(","),
+    };
   };
 
   /** The monolithic snapshot as one string (used when `storage.chats` is not provided). */
   const serialize = (who: string): string => {
     const picked = pickSnapshotQueries(qc.getQueryCache().getAll(), maxChats);
-    const next = new Map<string, { state: unknown; json: string }>();
-    const { parts } = serializeQueries(picked, next);
-    written = next;
-    return `{"v":${SNAPSHOT_VERSION},"savedAt":${Date.now()},"owner":${JSON.stringify(who)},"state":{"mutations":[],"queries":[${parts.join(",")}]}}`;
+    const { parts } = serializeQueries([picked]);
+    return `{"v":${SNAPSHOT_VERSION},"savedAt":${Date.now()},"owner":${JSON.stringify(who)},"state":{"mutations":[],"queries":[${parts(picked)}]}}`;
   };
 
   const removeAllTier2 = async (chats: readonly string[]) => {
@@ -408,8 +405,9 @@ export function createSnapshot(qc: QueryClient, storage: SnapshotStorage, option
       list.push(q);
     }
 
-    const nextWritten = new Map<string, { state: unknown; json: string }>();
     const cardIndex = indexCardQueries(loaded);
+    for (const group of byChat.values()) group.push(...cardQueriesFromIndex(cardIndex, group));
+    const { parts, dirty: changed } = serializeQueries([shellQueries, ...byChat.values()]);
     const now = Date.now();
     const at = wipes;
     const writes: Promise<void>[] = [];
@@ -417,20 +415,17 @@ export function createSnapshot(qc: QueryClient, storage: SnapshotStorage, option
     for (const chat of activeChats) {
       const group = byChat.get(chat);
       if (!group || group.length === 0) continue;
-      const chatWithCards = [...group, ...cardQueriesFromIndex(cardIndex, group)];
-      const { parts, dirty: chatDirty } = serializeQueries(chatWithCards, nextWritten);
-      const signature = chatWithCards.map((q) => q.queryHash).join("\0");
-      if (chatDirty || writtenChatKeys.get(chat) !== signature) {
-        const text = `{"v":${SNAPSHOT_VERSION},"savedAt":${now},"owner":${JSON.stringify(who)},"state":{"mutations":[],"queries":[${parts.join(",")}]}}`;
+      const signature = group.map((q) => q.queryHash).join("\0");
+      if (changed(group) || writtenChatKeys.get(chat) !== signature) {
+        const text = `{"v":${SNAPSHOT_VERSION},"savedAt":${now},"owner":${JSON.stringify(who)},"state":{"mutations":[],"queries":[${parts(group)}]}}`;
         writes.push(chatStore.write(chat, text).catch(() => {}));
         writtenChatKeys.set(chat, signature);
       }
     }
 
-    const { parts: shellParts, dirty: shellDirty } = serializeQueries(shellQueries, nextWritten);
     const shellSig = `${who}\0${keptChats.join(",")}\0${shellQueries.map((q) => q.queryHash).join("\0")}`;
-    if (shellDirty || writtenShellKey !== shellSig) {
-      const shellText = `{"v":${SNAPSHOT_VERSION},"savedAt":${now},"owner":${JSON.stringify(who)},"chats":${JSON.stringify(keptChats)},"state":{"mutations":[],"queries":[${shellParts.join(",")}]}}`;
+    if (changed(shellQueries) || writtenShellKey !== shellSig) {
+      const shellText = `{"v":${SNAPSHOT_VERSION},"savedAt":${now},"owner":${JSON.stringify(who)},"chats":${JSON.stringify(keptChats)},"state":{"mutations":[],"queries":[${parts(shellQueries)}]}}`;
       writes.push(storage.write(shellText).catch(() => {}));
       writtenShellKey = shellSig;
     }
@@ -440,7 +435,6 @@ export function createSnapshot(qc: QueryClient, storage: SnapshotStorage, option
       writes.push(removeAllTier2(evicted));
     }
 
-    written = nextWritten;
     chatIndex = keptChats;
     await Promise.all(writes);
     if (wipes !== at) {
