@@ -4343,7 +4343,7 @@ a.ac-list__row:hover {
   background: var(--plate-soft);
 }
 /* The list clips at its rounded edge (`overflow: hidden`), where its rows' sides are: their ring goes inside. */
-html:not([data-pointer]) a.ac-list__row:focus-visible {
+html:not([data-pointer]) :is(a, button).ac-list__row:focus-visible {
   outline: none;
   box-shadow: var(--focus-ring-inset);
 }
