@@ -25267,6 +25267,7 @@
     "invite": "에이전트 초대",
     "inviteNone": "부를 수 있는 에이전트가 모두 여기 있어요.",
     "inProgress": "통화 중",
+    "nobody": "통화에 아무도 없습니다",
     "withName": "{{name}}님과 통화",
     "people_other": "통화 중 {{count}}명",
     "you": "나",

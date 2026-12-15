@@ -25275,6 +25275,7 @@
     "invite": "エージェントを招待",
     "inviteNone": "呼べるエージェントは全員参加しています。",
     "inProgress": "通話中",
+    "nobody": "通話には誰もいません",
     "withName": "{{name}}との通話",
     "people_other": "通話中 {{count}} 人",
     "you": "あなた",

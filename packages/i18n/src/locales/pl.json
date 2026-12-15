@@ -27588,6 +27588,7 @@
     "invite": "Zaproś agenta",
     "inviteNone": "Wszyscy agenci, których możesz zawołać, już tu są.",
     "inProgress": "Trwa rozmowa",
+    "nobody": "Nikt nie jest w rozmowie",
     "withName": "Rozmowa: {{name}}",
     "people_one": "{{count}} osoba w rozmowie",
     "people_few": "{{count}} osoby w rozmowie",

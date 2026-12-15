@@ -63403,6 +63403,9 @@
   "call.inProgress": {
     "value": "Call in progress"
   },
+  "call.nobody": {
+    "value": "No one is in the call"
+  },
   "call.withName": {
     "value": "Call with {{name}}"
   },

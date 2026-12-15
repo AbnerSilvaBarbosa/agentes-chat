@@ -26047,6 +26047,7 @@
     "invite": "Agenten einladen",
     "inviteNone": "Alle Agenten, die du anrufen kannst, sind schon hier.",
     "inProgress": "Anruf läuft",
+    "nobody": "Niemand ist im Anruf",
     "withName": "Anruf mit {{name}}",
     "people_one": "{{count}} im Anruf",
     "people_other": "{{count}} im Anruf",

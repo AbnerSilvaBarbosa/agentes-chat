@@ -8,9 +8,10 @@
   gap: var(--space-3);
   margin: var(--space-3) var(--space-4) 0;
   padding: var(--space-3);
-  border: 1px solid var(--line);
   border-radius: var(--radius-lg);
   background: var(--surface-raised);
+  /* Over the conversation: the floating elevation, whose ring is its edge. */
+  box-shadow: var(--e2);
 }
 
 .call-stage__status {
@@ -43,14 +44,22 @@
 .call-captions {
   display: flex;
   flex-direction: column;
-  gap: var(--space-1);
+  gap: var(--space-2);
+  /* About four lines, the newest at the bottom: older ones scroll up, the tiles and the bar keep their place. */
+  max-height: calc(var(--space-8) * 4);
+  overflow-y: auto;
+  overscroll-behavior: contain;
   font-size: var(--text-md);
 }
 
 .call-captions__line {
   margin: 0;
-  overflow-wrap: anywhere;
   color: var(--ink2);
+}
+
+.call-captions__words {
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .call-captions__line[data-final] {
@@ -67,9 +76,9 @@
   gap: var(--space-2);
   margin: var(--space-3) var(--space-4) 0;
   padding: var(--space-2) var(--space-3);
-  border: 1px solid var(--line);
   border-radius: var(--radius-md);
   background: var(--surface-raised);
+  box-shadow: var(--e2);
 }
 
 .call-notice p {
@@ -116,7 +125,6 @@
   width: 280px;
   max-width: calc(100vw - 2 * var(--space-4));
   padding: var(--space-2);
-  border: 1px solid var(--line);
   border-radius: var(--radius-lg);
   background: var(--surface-raised);
   box-shadow: var(--e2);
@@ -139,15 +147,24 @@
 
 .voice-roster {
   margin: 0;
-  padding: 0 0 var(--space-1) var(--space-6);
+  /* Apart from its channel's row above and the next row below, indented under the channel's name. */
+  padding: var(--space-2) 0 var(--space-2) var(--space-6);
   list-style: none;
 }
 
 .voice-roster__row {
   gap: var(--space-2);
-  min-height: var(--control-h-sm);
+  /* Browsers without the lh unit: about 32 tall on the sidebar's line. */
+  padding-block: var(--space-1);
   color: var(--ink2);
   font-size: var(--text-sm);
+}
+
+/* 32 tall on one line, the name in its middle: the face rides the first line (`.ac-iconline`). */
+@supports (top: 1lh) {
+  .voice-roster__row {
+    padding-block: calc((var(--control-h-sm) - 1lh) / 2);
+  }
 }
 
 .voice-roster__face,

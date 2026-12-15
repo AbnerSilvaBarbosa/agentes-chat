@@ -26226,6 +26226,7 @@
     "invite": "Agent uitnodigen",
     "inviteNone": "Alle agents die je kunt bellen zijn er al.",
     "inProgress": "Gesprek bezig",
+    "nobody": "Niemand zit in het gesprek",
     "withName": "Gesprek met {{name}}",
     "people_one": "{{count}} in het gesprek",
     "people_other": "{{count}} in het gesprek",

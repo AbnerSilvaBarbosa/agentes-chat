@@ -25459,6 +25459,7 @@
     "invite": "邀请智能体",
     "inviteNone": "你能呼叫的智能体都已在这里。",
     "inProgress": "通话进行中",
+    "nobody": "通话中没有人",
     "withName": "与 {{name}} 通话",
     "people_other": "通话中 {{count}} 人",
     "you": "你",

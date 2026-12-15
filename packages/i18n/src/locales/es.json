@@ -26719,6 +26719,7 @@
     "invite": "Invitar a un agente",
     "inviteNone": "Todos los agentes que puedes llamar ya están aquí.",
     "inProgress": "Llamada en curso",
+    "nobody": "No hay nadie en la llamada",
     "withName": "Llamada con {{name}}",
     "people_one": "{{count}} en la llamada",
     "people_many": "{{count}} en la llamada",

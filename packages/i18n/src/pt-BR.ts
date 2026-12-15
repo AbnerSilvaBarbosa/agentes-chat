@@ -27399,6 +27399,7 @@ export const ptBR = {
     invite: "Convidar um agente",
     inviteNone: "Todos os agentes que você pode chamar já estão aqui.",
     inProgress: "Chamada em andamento",
+    nobody: "Ninguém está na chamada",
     withName: "Chamada com {{name}}",
     people_one: "{{count}} na chamada",
     people_other: "{{count}} na chamada",

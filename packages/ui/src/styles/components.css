@@ -16509,13 +16509,6 @@ html:not([data-pointer]) .ac-resize:focus-visible::after {
   color: var(--on-dark-soft);
   font-weight: 500;
 }
-.ac-call-tile[data-state="thinking"] .ac-call-tile__chip::before {
-  content: "";
-  width: var(--space-1);
-  height: var(--space-1);
-  border-radius: 50%;
-  background: currentColor;
-}
 /* A long name takes two lines at most, the rest in its tip: a third covers the face. */
 .ac-call-tile__who {
   display: -webkit-box;

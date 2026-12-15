@@ -73,9 +73,44 @@ const speaking: FakeRoom = {
 /** A voice channel before I join: the call's people under it in the sidebar, Join over the chat. */
 export const VoiceChannel: StoryObj = screen(ENG, { state: standup() });
 
+/** A voice channel with no call going on: the card says no one is in it, with Start a call (the header names it). */
+export const VoiceChannelEmpty: StoryObj = screen(ENG, {
+  state: (s) => {
+    const eng = s.channels.find((c) => c.id === ENG_ID);
+    if (eng) eng.voice = true;
+    s.voiceCalls = fakeVoiceCalls();
+    return s;
+  },
+});
+
 /** In the call: every tile, Ada speaking with captions, Atlas thinking. */
 export const Stage: StoryObj = screen(ENG, {
   state: standup(speaking),
+  play: async () => press("Join"),
+});
+
+const longTalk = [
+  "Morning. Ada, what failed in the last deploy?",
+  "The migration step timed out on a table lock held by the nightly report.",
+  "Can we move the report an hour earlier?",
+  "Yes. I can also add a lock timeout so a deploy fails fast instead of waiting.",
+  "Do both. Atlas, anything on the release notes?",
+  "The draft is ready. Two items still need a screenshot.",
+  "I'll send those after lunch.",
+];
+
+/** A long talk with captions on: the lines scroll in their box, the newest at the bottom, each with its speaker's face. */
+export const CaptionsLong: StoryObj = screen(ENG, {
+  state: standup({
+    ...speaking,
+    captions: longTalk.map((text, i) => ({
+      id: `long-${i}`,
+      speaker: i === 0 ? "u:u-walter" : i % 3 === 0 ? "u:u-maya" : i % 3 === 1 ? `a:${ADA_ID}` : `a:${ATLAS_ID}`,
+      text,
+      final: i < longTalk.length - 1,
+      lang: "en",
+    })),
+  }),
   play: async () => press("Join"),
 });
 
