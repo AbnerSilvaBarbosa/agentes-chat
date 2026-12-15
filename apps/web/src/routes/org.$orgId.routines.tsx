@@ -1,4 +1,4 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, useSearch } from "@tanstack/react-router";
 import { Main } from "@/components/Main";
 import { routineSearch } from "@/lib/calendar-search";
 import { RoutinesPage } from "@/pages/RoutinesPage";
@@ -8,7 +8,7 @@ export const Route = createFileRoute("/org/$orgId/routines")({
   validateSearch: routineSearch,
   component: () => (
     <Main>
-      <RoutinesPage {...Route.useSearch()} />
+      <RoutinesPage {...useSearch({ from: "/org/$orgId/routines" })} />
     </Main>
   ),
 });

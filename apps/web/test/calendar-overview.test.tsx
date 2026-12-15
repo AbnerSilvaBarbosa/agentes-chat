@@ -6,7 +6,7 @@ setupDom();
 import { addDays } from "@agenteschat/client/lib/calendar";
 import { toYmd } from "@agenteschat/client/lib/format";
 import { act, cleanup, fireEvent, within } from "@testing-library/react";
-import { routineDayRange } from "@/lib/calendar-search";
+import { routineDayRange } from "@/lib/calendar-range";
 import { CALENDAR_NOW, pinFileClock } from "./clock";
 import { ADA_ID, ATLAS_ID, createFakeApi, ORG_ID, seedState } from "./fake-api";
 import { renderApp, screen, settle } from "./render";

@@ -1,9 +1,9 @@
-import { addDays, type CalendarView } from "@agenteschat/client/lib/calendar";
+import type { CalendarView } from "@agenteschat/client/lib/calendar";
 import { dateOnly, toYmd } from "@agenteschat/client/lib/format";
 import { isTimeZone } from "@agenteschat/client/lib/routines";
-import { zonedInstant } from "@agenteschat/ui";
 import { openSearch } from "./open-param";
 
+// The router loads these validators at startup. Date ranges belong to the lazy calendar and routines pages.
 export type CalendarLocation = { day?: string; zone?: string };
 
 /** Only an existing day. Explicit undefined drops an invalid value the router would otherwise keep. */
@@ -30,15 +30,4 @@ export function routineSearch(
 ): CalendarLocation & { open?: string | number; scheduled?: boolean } {
   const spot = location(search);
   return { ...openSearch(search), ...spot, scheduled: spot.day && search.scheduled === true ? true : undefined };
-}
-
-/** A half-open range of calendar dates. Each midnight has its own UTC offset. */
-export function calendarBounds(from: Date, to: Date, zone: string) {
-  const midnight = (d: Date) => zonedInstant(toYmd(d), "00:00", zone).toISOString();
-  return [midnight(from), midnight(to)] as const;
-}
-
-export function routineDayRange(day: string, zone: string) {
-  const start = dateOnly(day);
-  return calendarBounds(start, addDays(start, 1), zone);
 }

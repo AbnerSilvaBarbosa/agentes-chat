@@ -9,7 +9,7 @@ import { useActors } from "@/components/actors";
 import { DetailsLink } from "@/components/details-link";
 import { ErrorState, LoadingList } from "@/components/Loading";
 import { useOrg } from "@/components/org-context";
-import { routineDayRange } from "@/lib/calendar-search";
+import { routineDayRange } from "@/lib/calendar-range";
 
 export function DayRoutines({
   day,
