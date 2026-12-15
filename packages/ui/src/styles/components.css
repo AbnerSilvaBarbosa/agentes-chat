@@ -8556,7 +8556,6 @@ article.ac-msg[data-look="bubbles"] {
   --own-bubble: color-mix(in srgb, var(--msg-mine) var(--msg-mine-mix), var(--bg));
   --bubble-clear: calc(var(--space-8) + var(--space-2));
   --bubble-w: min(var(--msg-card-w), max(76%, min(460px, 100% - var(--bubble-clear))));
-  container: ac-bubble / inline-size;
   --bubble-x: calc(var(--space-3) + var(--space-1) / 2);
   --name-face: calc(var(--space-6) - var(--space-1) / 2);
   padding-inline: var(--msg-inline);
@@ -8656,6 +8655,11 @@ article.ac-msg[data-look="bubbles"] {
    bubble's first line. The room is kept whether a receipt came yet or not, so one coming never rewraps the words. In a
    narrow thread or window, let the text keep the width and lift the bar above the first line. */
 @media not ((hover: none) or (pointer: coarse)) {
+  /* Only my receipts and actions query this width. Making every incoming message a query
+     container slows down layout when WebKit reveals a conversation. */
+  article.ac-msg--own[data-look="bubbles"] {
+    container: ac-bubble / inline-size;
+  }
   @container ac-bubble (min-width: 480px) {
     .ac-msg--own[data-look="bubbles"] > .ac-msg__body {
       --own-max: min(var(--bubble-w), 100% - 156px);

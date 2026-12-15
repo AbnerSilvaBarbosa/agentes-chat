@@ -1395,6 +1395,8 @@ describe("Message aside and foot", () => {
     }
     expect(value(".ac-msg:focus-within > .ac-msg__bubble-time", "opacity")).toBe("1");
     expect(value(".ac-msg:focus-within .ac-msg__bubble-check", "pointer-events")).toBe("auto");
+    expect(value('article.ac-msg--own[data-look="bubbles"]', "container")).toBe("ac-bubble / inline-size");
+    expect(value('article.ac-msg[data-look="bubbles"]', "container")).toBeUndefined();
     expect(bodies(bar)).not.toMatch(/(^|;)\s*(bottom|translate):/);
     // Its middle on the row's top edge, grouped or not: half of it in the gap above, never over the first line.
     expect(value(bar, "top")).toBe("0");
