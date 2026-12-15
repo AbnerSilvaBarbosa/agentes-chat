@@ -3,6 +3,7 @@ import type { WifiIphone } from "@agenteschat/client";
 import { WIFI_IPHONES_POLL_MS } from "@agenteschat/client/lib/devices";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useHost } from "./app";
+import { visibleInterval } from "./control/visible-interval";
 import { prefKey, readPref, writePref } from "./prefs";
 
 export { readPref, writePref };
@@ -47,12 +48,10 @@ export function useWifiIphones(
         .then((r) => live && setAvailable(r.available))
         .catch(() => live && setAvailable([]));
     void ask();
-    const timer = setInterval(() => {
-      if (!document.hidden) void ask();
-    }, WIFI_IPHONES_POLL_MS);
+    const stop = visibleInterval(ask, WIFI_IPHONES_POLL_MS);
     return () => {
       live = false;
-      clearInterval(timer);
+      stop();
     };
   }, [host, server, orgId, machineId, on]);
   const pick = async (serial: string) => {
