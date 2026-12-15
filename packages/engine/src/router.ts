@@ -1018,6 +1018,11 @@ export async function routeMessage(
         userName: users.name,
         agentHandle: agents.handle,
         authorAgentId: messages.authorAgentId,
+        // Progress and system receipts can tell us who the person was talking to. They cannot establish
+        // that an answer reached them, even when the router scores the question as already answered.
+        canBeAnswer: sql<boolean>`(${messages.authorAgentId} is not null and ${messages.body} <> ''
+          and not (${messages.meta} ?| array['notice', 'bodyCode', 'sayNow', 'longWork', 'stepLimit',
+            'brainInterrupted', 'confidential']))`,
         // An app's as the router names its author (above).
         authorUserId: sql<string | null>`case when ${messages.authorType} = 'app'
           then 'app:' || (${messages.meta} -> 'app' ->> 'id') else ${messages.authorUserId} end`,
@@ -1675,7 +1680,7 @@ export async function routeMessage(
     (decided.alreadyAnswered ?? 0) >= ALREADY_ANSWERED_THRESHOLD &&
     conversation.some(
       (m) =>
-        m.authorAgentId && (m === root || message.createdAt.getTime() - m.createdAt.getTime() <= ROUTER_SLICE.maxAgeMs),
+        m.canBeAnswer && (m === root || message.createdAt.getTime() - m.createdAt.getTime() <= ROUTER_SLICE.maxAgeMs),
     );
   const pick = followUp && talkingTo ? [talkingTo] : duplicate ? [] : picked;
   // A rule never answers for the step: an ok, a thanks or an "I'll wait" (the step's `social`, else `isAck`) gets the
