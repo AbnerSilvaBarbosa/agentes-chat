@@ -164,18 +164,20 @@ function Schedule({
   );
 }
 
+/** A newly revealed field can sit partly behind the footer on a short screen. */
+function focusDetail(input: HTMLInputElement | HTMLTextAreaElement | null) {
+  input?.focus({ preventScroll: true });
+  input?.scrollIntoView?.({ block: "center" });
+}
+
 export function EventDialog({
-  open,
-  draft,
-  event,
+  initial,
   viewZone,
   onClose,
   onSave,
   saving,
 }: {
-  open: boolean;
-  draft: EventDraft | null;
-  event: CalendarEvent | null;
+  initial: EventDraft | CalendarEvent;
   viewZone: string;
   onClose: () => void;
   onSave: (save: EventSave) => void;
@@ -185,24 +187,23 @@ export function EventDialog({
   const { me } = useOrg();
   const phone = useMatchMedia(PHONE_QUERY);
   const titleInput = useRef<HTMLInputElement>(null);
-  const [fields, setFields] = useState(() =>
-    eventFields(event, draft ?? { start: new Date(), end: new Date() }, viewZone),
-  );
+  const event = "id" in initial ? initial : null;
+  const [fields, setFields] = useState(() => eventFields(initial, viewZone));
   const [custom, setCustom] = useState(false);
   const [showLocation, setShowLocation] = useState(Boolean(event?.location));
   const [showDescription, setShowDescription] = useState(Boolean(event?.description));
   const locationInput = useRef<HTMLInputElement>(null);
   const descriptionInput = useRef<HTMLTextAreaElement>(null);
   useLayoutEffect(() => {
-    if (showLocation && !event?.location) locationInput.current?.focus();
+    if (showLocation && !event?.location) focusDetail(locationInput.current);
   }, [showLocation, event?.location]);
   useLayoutEffect(() => {
-    if (showDescription && !event?.description) descriptionInput.current?.focus();
+    if (showDescription && !event?.description) focusDetail(descriptionInput.current);
   }, [showDescription, event?.description]);
   const { title, allDay, location, description, people } = fields;
   const rule = eventRule(fields);
   const { duration } = eventRange(fields);
-  const unsaved = useEdited(open, fields);
+  const unsaved = useEdited(true, fields);
   const descriptionLimit = useTextLimit(FIELD_LIMITS.eventDescription);
   const ready = !!title.trim() && duration > 0 && !overLimit(description, descriptionLimit) && !saving;
   const set = (patch: Partial<EventFields>) => setFields((prev) => ({ ...prev, ...patch }));
@@ -210,7 +211,7 @@ export function EventDialog({
   return (
     <>
       <Dialog
-        open={open}
+        open
         onOpenChange={(o) => !o && onClose()}
         title={event ? t("calendar.form.editTitle") : t("calendar.new")}
         initialFocus={phone || event ? undefined : titleInput}
@@ -227,6 +228,7 @@ export function EventDialog({
               <Field label={t("calendar.form.title")} id="ev-title">
                 <Input
                   ref={titleInput}
+                  maxLength={200}
                   value={title}
                   onChange={(e) => set({ title: e.target.value })}
                   placeholder={t("calendar.form.titlePlaceholder")}
@@ -250,6 +252,7 @@ export function EventDialog({
                 <Field label={t("calendar.form.location")} id="ev-loc">
                   <Input
                     ref={locationInput}
+                    maxLength={300}
                     value={location}
                     onChange={(e) => set({ location: e.target.value })}
                     placeholder={t("calendar.form.locationPlaceholder")}

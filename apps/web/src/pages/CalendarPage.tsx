@@ -148,7 +148,7 @@ export function CalendarPage({ day, zone, view: requested }: CalendarLocation & 
   // Whose items are hidden (Agentes e pessoas), by `actorKey`.
   const [hidden, setHidden] = useState<ReadonlySet<string>>(() => new Set());
   const [openKey, setOpenKey] = useState<string | null>(null);
-  const [dialog, setDialog] = useState<{ draft: EventDraft | null; event: CalendarEvent | null } | null>(null);
+  const [dialog, setDialog] = useState<EventDraft | CalendarEvent | null>(null);
   const [ask, setAsk] = useState<SeriesAsk | null>(null);
   const [deleting, setDeleting] = useState<CalendarEvent | null>(null);
 
@@ -201,7 +201,7 @@ export function CalendarPage({ day, zone, view: requested }: CalendarLocation & 
 
   const newAt = (day: Date) => {
     const start = addMinutes(startOfDay(day), 9 * 60);
-    setDialog({ draft: { start, end: addMinutes(start, 30) }, event: null });
+    setDialog({ start, end: addMinutes(start, 30) });
   };
   // Keyboard: ←/→ (↑/↓ by week), N, T.
   useEffect(() => {
@@ -226,8 +226,8 @@ export function CalendarPage({ day, zone, view: requested }: CalendarLocation & 
     return () => window.removeEventListener("keydown", onKey);
   });
 
-  const save = ({ input, patch }: EventSave) => {
-    const editing = dialog?.event;
+  const save = ({ input, patch, changesRule }: EventSave) => {
+    const editing = dialog && "id" in dialog ? dialog : null;
     const done = (msg: string) => () => {
       toast.show(msg);
       setDialog(null);
@@ -247,7 +247,7 @@ export function CalendarPage({ day, zone, view: requested }: CalendarLocation & 
     if (isSeries(editing)) {
       setAsk({
         action: "edit",
-        changesRule: patch.rule !== undefined,
+        changesRule,
         run: (scope) =>
           action.mutate(
             { type: "update", id, patch, series: seriesOf(editing, scope) },
@@ -300,7 +300,7 @@ export function CalendarPage({ day, zone, view: requested }: CalendarLocation & 
         onClose={() => onOpenKey(null)}
         onEdit={() => {
           onOpenKey(null);
-          setDialog({ draft: null, event });
+          setDialog(event);
         }}
         onDelete={() => remove(event)}
         responding={action.isPending && action.variables?.type === "respond" && action.variables.id === event.id}
@@ -514,7 +514,7 @@ export function CalendarPage({ day, zone, view: requested }: CalendarLocation & 
               onOpenKey={onOpenKey}
               details={details}
               onCreate={(r) => {
-                if (posts) setDialog({ draft: r, event: null });
+                if (posts) setDialog(r);
               }}
               onMove={move}
               onFocusDay={setFocus}
@@ -636,10 +636,8 @@ export function CalendarPage({ day, zone, view: requested }: CalendarLocation & 
       )}
       {dialog && (
         <EventDialog
-          open
+          initial={dialog}
           viewZone={viewZone}
-          draft={dialog.draft}
-          event={dialog.event}
           onClose={() => setDialog(null)}
           onSave={save}
           saving={action.isPending}

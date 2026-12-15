@@ -27,34 +27,46 @@ export interface EventFields {
 export interface EventSave {
   input: CalendarEventPatch & { title: string; start: string; end: string; participants: Actor[] };
   patch: CalendarEventPatch;
+  /** Only a change of repeat pattern requires editing more than one occurrence. */
+  changesRule: boolean;
 }
 
 const hm = (d: Date) => `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
 const dayAfter = (day: string) => new Date(Date.parse(day) + 86_400_000).toISOString().slice(0, 10);
 
-export function eventFields(event: CalendarEvent | null, draft: EventDraft, viewZone: string): EventFields {
-  const timezone = event?.timezone || viewZone;
-  const start = event ? onceRule(event.start, timezone) : null;
+function wallTimes(source: CalendarEvent | EventDraft, timezone: string) {
+  if (!("id" in source)) {
+    return {
+      startDay: toYmd(source.start),
+      endDay: toYmd(source.end),
+      startTime: hm(source.start),
+      endTime: hm(source.end),
+    };
+  }
+  const start = onceRule(source.start, timezone);
   // All-day ends are inclusive in the form, exclusive on the wire.
-  const end = event
-    ? onceRule(event.allDay ? new Date(Date.parse(event.end) - 1).toISOString() : event.end, timezone)
-    : null;
-  const startDay = (event?.allDay && event.startDate) || start?.start || toYmd(draft.start);
-  const endDay = (event?.allDay && event.endDate) || end?.start || toYmd(draft.end);
-  const startTime = event?.allDay ? "09:00" : (start?.times[0] ?? hm(draft.start));
-  const endTime = event?.allDay ? "09:30" : (end?.times[0] ?? hm(draft.end));
+  const end = onceRule(source.allDay ? new Date(Date.parse(source.end) - 1).toISOString() : source.end, timezone);
+  return {
+    startDay: (source.allDay && source.startDate) || start.start,
+    endDay: (source.allDay && source.endDate) || end.start,
+    startTime: (!source.allDay && start.times[0]) || "09:00",
+    endTime: (!source.allDay && end.times[0]) || "09:30",
+  };
+}
+
+export function eventFields(source: CalendarEvent | EventDraft, viewZone: string): EventFields {
+  const event = "id" in source ? source : null;
+  const timezone = event?.timezone || viewZone;
+  const times = wallTimes(source, timezone);
   return {
     title: event?.title ?? "",
     location: event?.location ?? "",
     description: event?.description ?? "",
-    allDay: event?.allDay ?? draft.allDay ?? false,
-    startDay,
-    endDay,
-    startTime,
-    endTime,
+    allDay: source.allDay ?? false,
+    ...times,
     rule: event?.rule
-      ? fromApiRule(event.rule, startDay)
-      : { freq: "once", interval: 1, start: startDay, times: [startTime], timezone },
+      ? fromApiRule(event.rule, times.startDay)
+      : { freq: "once", interval: 1, start: times.startDay, times: [times.startTime], timezone },
     people: event?.participants.filter((p) => p.type !== event.createdBy.type || p.id !== event.createdBy.id) ?? [],
   };
 }
@@ -111,10 +123,10 @@ export function moveEventStart(
 ): EventFields {
   const { startDay, startTime, endDay, endTime } = fields;
   const next = { ...fields, ...change };
-  const minutes = (d: string, t: string) => Date.parse(`${d}T${t}:00Z`);
-  const duration = minutes(endDay, endTime) - minutes(startDay, startTime);
+  const wallMs = (d: string, t: string) => Date.parse(`${d}T${t}:00Z`);
+  const duration = wallMs(endDay, endTime) - wallMs(startDay, startTime);
   const end = new Date(
-    minutes(next.startDay, next.startTime) + (duration > 0 || fields.allDay ? duration : 30 * 60_000),
+    wallMs(next.startDay, next.startTime) + (duration > 0 || fields.allDay ? duration : 30 * 60_000),
   );
   next.endDay = end.toISOString().slice(0, 10);
   next.endTime = end.toISOString().slice(11, 16);
@@ -156,24 +168,35 @@ export function saveEvent(fields: EventFields, event: CalendarEvent | null, meId
     description: fields.description.trim(),
   };
   const patch: CalendarEventPatch = {};
+  let changesRule = false;
   if (event) {
+    const previous = eventFields(event, rule.timezone);
     if (input.title !== event.title) patch.title = input.title;
-    if (input.start !== new Date(event.start).toISOString()) patch.start = input.start;
-    if (input.end !== new Date(event.end).toISOString()) patch.end = input.end;
     if (allDay !== event.allDay) patch.allDay = allDay;
     if (input.timezone !== event.timezone) patch.timezone = input.timezone;
+    // Compare what the form shows. An unrelated edit must keep seconds and an ambiguous DST hour intact.
+    const changedClock = patch.timezone !== undefined || patch.allDay !== undefined;
+    if (changedClock || startDay !== previous.startDay || (!allDay && fields.startTime !== previous.startTime))
+      patch.start = input.start;
+    if (changedClock || endDay !== previous.endDay || (!allDay && fields.endTime !== previous.endTime))
+      patch.end = input.end;
     if (allDay && (startDay !== event.startDate || endDay !== event.endDate || patch.timezone)) {
       patch.startDate = startDay;
       patch.endDate = endDay;
     }
     if (input.location !== (event.location ?? null)) patch.location = input.location;
     if (input.description !== (event.description ?? "")) patch.description = input.description;
-    const original = event.rule && event.rule.freq !== "once" ? fromApiRule(event.rule, startDay) : null;
-    const before = original
-      ? toApiRule(eventRule({ ...fields, rule: { ...original, timezone: rule.timezone } }))
-      : null;
-    if (JSON.stringify(input.rule) !== JSON.stringify(before)) patch.rule = input.rule;
+    const before =
+      previous.rule.freq !== "once"
+        ? toApiRule(eventRule({ ...fields, rule: { ...previous.rule, timezone: rule.timezone } }))
+        : null;
+    if (JSON.stringify(input.rule) !== JSON.stringify(before)) {
+      patch.rule = input.rule;
+      // Moving a weekly or monthly meeting also moves its preset. The user can still move just this one.
+      const preset = eventPreset(rule);
+      changesRule = preset === "custom" || preset !== eventPreset(eventRule(previous));
+    }
     if (keys(participants) !== keys(event.participants)) patch.participants = participants;
   }
-  return { input, patch };
+  return { input, patch, changesRule };
 }

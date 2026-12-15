@@ -36,7 +36,7 @@ const daily: CalendarEvent = {
 
 describe("event form", () => {
   test("creation uses the grid's zone and keeps a meeting's length across midnight", () => {
-    const fields = eventFields(null, draft, zone);
+    const fields = eventFields(draft, zone);
     expect(saveEvent(fields, null, owner.id).input).toMatchObject({
       start: "2026-12-15T12:30:00.000Z",
       end: "2026-12-15T13:00:00.000Z",
@@ -50,7 +50,7 @@ describe("event form", () => {
   });
 
   test("editing a later occurrence uses its own zone, keeps the original organizer and only patches changes", () => {
-    const fields = eventFields(daily, draft, "Asia/Tokyo");
+    const fields = eventFields(daily, "Asia/Tokyo");
     expect(fields).toMatchObject({ startTime: "09:30", endTime: "10:00", people: [guest] });
     expect(saveEvent(fields, daily, "admin").patch).toEqual({});
     expect(saveEvent({ ...fields, people: [] }, daily, "admin").patch).toEqual({ participants: [owner] });
@@ -63,9 +63,35 @@ describe("event form", () => {
     });
   });
 
+  test("a guest edit keeps seconds and the chosen occurrence of a repeated hour", () => {
+    const event = {
+      ...daily,
+      timezone: "America/New_York",
+      rule: null,
+      start: "2026-11-01T06:15:32Z",
+      end: "2026-11-01T06:45:32Z",
+    };
+    const fields = eventFields(event, zone);
+    expect(fields).toMatchObject({ startTime: "01:15", endTime: "01:45" });
+    expect(saveEvent({ ...fields, people: [] }, event, owner.id).patch).toEqual({ participants: [owner] });
+  });
+
+  test("a weekly meeting can move just once, while a new pattern needs a series", () => {
+    const event: CalendarEvent = {
+      ...daily,
+      rule: { freq: "weekly", byWeekday: ["TU"], timezone: zone, times: ["09:30"], start: "2026-12-01" },
+    };
+    const moved = moveEventStart(eventFields(event, zone), { startDay: "2026-12-17" });
+    expect(saveEvent(moved, event, owner.id)).toMatchObject({
+      changesRule: false,
+      patch: { start: "2026-12-17T12:30:00.000Z", rule: { byWeekday: ["TH"] } },
+    });
+    expect(saveEvent({ ...moved, rule: repeatEvent(moved.rule, "daily") }, event, owner.id).changesRule).toBe(true);
+  });
+
   test("the end of an all-day event is inclusive across daylight saving time", () => {
     const fields = {
-      ...eventFields(null, draft, "America/New_York"),
+      ...eventFields(draft, "America/New_York"),
       allDay: true,
       startDay: "2026-03-08",
       endDay: "2026-03-09",
@@ -81,7 +107,7 @@ describe("event form", () => {
   });
 
   test("a preset follows a new day, an explicit weekday pattern stays intact", () => {
-    const fields = eventFields(null, draft, zone);
+    const fields = eventFields(draft, zone);
     const weekly = repeatEvent(fields.rule, "weekly");
     expect(weekly.byWeekday).toEqual(["TU"]);
     expect(moveEventStart({ ...fields, rule: weekly }, { startDay: "2026-12-17" }).rule.byWeekday).toEqual(["TH"]);

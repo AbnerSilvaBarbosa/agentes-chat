@@ -92,21 +92,16 @@ export function EventForm({ event, day }: { event: CalendarEvent | null; day: Da
   const dir = useDirectory();
   const meId = useMeId();
   const action = useCalendarAction(useOrgId());
-  const myZone = (meId ? dir.memberById.get(meId)?.timezone : undefined) || browserTimezone() || "UTC";
-
   // A new event starts on the next half hour of today, or at 09:00 on another day; 30 minutes long.
-  const start0 = (() => {
-    if (event) return new Date(event.start);
+  const [fields, setFields] = useState(() => {
+    const zone = browserTimezone() || (meId && dir.memberById.get(meId)?.timezone) || "UTC";
+    if (event) return eventFields(event, zone);
     const now = new Date();
-    const base = new Date(day.getFullYear(), day.getMonth(), day.getDate(), 9, 0);
-    if (toYmd(day) !== toYmd(now)) return base;
     const next = Math.ceil((now.getHours() * 60 + now.getMinutes() + 1) / 30) * 30;
-    return next >= 24 * 60 ? base : new Date(day.getFullYear(), day.getMonth(), day.getDate(), 0, next);
-  })();
-  const end0 = event ? new Date(event.end) : new Date(start0.getTime() + 30 * 60_000);
-  const [fields, setFields] = useState(() =>
-    eventFields(event, { start: start0, end: end0 }, browserTimezone() || myZone),
-  );
+    const minutes = toYmd(day) === toYmd(now) && next < 24 * 60 ? next : 9 * 60;
+    const start = new Date(day.getFullYear(), day.getMonth(), day.getDate(), 0, minutes);
+    return eventFields({ start, end: new Date(start.getTime() + 30 * 60_000) }, zone);
+  });
   const set = (patch: Partial<EventFields>) => setFields((prev) => ({ ...prev, ...patch }));
   const { title, location, description, allDay, startDay, endDay, startTime, endTime, people } = fields;
   const [showLocation, setShowLocation] = useState(Boolean(location));
@@ -122,7 +117,7 @@ export function EventForm({ event, day }: { event: CalendarEvent | null; day: Da
 
   const submit = () => {
     if (!ready) return;
-    const { input, patch } = saveEvent(fields, event, meId);
+    const { input, patch, changesRule } = saveEvent(fields, event, meId);
     const failed = (error: unknown) => toast({ title: errorText(t, error, locale), icon: "x" });
     const done = (words: string) => () => {
       successHaptic();
@@ -147,7 +142,7 @@ export function EventForm({ event, day }: { event: CalendarEvent | null; day: Da
         { type: "update", id: event.id, patch, ...(scope ? { series: seriesOf(event, scope) } : {}) },
         { onSuccess: done(t("calendar.saved")), onError: failed },
       );
-    const scopes: SeriesScope[] = patch.rule === undefined ? ["this", "following", "all"] : ["following", "all"];
+    const scopes: SeriesScope[] = changesRule ? ["following", "all"] : ["this", "following", "all"];
     if (isSeries(event))
       chooseAction(
         t("calendar.series.editTitle"),
