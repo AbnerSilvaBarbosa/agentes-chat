@@ -2,6 +2,7 @@ import { expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileInfo, textChunks } from "../../src/features/files/logic";
+import { documentText } from "../../src/features/files/text-document";
 
 const src = (path: string) => readFileSync(join(import.meta.dir, "../../src", path), "utf8");
 
@@ -60,4 +61,27 @@ test("a line longer than a piece (minified, data on one line) is cut into pieces
   // An emoji where the cut falls stays whole, in the next piece.
   const emoji = textChunks(`${"a".repeat(5999)}😀bc`);
   expect(emoji).toEqual(["a".repeat(5999), "😀bc"]);
+});
+
+test("a JSON file opens formatted, in chunks just like its source, keeping long numbers intact", () => {
+  const source = `[${Array.from({ length: 400 }, () => '{"id":99999999999999999999}').join(",")}]`;
+  for (const [name, type] of [
+    ["records.json", ""],
+    ["records", "application/json"],
+  ] as const) {
+    const { language, formatted } = documentText(name, type, source);
+    expect(language).toBe("json");
+    expect(formatted).toContain('"id": 99999999999999999999');
+    const pieces = textChunks(formatted ?? "");
+    expect(pieces.length).toBeGreaterThan(1);
+    expect(pieces.join("\n")).toBe(formatted);
+    expect(textChunks(source).join("")).toBe(source);
+  }
+});
+
+test("the source toggle only appears when formatting changes the file", () => {
+  expect(documentText("a.json", "", '{\n  "a": 1\n}')).toEqual({ language: "json", formatted: null });
+  expect(documentText("a.json", "", "{broken")).toEqual({ language: "json", formatted: null });
+  expect(documentText("a.txt", "", "[1,2]")).toEqual({ language: "", formatted: null });
+  expect(documentText("a.ts", "", "const i = 0").language).toBe("ts");
 });

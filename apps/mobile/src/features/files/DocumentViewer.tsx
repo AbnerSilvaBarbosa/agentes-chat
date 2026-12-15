@@ -1,16 +1,16 @@
 import { type ArtifactDetail, isLiveFileKind, useApi, useArtifact } from "@agenteschat/client";
-import { formatJson, highlightCode } from "@agenteschat/client/lib/code";
+import { highlightCode } from "@agenteschat/client/lib/code";
 import { whoSees } from "@agenteschat/client/lib/drive";
-import { isJsonFile, mediaKindOfArtifact } from "@agenteschat/client/lib/files";
+import { mediaKindOfArtifact } from "@agenteschat/client/lib/files";
 import { keepWhole } from "@agenteschat/client/lib/format";
 import { isolatedPage } from "@agenteschat/client/lib/isolated-page";
 import { useQuery } from "@tanstack/react-query";
-import { type ReactNode, useEffect, useMemo, useState } from "react";
+import { memo, type ReactNode, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Platform, Text as RNText, ScrollView, StyleSheet, View } from "react-native";
+import { FlatList, Platform, ScrollView, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { WebView } from "react-native-webview";
-import { Button, EmptyState, type HeaderAction, type HeaderMenuItem, SCREEN_X, systemText, useToast } from "@/ui";
+import { Button, EmptyState, type HeaderAction, type HeaderMenuItem, SCREEN_X, Text, useToast } from "@/ui";
 import { router } from "@/ui/navigation";
 import { ISOLATED_WEB_VIEW, STORAGE_STANDINS } from "../blocks/logic";
 import { CodeText, RawToggle } from "../chat/CodeCard";
@@ -25,12 +25,13 @@ import { useColors, useDirectory, useMeId, useOrgId } from "../shared/hooks";
 import { copyText, PushedHeader, successHaptic } from "../shared/parts";
 import { useFileActions } from "./actions";
 import { FileVoice } from "./FileVoice";
-import { extensionOf, fileInfo, fileRoute, isCodeName, textChunks } from "./logic";
+import { fileInfo, fileRoute, textChunks } from "./logic";
 import { useFileLine } from "./MessageFiles";
 import { openFile } from "./open";
 import { PageBones } from "./PageBones";
 import { PdfPages } from "./PdfPages";
 import { fileText } from "./source";
+import { documentText } from "./text-document";
 
 /**
  * A file opened from a message, the Drive or a link: a screen pushed with the platform's push. Its bar is the native
@@ -194,7 +195,21 @@ export function DocumentViewer({
       ) : info.view === "word" ? (
         <WordPage detail={detail} />
       ) : textual ? (
-        <TextPage detail={detail} markdown={info.view === "markdown"} json={isJsonFile(info.name, info.mime)} />
+        text.isError && text.data === undefined ? (
+          <Middle>
+            <LoadFailed onRetry={() => void text.refetch()} />
+          </Middle>
+        ) : text.data === undefined ? (
+          <PageBones />
+        ) : (
+          <TextPage
+            key={detail.shownVersion}
+            name={info.name}
+            mime={info.mime}
+            source={text.data}
+            markdown={info.view === "markdown"}
+          />
+        )
       ) : pdf ? (
         <PdfPages detail={detail} />
       ) : info.view === "audio" ? (
@@ -234,53 +249,49 @@ function useFileText(detail: ArtifactDetail | undefined, enabled: boolean) {
   });
 }
 
-/**
- * Markdown with the messages' renderer, code colored by its extension and any other text in the app's, across the
- * screen as a page reads. JSON formatted and colored as a code block reads it, the text as written one press away
- * ("Original").
- */
-function TextPage({ detail, markdown, json }: { detail: ArtifactDetail; markdown: boolean; json: boolean }) {
-  const c = useColors();
+/** Keep Markdown whole for its links and blocks. Only mount and highlight chunks near the reader for other text. */
+function TextPage({ name, mime, source, markdown }: { name: string; mime: string; source: string; markdown: boolean }) {
   const insets = useSafeAreaInsets();
-  const text = useFileText(detail, true);
-  // A note or a log reads as words; only code keeps the code font.
-  const code = isCodeName(fileInfo(detail).name);
-  const formatted = useMemo(() => (json && text.data !== undefined ? formatJson(text.data) : null), [json, text.data]);
   const [raw, setRaw] = useState(false);
-  if (text.isError)
+  const { formatted, language } = useMemo(() => documentText(name, mime, source), [name, mime, source]);
+  const shown = raw ? source : (formatted ?? source);
+  const pieces = useMemo(() => (markdown ? [] : textChunks(shown)), [markdown, shown]);
+  const page = [styles.page, { paddingBottom: insets.bottom + 24 }];
+  if (markdown)
     return (
-      <Middle>
-        <LoadFailed onRetry={() => void text.refetch()} />
-      </Middle>
+      <ScrollView style={styles.fill} contentContainerStyle={page}>
+        <MessageText body={source} />
+      </ScrollView>
     );
-  if (text.data === undefined) return <PageBones />;
   return (
-    <ScrollView style={styles.fill} contentContainerStyle={[styles.page, { paddingBottom: insets.bottom + 24 }]}>
-      {markdown ? (
-        <MessageText body={text.data} />
-      ) : formatted !== null ? (
-        <View style={styles.json}>
-          {formatted !== text.data.trim() ? <RawToggle on={raw} onPress={() => setRaw((r) => !r)} /> : null}
-          <CodeText lines={highlightCode(raw ? text.data : formatted, "json")} wrap />
-        </View>
-      ) : (
-        // In pieces: a long file in one text view was taller than the phone draws, and showed blank.
-        // Code is colored piece by piece: a block comment across two pieces loses its color in the second.
-        textChunks(text.data).map((piece, i) =>
-          code ? (
-            // biome-ignore lint/suspicious/noArrayIndexKey: the pieces of one fixed text, in order
-            <CodeText key={i} lines={highlightCode(piece, extensionOf(fileInfo(detail).name))} wrap />
-          ) : (
-            // biome-ignore lint/suspicious/noArrayIndexKey: the pieces of one fixed text, in order
-            <RNText key={i} selectable style={[styles.prose, { color: c.ink2 }]}>
-              {piece}
-            </RNText>
-          ),
-        )
-      )}
-    </ScrollView>
+    <FlatList
+      style={styles.fill}
+      contentContainerStyle={page}
+      data={pieces}
+      keyExtractor={(_, i) => String(i)}
+      initialNumToRender={1}
+      maxToRenderPerBatch={2}
+      windowSize={5}
+      ListHeaderComponent={
+        formatted !== null ? (
+          <View style={styles.toggle}>
+            <RawToggle on={raw} onPress={() => setRaw((r) => !r)} />
+          </View>
+        ) : null
+      }
+      renderItem={({ item }) => <TextPiece text={item} language={language} />}
+    />
   );
 }
+
+const TextPiece = memo(function TextPiece({ text, language }: { text: string; language: string }) {
+  if (language) return <CodeText lines={highlightCode(text, language)} wrap />;
+  return (
+    <Text selectable tone="ink2">
+      {text}
+    </Text>
+  );
+});
 
 /** Before a page's own head: the phone's width, and stand-ins for the storage a page here has none of. */
 const PAGE_HEAD = `<meta name="viewport" content="width=device-width, initial-scale=1">${STORAGE_STANDINS}`;
@@ -364,7 +375,5 @@ const styles = StyleSheet.create({
   audio: { width: "100%", maxWidth: 320 },
   page: { paddingHorizontal: SCREEN_X, paddingTop: 12 },
   white: { backgroundColor: "#fff" },
-  // The app's body, as a message's words.
-  prose: systemText("body"),
-  json: { gap: 10, alignItems: "flex-start" },
+  toggle: { paddingBottom: 12, alignItems: "flex-start" },
 });
