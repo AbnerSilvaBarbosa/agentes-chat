@@ -27134,6 +27134,15 @@
   "calendar.proposalWaits": {
     "value": "{{name}} confirms this event."
   },
+  "calendar.organizer": {
+    "value": "Organized by {{name}}"
+  },
+  "calendar.deleteAsk": {
+    "value": "Delete this event?"
+  },
+  "calendar.rsvp.going": {
+    "value": "Are you going?"
+  },
   "calendar.rsvp.accept": {
     "value": "Going"
   },
@@ -27269,8 +27278,26 @@
   "calendar.form.repeat": {
     "value": "Repeats"
   },
+  "calendar.form.noRepeat": {
+    "value": "Doesn't repeat"
+  },
+  "calendar.form.customRepeat": {
+    "value": "Custom recurrence"
+  },
+  "calendar.form.applyRepeat": {
+    "value": "Apply recurrence"
+  },
   "calendar.form.participants": {
     "value": "Participants"
+  },
+  "calendar.form.addGuest": {
+    "value": "Add"
+  },
+  "calendar.form.addLocation": {
+    "value": "Add location or link"
+  },
+  "calendar.form.addDescription": {
+    "value": "Add description"
   },
   "calendar.form.participantsSearch": {
     "value": "Search people and agents"

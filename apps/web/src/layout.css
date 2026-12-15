@@ -3326,12 +3326,6 @@ html:not([data-pointer]) .table-card__more:focus-visible {
     padding-right: 16px;
   }
 }
-.actor-label {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  min-width: 0;
-}
 .issue-label {
   margin-left: 0;
   background: var(--tray, var(--surface-sunken));
