@@ -1,5 +1,6 @@
 import AppIntents
 import SwiftUI
+import UIKit
 import WidgetKit
 
 // The app writes only the cards chosen for this phone (features/home-widgets/card.ts, ADR 0307).
@@ -7,11 +8,22 @@ private struct Card: Decodable {
   let key, title, value, stamp, status, light, dark: String
   let lines: [String]
   let chart: Chart?
+  let delta: Delta?
+  let agent, face: String?
+
+  struct Delta: Decodable {
+    let text: String
+    let up: Bool
+  }
 
   struct Chart: Decodable {
     let style: String
     let points: [CGFloat]
     let zero: CGFloat?
+    let controls: [CGFloat]?
+    let labels, readings: [String]?
+    let unit, note: String?
+    let focus: Int?
   }
 
   static func read() -> [Card] {
@@ -101,12 +113,13 @@ struct DashboardWidget: Widget {
       return AppIntentConfiguration(kind: "DashboardWidget", intent: ChooseDashboardWidget.self, provider: ChosenCard()) { entry in
         CardView(card: entry.card).containerBackground(.background, for: .widget)
       }
+      .contentMarginsDisabled()
       .configurationDisplayName("Dashboard widget")
       .description("See the latest data from a dashboard.")
       .supportedFamilies([.systemSmall, .systemMedium])
     } else {
       return StaticConfiguration(kind: "DashboardWidget", provider: LatestCard()) { entry in
-        CardView(card: entry.card).padding(16)
+        CardView(card: entry.card)
       }
       .configurationDisplayName("Dashboard widget")
       .description("See the latest data from a dashboard.")
@@ -119,40 +132,47 @@ private struct CardView: View {
   let card: Card?
   @Environment(\.colorScheme) private var scheme
   @Environment(\.widgetFamily) private var family
+  @Environment(\.dynamicTypeSize) private var textSize
+
+  private var small: Bool { family == .systemSmall }
+  private var inset: CGFloat { small ? 12 : 16 }
 
   var body: some View {
     if let card {
       let ink = accent(scheme == .dark ? card.dark : card.light)
       VStack(alignment: .leading, spacing: 4) {
-        HStack(spacing: 4) {
-          RoundedRectangle(cornerRadius: 2).fill(ink).frame(width: 8, height: 8)
-          Text(verbatim: card.title).font(.subheadline.weight(.semibold)).lineLimit(1)
+        HStack(spacing: 6) {
+          Text(verbatim: card.title).font(.subheadline.weight(.medium))
+            .lineLimit(1).minimumScaleFactor(0.8)
+          if !small && !card.stamp.isEmpty {
+            Spacer(minLength: 0)
+            stamp(card.stamp)
+          }
         }
+        .foregroundStyle(.secondary)
+        .padding(.horizontal, inset)
         .layoutPriority(2)
-        if !card.value.isEmpty {
-          Text(verbatim: card.value)
-            .font(.title.bold()).monospacedDigit().lineLimit(1).minimumScaleFactor(0.55)
-            .layoutPriority(2)
-        }
-        if !card.lines.isEmpty {
-          Text(verbatim: card.lines.joined(separator: "\n"))
-            .font(.subheadline).foregroundStyle(.secondary)
-            .lineLimit(card.value.isEmpty ? (family == .systemSmall ? 3 : 4) : 1)
-            .layoutPriority(1)
-        }
-        if let chart = card.chart, !chart.points.isEmpty {
-          Plot(chart: chart, ink: ink).accessibilityHidden(true)
-        } else {
-          Spacer(minLength: 0)
+        if small && !card.stamp.isEmpty {
+          stamp(card.stamp).padding(.horizontal, inset).layoutPriority(2)
         }
         if !card.status.isEmpty {
-          Text(verbatim: card.status).font(.caption.weight(.medium)).lineLimit(1).layoutPriority(2)
+          Text(verbatim: card.status).font(.caption.weight(.medium)).lineLimit(1)
+            .padding(.horizontal, inset).layoutPriority(2)
         }
-        if !card.stamp.isEmpty {
-          Text(verbatim: card.stamp).font(.caption2).foregroundStyle(.secondary)
-            .lineLimit(1).minimumScaleFactor(0.8).layoutPriority(2)
+        if let chart = card.chart, canLabelBars(chart) {
+          Bars(chart: chart, ink: ink)
+            .padding(.horizontal, inset).padding(.top, 2)
+          let byline = [chart.unit, chart.note ?? card.agent].compactMap { $0 }.joined(separator: " · ")
+          if !byline.isEmpty && !textSize.isAccessibilitySize && card.status.isEmpty {
+            caption(card, byline).padding(.horizontal, inset).padding(.bottom, 12)
+          } else {
+            Spacer().frame(height: 8)
+          }
+        } else {
+          reading(card, ink)
         }
       }
+      .padding(.top, inset)
       .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
       .privacySensitive()
       .widgetURL(URL(string: "agenteschat://home-widget/\(card.key)"))
@@ -161,14 +181,108 @@ private struct CardView: View {
         Text(verbatim: "agentes.chat").font(.headline)
         Text("Open a widget in agentes and add it to your Home Screen.").font(.caption).foregroundStyle(.secondary)
       }
+      .padding(inset)
       .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
       .widgetURL(URL(string: "agenteschat://dashboards"))
+    }
+  }
+
+  private func stamp(_ text: String) -> some View {
+    Text(verbatim: text).font(.caption2).foregroundStyle(.secondary).lineLimit(1).minimumScaleFactor(0.75)
+  }
+
+  private func caption(_ card: Card, _ text: String) -> some View {
+    HStack(spacing: 6) {
+      if let png = card.face, let bytes = Data(base64Encoded: png), let face = UIImage(data: bytes) {
+        Image(uiImage: face).resizable().frame(width: 16, height: 16).accessibilityHidden(true)
+      }
+      Text(verbatim: text).font(.caption).lineLimit(1).minimumScaleFactor(0.8)
+    }
+  }
+
+  private func canLabelBars(_ chart: Card.Chart) -> Bool {
+    let count = chart.points.count
+    guard !textSize.isAccessibilitySize, count > 0, count <= (small ? 4 : 8),
+      let readings = chart.readings, readings.count == count, chart.labels?.count == count
+    else { return false }
+    return readings.allSatisfy { $0.count * count <= (small ? 16 : 38) }
+  }
+
+  @ViewBuilder private func reading(_ card: Card, _ ink: Color) -> some View {
+    if !card.value.isEmpty {
+      Text(verbatim: card.value).font(.title.bold()).monospacedDigit()
+        .lineLimit(1).minimumScaleFactor(0.55).padding(.horizontal, inset).layoutPriority(2)
+    }
+    if let delta = card.delta {
+      Text(verbatim: delta.text).font(.subheadline.weight(.medium))
+        .foregroundStyle(delta.up ? Color.green : Color.red)
+        .lineLimit(1).padding(.horizontal, inset).layoutPriority(1)
+    }
+    if !card.lines.isEmpty {
+      if !card.value.isEmpty, let line = card.lines.first {
+        caption(card, line).foregroundStyle(.secondary).padding(.horizontal, inset).layoutPriority(1)
+      } else {
+        Text(verbatim: card.lines.joined(separator: "\n"))
+          .font(.subheadline).foregroundStyle(.secondary).lineLimit(small ? 3 : 4)
+          .padding(.horizontal, inset).layoutPriority(1)
+      }
+    }
+    if let chart = card.chart, !chart.points.isEmpty {
+      let margin = chart.style == "line" ? 0 : inset
+      Plot(chart: chart, ink: ink)
+        .padding(.horizontal, margin).padding(.bottom, margin)
+        .accessibilityHidden(true)
+    } else {
+      Spacer(minLength: 0)
     }
   }
 
   private func accent(_ hex: String) -> Color {
     guard let rgb = UInt32(hex.dropFirst(), radix: 16) else { return .accentColor }
     return Color(red: Double(rgb >> 16) / 255, green: Double((rgb >> 8) & 255) / 255, blue: Double(rgb & 255) / 255)
+  }
+}
+
+/// Keep the labels as native text and make each column a single VoiceOver element.
+private struct Bars: View {
+  let chart: Card.Chart
+  let ink: Color
+
+  var body: some View {
+    HStack(spacing: 0) {
+      ForEach(chart.points.indices, id: \.self) { i in
+        let value = chart.readings?[i] ?? ""
+        let label = chart.labels?[i] ?? ""
+        let focus = chart.focus == i
+        VStack(spacing: 3) {
+          GeometryReader { box in
+            let zero = chart.zero ?? 0
+            let p = chart.points[i]
+            let height = max(0, box.size.height - (zero > 0 ? 32 : 16))
+            let center = box.size.width / 2
+            let baseline = 16 + height * (1 - zero)
+            let top = 16 + height * (1 - p)
+            RoundedRectangle(cornerRadius: 2)
+              .fill(ink.opacity(focus ? 1 : 0.15))
+              .overlay(RoundedRectangle(cornerRadius: 2).stroke(ink, lineWidth: 1))
+              .frame(width: min(48, center * 1.3), height: abs(top - baseline))
+              .position(x: center, y: (top + baseline) / 2)
+            Rectangle().fill(Color.secondary.opacity(0.3))
+              .frame(height: 0.5).position(x: center, y: baseline)
+            Text(verbatim: value).font(.caption2.bold()).lineLimit(1).minimumScaleFactor(0.7)
+              .foregroundStyle(focus ? ink : Color.primary)
+              .frame(width: box.size.width)
+              .position(x: center, y: top + (p < zero ? 9 : -9))
+          }
+          Text(verbatim: label).font(.caption2).foregroundStyle(focus ? ink : Color.secondary)
+            .lineLimit(1).minimumScaleFactor(0.8)
+        }
+        .frame(maxWidth: .infinity)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text(verbatim: label))
+        .accessibilityValue(Text(verbatim: value))
+      }
+    }
   }
 }
 
@@ -181,26 +295,48 @@ private struct Plot: View {
       let points = chart.points
       let w = size.width
       let h = size.height
-      guard w > 4, h > 4 else { return }
+      guard w > 8, h > 8 else { return }
       switch chart.style {
       case "line":
+        let step = (w - 8) / CGFloat(max(1, points.count - 1))
+        let range = min((h - 6) * 0.66, w * 0.19)
+        func y(_ p: CGFloat) -> CGFloat { (h - range) * 0.32 + (1 - p) * range }
         var path = Path()
         for (i, p) in points.enumerated() {
-          let x = 2 + (w - 4) * CGFloat(i) / CGFloat(max(1, points.count - 1))
-          let point = CGPoint(x: x, y: 2 + (1 - p) * (h - 4))
-          if i == 0 { path.move(to: point) } else { path.addLine(to: point) }
+          let x = step * CGFloat(i)
+          let point = CGPoint(x: x, y: y(p))
+          if i == 0 {
+            path.move(to: point)
+          } else if let controls = chart.controls, controls.count == 2 * (points.count - 1) {
+            path.addCurve(to: point,
+              control1: CGPoint(x: x - 2 * step / 3, y: y(controls[2 * i - 2])),
+              control2: CGPoint(x: x - step / 3, y: y(controls[2 * i - 1])))
+          } else {
+            path.addLine(to: point)
+          }
         }
-        context.stroke(path, with: .color(ink), style: StrokeStyle(lineWidth: 2, lineJoin: .round))
-        if let end = path.currentPoint {
-          context.fill(Path(CGRect(x: end.x - 2, y: end.y - 2, width: 4, height: 4)), with: .color(ink))
-        }
+        guard let end = path.currentPoint else { return }
+        var area = path
+        area.addLine(to: CGPoint(x: w, y: end.y))
+        area.addLine(to: CGPoint(x: w, y: h))
+        area.addLine(to: CGPoint(x: 0, y: h))
+        area.closeSubpath()
+        context.fill(area, with: .linearGradient(
+          Gradient(colors: [ink.opacity(0.22), ink.opacity(0.08)]),
+          startPoint: .zero, endPoint: CGPoint(x: 0, y: h)))
+        context.stroke(path, with: .color(ink), style: StrokeStyle(lineWidth: 1.6, lineJoin: .round))
+        let marker = CGRect(x: end.x - 3, y: end.y - 3, width: 6, height: 6)
+        context.stroke(Path(marker), with: .color(Color(uiColor: .systemBackground)), lineWidth: 3)
+        context.fill(Path(marker), with: .color(ink))
       case "bars":
         let step = w / CGFloat(points.count)
         let zero = chart.zero ?? 0
         for (i, p) in points.enumerated() {
-          let rect = CGRect(x: CGFloat(i) * step, y: (1 - max(zero, p)) * h,
-                            width: step * 0.8, height: abs(p - zero) * h)
-          context.fill(Path(roundedRect: rect, cornerRadius: 2), with: .color(ink))
+          let rect = CGRect(x: (CGFloat(i) + 0.15) * step, y: (1 - max(zero, p)) * h,
+                            width: step * 0.7, height: abs(p - zero) * h)
+          let bar = Path(roundedRect: rect, cornerRadius: 2)
+          context.fill(bar, with: .color(ink.opacity(i == chart.focus ? 1 : 0.15)))
+          context.stroke(bar, with: .color(ink), lineWidth: 1)
         }
       default:
         let height = min(h, 8)
