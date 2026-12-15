@@ -8696,6 +8696,11 @@ article.ac-msg[data-look="bubbles"] {
       border-radius 180ms var(--out);
   }
 }
+/* Measure these rows even on touch screens. Making every incoming text bubble a query
+   container slows down layout when WebKit reveals a conversation. */
+article.ac-msg[data-look="bubbles"]:has(> .ac-msg__body > :is(.ac-msgcard, .ac-eventpill)) {
+  container: ac-bubble / inline-size;
+}
 /* In a narrow conversation the face already sets the side. Give cards and events with actions enough room for
    a decision or a title beside its disclosure. Keep the ordinary gutter on text bubbles. */
 @container ac-bubble (max-width: 359px) {
@@ -8776,8 +8781,7 @@ article.ac-msg[data-look="bubbles"] {
    bubble's first line. The room is kept whether a receipt came yet or not, so one coming never rewraps the words. In a
    narrow thread or window, let the text keep the width and lift the bar above the first line. */
 @media not ((hover: none) or (pointer: coarse)) {
-  /* Only my receipts and actions query this width. Making every incoming message a query
-     container slows down layout when WebKit reveals a conversation. */
+  /* Outgoing text bubbles also use the row width to place receipts and hover actions. */
   article.ac-msg--own[data-look="bubbles"] {
     container: ac-bubble / inline-size;
   }
