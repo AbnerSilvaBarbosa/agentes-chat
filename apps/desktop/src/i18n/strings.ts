@@ -52,24 +52,18 @@ const desktopLoaders: Record<AppLocale, () => Promise<LocaleStrings>> = {
   ru: () => import("./locales/ru.json").then((m) => m.default),
 };
 
-const loadedDesktop = new Map<AppLocale, Promise<LocaleStrings>>();
-
-/** Loads one desktop locale chunk on demand (never pulls all 14 languages into the initial bundle). */
+/** Dynamic imports cache the module. A failed request can be retried on a later language change. */
 export function loadDesktopLocale(lng: AppLocale): Promise<LocaleStrings> {
-  let pending = loadedDesktop.get(lng);
-  if (!pending) {
-    pending = desktopLoaders[lng]();
-    loadedDesktop.set(lng, pending);
-  }
-  return pending;
+  return desktopLoaders[lng]();
 }
 
 /** Loads one language's desktop strings with English fallback (used by cover.html without i18next or React). */
 export async function loadDesktopStrings(lng: AppLocale): Promise<DesktopTranslations> {
-  const en = (await loadDesktopLocale(DEFAULT_LOCALE)) as DesktopTranslations;
-  if (lng === DEFAULT_LOCALE) return en;
-  const own = await loadDesktopLocale(lng).catch(() => null);
-  return own ? deepMerge(en, own) : en;
+  const [en, own] = await Promise.all([
+    loadDesktopLocale(DEFAULT_LOCALE),
+    lng === DEFAULT_LOCALE ? null : loadDesktopLocale(lng).catch(() => null),
+  ]);
+  return (own ? deepMerge(en, own) : en) as DesktopTranslations;
 }
 
 /** Device name (`Mac`, `PC`, `computer`) resolved from already-loaded desktop strings. */

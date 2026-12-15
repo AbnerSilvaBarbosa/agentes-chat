@@ -12,6 +12,7 @@ import {
   DESKTOP_STRINGS,
   desktopStrings,
   loadDesktopI18n,
+  loadDesktopStrings,
   pickLocale,
   switchDesktopLocale,
   withDesktopKeys,
@@ -127,6 +128,20 @@ describe("desktop strings", () => {
     const english = keysOf("ENGLISH");
     expect(english.length).toBe(11);
     for (const lang of listed) expect({ lang, keys: keysOf(lang.toUpperCase()) }).toEqual({ lang, keys: english });
+  });
+
+  test("the cover gets the same complete words as a window, including English fallbacks", async () => {
+    for (const { code } of LOCALES) expect(await loadDesktopStrings(code)).toEqual(desktopStrings(code));
+  });
+
+  test("the language picked in one instance cannot cancel a pending switch in another", async () => {
+    const [a, b] = await Promise.all([loadDesktopI18n("en", "mac"), loadDesktopI18n("en", "windows")]);
+    const switched = [a, b].map((i) => new Promise<void>((done) => i.on("languageChanged", () => done())));
+    switchDesktopLocale(a, "pt-BR", "mac");
+    switchDesktopLocale(b, "ja", "windows");
+    await Promise.all(switched);
+    expect(a.t("desktop.place.here")).toBe("Neste Mac");
+    expect(b.t("desktop.tray.now")).toBe("現在");
   });
 
   test("a window loads only its language and English, and the next one when picked", async () => {

@@ -57,13 +57,13 @@ export async function loadDesktopI18n(lng: AppLocale, platform: Platform): Promi
 }
 
 /** The language picked last (a slower download of an earlier pick must not win). */
-let wanted: AppLocale | null = null;
+const wanted = new WeakMap<I18n, AppLocale>();
 
 /** Shows `instance` in `lng`, with `{{device}}` in that language's words. */
 export function switchDesktopLocale(instance: I18n, lng: AppLocale, platform: Platform) {
-  wanted = lng;
+  wanted.set(instance, lng);
   const apply = (device: string) => {
-    if (wanted !== lng) return;
+    if (wanted.get(instance) !== lng) return;
     const interpolation = instance.options.interpolation;
     if (interpolation) interpolation.defaultVariables = { device };
     void instance.changeLanguage(lng);
