@@ -72,6 +72,25 @@ test("a channel, a DM with an agent and switching between them: the cursor waits
   for (const [i, pane] of panes().entries()) expect(pane).toBe(order[i] as Element);
 });
 
+test("opening directly in the desktop app focuses the conversation and keeps its composer on return", async () => {
+  const app = window as { __agentesDesktop?: unknown };
+  app.__agentesDesktop = { version: "1", platform: "linux" };
+  try {
+    const { router } = await renderApp(`/org/${ORG_ID}/c/${ENG_ID}`, { api: createFakeApi(seedState()) });
+    await settle(8);
+    const first = box("Mensagem para #eng");
+    expect(document.activeElement).toBe(first);
+    for (const channelId of [GENERAL_ID, ENG_ID]) {
+      await act(() => router.navigate({ to: "/org/$orgId/c/$channelId", params: { orgId: ORG_ID, channelId } }));
+      await settle(6);
+      expect(queryVisible(".shell__main[aria-busy=true]")).toBeNull();
+      expect(document.activeElement).toBe(channelId === ENG_ID ? first : box("Mensagem para #general"));
+    }
+  } finally {
+    delete app.__agentesDesktop;
+  }
+});
+
 test("a draft left in the box: the caret waits after its text", async () => {
   localStorage.setItem(
     "agentes.drafts.u-walter",

@@ -1,5 +1,6 @@
 import { Outlet, useRouterState } from "@tanstack/react-router";
-import { Activity, memo, Suspense, useEffect, useState } from "react";
+import { Activity, memo, Suspense, useDeferredValue, useEffect, useState } from "react";
+import { inDesktopApp } from "@/lib/desktop";
 import { preloadable } from "@/lib/lazy-dialog";
 
 /** Number of recently visited conversations kept warm inside React `<Activity mode="hidden">` panes. */
@@ -108,6 +109,10 @@ function parseConversationKey(routeKey: string): RouteMatch {
 /** Keep recent conversations mounted, with their effects paused and the DOM hidden when inactive. */
 export function ConversationOutlet({ orgId }: { orgId: string }) {
   useEffect(warmConversations, []);
+  // A saved desktop session can have both its module and history ready on the very first render.
+  // Let the workspace commit while React prepares that first conversation. This value stays true
+  // for the life of the workspace, so switching chats never waits on a deferred route or a timer.
+  const showConversation = useDeferredValue(true, !inDesktopApp());
   // Follow the exact committed leaf match in `s.matches` (the exact array `<Outlet />` renders), returning a
   // primitive string so `useRouterState`'s referential equality never triggers extra renders or store loops.
   const routeKey = useRouterState({
@@ -153,6 +158,8 @@ export function ConversationOutlet({ orgId }: { orgId: string }) {
   if (changed) {
     setPoolState({ orgId, entries, order });
   }
+
+  if (active && !showConversation) return <ConversationLoadingShell />;
 
   // Recency controls eviction only. Moving even a hidden sibling can reset WebKit scroll positions
   // and makes the browser detach and reinsert entire message lists on the way to the active one.
