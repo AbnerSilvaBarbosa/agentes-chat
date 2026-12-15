@@ -12,9 +12,12 @@ import type { AgentRun } from "./runs";
 export const inChannelRun = (r: SQL) =>
   sql`(${r}.thread_root_id = ${r}.trigger_message_id and not ${r}.reply_in_thread)`;
 
-/** Runs that answered in this conversation. The main timeline and the thread under its trigger share a root id. */
+/**
+ * An explicit reply in a thread continues its root's turn too. In the other direction a new main-timeline
+ * message never continues a thread, even one under its own earlier request.
+ */
 export const inConversationRun = (r: SQL, threadId: string | null) =>
-  threadId ? sql`(${r}.thread_root_id = ${threadId}::uuid and not ${inChannelRun(r)})` : inChannelRun(r);
+  threadId ? sql`${r}.thread_root_id = ${threadId}::uuid` : inChannelRun(r);
 
 /**
  * SQL: a run asked by a message in `channelId` (in the thread `threadId`, null for the main timeline) answers in the

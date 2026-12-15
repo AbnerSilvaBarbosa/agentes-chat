@@ -476,9 +476,17 @@ test("sessionFor keeps separate sessions for the main timeline, each thread and 
   expect((await resolveBrain({ db: f.db }, agent, reply, root.threadRootId)).session?.id).toBe("s-reply");
   const other = await runWith(null, { threadId: mixed.threadRootId });
   expect((await resolveBrain({ db: f.db }, agent, other, mixed.threadRootId)).session?.id).not.toBe("s-mixed");
-  // The first reply under a flat request starts a new session even though both runs have the same root.
+  // A reply under main cannot inherit the session that also holds an unrelated turn (next).
   const first = await runWith(null, { threadId: main.threadRootId });
   expect((await resolveBrain({ db: f.db }, agent, first, main.threadRootId)).session?.id).not.toBe("s-conversation");
+
+  // A thread can pick up its own root. Once used there the session stays there.
+  const solo = await runWith("s-solo");
+  const under = await runWith(null, { threadId: solo.threadRootId });
+  expect((await resolveBrain({ db: f.db }, agent, under, solo.threadRootId)).session?.id).toBe("s-solo");
+  await f.db.update(schema.agentRuns).set({ status: "done" }).where(eq(schema.agentRuns.id, under.id));
+  const later = await runWith(null);
+  expect((await resolveBrain({ db: f.db }, agent, later, f.general.id)).session?.id).toBe("s-conversation");
 
   const background = await runWith(null, { background: true });
   const fresh = await resolveBrain({ db: f.db }, agent, background, f.general.id);
