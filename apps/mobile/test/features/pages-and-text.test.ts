@@ -1,8 +1,8 @@
 import { expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import { documentPage, documentText } from "../../src/features/files/document-preview";
 import { fileInfo, textChunks } from "../../src/features/files/logic";
-import { documentText } from "../../src/features/files/text-document";
 
 const src = (path: string) => readFileSync(join(import.meta.dir, "../../src", path), "utf8");
 
@@ -84,4 +84,13 @@ test("the source toggle only appears when formatting changes the file", () => {
   expect(documentText("a.json", "", "{broken")).toEqual({ language: "json", formatted: null });
   expect(documentText("a.txt", "", "[1,2]")).toEqual({ language: "", formatted: null });
   expect(documentText("a.ts", "", "const i = 0").language).toBe("ts");
+});
+
+test("an HTML or Word preview can recover from eviction once and never loops through a crash", () => {
+  const restored = documentPage("open", "discarded");
+  expect(restored).toBe("restored");
+  expect(documentPage(restored, "discarded")).toBe("failed");
+  expect(documentPage("open", "error")).toBe("failed");
+  expect(documentPage("failed", "discarded")).toBe("failed");
+  expect(documentPage("failed", "retry")).toBe("open");
 });

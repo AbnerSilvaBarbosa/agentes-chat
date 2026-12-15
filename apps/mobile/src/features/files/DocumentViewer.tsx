@@ -5,7 +5,7 @@ import { mediaKindOfArtifact } from "@agenteschat/client/lib/files";
 import { keepWhole } from "@agenteschat/client/lib/format";
 import { isolatedPage } from "@agenteschat/client/lib/isolated-page";
 import { useQuery } from "@tanstack/react-query";
-import { memo, type ReactNode, useEffect, useMemo, useState } from "react";
+import { memo, type ReactNode, useEffect, useMemo, useReducer, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { FlatList, Platform, ScrollView, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -24,6 +24,7 @@ import { LoadFailed } from "../shared/FirstUse";
 import { useColors, useDirectory, useMeId, useOrgId } from "../shared/hooks";
 import { copyText, PushedHeader, successHaptic } from "../shared/parts";
 import { useFileActions } from "./actions";
+import { documentPage, documentText } from "./document-preview";
 import { FileVoice } from "./FileVoice";
 import { fileInfo, fileRoute, textChunks } from "./logic";
 import { useFileLine } from "./MessageFiles";
@@ -31,7 +32,6 @@ import { openFile } from "./open";
 import { PageBones } from "./PageBones";
 import { PdfPages } from "./PdfPages";
 import { fileText } from "./source";
-import { documentText } from "./text-document";
 
 /**
  * A file opened from a message, the Drive or a link: a screen pushed with the platform's push. Its bar is the native
@@ -308,7 +308,12 @@ function HtmlPage({ detail }: { detail: ArtifactDetail }) {
   const html = inline ?? text.data;
   return (
     <View style={styles.fill}>
-      <IsolatedHtml html={html} failed={text.isError} onRetry={() => void text.refetch()} />
+      <IsolatedHtml
+        key={`${detail.id}@${detail.shownVersion}`}
+        html={html}
+        failed={text.isError}
+        onRetry={() => void text.refetch()}
+      />
       {/* The page's end above Android's navigation bar, on its white (iOS insets the page's own scroll instead). */}
       {Platform.OS === "android" && html !== undefined ? (
         <View style={[styles.white, { height: insets.bottom }]} />
@@ -325,7 +330,12 @@ function WordPage({ detail }: { detail: ArtifactDetail }) {
   const doc = useOfficeHtml(detail, true);
   return (
     <View style={styles.fill}>
-      <IsolatedHtml html={doc.html} failed={doc.failed} onRetry={doc.retry} />
+      <IsolatedHtml
+        key={`${detail.id}@${detail.shownVersion}`}
+        html={doc.html}
+        failed={doc.failed}
+        onRetry={doc.retry}
+      />
       <EditAs detail={detail} view="word" />
       <BottomRoom />
     </View>
@@ -341,10 +351,9 @@ function BottomRoom() {
 
 /** HTML in the isolated web view (see `HtmlPage`), its shape while it comes, why it didn't. */
 function IsolatedHtml({ html, failed, onRetry }: { html: string | undefined; failed: boolean; onRetry: () => void }) {
-  const page = useMemo(() => (html !== undefined ? isolatedPage(html, PAGE_HEAD) : null), [html]);
-  // A page the system ended (long in the background) comes back.
-  const [life, setLife] = useState(0);
-  if (page === null)
+  const source = useMemo(() => (html !== undefined ? { html: isolatedPage(html, PAGE_HEAD) } : null), [html]);
+  const [page, update] = useReducer(documentPage, "open");
+  if (source === null)
     return failed ? (
       <Middle>
         <LoadFailed onRetry={onRetry} />
@@ -352,15 +361,22 @@ function IsolatedHtml({ html, failed, onRetry }: { html: string | undefined; fai
     ) : (
       <PageBones />
     );
+  if (page === "failed")
+    return (
+      <Middle>
+        <LoadFailed onRetry={() => update("retry")} />
+      </Middle>
+    );
   return (
     <WebView
-      key={life}
-      source={{ html: page }}
+      key={page}
+      source={source}
       {...ISOLATED_WEB_VIEW}
       startInLoadingState
       renderLoading={() => <PageBones cover />}
-      onContentProcessDidTerminate={() => setLife((n) => n + 1)}
-      onRenderProcessGone={() => setLife((n) => n + 1)}
+      onError={() => update("error")}
+      onContentProcessDidTerminate={() => update("discarded")}
+      onRenderProcessGone={(event) => update(event.nativeEvent.didCrash ? "error" : "discarded")}
       // iOS: the page scrolls under the home indicator and ends above it (a web view's own default is "never").
       contentInsetAdjustmentBehavior="automatic"
       style={[styles.fill, styles.white]}
