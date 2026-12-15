@@ -64,7 +64,7 @@ describe("the phone's request, read in the order it is decided (ADR 0273)", () =
     expect(row).toContain("approvalDoingLine(t, name, approvalDoing(t, request, i18n.language), i18n.language)");
   });
 
-  test("the card: what it asks for, its why in one quiet line, Approve, Refuse and Details; the rest on its sheet, no fuse", () => {
+  test("the card: what it asks for, its why in one quiet line, its risk, Approve, Refuse and See details; the rest on its sheet, no fuse", () => {
     const cards = read("chat/cards.tsx");
     const ask = fn(cards, "ApprovalAsk");
     expect(cards).not.toContain("ExpiryLine");
@@ -75,12 +75,14 @@ describe("the phone's request, read in the order it is decided (ADR 0273)", () =
     expect(ask).toContain("where: where.card,");
     expect(ask).toContain("const where = useApprovalWhere(a, title);");
     expect(ask).toContain('lead={approvalWords(a) ?? ""}');
-    // The warning, the email or text it writes and "Always approve" wait on its sheet: none on the card's face.
-    for (const gone of ["notice=", "preview=", "ApprovalWarningLine", "ApprovalChangePreview", "kindNote"])
+    // Its one risk on the card's face (ADR 0273, addendum of 2026-12-15); the email or text it writes and "Always
+    // approve" wait on its sheet.
+    expect(ask).toContain("notice={<ApprovalWarningLine approval={a} />}");
+    for (const gone of ["preview=", "ApprovalChangePreview", "kindNote"])
       expect([gone, ask.includes(gone)]).toEqual([gone, false]);
-    // "Details" pushes the request's sheet: nothing opens inside the conversation.
+    // "See details" pushes the request's sheet: nothing opens inside the conversation.
     // biome-ignore lint/suspicious/noTemplateCurlyInString: the component's own template, read as source text
-    expect(ask).toContain('see={{ label: t("common.details"), onPress: () => router.push(`/approval/${a.id}`) }}');
+    expect(ask).toContain('see={{ label: t("approval.seeDetails"), onPress: () => router.push(`/approval/${a.id}`) }}');
     const asks = read("chat/asks.tsx");
     const card = fn(asks, "AskCard");
     // What it asks for first, then the agent's why in one quiet line under it.

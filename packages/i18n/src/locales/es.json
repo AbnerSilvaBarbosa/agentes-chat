@@ -4623,7 +4623,6 @@
   "teamChecks": {
     "group": "Lo que el agente no repitió",
     "teammate": "No lo repetí: <b>{{who}}</b> ya hizo esto con {{target}} {{when}}",
-    "self": "No lo repetí: ya hice esto con {{target}} {{when}}",
     "someone": "No lo repetí: alguien del equipo ya hizo esto con {{target}} {{when}}",
     "someonePersonal": "No lo repetí: esto ya se hizo con {{target}} {{when}}",
     "inChannel": "en #{{channel}}",
@@ -5870,6 +5869,9 @@
     "askPlain": "Necesito tu OK para seguir:",
     "askPlainOther": "Necesito un OK para seguir:",
     "seeDetails": "Ver detalles",
+    "hideDetails": "Ocultar detalles",
+    "command": "Comando",
+    "commandIn": "Comando en {{language}}",
     "notNow": "Ahora no",
     "askMany_one": "Necesito tu OK para seguir con esto:",
     "askMany_many": "Necesito tu OK para seguir con estas {{count}}:",
@@ -5987,7 +5989,8 @@
       "leavesPersonal": "Va a otra persona · no se puede deshacer",
       "noUndo": "No se puede deshacer",
       "revert": "Se puede deshacer con un revert",
-      "unsent": "Queda en borradores: no se envía nada"
+      "unsent": "Queda en borradores: no se envía nada",
+      "computer": "Puede cambiar archivos en el ordenador donde trabaja"
     },
     "seeWholeText": "Ver el texto completo",
     "requestDetails": "Detalles de la solicitud",
@@ -6007,9 +6010,9 @@
       "unapproved": "Nadie la aprobó antes de su hora, así que no se hizo nada."
     },
     "titles": {
-      "run_code": "Ejecutar código {{language}}",
+      "run_code": "Ejecutar un comando",
       "upload_file": "Enviar {{path}} al Drive",
-      "run_skill_script": "Ejecutar el script {{path}} de la habilidad {{skill}}",
+      "run_skill_script": "Usar el skill {{skill}}",
       "post_message": "Publicar en #{{channel}}",
       "request_permission": "Activar: {{permission}}",
       "delete_branches_one": "Eliminar {{count}} rama en {{repo}}",

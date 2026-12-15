@@ -10884,9 +10884,6 @@
   "teamChecks.teammate": {
     "value": "Didn't repeat: <b>{{who}}</b> already did this with {{target}} {{when}}"
   },
-  "teamChecks.self": {
-    "value": "Didn't repeat: I already did this with {{target}} {{when}}"
-  },
   "teamChecks.someone": {
     "value": "Didn't repeat: someone on the team already did this with {{target}} {{when}}"
   },
@@ -13925,6 +13922,15 @@
   "approval.seeDetails": {
     "value": "See details"
   },
+  "approval.hideDetails": {
+    "value": "Hide details"
+  },
+  "approval.command": {
+    "value": "Command"
+  },
+  "approval.commandIn": {
+    "value": "Command in {{language}}"
+  },
   "approval.notNow": {
     "value": "Not now"
   },
@@ -14228,6 +14234,9 @@
   "approval.warning.unsent": {
     "value": "Stays in drafts: nothing is sent"
   },
+  "approval.warning.computer": {
+    "value": "Can change files on the computer it works on"
+  },
   "approval.seeWholeText": {
     "value": "See the whole text"
   },
@@ -14274,13 +14283,13 @@
     "value": "Nobody approved it before its time, so nothing was done."
   },
   "approval.titles.run_code": {
-    "value": "Run {{language}} code"
+    "value": "Run a command"
   },
   "approval.titles.upload_file": {
     "value": "Send {{path}} to the Drive"
   },
   "approval.titles.run_skill_script": {
-    "value": "Run script {{path}} of the skill {{skill}}"
+    "value": "Use the {{skill}} skill"
   },
   "approval.titles.post_message": {
     "value": "Post in #{{channel}}"

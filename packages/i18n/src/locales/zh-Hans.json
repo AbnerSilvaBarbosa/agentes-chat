@@ -4279,7 +4279,6 @@
   "teamChecks": {
     "group": "智能体没有重复做的事",
     "teammate": "没有重复：<b>{{who}}</b> 已在{{when}}对 {{target}} 做过这件事",
-    "self": "没有重复：我已在{{when}}对 {{target}} 做过这件事",
     "someone": "没有重复：团队中已有人在{{when}}对 {{target}} 做过这件事",
     "someonePersonal": "没有重复：已在{{when}}对 {{target}} 做过这件事",
     "inChannel": "在 #{{channel}}",
@@ -5474,6 +5473,9 @@
     "askPlain": "需要你同意才能继续：",
     "askPlainOther": "需要有人同意才能继续：",
     "seeDetails": "查看详情",
+    "hideDetails": "隐藏详情",
+    "command": "命令",
+    "commandIn": "{{language}} 命令",
     "notNow": "暂不",
     "askMany_other": "这 {{count}} 项需要你同意才能继续：",
     "askManyOther_other": "这 {{count}} 项需要有人同意才能继续：",
@@ -5584,7 +5586,8 @@
       "leavesPersonal": "会发给其他人 · 无法撤销",
       "noUndo": "无法撤销",
       "revert": "可以用 revert 撤销",
-      "unsent": "留在草稿中：不会发送任何内容"
+      "unsent": "留在草稿中：不会发送任何内容",
+      "computer": "可能会修改它工作所在电脑上的文件"
     },
     "seeWholeText": "查看完整文本",
     "requestDetails": "请求详情",
@@ -5604,9 +5607,9 @@
       "unapproved": "到时间前没有人批准，所以什么都没做。"
     },
     "titles": {
-      "run_code": "运行 {{language}} 代码",
+      "run_code": "运行一条命令",
       "upload_file": "将 {{path}} 发送到 Drive",
-      "run_skill_script": "运行技能 {{skill}} 的脚本 {{path}}",
+      "run_skill_script": "使用技能 {{skill}}",
       "post_message": "在 #{{channel}} 中发布",
       "request_permission": "开启：{{permission}}",
       "delete_branches_other": "删除 {{repo}} 中的 {{count}} 个分支",

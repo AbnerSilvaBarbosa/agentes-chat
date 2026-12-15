@@ -4279,7 +4279,6 @@
   "teamChecks": {
     "group": "エージェントが繰り返さなかったこと",
     "teammate": "繰り返しませんでした: <b>{{who}}</b>が{{when}}に{{target}}に対してすでに行っています",
-    "self": "繰り返しませんでした: 私が{{when}}に{{target}}に対してすでに行っています",
     "someone": "繰り返しませんでした: チームの誰かが{{when}}に{{target}}に対してすでに行っています",
     "someonePersonal": "繰り返しませんでした: {{when}}に{{target}}に対してすでに行われています",
     "inChannel": "#{{channel}}",
@@ -5475,6 +5474,9 @@
     "askPlain": "続けるにはあなたの承認が必要です:",
     "askPlainOther": "続けるには承認が必要です:",
     "seeDetails": "詳細を見る",
+    "hideDetails": "詳細を隠す",
+    "command": "コマンド",
+    "commandIn": "{{language}} のコマンド",
     "notNow": "今はしない",
     "askMany_other": "続けるには、この{{count}}件についてあなたの承認が必要です:",
     "askManyOther_other": "続けるには、この{{count}}件について承認が必要です:",
@@ -5584,7 +5586,8 @@
       "leavesPersonal": "ほかの人に送られます · 取り消せません",
       "noUndo": "取り消せません",
       "revert": "revertで取り消せます",
-      "unsent": "下書きに残ります: 何も送信されません"
+      "unsent": "下書きに残ります: 何も送信されません",
+      "computer": "作業中のコンピューター上のファイルを変更することがあります"
     },
     "seeWholeText": "テキスト全体を表示",
     "requestDetails": "依頼の詳細",
@@ -5604,9 +5607,9 @@
       "unapproved": "時間までに誰も承認しなかったため、何も行われていません。"
     },
     "titles": {
-      "run_code": "{{language}}のコードを実行",
+      "run_code": "コマンドを実行",
       "upload_file": "{{path}}をDriveに送信",
-      "run_skill_script": "スキル{{skill}}のスクリプト{{path}}を実行",
+      "run_skill_script": "スキル {{skill}} を使う",
       "post_message": "#{{channel}}に投稿",
       "request_permission": "オンにする: {{permission}}",
       "delete_branches_other": "{{repo}}のブランチ{{count}}個を削除",

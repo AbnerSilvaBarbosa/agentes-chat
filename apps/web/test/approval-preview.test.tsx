@@ -45,7 +45,7 @@ describe("an approval's preview: what will happen, in what Detalhes opens", () =
     // The face says what it does; the email waits behind Detalhes, once.
     expect(card.querySelector(".rq__preview")).toBeNull();
     expect(card.textContent).not.toContain("Olá! O reembolso");
-    await click(within(card).getByRole("button", { name: "Detalhes do pedido" }));
+    await click(within(card).getByRole("button", { name: "Ver detalhes" }));
     expect(card.querySelectorAll(".rq__details .email-letter")).toHaveLength(1);
     expect(card.querySelector(".rq__details")?.textContent).toContain("Seu reembolso foi aprovado");
   });

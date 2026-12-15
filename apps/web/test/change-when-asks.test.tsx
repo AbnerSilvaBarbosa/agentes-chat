@@ -29,8 +29,7 @@ const card = () => screen().getByRole("group", { name: "Pedido de aprovação" }
 /** On a card in the conversation, in what its "Detalhes" opens; in the inbox's read, in its ⋯. */
 const openChoices = async (where: HTMLElement) => {
   if (where.matches(".rq")) {
-    if (!where.querySelector(".rq__details"))
-      await click(within(where).getByRole("button", { name: "Detalhes do pedido" }));
+    if (!where.querySelector(".rq__details")) await click(within(where).getByRole("button", { name: "Ver detalhes" }));
     await click(within(where).getByRole("button", { name: "Mudar quando perguntar" }));
   } else await pickMore(where, "Mudar quando perguntar");
   return screen().getByRole("dialog", { name: /^Aprovações/ });
@@ -43,7 +42,7 @@ describe("Mudar quando perguntar", () => {
     await settle(4);
     // In what "Detalhes" opens, never on the card's face, with the agent's choice now in its tip.
     expect(card().querySelector(".ap-more")).toBeNull();
-    await click(within(card()).getByRole("button", { name: "Detalhes do pedido" }));
+    await click(within(card()).getByRole("button", { name: "Ver detalhes" }));
     expect(
       within(card()).getByRole("button", { name: "Mudar quando perguntar" }).getAttribute("aria-description"),
     ).toBe("Só o arriscado");

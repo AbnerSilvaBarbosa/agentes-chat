@@ -1292,7 +1292,7 @@ function RowBody({
                   {isAgent && m.actions?.length ? <Receipts message={m} onTap={onTap} onLongPress={press} /> : null}
                   {isAgent && handedTasksOf(meta).length > 0 ? <HandedTaskChips message={m} /> : null}
                   {isAgent && viewRefsOf(meta).length > 0 ? <ViewChips message={m} /> : null}
-                  {isAgent && teamChecksOf(meta).length > 0 ? <TeamChecks message={m} /> : null}
+                  {isAgent && teamChecksOf(meta, m.author.id).length > 0 ? <TeamChecks message={m} /> : null}
                   {isAgent && reachOf(meta).length > 0 ? <ReachLines message={m} /> : null}
                   {m.author.type === "person" && m.mentionedAgentIds.length > 0 ? <TalkAskLines message={m} /> : null}
                   {isAgent && feedbackOfferOf(meta) ? <FeedbackOfferRow message={m} /> : null}

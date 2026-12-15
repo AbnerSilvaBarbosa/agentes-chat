@@ -39,7 +39,7 @@ function worst(status: "pending" | "approved") {
 }
 
 describe("a request card at its worst", () => {
-  test("its why draws code as code, Detalhes at the decision's end, a long value on a row of its own", async () => {
+  test("its why draws code as code, Ver detalhes at the decision's end, a long value on a row of its own", async () => {
     await renderApp(`/org/${ORG_ID}/c/${ENG_ID}`, { api: createFakeApi(worst("pending")) });
     await settle(4);
     const card = screen().getByRole("group", { name: "Pedido de aprovação" });
@@ -48,7 +48,7 @@ describe("a request card at its worst", () => {
     );
     expect(card.querySelector(".rq__why strong")?.textContent).toBe("aprovação");
     const more = card.querySelector(".rq__foot .rq__end > .rq__more") as HTMLElement;
-    expect(more.textContent).toBe("Detalhes");
+    expect(more.textContent).toBe("Ver detalhes");
     await act(async () => fireEvent.click(more));
     await settle(3);
     // The text it will write stands on its own over the decision (ADR 0273); the other values are rows, a long one

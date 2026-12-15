@@ -5111,7 +5111,6 @@ export const en = {
   teamChecks: {
     group: "What the agent didn't repeat",
     teammate: "Didn't repeat: <b>{{who}}</b> already did this with {{target}} {{when}}",
-    self: "Didn't repeat: I already did this with {{target}} {{when}}",
     someone: "Didn't repeat: someone on the team already did this with {{target}} {{when}}",
     /** In a personal workspace (ADR 0159): no team, only the person and their agents. */
     someonePersonal: "Didn't repeat: this was already done with {{target}} {{when}}",
@@ -6448,6 +6447,10 @@ export const en = {
     askPlain: "I need your OK to go on:",
     askPlainOther: "I need an OK to go on:",
     seeDetails: "See details",
+    hideDetails: "Hide details",
+    /** Over the command a request runs, in its details. */
+    command: "Command",
+    commandIn: "Command in {{language}}",
     notNow: "Not now",
     /** Several requests of one agent in one conversation: one card with all of them (ApprovalGroupAsk). */
     askMany_one: "I need your OK for this to go on:",
@@ -6583,6 +6586,8 @@ export const en = {
       noUndo: "Can't be undone",
       revert: "Can be undone with a revert",
       unsent: "Stays in drafts: nothing is sent",
+      /** Code the agent runs, on the computer it works on (its own or a person's paired one). */
+      computer: "Can change files on the computer it works on",
     },
     seeWholeText: "See the whole text",
     requestDetails: "Request details",
@@ -6603,9 +6608,9 @@ export const en = {
       unapproved: "Nobody approved it before its time, so nothing was done.",
     },
     titles: {
-      run_code: "Run {{language}} code",
+      run_code: "Run a command",
       upload_file: "Send {{path}} to the Drive",
-      run_skill_script: "Run script {{path}} of the skill {{skill}}",
+      run_skill_script: "Use the {{skill}} skill",
       post_message: "Post in #{{channel}}",
       request_permission: "Turn on: {{permission}}",
       delete_branches_one: "Delete {{count}} branch in {{repo}}",

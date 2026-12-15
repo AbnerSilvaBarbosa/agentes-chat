@@ -306,13 +306,14 @@ export function useApprovalWhere(a: Approval, title = ""): { card: string | null
   return { ...whereOnCard(place, title, source), target: place ?? source.name };
 }
 
-/** Each warning's mark: a revert's undo, what leaves the arrow out, the rest a flag. */
+/** Each warning's mark: a revert's undo, an arrow out, a computer for code, the rest a flag. */
 const WARNING_ICON: Record<ApprovalWarning, IconName> = {
   production: "flag",
   leaves: "out",
   noUndo: "flag",
   revert: "undo",
   unsent: "archive",
+  computer: "laptop",
 };
 
 /**

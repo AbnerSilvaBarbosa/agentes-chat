@@ -559,6 +559,7 @@ export function RequestCard({
       data-ask-id={ended ? undefined : id}
       data-ask-kind={kind}
       data-ask-mine={mine ? "" : undefined}
+      data-open={open && details ? "" : undefined}
     >
       {inner}
     </div>

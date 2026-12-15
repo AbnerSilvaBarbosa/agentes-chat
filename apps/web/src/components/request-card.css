@@ -443,6 +443,14 @@ html:not([data-pointer]) .rq__more:focus-visible {
   padding: var(--space-3) var(--rq-x);
   border-top: 1px solid var(--line);
 }
+/* An approval's details go on from its words, with no rule over them: its why opens whole where its one line was. */
+.rq[data-ask-kind="approval"] > .rq__details {
+  border-top: 0;
+}
+.rq[data-ask-kind="approval"][data-open] > .rq__why {
+  display: block;
+  color: var(--ink2);
+}
 .rq__item > .rq__details {
   margin: 10px calc(-1 * var(--rq-x)) 0;
 }
@@ -1307,12 +1315,15 @@ html:not([data-pointer]) .rh-intro__preset:focus-visible {
   font-size: 15px;
   line-height: 23px;
 }
+/* "Ver detalhes" follows the words it explains: no rule over it. */
 .rqp__sec--rows {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
   gap: 8px;
-  padding-top: 12px;
+  margin-top: 16px;
+  padding-top: 0;
+  border-top: 0;
 }
 .rqp__sec--rows > .rq__more {
   margin-left: -8px;

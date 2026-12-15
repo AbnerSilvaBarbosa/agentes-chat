@@ -113,7 +113,7 @@ describe("the approval card in a conversation", () => {
     const cards = src("chat/cards.tsx");
     // biome-ignore lint/suspicious/noTemplateCurlyInString: the component's own template, read as source text
     const opens = "onPress: () => router.push(`/approval/${a.id}`)";
-    expect(fn(cards, "ApprovalAsk")).toContain(`see={{ label: t("common.details"), ${opens} }}`);
+    expect(fn(cards, "ApprovalAsk")).toContain(`see={{ label: t("approval.seeDetails"), ${opens} }}`);
     const item = fn(cards, "ApprovalGroupItem");
     // biome-ignore lint/suspicious/noTemplateCurlyInString: the component's own template, read as source text
     expect(item).toContain("onPress={() => router.push(`/approval/${a.id}`)}");
@@ -360,8 +360,8 @@ describe("the approval card in a conversation", () => {
     expect(ask).toContain("mark={where.marked ? <ApprovalMark approval={a} size={WHERE_MARK} bare /> : null}");
     expect(ask.indexOf("<WhereLine")).toBeLessThan(ask.indexOf("{detail}"));
     const details = src("approvals/RequestScreens.tsx");
-    expect(details).toContain("const detail = !a.connector && !a.email ? approvalDetail(a, { t }) : null;");
-    expect(details).toContain("const facts = approvalTable(a, Number.POSITIVE_INFINITY, nameOf, true);");
+    expect(details).toContain("const detail = !a.connector && !a.email && !command ? approvalDetail(a, { t }) : null;");
+    expect(details).toContain("const facts = approvalTable({ ...a, params }, Number.POSITIVE_INFINITY, nameOf, true);");
   });
 
   test("the first line wraps instead of cutting: the name keeps its line, the words go under it whole", () => {

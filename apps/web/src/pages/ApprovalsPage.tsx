@@ -27,6 +27,7 @@ import { approvalWords } from "@agenteschat/client/lib/approval-origin";
 import {
   type ApprovalEffect,
   type ApprovalUndo,
+  approvalCommand,
   approvalEffects,
   approvalTarget,
   approvalText,
@@ -261,16 +262,27 @@ export function ExactAction({
   // An email shows as the email itself (folded in lists, whole in the details).
   if (approval.email) return <EmailLetter email={approval.email} full={!max} />;
   const full = max === undefined;
-  const skip = new Set([without].flat());
+  // A command reads as one block of code in the details; a list keeps its values short.
+  const command = full ? approvalCommand(approval) : null;
+  const skip = new Set([without, command?.keys].flat());
   const params = Object.fromEntries(Object.entries(approval.params ?? {}).filter(([key]) => !skip.has(key)));
   const values = approvalValues({ ...approval, params }, full ? { long: true } : { max });
+  const reads = approvalReadsOnly(approval);
   return (
     <div className="ap-exact">
-      {!bare && (
+      {/* Where it goes through; the app's own tool says nothing there unless it only reads (its id: technical). */}
+      {!bare && (approval.connector || reads) && (
         <div className="ap-exact__via">
           <ConnectorLine approval={approval} />
-          <code className="ac-inlinecode">{approval.tool}</code>
-          {approvalReadsOnly(approval) && <Chip icon="eye">{t("approvals.readsOnly")}</Chip>}
+          {reads && <Chip icon="eye">{t("approvals.readsOnly")}</Chip>}
+        </div>
+      )}
+      {command && (
+        <div className="ap-exact__command">
+          <span>
+            {command.language ? t("approval.commandIn", { language: command.language }) : t("approval.command")}
+          </span>
+          <pre>{sentText(command.code)}</pre>
         </div>
       )}
       {values.length > 0 &&

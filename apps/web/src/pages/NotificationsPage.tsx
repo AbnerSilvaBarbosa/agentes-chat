@@ -636,6 +636,8 @@ function itemWords(t: TFunction, n: AppNotification, dir: Dir, channelName: (id:
  */
 function waitingWords(t: TFunction, n: AppNotification, dir: Dir) {
   if (n.kind === "join_request" || teamWatchOf(n)) return null;
+  // The headline says what the agent wants in words; under it, its why (never the server's English title).
+  if (n.kind === "approval") return n.latest.text || null;
   if (n.kind === "secret_request") return secretNoticeLine(n);
   if (n.kind === "usage_limit") return usageLimitLine(t, n);
   if (deviceNoticeOf(n)) return deviceNoticeLine(t, n);

@@ -312,7 +312,7 @@ function Request({
                 a sheet of their own over this one. */}
             <GroupedRow
               key="details"
-              label={t("approval.requestDetails")}
+              label={t("approval.seeDetails")}
               chevron
               onPress={() => router.push(`/approval-details/${a.id}`)}
             />

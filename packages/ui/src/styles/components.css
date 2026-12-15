@@ -2352,12 +2352,16 @@ html:not([data-pointer]) .ac-msg__time--details:focus-visible {
   min-width: 0;
 }
 /* Inside a message (a stopped reply, a stand-in, a request), it starts where the message's words start, its actions
-   under it from the same edge: only a line standing alone in the conversation is centred. */
-.ac-msg__body > .ac-eventpill {
+   under it from the same edge: only a line standing alone in the conversation is centred. `--start`: one inside a
+   group of a message's lines (what the agent didn't repeat, whom a mention didn't reach). */
+.ac-msg__body > .ac-eventpill,
+.ac-eventpill--start {
   align-items: flex-start;
 }
 .ac-msg__body > .ac-eventpill > .ac-eventpill__frame,
-.ac-msg__body > .ac-eventpill .ac-eventpill__actions {
+.ac-msg__body > .ac-eventpill .ac-eventpill__actions,
+.ac-eventpill--start > .ac-eventpill__frame,
+.ac-eventpill--start .ac-eventpill__actions {
   justify-content: flex-start;
 }
 /* The sentence and its actions on one line while they fit, the actions under it when they don't. */

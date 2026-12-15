@@ -35,7 +35,7 @@ const click = async (el: Element) => {
   await act(async () => fireEvent.click(el));
   await settle(4);
 };
-const seeDetails = (card: HTMLElement) => click(within(card).getByRole("button", { name: "Detalhes do pedido" }));
+const seeDetails = (card: HTMLElement) => click(within(card).getByRole("button", { name: "Ver detalhes" }));
 /**
  * A card's quiet choices, in what "Detalhes" opens (opened first when closed): each one's name, what it covers (its
  * tip) and nothing more.
@@ -82,7 +82,7 @@ describe("Aprovar sempre on a request", () => {
     const foot = card.querySelector(".rq__foot") as HTMLElement;
     expect([...foot.querySelectorAll(":scope > button")].map((b) => b.textContent).slice(1)).toEqual(["Recusar"]);
     expect(foot.querySelector(".ap-more")).toBeNull();
-    expect(within(foot).getByRole("button", { name: "Detalhes do pedido" })).toBeTruthy();
+    expect(within(foot).getByRole("button", { name: "Ver detalhes" })).toBeTruthy();
     expect(foot.querySelector(":scope > p")).toBeNull();
     expect(card.textContent).not.toContain(HINT);
     expect(within(card).queryByRole("button", { name: "Aprovar sempre" })).toBeNull();
@@ -412,7 +412,7 @@ describe("git requests", () => {
     const card = opened();
     expect(card.textContent).toContain("Apagar 7 branches em acme/app");
     // The batch is in the request's details.
-    await click(within(card).getByRole("button", { name: "Detalhes do pedido" }));
+    await click(within(card).getByRole("button", { name: "Ver detalhes" }));
     expect(card.textContent).toContain("old-1, old-2, old-3");
     expect(await entries(card)).not.toContain("Aprovar sempre");
     expect(within(card).getByRole("button", { name: "Aprovar exclusão: segure para confirmar" })).toBeTruthy();
