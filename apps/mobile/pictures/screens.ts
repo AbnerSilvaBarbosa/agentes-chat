@@ -868,6 +868,13 @@ const CALLS: Shot[] = [
     main("chat/[channelId].tsx"),
     `/chat/${ENG_ID}`,
   ),
+  inWorld("bubble-tall-photo")(
+    "Chat",
+    "Conversation",
+    "Tall screenshot with a caption",
+    main("chat/[channelId].tsx"),
+    `/chat/${ENG_ID}`,
+  ),
   inWorld("bubble-files")(
     "Chat",
     "Conversation",

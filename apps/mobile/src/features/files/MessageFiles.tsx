@@ -34,6 +34,7 @@ import {
   fileInfo,
   isLocalPdf,
   isMediaFile,
+  MIN_PHOTO_RATIO,
   makesSmall,
   mediaViewOf,
   singleImageBox,
@@ -351,7 +352,7 @@ function InlineImage({
   siblings,
   showList,
 }: MediaTile & { caption?: FilePosition["align"] }) {
-  const crop = Boolean(position);
+  const inAlbum = Boolean(position);
   const label = [position, detail?.title || file.title].filter(Boolean).join(", ");
   const open = () => openMedia(opens, siblings);
   const cardCorners = useMessageCardCorners();
@@ -368,10 +369,12 @@ function InlineImage({
   // Preserve the image’s own shape as the lightbox grows out of the crop.
   const [drawn, setDrawn] = useState<number | null>(null);
   // The tile the lightbox opens from: the picture it drew grows out of it and lands back in it (`Lightbox`).
+  const ratio = pictureRatio(detail?.content.kind === "file" ? detail.content : null) ?? pictureRatio(file);
+  const crop = inAlbum || (ratio ?? drawn ?? 1) < MIN_PHOTO_RATIO;
   const tileRef = useLightboxTile(lightboxKey(opens), {
     image: source && !failed ? source : null,
-    aspect: drawn ?? pictureRatio(file) ?? (height > 0 ? width / height : null),
-    radius: crop ? 0 : BUBBLE_RADIUS,
+    aspect: drawn ?? ratio ?? (height > 0 ? width / height : null),
+    radius: inAlbum ? 0 : BUBBLE_RADIUS,
     contain: !crop,
   });
   return (
@@ -386,7 +389,7 @@ function InlineImage({
           accessibilityHint={showList ? undefined : t("mobile.files.openImage")}
           style={[
             { width, height, backgroundColor: c.sunken },
-            !crop && [
+            !inAlbum && [
               styles.shot,
               { borderColor: c.line2 },
               caption ? bubbleCorners("start", caption === "end") : cardCorners,

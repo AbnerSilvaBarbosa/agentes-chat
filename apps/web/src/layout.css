@@ -1527,8 +1527,9 @@ html:not([data-pointer]) .member-row--add:focus-visible {
    Each a cover on top (what it holds, drawn small: a document's start, a table's first rows, a change's files, a
    diagram, a page) and its name with its kind and size under it. One surface: a hairline and the cut corner, nothing
    raised inside. A picture is only its cover, its name and size in its tip. Alone on its message a tile is wider; a
-   picture alone shows whole. */
+   tall photo is cropped to a portrait preview. */
 .artifact-cards {
+  --album-height: 0.84;
   display: flex;
   flex-wrap: wrap;
   align-items: flex-start;
@@ -1664,7 +1665,7 @@ html:not([data-pointer]) .artifact-tile__open:focus-visible {
   color: var(--faint);
   overflow-wrap: anywhere;
 }
-/* Download and More over the cover's corner on hover (always shown on touch). */
+/* Download and More over the cover's corner on hover. A touch screen keeps them on file cards. */
 .artifact-tile__acts {
   position: absolute;
   top: 8px;
@@ -1929,19 +1930,24 @@ html:not([data-pointer]) .artifact-tile__open:focus-visible {
   z-index: 1;
   border-radius: inherit;
 }
-/* A picture alone on its message: whole inside the lone tile's box. Its own proportions are known only once it
-   decodes, and a tile that took them then would move every row under it. */
-.artifact-cards > .artifact-tile[data-media]:only-child .artifact-tile__picture img {
+/* Old messages without dimensions keep their reserved box when the image decodes. */
+.artifact-cards > .artifact-tile[data-media]:not([data-ratio]):only-child .artifact-tile__picture img {
   object-fit: contain;
 }
-/* A picture alone whose size the server read (`data-ratio`, before its details load too): its own proportions, up to
-   400px wide and 440px high, from the first paint. Lengths only, as above. */
+/* Fit one picture in a full album's space, including on a narrow phone. The portrait crop for long screenshots
+   belongs to the preview. The viewer still has the whole picture. */
+.artifact-cards:has(> .artifact-tile[data-ratio]:only-child),
+.artifact-cards[data-album] {
+  width: 400px;
+  max-width: min(100%, var(--msg-card-w));
+}
 .artifact-cards > .artifact-tile[data-ratio]:only-child {
-  --tile-w: min(400px, calc(440px * var(--ratio)));
+  --preview-ratio: max(0.75, var(--ratio));
+  --tile-w: min(100%, calc(100% * var(--album-height) * var(--preview-ratio)));
 }
 .artifact-cards > .artifact-tile[data-ratio]:only-child .artifact-tile__cover {
   height: auto;
-  aspect-ratio: var(--ratio);
+  aspect-ratio: var(--preview-ratio);
 }
 /* A picture fetched after its tile showed (one just made or sent) comes into focus; one read again from the cache is
    simply there. */
@@ -2092,9 +2098,7 @@ html:not([data-pointer]) .artifact-tile__open:focus-visible {
 /* The whole album has one silhouette. The message reserves its final height before any photo loads. */
 .artifact-cards[data-album] {
   display: grid;
-  width: 400px;
-  max-width: min(100%, var(--msg-card-w));
-  aspect-ratio: 100 / 84;
+  aspect-ratio: 1 / var(--album-height);
   grid-template-columns: repeat(2, minmax(0, 1fr));
   grid-template-rows: repeat(2, minmax(0, 1fr));
   align-items: stretch;
@@ -2141,7 +2145,7 @@ html:not([data-pointer]) .artifact-cards[data-album] .artifact-tile__open:focus-
 }
 /* A tap opens the picture. A long press brings its context menu. Keep the keyboard actions when focused. */
 @media (hover: none) {
-  .artifact-cards[data-album] .artifact-tile:not(:has(:focus-visible, [data-state="open"])) .artifact-tile__acts {
+  .artifact-cards .artifact-tile[data-media]:not(:has(:focus-visible, [data-state="open"])) .artifact-tile__acts {
     pointer-events: none;
     opacity: 0;
   }

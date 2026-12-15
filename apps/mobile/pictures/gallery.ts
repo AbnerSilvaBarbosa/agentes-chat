@@ -32,7 +32,7 @@ export async function drawGallery(api: ApiClient, { pictures, note }: NonNullabl
   const ids: Record<string, string> = {};
   for (const [key, source] of Object.entries(pictures)) {
     const svg = Skia.SVG.MakeFromString(source);
-    const surface = Skia.Surface.MakeOffscreen(720, 450);
+    const surface = svg && Skia.Surface.MakeOffscreen(svg.width(), svg.height());
     if (!svg || !surface) throw new Error(`Could not draw ${key}`);
     surface.getCanvas().drawSvg(svg);
     const bytes = surface.makeImageSnapshot().encodeToBytes();

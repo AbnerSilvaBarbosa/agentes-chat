@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, waitFor, within } from "storybook/test";
 import type { FakeState } from "../../test/fake-api";
 import { ADA_ID, ENG_ID, ORG_ID, screen, storyI18n } from "../app";
-import { albumConversation, coverNotes, views } from "./album";
+import { albumConversation, coverNotes, report, tallPhotoConversation, views } from "./album";
 import { groupedMessages } from "./grouped";
 import { said } from "./said";
 
@@ -330,9 +330,10 @@ export const GroupedMessages: StoryObj = {
   tags: ["mid-width", "long-text"],
 };
 
-function photoAlbum(view: "small" | "mixed" | "list") {
+function photoAlbum(view: "small" | "mixed" | "list" | "tall") {
   return screen(`/org/${ORG_ID}/c/${ENG_ID}`, {
     state(state) {
+      if (view === "tall") return tallPhotoConversation(state);
       albumConversation(state);
       // Each example fits the viewport, including the pair at the start of the conversation.
       state.messages = state.messages.filter(
@@ -343,7 +344,7 @@ function photoAlbum(view: "small" | "mixed" | "list") {
     prepare: async (api) => {
       const urls = new Map<string, string>();
       const ids = new Map<string, string>();
-      for (const [key, svg] of Object.entries(views)) {
+      for (const [key, svg] of Object.entries(view === "tall" ? report : views)) {
         const picture = new Image();
         picture.src = `data:image/svg+xml;base64,${btoa(svg)}`;
         await picture.decode();
@@ -372,6 +373,22 @@ function photoAlbum(view: "small" | "mixed" | "list") {
       api.artifacts.fileBlob = (org, key, version) => fileBlob(org, ids.get(key) ?? key, version);
     },
     play: async (context) => {
+      if (view === "tall") {
+        await expect(await within(document.body).findByText("All twelve months")).toBeVisible();
+        await waitFor(async () => {
+          const photo = document.querySelector<HTMLImageElement>(".artifact-tile__picture img");
+          const column = photo?.closest(".artifact-cards");
+          if (!photo || !column) throw new Error("Missing the tall report");
+          await photo.decode();
+          const box = photo.getBoundingClientRect();
+          await expect(photo.naturalHeight).toBe(8 * photo.naturalWidth);
+          await expect(box.height).toBeGreaterThan(0);
+          await expect(box.height).toBeLessThanOrEqual(column.getBoundingClientRect().width * 0.84 + 1);
+          await expect(box.width / box.height).toBeCloseTo(0.75, 2);
+          await expect(getComputedStyle(photo).objectFit).toBe("cover");
+        });
+        return;
+      }
       if (view === "small") {
         await expect(await within(document.body).findByText("My three favorites")).toBeVisible();
         await waitFor(
@@ -406,3 +423,4 @@ function photoAlbum(view: "small" | "mixed" | "list") {
 export const PhotoAlbums: StoryObj = photoAlbum("small");
 export const MixedAlbum: StoryObj = photoAlbum("mixed");
 export const AlbumContents: StoryObj = photoAlbum("list");
+export const TallPhoto: StoryObj = photoAlbum("tall");

@@ -10,6 +10,7 @@ import {
 } from "@agenteschat/client/lib/files";
 import { filePath } from "@agenteschat/client/lib/message-links";
 import { type LiveScreen, liveRoute, opensLive, type PhoneLiveKind } from "../live-files/routes";
+import { albumHeight } from "./mosaic";
 
 /**
  * Files on a message: which ones show as pictures, the card's tile and
@@ -243,33 +244,34 @@ export const videoHeight = (width: number) => Math.round((width * 9) / 16);
 /** A lone picture's height for `width`: one box (4:3), the picture whole inside it, for the video's reason. */
 export const singleImageHeight = (width: number) => Math.round(width * 0.75);
 
-/** The tallest a lone picture of known shape gets (a portrait one narrows to fit). */
-export const MAX_PICTURE_HEIGHT = 400;
+/** Keep a long screenshot wide enough to recognise. Only the preview uses this crop. */
+export const MIN_PHOTO_RATIO = 3 / 4;
+
+function fitBox(width: number, maxHeight: number, ratio: number) {
+  const height = Math.round(width / ratio);
+  return height <= maxHeight ? { width, height } : { width: Math.round(maxHeight * ratio), height: maxHeight };
+}
 
 /**
- * A lone picture's box at most `width` wide: in its own proportions when its size is known (`ratio`, as the web's
- * `[data-ratio]` tile), no taller than `MAX_PICTURE_HEIGHT`; else the one 4:3 box.
+ * A lone photo fits inside the space of a four-tile album, even in a narrow reply. Keep the same frame while
+ * uploading and once sent. Older messages with no dimensions reserve a 4:3 box before decoding.
  */
 export function singleImageBox(
   width: number,
   ratio: number | undefined,
   bubbled = false,
 ): { width: number; height: number } {
-  // Leave room around a picture in the stream, with the same proportions on the way up and once sent.
-  if (bubbled) width = Math.min(width, 240);
-  if (!ratio) return { width, height: singleImageHeight(width) };
-  const height = Math.round(width / ratio);
-  return height <= MAX_PICTURE_HEIGHT
-    ? { width, height }
-    : { width: Math.round(MAX_PICTURE_HEIGHT * ratio), height: MAX_PICTURE_HEIGHT };
+  const available = bubbled ? Math.min(width, 240) : width;
+  if (!ratio) return { width: available, height: singleImageHeight(available) };
+  return fitBox(available, albumHeight(width), Math.max(MIN_PHOTO_RATIO, ratio));
 }
 
 /**
- * A video's box for `width` in a message, set before it loads: its own shape when the server read its size (a lone
- * picture's box, an upright one narrowed to fit), else 16:9 (`videoHeight`).
+ * A standalone video plays in place with its entire frame visible, up to 400 points tall. Without dimensions
+ * reserve a 16:9 player.
  */
 export const videoBox = (width: number, ratio: number | undefined) =>
-  ratio ? singleImageBox(width, ratio) : { width, height: videoHeight(width) };
+  ratio ? fitBox(width, 400, ratio) : { width, height: videoHeight(width) };
 
 /** The widths the server makes a picture small to for a tile (`thumbUrl`; its 96 is for faces). */
 export type TileWidth = 480 | 960;

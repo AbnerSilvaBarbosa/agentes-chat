@@ -1,5 +1,5 @@
 import type { Approval } from "@agenteschat/client";
-import { albumConversation, coverNotes, views } from "../../web/stories/chat/album";
+import { albumConversation, coverNotes, report, tallPhotoConversation, views } from "../../web/stories/chat/album";
 import { lineOf } from "../../web/stories/chat/open-page";
 import { ADA_ID, ENG_ID, type FakeState, withChatPrefs } from "../../web/test/fake-api";
 import type { World } from "./worlds";
@@ -94,4 +94,10 @@ export const bubbleAlbum: World = {
   signedIn: true,
   gallery: { pictures: views, note: coverNotes },
   state: albumConversation,
+};
+
+export const bubbleTallPhoto: World = {
+  signedIn: true,
+  gallery: { pictures: report },
+  state: tallPhotoConversation,
 };

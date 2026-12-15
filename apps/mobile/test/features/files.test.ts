@@ -5,6 +5,7 @@ import type { ArtifactDetail } from "@agenteschat/client";
 import { filesShown, messageAlbum } from "@agenteschat/client/lib/artifacts";
 import { pictureRatio } from "@agenteschat/client/lib/files";
 import { tileWidth } from "../../src/features/chat/attachment-size";
+import { localRatio } from "../../src/features/files/local-files";
 import {
   decodeFileList,
   driveWebUrl,
@@ -33,6 +34,7 @@ import {
   whereKnown,
   withExtension,
 } from "../../src/features/files/logic";
+import { albumLayout } from "../../src/features/files/mosaic";
 import {
   awaySpeed,
   DISMISS_DISTANCE,
@@ -205,10 +207,10 @@ describe("pictures in a message", () => {
     expect(photoCaption([], [])).toBe(false);
   });
 
-  test("the bubble picture fits the column and keeps its shape at both limits", () => {
+  test("the bubble picture fits the column before and after the send", () => {
     expect(singleImageBox(298, 1.6, true)).toEqual({ width: 240, height: 150 });
     expect(singleImageBox(192, 1.6, true)).toEqual({ width: 192, height: 120 });
-    expect(singleImageBox(298, 0.25, true)).toEqual({ width: 100, height: 400 });
+    expect(singleImageBox(298, 0.25, true)).toEqual({ width: 188, height: 250 });
     expect(singleImageBox(298, undefined, true)).toEqual({ width: 240, height: 180 });
   });
 
@@ -225,12 +227,24 @@ describe("pictures in a message", () => {
     expect(singleImageBox(300, undefined)).toEqual({ width: 300, height: 225 });
   });
 
-  test("one whose size the server read has its own shape from the first frame, no taller than 400", () => {
-    expect(singleImageBox(300, pictureRatio({ width: 1024, height: 1024 }))).toEqual({ width: 300, height: 300 });
+  test("squares and landscapes keep their own shape within the space of one album", () => {
+    expect(singleImageBox(300, pictureRatio({ width: 1024, height: 1024 }))).toEqual({ width: 252, height: 252 });
     expect(singleImageBox(300, pictureRatio({ width: 1536, height: 1024 }))).toEqual({ width: 300, height: 200 });
-    // A portrait one narrows to stay 400 high.
-    expect(singleImageBox(300, pictureRatio({ width: 1024, height: 1536 }))).toEqual({ width: 267, height: 400 });
     expect(pictureRatio({ width: 1024 })).toBeUndefined();
+  });
+
+  test("a long screenshot fills a portrait crop no taller than an album, even in a narrow reply", () => {
+    for (const width of [160, 241.5, 298, 300]) {
+      const album = albumLayout(4, width);
+      for (const bubble of [false, true]) {
+        for (const height of [1440, 1920, 7200, 32000]) {
+          const file = { width: 1080, height };
+          const preview = singleImageBox(width, pictureRatio(file), bubble);
+          expect(preview).toEqual({ width: Math.round(album.height * 0.75), height: album.height });
+          expect(singleImageBox(width, localRatio(file), bubble)).toEqual(preview);
+        }
+      }
+    }
   });
 });
 
