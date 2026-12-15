@@ -140,6 +140,12 @@ describe("moving through a PDF", () => {
     expect(pageTarget(sheets, 2, 400, 0.9)?.offset).toBe(636 + 750 + PDF_GAP - 400);
     expect(pageTarget(sheets, 0, 400, 0)?.offset).toBe(0);
   });
+  test("a second tap steps from the requested page during an animated jump, until manual scrolling resumes", () => {
+    const target = { index: 1, offset: 349, moving: true };
+    expect(readingPage(sheets, 25, 400, target)).toBe(1);
+    expect(readingPage(sheets, 25, 400, { ...target, moving: false })).toBe(0);
+    expect(readingPage(sheets, 25, 400, null)).toBe(0);
+  });
   test("page buttons keep working when multiple pages fit at the same offset", () => {
     const short = pdfLayout(Array(3).fill({ width: 600, height: 200 }), 300);
     for (const page of [0, 1, 2, 1, 0]) {

@@ -28,7 +28,7 @@ import { LoadFailed } from "../shared/FirstUse";
 import { useColors, useMeId, useOrgId } from "../shared/hooks";
 import { pdfCopyKey, viewerToolbar } from "./logic";
 import { PageBones } from "./PageBones";
-import { PDF_GAP, type PdfSheet, type PdfTarget, pageTarget, pdfLayout, readablePages, readingPage } from "./pdf";
+import { PDF_GAP, type PdfLanding, type PdfSheet, pageTarget, pdfLayout, readablePages, readingPage } from "./pdf";
 import { usePdfCopy } from "./pdf-preview";
 
 /**
@@ -94,11 +94,12 @@ export function PdfPages({ detail, talkFile }: { detail: ArtifactDetail; talkFil
   const list = useRef<FlatList<PdfSheet>>(null);
   const [index, setIndex] = useState(0);
   const [viewport, setViewport] = useState(0);
-  const landing = useRef<PdfTarget | null>(null);
+  const landing = useRef<PdfLanding | null>(null);
+  const offset = useRef(0);
   const turn = (to: number, markY?: number) => {
     const target = pageTarget(sheets, to, viewport, markY);
     if (!target) return;
-    landing.current = target;
+    landing.current = { ...target, moving: !reduced && Math.abs(offset.current - target.offset) >= 1 };
     setIndex(to);
     list.current?.scrollToOffset({ offset: target.offset, animated: !reduced });
   };
@@ -127,9 +128,11 @@ export function PdfPages({ detail, talkFile }: { detail: ArtifactDetail; talkFil
         }}
         scrollEventThrottle={64}
         onScroll={({ nativeEvent }) => {
-          setIndex(
-            readingPage(sheets, nativeEvent.contentOffset.y, nativeEvent.layoutMeasurement.height, landing.current),
-          );
+          const y = nativeEvent.contentOffset.y;
+          offset.current = y;
+          const target = landing.current;
+          if (target && Math.abs(y - target.offset) < 1) target.moving = false;
+          setIndex(readingPage(sheets, y, nativeEvent.layoutMeasurement.height, target));
         }}
         keyExtractor={(_, i) => String(i)}
         style={[styles.fill, { backgroundColor: c.grouped }]}

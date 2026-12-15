@@ -34,10 +34,11 @@ export function readingPage(
   layout: readonly PdfSheet[],
   y: number,
   viewport: number,
-  target?: PdfTarget | null,
+  target?: PdfLanding | null,
 ): number {
-  // Several sheets may fit at the same scroll position. Keep an explicit choice at that position.
-  if (target && Math.abs(y - target.offset) < 1) return target.index;
+  // A second tap steps from the destination even while the first jump is still animating.
+  // Several short sheets may also share the same final scroll position.
+  if (target && (target.moving || Math.abs(y - target.offset) < 1)) return target.index;
   const last = layout.at(-1);
   if (!last || y <= 0) return 0;
   if (y + viewport >= last.offset + last.length - 1) return last.index;
@@ -53,6 +54,7 @@ export function readingPage(
 }
 
 export type PdfTarget = Pick<PdfSheet, "index" | "offset">;
+export type PdfLanding = PdfTarget & { moving?: boolean };
 
 /** Show a small page whole. Start a tall one at the top, or bring its comment's exact spot into view. */
 export function pageTarget(
