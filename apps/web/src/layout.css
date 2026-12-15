@@ -12780,10 +12780,11 @@ html:not([data-pointer]) .channel-perms__target:focus-visible {
   opacity: 1;
   pointer-events: auto;
 }
-.sidebar:not([data-rail="true"])
-  .sidebar__row[data-acts]:is(:hover, :focus-within, :has([data-state="open"]))
-  > .sidebar__item
-  > :is(.sidebar__item-meta, .sidebar__unread) {
+/* Keep the focus selector separate on deeper descendants. In WebKit a nested :focus-within
+   there can invalidate the whole workspace every time the composer gets focus. */
+.sidebar:not([data-rail="true"]) .sidebar__row[data-acts]:hover > .sidebar__item > :is(.sidebar__item-meta, .sidebar__unread),
+.sidebar:not([data-rail="true"]) .sidebar__row[data-acts]:focus-within > .sidebar__item > :is(.sidebar__item-meta, .sidebar__unread),
+.sidebar:not([data-rail="true"]) .sidebar__row[data-acts]:has([data-state="open"]) > .sidebar__item > :is(.sidebar__item-meta, .sidebar__unread) {
   visibility: hidden;
 }
 /* The name and role run the row's width, so the buttons (`data-acts`: how many) get their own room instead of
@@ -15493,10 +15494,9 @@ html:not([data-pointer]) .sidebar__tile:focus-visible {
   > .sidebar__item:is(.sidebar__item--line, .sidebar__item--lines) {
   padding-right: 8px;
 }
-.sidebar:not([data-rail="true"])
-  .sidebar__row[data-acts]:is(:hover, :focus-within, :has([data-state="open"]))
-  > .sidebar__item
-  .sidebar__unread {
+.sidebar:not([data-rail="true"]) .sidebar__row[data-acts]:hover > .sidebar__item .sidebar__unread,
+.sidebar:not([data-rail="true"]) .sidebar__row[data-acts]:focus-within > .sidebar__item .sidebar__unread,
+.sidebar:not([data-rail="true"]) .sidebar__row[data-acts]:has([data-state="open"]) > .sidebar__item .sidebar__unread {
   visibility: hidden;
 }
 /*
@@ -15508,7 +15508,10 @@ html:not([data-pointer]) .sidebar__tile:focus-visible {
   .sidebar__time {
     visibility: hidden;
   }
-  :is(.sidebar__item:is(:hover, :focus-visible), .sidebar__row:is(:hover, :focus-within)) .sidebar__time {
+  .sidebar__item:hover .sidebar__time,
+  .sidebar__item:focus-visible .sidebar__time,
+  .sidebar__row:hover .sidebar__time,
+  .sidebar__row:focus-within .sidebar__time {
     visibility: visible;
   }
 }
@@ -15517,10 +15520,9 @@ html:not([data-pointer]) .sidebar__tile:focus-visible {
 .sidebar:not([data-rail="true"]) .sidebar__row:has(> .sidebar__item--lines) > .sidebar__row-acts {
   top: calc(100% - 16px);
 }
-.sidebar:not([data-rail="true"])
-  .sidebar__row[data-acts]:is(:hover, :focus-within, :has([data-state="open"]))
-  > .sidebar__item--lines
-  .sidebar__lines-sub {
+.sidebar:not([data-rail="true"]) .sidebar__row[data-acts]:hover > .sidebar__item--lines .sidebar__lines-sub,
+.sidebar:not([data-rail="true"]) .sidebar__row[data-acts]:focus-within > .sidebar__item--lines .sidebar__lines-sub,
+.sidebar:not([data-rail="true"]) .sidebar__row[data-acts]:has([data-state="open"]) > .sidebar__item--lines .sidebar__lines-sub {
   padding-right: calc(var(--acts-room, 32px) - 8px);
 }
 .sidebar[data-layout="column"] .sidebar__item > .ac-avatar--sm {
