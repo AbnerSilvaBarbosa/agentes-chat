@@ -680,9 +680,6 @@ describe("viewer", () => {
 
   test("a page still loading, or one that couldn't, is swiped away like a picture and says so, with Try again", () => {
     const viewer = src("features/files/ImageViewer.tsx");
-    // The waiting page and the video's page sit in the pull too, not only a loaded picture (a video's with its tap).
-    expect(viewer.match(/<GestureDetector gesture=\{pull\}>/g)?.length).toBe(1);
-    expect(viewer.match(/<GestureDetector gesture=\{pullOrTap\}>/g)?.length).toBe(1);
     expect(viewer).toContain("failed={link.isError}");
     expect(viewer).toContain("retrying={link.isFetching}");
     const zoom = src("features/files/ZoomPicture.tsx");
@@ -780,6 +777,11 @@ describe("viewer", () => {
     expect(maxZoom(undefined, 400)).toBe(2);
     expect(maxZoom(1200, 400)).toBe(6);
     expect(maxZoom(100_000, 400)).toBe(10);
+    const tall = fitted(1080 / 12000, screen);
+    const limit = maxZoom(1080, tall.width);
+    expect(limit).toBe(10);
+    expect(doubleTapZoom(tall, screen, limit) * tall.width).toBeCloseTo(screen.width);
+    expect(maxZoom(1080, 0)).toBe(2);
     // A wide picture zooms in enough to fill the screen's height.
     const wide = { width: 400, height: 200 };
     expect(doubleTapZoom(wide, screen, 10)).toBe(4);

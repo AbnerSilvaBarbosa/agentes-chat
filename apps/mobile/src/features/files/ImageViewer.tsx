@@ -39,6 +39,7 @@ import Animated, {
 } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { scheduleOnRN } from "react-native-worklets";
+import { useScreenReaderOn } from "@/lib/screen-reader";
 import {
   CHROME_MAX_SCALE,
   haptics,
@@ -96,7 +97,8 @@ export function useViewerControls() {
   const onZoom = useCallback((now: boolean) => update(now ? "zoom" : "fit"), []);
   const onTap = useCallback(() => update("tap"), []);
   const setChrome = useCallback((visible: boolean) => update(visible ? "show" : "hide"), []);
-  return { chrome, zoomed, onTap, onZoom, onPage, setChrome };
+  const reader = useScreenReaderOn();
+  return { chrome: chrome || reader, zoomed, onTap, onZoom, onPage, setChrome };
 }
 
 /**
@@ -221,14 +223,14 @@ function Viewer({
     else openTalk({ selection: null });
   }, [media, talkFile, pins, openTalk]);
 
-  // The side buttons: the pager slides there, as a swipe would.
+  // The toolbar arrows page through the same gallery as a swipe.
   const turn = (to: number) => {
     if (reducedMotion) pager.current?.setPageWithoutAnimation(to);
     else pager.current?.setPage(to);
   };
 
   return (
-    <View style={styles.screen}>
+    <View style={styles.screen} onAccessibilityEscape={close}>
       <StatusBar style="light" hidden={!chrome} animated />
       {/* Black under the pages: a screen of the stack, nothing of the one under it shows through as it is pulled. */}
       <View style={[StyleSheet.absoluteFill, styles.black]} />
@@ -479,9 +481,9 @@ function Page({
       transform: [{ translateX: at.x }, { translateY: at.y + away.value }, { scale: at.scale }],
     };
   });
-  // A video's page: a tap goes to its player (`ViewerVideo`: the controls, then pause), else the bars come and go.
+  // Taps toggle the controls even while waiting for a link or recovering from a load error.
   const videoTap = useRef<(() => void) | null>(null);
-  const tappedVideo = useCallback(() => {
+  const tapPage = useCallback(() => {
     if (videoTap.current) videoTap.current();
     else onTap();
   }, [onTap]);
@@ -490,7 +492,7 @@ function Page({
     onDeactivate: (e) => {
       "worklet";
       if (e.canceled || leaving.value) return;
-      scheduleOnRN(tappedVideo);
+      scheduleOnRN(tapPage);
     },
   });
   // A finger that moves first is the pull; one lifted before it moved, the tap.
@@ -543,7 +545,7 @@ function Page({
           cacheKey={key}
           screen={screen}
           pull={pull}
-          enabled={!paging}
+          enabled={active && !paging}
           active={active}
           onTap={tapped}
           onLongPress={active ? held : undefined}
@@ -559,7 +561,7 @@ function Page({
           }
         />
       ) : (
-        <GestureDetector gesture={pull}>
+        <GestureDetector gesture={pullOrTap}>
           <View style={screen} collapsable={false}>
             <PageWait
               failed={picture.failed}

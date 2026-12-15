@@ -407,7 +407,13 @@ function LightboxView({
   const full = useMemo(() => ({ x: 0, y: 0, width: screen.width, height: screen.height }), [screen]);
 
   return (
-    <Animated.View style={[StyleSheet.absoluteFill, showing]} pointerEvents={hidden ? "none" : "box-none"}>
+    <Animated.View
+      style={[StyleSheet.absoluteFill, showing]}
+      pointerEvents={hidden ? "none" : "box-none"}
+      onAccessibilityEscape={requestClose}
+      accessibilityElementsHidden={hidden}
+      importantForAccessibility={hidden ? "no-hide-descendants" : "auto"}
+    >
       {hidden ? null : <StatusBar style="light" hidden={!chrome} animated />}
       <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, styles.black, backdrop]} />
       <PagerView
@@ -650,9 +656,9 @@ function Page({
       pullY.value = withSpring(0, { ...BACK_SPRING, velocity: e.canceled ? 0 : e.velocityY });
     },
   });
-  // A video's page: a tap goes to its player (`ViewerVideo`: the controls, then pause), else the bars come and go.
+  // Taps toggle the controls even while waiting for a link or recovering from a load error.
   const videoTap = useRef<(() => void) | null>(null);
-  const tappedVideo = useCallback(() => {
+  const tapPage = useCallback(() => {
     if (videoTap.current) videoTap.current();
     else onTap();
   }, [onTap]);
@@ -661,7 +667,7 @@ function Page({
     onDeactivate: (e) => {
       "worklet";
       if (e.canceled || closing.value) return;
-      scheduleOnRN(tappedVideo);
+      scheduleOnRN(tapPage);
     },
   });
   // A finger that moves first is the pull; one lifted before it moved, the tap.
@@ -815,7 +821,7 @@ function Page({
               screen={screen}
               pull={pull}
               pictureStyle={resting}
-              enabled={!paging}
+              enabled={active && !paging}
               active={active}
               onTap={tapped}
               onLongPress={active ? held : undefined}
@@ -831,7 +837,7 @@ function Page({
               }
             />
           ) : (
-            <GestureDetector gesture={pull}>
+            <GestureDetector gesture={pullOrTap}>
               <View style={StyleSheet.absoluteFill} collapsable={false}>
                 <Animated.View style={[StyleSheet.absoluteFill, resting]}>
                   <PageWait
