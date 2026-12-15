@@ -1,6 +1,6 @@
 import react from "@vitejs/plugin-react";
 import { defineConfig } from "vite";
-import { desktopLanguages } from "./vite-shared-strings";
+import { desktopLanguages } from "./vite-shared-strings.ts";
 
 // The desktop app's web view (ADR 0036). `bun run dev` serves it in a normal browser against the fake
 // runner (src/dev/fake-runner.ts); inside Tauri the same bundle talks to the real runners through the

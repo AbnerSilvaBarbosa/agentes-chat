@@ -3,8 +3,8 @@ import babel from "@rolldown/plugin-babel";
 import { tanstackRouter } from "@tanstack/router-plugin/vite";
 import react, { reactCompilerPreset } from "@vitejs/plugin-react";
 import { defineConfig, normalizePath } from "vite";
-import { preloadLocale } from "./vite-locale-preload";
-import { workspaceChunks } from "./vite-workspace-chunks";
+import { preloadLocale } from "./vite-locale-preload.ts";
+import { workspaceChunks } from "./vite-workspace-chunks.ts";
 
 const page = (file: string) => normalizePath(fileURLToPath(new URL(file, import.meta.url)));
 const standalone = {
