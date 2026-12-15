@@ -5,6 +5,7 @@ import { atRule, builtCss, declarations, rules, topLevel } from "./built-css";
 const SHEETS = [
   "src/styles.css",
   "src/components/agent-actions.css",
+  "src/components/artifacts/attachment-tiles.css",
   "src/components/blocks/blocks.css",
   "src/components/browser/browser.css",
   "src/components/chat-notices.css",
