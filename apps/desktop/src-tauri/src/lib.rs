@@ -396,8 +396,11 @@ fn relaunch_args(args: impl Iterator<Item = String>, reopened: bool) -> Vec<Stri
 }
 
 #[tauri::command]
-fn runners_list(runners: tauri::State<'_, Runners>) -> Vec<RunnerInfo> {
-    runners.list()
+async fn runners_list(app: AppHandle) -> Result<Vec<RunnerInfo>, String> {
+    // Spawning a child and writing its stdin can briefly hold the map lock. Never wait for it on the UI thread.
+    tauri::async_runtime::spawn_blocking(move || app.state::<Runners>().list())
+        .await
+        .map_err(|e| e.to_string())
 }
 
 /// Off the main thread: writing to a busy runner's stdin pipe must never stall the UI thread.
@@ -980,10 +983,10 @@ pub fn run() {
             {
                 let handle = handle.clone();
                 tauri::async_runtime::spawn_blocking(move || {
-                    handle.state::<Runners>().start_all(&handle);
+                    handle.state::<Runners>().rescan(&handle);
+                    host_sync::start(&handle);
                 });
             }
-            host_sync::start(&handle);
             // Every server's workspaces, for the site's menu and Preferences (ADR 0154).
             workspaces::start(&handle);
             main_window::stop_from_notices(&handle);

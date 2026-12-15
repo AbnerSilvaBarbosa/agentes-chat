@@ -12,7 +12,7 @@ use std::collections::BTreeMap;
 use std::fs;
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::Mutex;
+use std::sync::{Mutex, Once};
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 use serde::{Deserialize, Serialize};
@@ -72,6 +72,7 @@ struct Runner {
 #[derive(Default)]
 pub struct Runners {
     inner: Mutex<BTreeMap<String, Runner>>,
+    prepared: Once,
     quitting: AtomicBool,
     shut_down: AtomicBool,
 }
@@ -163,13 +164,9 @@ impl Runners {
             .collect()
     }
 
-    /// Finds the homes on disk and starts one runner for each of the app's own (before any runs, attempts that
-    /// never finished signing in go).
-    pub fn start_all(&self, app: &AppHandle) {
-        if let Ok(root) = orgs_root(app) {
-            drop_unpaired(&root);
-        }
-        self.rescan(app);
+    /// Startup runs in the background. Finish its cleanup before a new pairing can create a still-empty home.
+    fn prepare(&self, root: &std::path::Path) {
+        self.prepared.call_once(|| drop_unpaired(root));
     }
 
     /// Runs the homes of the app's on disk: the runner of each one that isn't running yet starts (new homes of
@@ -180,6 +177,7 @@ impl Runners {
             return;
         }
         let Ok(root) = orgs_root(app) else { return };
+        self.prepare(&root);
         let own = crate::local_server::answering_loopback(app);
         let homes = app_homes(&root, own.as_deref());
         let gone: Vec<String> = {
@@ -227,6 +225,7 @@ impl Runners {
     /// A new, empty home (the caller then sends `pair.start`).
     pub fn add(&self, app: &AppHandle) -> Result<String, String> {
         let root = orgs_root(app)?;
+        self.prepare(&root);
         let id = new_id();
         let dir = root.join(&id);
         make_private_dir(&root)?;
@@ -239,6 +238,9 @@ impl Runners {
     pub fn spawn(&self, app: &AppHandle, home_id: &str) -> Result<(), String> {
         {
             let mut map = self.lock();
+            if self.is_quitting() {
+                return Err("quitting".into());
+            }
             let runner = map.get_mut(home_id).ok_or("unknown home")?;
             if runner.child.is_some() {
                 return Ok(());
@@ -625,6 +627,19 @@ fn paired_home(dir: &std::path::Path) -> bool {
 mod tests {
     use super::{app_homes, delivery, drop_unpaired, host_homes_in, no_longer_ours, Delivery, LineSplitter};
     use std::path::PathBuf;
+
+    #[test]
+    fn an_early_pairing_survives_the_startup_scan() {
+        let root = std::env::temp_dir().join(format!("agentes-pairing-{}", std::process::id()));
+        let runners = super::Runners::default();
+        std::fs::create_dir_all(root.join("abandoned")).unwrap();
+        runners.prepare(&root);
+        assert!(!root.join("abandoned").exists());
+        std::fs::create_dir_all(root.join("pairing")).unwrap();
+        runners.prepare(&root);
+        assert!(root.join("pairing").exists());
+        std::fs::remove_dir_all(root).unwrap();
+    }
 
     #[test]
     fn no_homes_no_runner_and_a_terminal_install_s_homes_left_alone() {
