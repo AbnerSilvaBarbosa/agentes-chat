@@ -1,5 +1,6 @@
 import type { CallRecapCard, CallView, Message } from "@agenteschat/client";
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { userEvent, within } from "storybook/test";
 import { type FakeState, seedDm } from "../../test/fake-api";
 import { type FakeRoom, fakeVoiceCalls } from "../../test/fakes/calls";
 import { ADA_ID, ATLAS_ID, ENG_ID, GENERAL_ID, goTo, NOW, ORG_ID, screen, serverSays } from "../app";
@@ -89,14 +90,69 @@ export const AgentJoining: StoryObj = screen(ENG, {
   play: async () => press("Join"),
 });
 
-/** Invite an agent: the agents not in the call yet. */
-export const InviteAgent: StoryObj = screen(ENG, {
-  state: standup(),
+/** More agents for "Invite an agent": a long name and role among them, as Ada's but their own. */
+const moreAgents = (s: FakeState) => {
+  const ada = s.agents.find((a) => a.id === ADA_ID);
+  if (!ada) return;
+  const more = [
+    ["Bea", "Support"],
+    ["Caio", "Sales"],
+    ["Dara", "Research"],
+    ["Maximiliano Bartholomew Fitzgerald", "Customer support for the enterprise accounts in Europe and Asia"],
+  ] as const;
+  more.forEach(([name, role], i) => {
+    s.agents.push({
+      ...ada,
+      id: `00000000-0000-4000-8000-00000000d${String(i).padStart(3, "0")}`,
+      name,
+      handle: name.split(" ")[0]?.toLowerCase() ?? "",
+      role,
+    });
+  });
+};
+
+/** #eng's call with only Atlas in it, and more agents in the workspace to invite. */
+const toInvite = (s: FakeState) => {
+  moreAgents(s);
+  return standup({}, [], [ATLAS_ID])(s);
+};
+
+const openInvite = async () => {
+  await press("Join");
+  await press("Invite an agent");
+  return dialogOpen("Invite an agent");
+};
+
+/** Invite an agent: the agents not in the call yet, each the kit's list row, a search over them. */
+export const InviteAgent: StoryObj = screen(ENG, { state: toInvite, play: async () => void (await openInvite()) });
+
+/** The search narrows the rows by name and role. */
+export const InviteAgentSearch: StoryObj = screen(ENG, {
+  state: toInvite,
   play: async () => {
-    await press("Join");
-    await press("Invite an agent");
-    await dialogOpen("Invite an agent");
+    const dialog = await openInvite();
+    await userEvent.type(within(dialog).getByRole("searchbox", { name: "Search agents" }), "sup");
   },
+});
+
+/** While Maximiliano is being invited: his row stays, off with the others, the loader at the end of his name's line
+ * however far his long role wraps. */
+export const InviteAgentInviting: StoryObj = screen(ENG, {
+  state: toInvite,
+  prepare: (api) => {
+    api.calls.inviteAgent = () => new Promise(() => {});
+  },
+  writes: 1,
+  play: async () => {
+    const dialog = await openInvite();
+    await userEvent.click(within(dialog).getByRole("button", { name: /^Maximiliano/ }));
+  },
+});
+
+/** Every agent is in the call already: the dialog says so, with no search. */
+export const InviteAgentAllHere: StoryObj = screen(ENG, {
+  state: standup(),
+  play: async () => void (await openInvite()),
 });
 
 /** The call keeps going in a small window while I read another channel. */

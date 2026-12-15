@@ -15959,6 +15959,43 @@ html:not([data-pointer]) .ac-carousel__arrow:focus-visible {
 .ac-mediarow__body:empty {
   display: none;
 }
+/* `MediaRowButton`: the row is one action. Its plate reaches out by its padding: a list of them pulls itself out by as
+   much (`margin-inline: calc(-1 * var(--space-3))`), so the faces stay on the edge of what is above them.
+   Off while one runs, the others' words step back (still 4.5:1, as an off `.ac-row`); the busy one keeps its own, its
+   loader saying why, in the room at the end of the name's line that every row keeps. */
+.ac-mediarow--button {
+  width: 100%;
+  padding: var(--row-py) var(--space-3);
+  border: 0;
+  border-radius: var(--radius-item);
+  background: none;
+  font: inherit;
+  color: var(--ink);
+  text-align: start;
+  cursor: pointer;
+  transition: background-color 0.15s;
+}
+.ac-mediarow--button:hover:not(:disabled) {
+  background: var(--plate-soft);
+}
+html:not([data-pointer]) .ac-mediarow--button:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+.ac-mediarow--button:disabled {
+  cursor: not-allowed;
+}
+.ac-mediarow--button[aria-busy] {
+  cursor: progress;
+}
+.ac-mediarow--button:disabled:not([aria-busy]) > .ac-mediarow__head > :is(b, .ac-mediarow__meta) {
+  color: var(--muted);
+}
+/* The loader's room is the row's end column, never a third item in the head: a role that wraps can't push it onto a
+   line of its own. */
+.ac-mediarow__busy {
+  width: 14px;
+}
 /* `--beside`: a list's row whose words are a name and a line or two under it (a popover's threads, pins and returns), as
    the sidebar's and the members column's rows: the words stand beside the face, the name with what ends its line, and
    under the name what it says. The name's capitals start at the face's top: the head and the end take `.ac-captop`,
