@@ -641,7 +641,7 @@ function RowBody({
   const attachments =
     files.length || localFiles.length ? (
       <>
-        {files.length > 0 ? <MessageFiles files={files} align={align} captioned={captioned} /> : null}
+        {files.length > 0 ? <MessageFiles files={files} align={align} captioned={captioned} message={m} /> : null}
         {localFiles.length > 0 ? (
           <LocalFiles files={localFiles} align={align} captioned={captioned} sending={m.local === "pending"} />
         ) : null}

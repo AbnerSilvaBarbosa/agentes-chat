@@ -1406,6 +1406,21 @@ export const featureKeysEn = {
     /** The file screen's heading for a type the app doesn't draw (the file's name is already the bar's title). */
     noPreviewTitle: "No preview",
     noPreview: "This file doesn't open in the app. Send it to another app to open it.",
+    /** A message's pictures and videos on a screen of their own, one under the other (`AlbumScreen`). */
+    album: {
+      photos_one: "{{count}} photo",
+      photos_other: "{{count}} photos",
+      videos_one: "{{count}} video",
+      videos_other: "{{count}} videos",
+      /** Both counts on the bar's line: "7 photos, 1 video". */
+      both: "{{photos}}, {{videos}}",
+      videoOf: "Video {{index}} of {{count}}",
+      saveAll_one: "Save to Photos",
+      saveAll_other: "Save all {{count}} to Photos",
+      saving: "Saving to Photos…",
+      savedAll_one: "Saved to Photos",
+      savedAll_other: "{{count}} saved to Photos",
+    },
     /** The video player's controls (a message's video and the file screen). */
     video: {
       play: "Play",

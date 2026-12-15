@@ -7,7 +7,13 @@ import { pictureRatio } from "@agenteschat/client/lib/files";
 import { tileWidth } from "../../src/features/chat/attachment-size";
 import { localRatio } from "../../src/features/files/local-files";
 import {
+  ALBUM_TALLEST,
+  albumCounts,
+  albumItemHeight,
+  albumOffsets,
+  albumRoute,
   decodeFileList,
+  decodeRatios,
   driveWebUrl,
   encodeFileList,
   extensionOf,
@@ -796,8 +802,8 @@ describe("viewer", () => {
     expect(loaded).toContain("timer = timeout(duration);");
     const tiles = src("features/files/MessageFiles.tsx");
     // The last tile already has the album count at its center.
-    expect(tiles).toContain("!showList && (failed || !detail)");
-    expect(tiles).toContain("centered={!frame && !showList}");
+    expect(tiles).toContain("!overflow && (failed || !detail)");
+    expect(tiles).toContain("centered={!frame && !overflow}");
     expect(tiles).toContain("onError={() => setFailedFrame(key)}");
   });
 
@@ -997,5 +1003,52 @@ describe("a message with many files", () => {
     expect(album?.tiles).toEqual(files.slice(0, 4));
     expect(album?.moreMedia).toBe(93);
     expect(album?.media).toEqual(files);
+  });
+});
+
+describe("an album's own screen", () => {
+  const photo = (id: string) => ({ ref: { id, title: `${id}.jpg` }, ratio: 4 / 3 });
+  test("names the files as the viewer does, their shapes, the one tapped and the message", () => {
+    const route = albumRoute(
+      [photo("a"), { ref: { id: "b", title: "b.mp4", version: 3 }, ratio: undefined }, photo("c")],
+      1,
+      { channelId: "ch", messageId: "m1", threadId: null },
+    );
+    expect(route.pathname).toBe("/album");
+    expect(route.params).toEqual({ files: "a~i,b@3~v,c~i", r: "1.333,,1.333", at: "1", c: "ch", m: "m1" });
+    expect(decodeFileList(route.params.files)).toEqual([
+      { id: "a", view: "image" },
+      { id: "b", version: 3, view: "video" },
+      { id: "c", view: "image" },
+    ]);
+    expect(decodeRatios(route.params.r, 3)).toEqual([1.333, null, 1.333]);
+  });
+
+  test("keeps the tapped one inside the list and a thread's reply in its thread", () => {
+    const from = { channelId: "ch", messageId: "m2", threadId: "root" };
+    expect(albumRoute([photo("a"), photo("b")], 9, from).params).toMatchObject({ at: "1", t: "root" });
+    expect(albumRoute([photo("a")], -3, null).params).toEqual({ files: "a~i", r: "1.333", at: "0" });
+  });
+
+  test("reads only sensible shapes back, one per file", () => {
+    expect(decodeRatios("2,abc,,0,-1,99,0.01", 8)).toEqual([2, null, null, null, null, 4, 0.25, null]);
+    expect(decodeRatios(undefined, 2)).toEqual([null, null]);
+  });
+
+  test("lays a picture out at its own shape, a tall one cropped, an unknown one square", () => {
+    expect(albumItemHeight(358, 4 / 3)).toBe(269);
+    expect(albumItemHeight(358, 9 / 16)).toBe(Math.round(358 * ALBUM_TALLEST));
+    expect(albumItemHeight(358, null)).toBe(358);
+    const at = albumOffsets([269, 201, 358], 8);
+    expect(at).toEqual([
+      { offset: 0, length: 269 },
+      { offset: 277, length: 201 },
+      { offset: 486, length: 358 },
+    ]);
+  });
+
+  test("counts its pictures and videos", () => {
+    expect(albumCounts(["image", "video", undefined, "image"])).toEqual({ photos: 3, videos: 1 });
+    expect(albumCounts(["video", "video"])).toEqual({ photos: 0, videos: 2 });
   });
 });

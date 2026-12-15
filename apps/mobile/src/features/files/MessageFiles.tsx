@@ -1,4 +1,4 @@
-import type { ArtifactDetail } from "@agenteschat/client";
+import type { ArtifactDetail, Message } from "@agenteschat/client";
 import { filesShown, messageAlbum } from "@agenteschat/client/lib/artifacts";
 import { formatBytes, mediaKindOfArtifact, pictureRatio, previewKindOfName } from "@agenteschat/client/lib/files";
 import { keepWhole } from "@agenteschat/client/lib/format";
@@ -8,6 +8,7 @@ import { useTranslation } from "react-i18next";
 import { ActivityIndicator, Text as RNText, StyleSheet, View } from "react-native";
 import Animated from "react-native-reanimated";
 import { Button, CHROME_MAX_SCALE, Icon, MESSAGE_CARD_X, PressScale, Text } from "@/ui";
+import { router } from "@/ui/navigation";
 import { ChoicesCard } from "../blocks/ChoicesCard";
 import { LiveBlockCard } from "../blocks/LiveBlock";
 import { PollCard } from "../blocks/PollCard";
@@ -19,13 +20,13 @@ import { LiveFileCard } from "../live-files/LiveFileCard";
 import { opensLive } from "../live-files/routes";
 import { BUBBLE_RADIUS, bubbleCorners } from "../shared/bubble-part";
 import { useColors, useOrgId } from "../shared/hooks";
-import { useSheetIfAny } from "../shared/SheetHost";
-import { AlbumSheet } from "./AlbumSheet";
 import { AttachmentTile, FileBubble } from "./AttachmentTile";
+import { keepAlbumMessage } from "./album-messages";
 import { FileHold } from "./FileHold";
 import { FileVoice } from "./FileVoice";
 import { isLocalMedia, type LocalFile, localRatio } from "./local-files";
 import {
+  albumRoute,
   extensionOf,
   extLabel,
   type FileInfo,
@@ -62,6 +63,11 @@ export interface MessageFile {
 
 /** Widest a picture block gets in a message. */
 const MAX_WIDTH = 300;
+/**
+ * From this many pictures and videos a tap on any of them opens the album's own screen at it, one under the other (as
+ * WhatsApp lists an album); fewer open the viewer straight away, where paging through them is quick.
+ */
+const ALBUM_SCREEN_FROM = 4;
 
 interface FilePosition {
   align?: "start" | "end";
@@ -69,12 +75,20 @@ interface FilePosition {
   captioned?: boolean;
 }
 
-export function MessageFiles({ files: all, align = "start", captioned }: FilePosition & { files: MessageFile[] }) {
+export function MessageFiles({
+  files: all,
+  align = "start",
+  captioned,
+  message,
+}: FilePosition & {
+  files: MessageFile[];
+  /** The message they came on: the album's screen shows its words and answers it. */
+  message?: Message | undefined;
+}) {
   const { t } = useTranslation();
   const bubbled = useCardPlace() === "bubbles";
   const orgId = useOrgId();
   const openOne = useOpenFile();
-  const sheet = useSheetIfAny();
   // Plan the bounds from the refs alone. Hidden photos and videos need no queries to be available to the pager.
   const [whole, setWhole] = useState(false);
   const available = all.filter((file) => !file.deleted);
@@ -131,16 +145,20 @@ export function MessageFiles({ files: all, align = "start", captioned }: FilePos
   // A failed preview can leave just one visible tile. Keep the list reachable even without the overflow cell.
   const mosaic = tiles.length > 1;
   const hidden = whole ? 0 : album ? album.moreFiles + (mosaic ? 0 : folded.length) : all.length - files.length;
-  const showAlbum = () => {
-    if (sheet) {
-      sheet.open(<AlbumSheet files={available} media={media} />);
-    } else {
-      const first = media[tiles.length - 1] ?? media[0];
-      if (first) openMedia(first, media);
-    }
+  // Four or more: any tile opens the album's screen at it (the "+N" one at the first it folds), each at its shape.
+  const opensAlbum = mosaic && media.length >= ALBUM_SCREEN_FROM;
+  const showAlbum = (index: number) => {
+    if (message) keepAlbumMessage(message);
+    const entries = media.map((ref) => ({
+      ref,
+      ratio:
+        pictureRatio(ref.detail?.content.kind === "file" ? ref.detail.content : null) ??
+        pictureRatio(ref as MessageFile),
+    }));
+    const from = message ? { channelId: message.channelId, messageId: message.id, threadId: message.threadId } : null;
+    router.push(albumRoute(entries, index, from));
   };
   const openRest = () => {
-    if (sheet && (album || mosaic)) return showAlbum();
     const rest = all.slice(files.length).filter((f) => !f.deleted);
     const first = rest[0];
     if (!first || !rest.every(isMediaFile)) {
@@ -187,7 +205,8 @@ export function MessageFiles({ files: all, align = "start", captioned }: FilePos
               box,
               position: label,
               siblings: media,
-              showList: overflow ? showAlbum : undefined,
+              overflow,
+              onOpen: opensAlbum ? () => showAlbum(index) : undefined,
             };
             const key = lightboxKey(opens);
             return tile.video ? <AlbumVideo key={key} {...props} /> : <InlineImage key={key} {...props} />;
@@ -336,7 +355,10 @@ interface MediaTile {
   box: { width: number; height: number };
   position?: string;
   siblings: readonly FileRef[];
-  showList?: (() => void) | undefined;
+  /** The "+N" tile: it stands for the files folded behind it. */
+  overflow?: boolean;
+  /** A tap opens this instead of the viewer (the album's screen). */
+  onOpen?: (() => void) | undefined;
 }
 
 function InlineImage({
@@ -347,7 +369,8 @@ function InlineImage({
   box: { width, height },
   position,
   siblings,
-  showList,
+  overflow = false,
+  onOpen,
 }: MediaTile & { caption?: FilePosition["align"] }) {
   const inAlbum = Boolean(position);
   const label = [position, detail?.title || file.title].filter(Boolean).join(", ");
@@ -378,11 +401,11 @@ function InlineImage({
       {(onHold) => (
         <PressScale
           haptic={false}
-          onPress={showList ?? open}
+          onPress={onOpen ?? open}
           onLongPress={onHold}
-          accessibilityRole={showList ? "button" : "imagebutton"}
-          accessibilityLabel={showList ? position : label || t("mobile.files.openImage")}
-          accessibilityHint={showList ? undefined : t("mobile.files.openImage")}
+          accessibilityRole={overflow ? "button" : "imagebutton"}
+          accessibilityLabel={overflow ? position : label || t("mobile.files.openImage")}
+          accessibilityHint={overflow ? undefined : t("mobile.files.openImage")}
           style={[
             { width, height, backgroundColor: c.sunken },
             !inAlbum && [
@@ -409,7 +432,7 @@ function InlineImage({
                 accessible={false}
               />
             ) : null}
-            {!showList && (failed || !detail) ? (
+            {!overflow && (failed || !detail) ? (
               <View style={styles.center}>
                 <Icon name="image" size={22} color={c.faint} />
               </View>
@@ -422,7 +445,16 @@ function InlineImage({
 }
 
 /** The album keeps a still, even while another video is playing in the viewer. */
-function AlbumVideo({ file, detail, box: { width, height }, opens, siblings, position, showList }: MediaTile) {
+function AlbumVideo({
+  file,
+  detail,
+  box: { width, height },
+  opens,
+  siblings,
+  position,
+  overflow = false,
+  onOpen,
+}: MediaTile) {
   const { t } = useTranslation();
   const c = useColors();
   const orgId = useOrgId();
@@ -449,10 +481,10 @@ function AlbumVideo({ file, detail, box: { width, height }, opens, siblings, pos
       {(onHold) => (
         <PressScale
           haptic={false}
-          onPress={showList ?? open}
+          onPress={onOpen ?? open}
           onLongPress={onHold}
           accessibilityRole="button"
-          accessibilityLabel={showList ? position : `${t("mobile.files.type.video")}, ${label}`}
+          accessibilityLabel={overflow ? position : `${t("mobile.files.type.video")}, ${label}`}
           style={{ width, height, backgroundColor: c.sunken }}
         >
           <Animated.View ref={ref} collapsable={false} style={StyleSheet.absoluteFill}>
@@ -466,7 +498,7 @@ function AlbumVideo({ file, detail, box: { width, height }, opens, siblings, pos
                 style={StyleSheet.absoluteFill}
               />
             ) : null}
-            <VideoLength duration={still?.duration} centered={!frame && !showList} />
+            <VideoLength duration={still?.duration} centered={!frame && !overflow} />
           </Animated.View>
         </PressScale>
       )}
