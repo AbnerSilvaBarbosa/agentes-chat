@@ -205,6 +205,20 @@ describe("asking an agent that is already on it", () => {
         .update(schema.agentRuns)
         .set({ status: "done", replyMessageId: reply?.id ?? null })
         .where(eq(schema.agentRuns.id, other.id));
+      if (where === "here") {
+        // A later job for this agent in the same channel must not replace the answer with its work link.
+        const later = await postPersonMessage({ db: f.db, pubsub: f.pubsub }, f.owner.id, f.org.id, f.general.id, {
+          body: "@infra check the billing queue",
+        });
+        const job = (await runs()).find((r) => r.triggerMessageId === later.id && r.agentId === infra.id);
+        if (!job) throw new Error("no later run");
+        const moved = await moveToBackground({ db: f.db, pubsub: f.pubsub }, job.id, {
+          how: "agent",
+          title: "Check the billing queue",
+          say: "Checking the queue.",
+        });
+        expect(moved).not.toBeNull();
+      }
       const res = await f.tools.invoke(
         {
           db: f.db,

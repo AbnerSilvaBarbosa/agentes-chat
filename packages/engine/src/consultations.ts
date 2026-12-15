@@ -904,7 +904,6 @@ async function sameRequestRun(db: Database, ctx: ToolContext, targetAgentId: str
       status: agentRuns.status,
       replyMessageId: agentRuns.replyMessageId,
       workId: agentRuns.workId,
-      createdAt: agentRuns.createdAt,
       handle: agents.handle,
     })
     .from(agentRuns)
@@ -924,22 +923,21 @@ async function sameRequestRun(db: Database, ctx: ToolContext, targetAgentId: str
     .limit(1);
   if (!run) return null;
   const data = { duplicateOf: { runId: run.id, agentId: targetAgentId, status: run.status } };
-  // "Already answered" while it still works reads, to the person it is relayed to, as a lost message: its work's
-  // card is what it is doing, whether this run is that work or the answer it gave started one.
+  // Link only work the matching run belongs to or started. The same agent may have taken another request
+  // in this channel since then. An anchor from a private hand-off is never a link to give the person.
   const [work] = await db
     .select({ id: messages.id, channelId: messages.channelId, threadId: messages.threadId })
     .from(agentWorks)
-    .innerJoin(messages, eq(messages.id, agentWorks.anchorMessageId))
+    .innerJoin(messages, and(eq(messages.orgId, agentWorks.orgId), eq(messages.id, agentWorks.anchorMessageId)))
     .where(
       and(
         eq(agentWorks.orgId, ctx.orgId),
-        run.workId
-          ? eq(agentWorks.id, run.workId)
-          : and(
-              eq(agentWorks.agentId, targetAgentId),
-              eq(agentWorks.channelId, ctx.channelId),
-              gte(agentWorks.createdAt, run.createdAt),
-            ),
+        eq(agentWorks.agentId, targetAgentId),
+        eq(agentWorks.channelId, ctx.channelId),
+        eq(messages.channelId, ctx.channelId),
+        isNull(messages.deletedAt),
+        sql`coalesce(${messages.meta}->>'confidential', '') <> 'true'`,
+        run.workId ? eq(agentWorks.id, run.workId) : eq(messages.agentRunId, run.id),
         inArray(agentWorks.status, ["live", "queued"]),
       ),
     )
@@ -947,7 +945,7 @@ async function sameRequestRun(db: Database, ctx: ToolContext, targetAgentId: str
     .limit(1);
   const working = `@${run.handle} is already working on this`;
   const leave =
-    "Don't ask it again or relay the request: its answer goes to the person in this conversation. If you tell the person, say it in those words, with the link. Do only your own part, or end your turn and let it answer.";
+    "Don't ask it again or relay the request. Do only your own part, or end your turn and let it answer. If you update the person, say it is still working and include the work link if provided.";
   if (work) return { content: `${working}: ${messageLink(ctx.orgId, work)}. ${leave}`, data };
   if (run.status !== "done") return { content: `${working} (run ${run.id}, ${run.status}). ${leave}`, data };
   const [reply] = run.replyMessageId
