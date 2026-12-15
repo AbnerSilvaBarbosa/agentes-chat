@@ -71,8 +71,14 @@ describe("calendar layout", () => {
       at: at(9 + i).toISOString(),
       target: { type: "dm" as const },
     }));
-    expect(scheduledRoutines(schedules, slots, at(8))).toEqual([early, late]);
-    expect(scheduledRoutines(schedules, slots, at(11))).toEqual([late, early]);
+    expect(scheduledRoutines(schedules, slots, at(8))).toEqual([
+      { routine: early, at: at(10).toISOString() },
+      { routine: late, at: at(11).toISOString() },
+    ]);
+    expect(scheduledRoutines(schedules, slots, at(11))).toEqual([
+      { routine: late, at: at(11).toISOString() },
+      { routine: early, at: at(12).toISOString() },
+    ]);
   });
 
   test("one forecast per routine, even with the same name, out of order or repeated throughout the day", () => {

@@ -124,6 +124,7 @@ import {
   InlineName,
   Input,
   LimitLine,
+  List,
   Locked,
   limitShown,
   MoreMenu,
@@ -338,7 +339,7 @@ export function RoutinesPage({ day, zone, scheduled }: CalendarLocation & { sche
   };
   // Use the same slots as the agenda. A routine's next execution alone can't tell us which days it runs on.
   const onDay = useMemo(() => {
-    if (!selectedDay) return list;
+    if (!selectedDay) return null;
     return scheduledRoutines(list, range.data?.routines ?? [], now);
   }, [selectedDay, list, range.data, now]);
   // After the directory: who may create hangs on the agents they own.
@@ -355,7 +356,8 @@ export function RoutinesPage({ day, zone, scheduled }: CalendarLocation & { sche
   const matches = (r: Routine) =>
     (agents.length === 0 || agents.includes(`agent:${r.agentId}`)) &&
     (!query || `${r.name} ${r.prompt ?? ""} ${when(r)}`.toLowerCase().includes(query));
-  const shown = onDay.filter(matches);
+  const scheduledRows = onDay?.filter(({ routine }) => matches(routine));
+  const shown = selectedDay ? [] : list.filter(matches);
   const current = shown.filter((r) => !isDoneOnce(r));
   const done = shown.filter(isDoneOnce);
   const counts = {
@@ -531,9 +533,36 @@ export function RoutinesPage({ day, zone, scheduled }: CalendarLocation & { sche
               />
             </Toolbar>
             <div className="ac-groups">
-              {group(selectedDay ? t("calendar.dayRoutines") : t("routines.groupLive"), live)}
+              {scheduledRows && scheduledRows.length > 0 && (
+                <section aria-label={t("calendar.dayRoutines")}>
+                  <GroupHeading title={t("calendar.dayRoutines")} count={scheduledRows.length} />
+                  <List>
+                    {scheduledRows.map(({ routine, at }) => {
+                      const name = dir.authorName({ type: "agent", id: routine.agentId });
+                      return (
+                        <Button
+                          key={routine.id}
+                          className="ac-list__row routine-forecast"
+                          variant="bare"
+                          aria-haspopup="dialog"
+                          onClick={() => toggleOpen(routine.id)}
+                        >
+                          <time className="tabular" dateTime={at}>
+                            {formatTime(i18n.language, at, zone)}
+                          </time>
+                          <AgentAvatar agentId={routine.agentId} name={name} size="sm" />
+                          <span className="routine-forecast__name">{routineTitle(routine)}</span>
+                          <span className="small muted">{name}</span>
+                          <Icon name="chevronRight" size={16} tone="muted" />
+                        </Button>
+                      );
+                    })}
+                  </List>
+                </section>
+              )}
+              {group(t("routines.groupLive"), live)}
               {group(t("routines.groupPaused"), paused)}
-              {live.length === 0 && paused.length === 0 && filtered && (
+              {!scheduledRows?.length && live.length === 0 && paused.length === 0 && filtered && (
                 <EmptyState size="panel" actions={<Button onClick={clear}>{copy.clearAll}</Button>}>
                   {t("routines.noResults")}
                 </EmptyState>
