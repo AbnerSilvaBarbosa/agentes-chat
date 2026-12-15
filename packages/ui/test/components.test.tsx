@@ -693,9 +693,14 @@ describe("boxes as tall as their text", () => {
       }
       render(<Chat />);
       const box = body().getByRole("textbox", { name: "Mensagem" });
+      expect(box.getAttribute("rows")).toBe("1");
+      expect(box.style.height).toBe("");
+      await type(box, "um");
       expect(box.style.height).toBe("44px");
       await type(box, "um\ndois");
       expect(box.style.height).toBe("66px");
+      await type(box, "");
+      expect(box.style.height).toBe("");
     }));
 
   test("typing at the end never lets the box go to auto: the page around it isn't laid out twice per key", () =>
