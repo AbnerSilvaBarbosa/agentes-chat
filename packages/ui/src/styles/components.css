@@ -5850,7 +5850,8 @@ html:not([data-pointer]) .ac-date__day:focus-visible {
 .ac-token {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  --token-gap: var(--space-1h);
+  gap: var(--token-gap);
   height: 28px;
   padding: 0 var(--token-px);
   border: 1px solid var(--line);
@@ -5859,8 +5860,7 @@ html:not([data-pointer]) .ac-date__day:focus-visible {
   font-size: 13px;
   color: var(--ink);
   --token-px: 10px;
-  /* The ✕ draws 8 of its button's 20 and fills the rest on hover: pulled out by that spare, it reads as far from the
-     edge as the words at the other end, and as near the words as a label's gap. */
+  /* The ✕ draws 8 of its button's 20. Its spare room counts towards the end padding. */
   --token-x-spare: 6px;
 }
 /* Never wider than the list: a long one (an e-mail address on a phone or in the agent's panel) ends in "…", its ✕
@@ -5885,7 +5885,8 @@ html:not([data-pointer]) .ac-date__day:focus-visible {
 }
 .ac-token__remove {
   flex: none;
-  margin-inline: calc(-1 * var(--token-x-spare) + 2px) calc(-1 * var(--token-x-spare));
+  /* Leave the same clear gap before the button in both token sizes. */
+  margin-inline: calc(var(--space-1) - var(--token-gap)) calc(-1 * var(--token-x-spare));
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -5918,7 +5919,7 @@ html:not([data-pointer]) .ac-token__remove:focus-visible {
 /* Inside a field (a search's filters): low enough to stay clear of its top and bottom, square-ish to read as the
    field's own. */
 .ac-token--sm {
-  gap: 4px;
+  --token-gap: var(--space-1);
   height: 22px;
   border-radius: var(--radius-xs);
   font-size: var(--text-xs);

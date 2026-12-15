@@ -329,42 +329,42 @@ describe("RecurrencePicker (interaction)", () => {
       const i18n = createI18n("pt-BR");
       const t = i18n.t.bind(i18n) as unknown as Parameters<typeof ruleSentence>[0];
       type Rule = Parameters<typeof ruleSentence>[2];
+      let selected: Rule = {
+        freq: "weekly",
+        interval: 1,
+        byWeekday: ["MO"],
+        times: ["09:00"],
+        timezone: "America/Sao_Paulo",
+        start: "2026-10-12",
+      };
       function Harness() {
-        const [rule, setRule] = useState<Rule>({
-          freq: "weekly",
-          interval: 1,
-          byWeekday: ["MO"],
-          times: ["09:00"],
-          timezone: "America/Sao_Paulo",
-          start: "2026-10-12",
-        });
+        const [rule, setRule] = useState<Rule>(selected);
         return (
-          <>
-            <RecurrencePicker
-              value={rule}
-              onChange={setRule}
-              labels={recurrenceLabels(t, "pt-BR", rule)}
-              locale="pt-BR"
-              summary={ruleSentence(t, "pt-BR", rule, new Date(2026, 9, 15))}
-            />
-            <output>{JSON.stringify(rule)}</output>
-          </>
+          <RecurrencePicker
+            value={rule}
+            onChange={(next) => {
+              selected = next;
+              setRule(next);
+            }}
+            labels={recurrenceLabels(t, "pt-BR", rule)}
+            locale="pt-BR"
+            summary={ruleSentence(t, "pt-BR", rule, new Date(2026, 9, 15))}
+          />
         );
       }
       render(<Harness />);
-      const out = () => JSON.parse(document.querySelector("output")?.textContent ?? "{}");
       await click(body().getByRole("button", { name: "quarta-feira" }));
-      expect(out().byWeekday).toEqual(["MO", "WE"]);
+      expect(selected.byWeekday).toEqual(["MO", "WE"]);
       await type(body().getByLabelText("Intervalo"), "2");
       expect(document.querySelector(".ac-recur__summary")?.textContent).toBe(
         "A cada 2 semanas, seg e qua, às 09:00 (horário de Brasília)",
       );
       await click(body().getByRole("radio", { name: "Diária" }));
-      expect(out().freq).toBe("daily");
+      expect(selected.freq).toBe("daily");
       await click(body().getByRole("radio", { name: "Só dias úteis" }));
-      expect(out().byWeekday).toEqual(["MO", "TU", "WE", "TH", "FR"]);
+      expect(selected.byWeekday).toEqual(["MO", "TU", "WE", "TH", "FR"]);
       await click(body().getByRole("radio", { name: "Após" }));
-      expect(out().count).toBe(10);
+      expect(selected.count).toBe(10);
     },
     10_000,
   );
