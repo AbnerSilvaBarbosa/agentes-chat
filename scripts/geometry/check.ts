@@ -385,6 +385,7 @@ export const SELF_TESTED = [
   "plateover",
   "rowbadge",
   "pillstart",
+  "pilljoin",
   "strayend",
   "formfill",
   "imgsize",
