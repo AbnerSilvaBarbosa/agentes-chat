@@ -7,6 +7,7 @@
  * Until the new screens land, each route shows today's: the first run, the settings' tabs, and the pairing, Prepare,
  * link and iPhone screens in a sheet's card.
  */
+import { holdSkies } from "@agenteschat/ui";
 import { lazy, type ReactNode, Suspense, useCallback, useEffect, useState } from "react";
 import { useHost } from "../app";
 import type { LayerMode, LayerRoute, LayerState } from "../host/types";
@@ -27,6 +28,14 @@ const ReadySheet = lazy(() => import("./sheets/ReadySheet").then((m) => ({ defau
 
 export function AppLayer() {
   const host = useHost();
+  // WebKitGTK in software mode repaints the entire first-run window for each frame of the sky.
+  useEffect(() => {
+    if (host.platform !== "linux") return;
+    void host
+      .appInfo()
+      .then((info) => holdSkies(info.renderer === "cpu"))
+      .catch(() => {});
+  }, [host]);
   const [state, setState] = useState<LayerState | null>(null);
   useEffect(() => {
     let live = true;

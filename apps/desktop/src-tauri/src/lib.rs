@@ -76,6 +76,7 @@ struct AppInfo {
     arch: &'static str,
     /// The system's own version where it is read (macOS: `15.1`).
     system: Option<String>,
+    renderer: &'static str,
     /// The line people copy: versions, and on Linux how it draws (graphics.rs).
     details: String,
 }
@@ -570,6 +571,7 @@ async fn app_info(app: AppHandle) -> Result<AppInfo, String> {
         os: std::env::consts::OS,
         arch: std::env::consts::ARCH,
         system: prepare::system_version(),
+        renderer: graphics::renderer(),
         details: graphics::details(&app),
     })
     .await

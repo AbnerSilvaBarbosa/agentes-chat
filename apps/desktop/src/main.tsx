@@ -1,6 +1,6 @@
 import { ErrorBoundary } from "@agenteschat/client/lib/error-boundary";
-import { holdSkies, installTitleTips, switchTheme, watchSight } from "@agenteschat/ui";
-import { type ComponentType, StrictMode } from "react";
+import { installTitleTips, switchTheme, watchSight } from "@agenteschat/ui";
+import { type ReactNode, StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { I18nextProvider } from "react-i18next";
 import "./styles.css";
@@ -9,36 +9,27 @@ import { toolWords } from "./control/activity";
 import { raisePick } from "./control/notify";
 import { DesktopStore, orgName } from "./control/store";
 import { readPref } from "./hooks";
+import type { FakeHost } from "./host/fake";
 import { createTauriHost, inTauri } from "./host/tauri";
-import type { Host } from "./host/types";
 import { LOCALE_PREF, loadDesktopI18n, pickLocale, switchDesktopLocale, systemLocale } from "./i18n/runtime";
 import { KitText } from "./ui/kit-words";
 import { ToastProvider } from "./ui/Toast";
 import { baseName } from "./ui/time";
-import { WindowError, WindowView } from "./WindowView";
+import { preloadWindow, WindowError, WindowView } from "./WindowView";
 
 const params = new URLSearchParams(window.location.search);
-let fakeHost: Host | null = null;
-let DevFrameComponent: ComponentType<{ host: Host }> | null = null;
-// Only load the browser-design fake host & DevFrame in dev builds (keeps ~90 KB of fake runner/site out of prod).
+let fakeHost: FakeHost | undefined;
+let preview: ReactNode;
 if (import.meta.env.DEV && !inTauri()) {
   const [{ fakeHostAt }, { DevFrame }] = await Promise.all([import("./dev/address"), import("./dev/DevFrame")]);
   fakeHost = fakeHostAt(params);
-  DevFrameComponent = DevFrame;
+  preview = <DevFrame host={fakeHost} />;
 }
-const host: Host = fakeHost ?? createTauriHost();
+const host = fakeHost ?? createTauriHost();
 
-// Track page visibility, focus and idle state so hidden desktop webviews pause all canvas/spinner animations (ADR 0228).
+// Read this window's code alongside its translations, without pulling in the other windows.
+preloadWindow(host.window);
 watchSight();
-// On Linux software rendering (WebKitGTK Compatibility mode), hold skies still so FirstRun doesn't burn CPU.
-if (host.platform === "linux") {
-  void host
-    .appInfo()
-    .then((info) => {
-      if (info.details.includes("CPU (")) holdSkies(true);
-    })
-    .catch(() => {});
-}
 
 // The browser's own language, or `?lang=` while designing.
 const i18n = await loadDesktopI18n(
@@ -92,11 +83,7 @@ if (root) {
             <ToastProvider>
               {/* A window that breaks shows why and a way to try again, never an empty window. */}
               <ErrorBoundary fallback={() => <WindowError />}>
-                {fakeHost && DevFrameComponent ? (
-                  <DevFrameComponent host={fakeHost} />
-                ) : (
-                  <WindowView name={host.window} />
-                )}
+                {preview ?? <WindowView name={host.window} />}
               </ErrorBoundary>
             </ToastProvider>
           </AppProvider>
