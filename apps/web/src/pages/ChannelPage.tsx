@@ -289,7 +289,7 @@ import { LinkPreviews } from "@/chat/LinkPreviews";
 import { LongDraftNotice } from "@/chat/LongDraftNotice";
 import { useConversationLook, useConversationWallpaper } from "@/chat/look";
 import { MessageBody } from "@/chat/MessageBody";
-import { READING_TOP_PAD, readingLanding } from "@/chat/reading";
+import { firstTimelineRow, READING_TOP_PAD, readingLanding } from "@/chat/reading";
 import {
   blockRowByRun,
   nextSlots,
@@ -4020,9 +4020,6 @@ function Parts({ resetKey, children }: { resetKey: unknown; children: ReactNode 
  * keyed list: an answer seen live is drawn under its block's key, so the final message takes a drawn block's place
  * without a remount. Memoized: a run's events don't re-render it.
  */
-/** The rows a conversation opening at its end draws first: enough to fill a tall screen without mounting 100 rows on click. */
-const FIRST_ROWS = 20;
-
 const Timeline = memo(function Timeline({
   items,
   ready,
@@ -4056,7 +4053,7 @@ const Timeline = memo(function Timeline({
   consultGroups: ConsultGroups;
   /** My message they read last: their face is its receipt. */
   seenId?: string | null;
-  /** It opens at its end: the last rows are drawn first, the ones above them right after (`FIRST_ROWS`). */
+  /** It opens at its end: the last rows are drawn first, the ones above them right after (`firstTimelineRow`). */
   progressive?: boolean;
   /** Every row now, the transition or not: the person scrolled up (`letGo`). */
   drawAll?: boolean;
@@ -4070,7 +4067,7 @@ const Timeline = memo(function Timeline({
   useEffect(() => {
     if (!whole && ready) startTransition(() => setWhole(true));
   }, [whole, ready]);
-  const from = whole || drawAll ? 0 : Math.max(0, items.length - FIRST_ROWS);
+  const from = whole || drawAll ? 0 : firstTimelineRow(items);
   const models = useModels();
   const modelLabels = useMemo(
     () => new Map((models.data?.models ?? []).map((m) => [m.id, m.label] as const)),
