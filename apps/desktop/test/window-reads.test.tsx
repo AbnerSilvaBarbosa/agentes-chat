@@ -4,12 +4,14 @@ import { setupDom } from "@agenteschat/ui/testing/dom";
 setupDom();
 
 import { act } from "react";
+import { flushSync } from "react-dom";
 import { createRoot } from "react-dom/client";
 import { AppProvider } from "../src/app";
 import { type LocalServerStatus, NO_SERVER } from "../src/control/local-server";
 import { DesktopStore } from "../src/control/store";
 import { readAppInfo, useLocalServer } from "../src/hooks";
 import { createFakeHost } from "../src/host/fake";
+import { preloadWindow, WindowView } from "../src/WindowView";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -75,4 +77,34 @@ test("several sections share a server read, and an older reply cannot roll back 
     el.remove();
   }
   expect(listeners).toBe(0);
+});
+
+test("the preloaded app layer subscribes in its first commit without a blank suspense frame", async () => {
+  const host = createFakeHost("app", "first");
+  const store = new DesktopStore(host);
+  let reads = 0;
+  host.layerState = async () => {
+    reads++;
+    return { ...host.layer, mode: "hidden", route: null };
+  };
+  const ready = await preloadWindow("app");
+  expect(ready).toBeDefined();
+  const el = document.body.appendChild(document.createElement("div"));
+  const root = createRoot(el);
+  try {
+    await act(async () => {
+      flushSync(() =>
+        root.render(
+          <AppProvider host={host} store={store}>
+            <WindowView name="app" ready={ready} />
+          </AppProvider>,
+        ),
+      );
+      expect(el.querySelector(".dk-layer")).toBeTruthy();
+      expect(reads).toBe(1);
+    });
+  } finally {
+    await act(async () => root.unmount());
+    el.remove();
+  }
 });

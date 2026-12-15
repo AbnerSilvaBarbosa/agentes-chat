@@ -1,5 +1,5 @@
 import { Button, EmptyState } from "@agenteschat/ui";
-import { lazy, Suspense, useLayoutEffect } from "react";
+import { type ComponentType, lazy, Suspense, useLayoutEffect } from "react";
 import { useTranslation } from "react-i18next";
 import type { WindowName } from "./host/types";
 
@@ -10,14 +10,19 @@ const windows = {
 };
 const screens = { app: lazy(windows.app), notch: lazy(windows.notch), popover: lazy(windows.popover) };
 
+/** Render an already fetched screen directly. Even a resolved import suspends on React.lazy's
+ * first render, delaying a second reveal (the app layer's route) behind the first one. */
 export function preloadWindow(name: WindowName) {
-  // React's lazy import retries on render and reports a failure to the window's boundary.
-  void windows[name]().catch(() => {});
+  // On failure retry through React.lazy, so the window's error boundary can report it.
+  return windows[name]().then(
+    (module) => module.default,
+    () => undefined,
+  );
 }
 
 /** One entry, three code-split screens: each web view only parses and executes its own screen. */
-export function WindowView({ name }: { name: WindowName }) {
-  const Screen = screens[name];
+export function WindowView({ name, ready }: { name: WindowName; ready?: ComponentType | undefined }) {
+  const Screen = ready ?? screens[name];
   useLayoutEffect(() => {
     document.body.dataset.window = name;
   }, [name]);

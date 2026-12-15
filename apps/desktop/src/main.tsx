@@ -28,14 +28,14 @@ if (import.meta.env.DEV && !inTauri()) {
 const host = fakeHost ?? createTauriHost();
 
 // Read this window's code alongside its translations, without pulling in the other windows.
-preloadWindow(host.window);
+const windowReady = preloadWindow(host.window);
 watchSight();
 
 // The browser's own language, or `?lang=` while designing.
-const i18n = await loadDesktopI18n(
-  fakeHost && params.get("lang") ? pickLocale([params.get("lang")]) : systemLocale(),
-  host.platform,
-);
+const [i18n, ready] = await Promise.all([
+  loadDesktopI18n(fakeHost && params.get("lang") ? pickLocale([params.get("lang")]) : systemLocale(), host.platform),
+  windowReady,
+]);
 document.documentElement.lang = i18n.language;
 // A language picked in settings reaches every open screen.
 window.addEventListener("storage", (e) => {
@@ -83,7 +83,7 @@ if (root) {
             <ToastProvider>
               {/* A window that breaks shows why and a way to try again, never an empty window. */}
               <ErrorBoundary fallback={() => <WindowError />}>
-                {preview ?? <WindowView name={host.window} />}
+                {preview ?? <WindowView name={host.window} ready={ready} />}
               </ErrorBoundary>
             </ToastProvider>
           </AppProvider>
