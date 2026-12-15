@@ -10,6 +10,14 @@ const loaders = new Set<() => Promise<unknown>>();
  */
 // biome-ignore lint/suspicious/noExplicitAny: the same bound as React's own `lazy`, any component's props
 export function lazyDialog<T extends ComponentType<any>>(load: () => Promise<T>) {
+  const Dialog = preloadable(load);
+  loaders.add(Dialog.load);
+  return Dialog;
+}
+
+/** One import for intent and render. If it has finished, render synchronously without a Suspense fallback. */
+// biome-ignore lint/suspicious/noExplicitAny: the same bound as React's own `lazy`, any component's props
+export function preloadable<T extends ComponentType<any>>(load: () => Promise<T>) {
   let loaded: T | null = null;
   let loading: Promise<T> | null = null;
   const get = () => {
@@ -26,16 +34,15 @@ export function lazyDialog<T extends ComponentType<any>>(load: () => Promise<T>)
     );
     return loading;
   };
-  loaders.add(get);
   const Lazy = lazy(() => get().then((component) => ({ default: component })));
-  function Dialog(props: ComponentProps<T>) {
+  function Preloaded(props: ComponentProps<T>) {
     "use no memo";
     const Shown = (loaded ?? Lazy) as ComponentType<ComponentProps<T>>;
     return createElement(Shown, props);
   }
   /** Its code, now: what must draw it in the very frame it opens (a view transition's last picture) waits for it. */
-  Dialog.load = get;
-  return Dialog;
+  Preloaded.load = get;
+  return Preloaded;
 }
 
 /** How long after the workspace's first page dialog chunks begin preloading while idle. */

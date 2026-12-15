@@ -24,7 +24,6 @@ import { createQueryClient } from "./app/query-client";
 import { backToSignIn } from "./app/unauthorized";
 import { createBetterAuthClient } from "./auth/better-auth";
 import { copyPillAddresses } from "./chat/link-pill-copy";
-import { preloadConversationChunk } from "./components/ConversationPool";
 import { mountWindowButtons } from "./components/DesktopWindowButtons";
 import { ErrorScreen } from "./components/ErrorScreen";
 import { onUnknownHost, showUnknownHost } from "./components/UnknownHost";
@@ -209,22 +208,12 @@ const router = createRouter({
   routeTree,
   context: { queryClient, api },
   defaultPreload: "intent",
-  // Zero hover delay so route chunks and query loaders start the instant the pointer crosses a link.
-  defaultPreloadDelay: 0,
   defaultPreloadStaleTime: 10_000,
   scrollRestoration: true,
   scrollToTopSelectors: pageScroll.selectors,
   // No View Transitions: they freeze the whole page while the next one renders (the sidebar's pill
   // stalled mid-slide). Each page's main fades in on mount instead (layout.css).
 });
-
-// Warm both conversation page chunks once the browser is idle so the very first channel <-> DM switch is instant.
-const warmConversationChunks = () => {
-  preloadConversationChunk("channel");
-  preloadConversationChunk("dm");
-};
-if (typeof requestIdleCallback === "function") requestIdleCallback(warmConversationChunks, { timeout: 2500 });
-else setTimeout(warmConversationChunks, 1500);
 
 router.subscribe("onBeforeLoad", pageScroll.track);
 

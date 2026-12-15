@@ -1,32 +1,36 @@
 import { Outlet, useRouterState } from "@tanstack/react-router";
-import { Activity, type ComponentType, lazy, memo, Suspense, useState } from "react";
-import type { ChannelPage as ChannelPageFn } from "@/pages/ChannelPage";
-import type { DmPage as DmPageFn } from "@/pages/DmPage";
+import { Activity, memo, Suspense, useEffect, useState } from "react";
+import { preloadable } from "@/lib/lazy-dialog";
 
 /** Number of recently visited conversations kept warm inside React `<Activity mode="hidden">` panes. */
 const POOL_MAX = 6;
 
-type ChannelProps = Parameters<typeof ChannelPageFn>[0];
-type DmProps = Parameters<typeof DmPageFn>[0];
+const LazyChannelPage = preloadable(() => import("@/pages/ChannelPage").then((m) => m.ChannelPage));
+const LazyDmPage = preloadable(() => import("@/pages/DmPage").then((m) => m.DmPage));
 
-let channelPromise: Promise<{ default: ComponentType<ChannelProps> }> | null = null;
-const loadChannel = () => {
-  channelPromise ??= import("@/pages/ChannelPage").then((m) => ({ default: m.ChannelPage }));
-  return channelPromise;
-};
-const LazyChannelPage = lazy(loadChannel);
-
-let dmPromise: Promise<{ default: ComponentType<DmProps> }> | null = null;
-const loadDm = () => {
-  dmPromise ??= import("@/pages/DmPage").then((m) => ({ default: m.DmPage }));
-  return dmPromise;
-};
-const LazyDmPage = lazy(loadDm);
-
-/** Preloads the conversation page chunks on sidebar hover so cold first clicks don't wait on module fetch. */
+/** Preload on sidebar intent. A failed speculative fetch can be tried again on the next visit. */
 export function preloadConversationChunk(kind: "channel" | "dm") {
-  if (kind === "channel") void loadChannel().catch(() => undefined);
-  else void loadDm().catch(() => undefined);
+  const page = kind === "channel" ? LazyChannelPage : LazyDmPage;
+  void page.load().catch(() => undefined);
+}
+
+/** Only after the workspace mounts. Signing in and public pages never pay for the chat chunks. */
+function warmConversations() {
+  if (import.meta.env?.MODE === "test") return;
+  const connection = (navigator as Navigator & { connection?: { saveData?: boolean; effectiveType?: string } })
+    .connection;
+  if (connection?.saveData || connection?.effectiveType?.endsWith("2g")) return;
+  const warm = () => {
+    if (document.visibilityState === "hidden") return;
+    preloadConversationChunk("channel");
+    preloadConversationChunk("dm");
+  };
+  if (typeof requestIdleCallback === "function") {
+    const handle = requestIdleCallback(warm, { timeout: 2500 });
+    return () => cancelIdleCallback(handle);
+  }
+  const timer = setTimeout(warm, 1500);
+  return () => clearTimeout(timer);
 }
 
 function ConversationLoadingShell() {
@@ -103,6 +107,7 @@ function parseConversationKey(routeKey: string): RouteMatch {
 
 /** Keep recent conversations mounted, with their effects paused and the DOM hidden when inactive. */
 export function ConversationOutlet({ orgId }: { orgId: string }) {
+  useEffect(warmConversations, []);
   // Follow the exact committed leaf match in `s.matches` (the exact array `<Outlet />` renders), returning a
   // primitive string so `useRouterState`'s referential equality never triggers extra renders or store loops.
   const routeKey = useRouterState({
