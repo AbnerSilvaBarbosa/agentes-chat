@@ -3,7 +3,7 @@ import { json, NativeError, type NativeService, type NativeTool } from "./types"
 
 /**
  * Microsoft Clarity (ADR 0170, addendum of 2026-12-15): one project's dashboard figures through Clarity's Data Export
- * API, connected by the token a project admin makes in Clarity's Settings › Data Export. The API is one read, the last
+ * API, connected by the token a project admin makes in Clarity's Data Export settings. The API is one read, the last
  * 1 to 3 days by up to three dimensions, at most 1,000 rows, and 10 calls a day per project, counted by Clarity across
  * every tool holding one of its tokens: so the token is never spent on a check (only its shape is), and the same
  * question asked again within the hour gets the answer already read.
@@ -82,7 +82,7 @@ async function liveInsights(http: typeof fetch, secret: ConnectionSecret, days: 
   if (res.status === 401 || res.status === 403) {
     throw new NativeError(
       "connector.needs_reconnect",
-      "Clarity refused the token (removed or expired in Settings › Data Export?): someone who manages connectors reconnects it with a new one.",
+      "Clarity refused the token (removed or expired in Clarity's Data Export settings?): someone who manages connectors reconnects it with a new one.",
     );
   }
   if (res.status === 429) {
@@ -144,13 +144,13 @@ export const clarity: NativeService = {
     if (!claims) {
       throw new NativeError(
         "connector.refused",
-        "That isn't a Clarity token: copy the whole token from Clarity's Settings › Data Export.",
+        "That isn't a Clarity token: copy the whole token from Clarity's Data Export settings.",
       );
     }
     if (typeof claims.exp === "number" && claims.exp * 1000 < Date.now()) {
       throw new NativeError(
         "connector.refused",
-        "That Clarity token has expired: make a new one in Settings › Data Export.",
+        "That Clarity token has expired: make a new one in Clarity's Data Export settings.",
       );
     }
     return null;
