@@ -53,9 +53,10 @@ export const placeAfter = (
  * (ADR 0214) it is that message, however the run went on from it. Under the agent's own first message (ADR 0261) it is
  * who asked for that turn, kept on the message.
  */
-export const askedBy = (r: SQL, userId: string | null) =>
+export const askedBy = (r: SQL, userId: string | null, options: { skipHandOff?: boolean } = {}) =>
   sql`exists (select 1 from messages ja where ja.org_id = ${r}.org_id and ja.id = ${r}.thread_root_id
-    and coalesce(ja.author_user_id, ja.meta->'turnThread'->>'askedBy') = ${userId})`;
+    and coalesce(ja.author_user_id, ja.meta->'turnThread'->>'askedBy') = ${userId}
+    ${options.skipHandOff ? sql`and not (ja.meta ? 'handOffThread')` : sql``})`;
 
 /** Where a message reaches an agent's runs from (`joinsRun`). */
 export type Arrival =
@@ -77,7 +78,9 @@ export const joinsRun = (r: SQL, at: Arrival): SQL => {
   if ("thread" in at) return sql`(${r}.thread_root_id = ${at.thread}::uuid)`;
   if (at.main === "handed") return inChannelRun(r);
   const { userId, several } = at.main;
-  const joins = sql`(${inChannelRun(r)} or (${r}.reply_in_thread and ${askedBy(r, userId)}))`;
+  // An automatic hand-off thread holds the work of one request. Even its asker may start another one in the
+  // main timeline while it runs. Replies inside the thread still reach it above.
+  const joins = sql`(${inChannelRun(r)} or (${r}.reply_in_thread and ${askedBy(r, userId, { skipHandOff: true })}))`;
   if (several === false) return joins;
   return sql`(${joins} and not (${several === true ? sql`true` : several} and exists (select 1 from channels jc
     where jc.id = ${r}.channel_id and jc.kind = 'channel' and jc.reply_in_threads)))`;
