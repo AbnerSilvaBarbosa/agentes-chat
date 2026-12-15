@@ -12,6 +12,10 @@ import type { AgentRun } from "./runs";
 export const inChannelRun = (r: SQL) =>
   sql`(${r}.thread_root_id = ${r}.trigger_message_id and not ${r}.reply_in_thread)`;
 
+/** Runs that answered in this conversation. The main timeline and the thread under its trigger share a root id. */
+export const inConversationRun = (r: SQL, threadId: string | null) =>
+  threadId ? sql`(${r}.thread_root_id = ${threadId}::uuid and not ${inChannelRun(r)})` : inChannelRun(r);
+
 /**
  * SQL: a run asked by a message in `channelId` (in the thread `threadId`, null for the main timeline) answers in the
  * thread under that message (`agent_runs.reply_in_thread`, ADR 0214): asked in a regular channel's main timeline
