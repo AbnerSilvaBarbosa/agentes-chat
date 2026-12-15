@@ -566,15 +566,11 @@ function NoticeRow({
                   </Button>
                 )}
                 {target && (
-                  <Button
-                    ref={replyButton}
-                    variant="primary"
-                    tint={tint}
-                    size="sm"
-                    icon="reply"
-                    onClick={() => setTyping(true)}
-                  >
-                    {t("island.reply")}
+                  <Button ref={replyButton} variant="primary" tint={tint} size="sm" onClick={() => setTyping(true)}>
+                    <span className="ac-iconline">
+                      <Icon name="reply" />
+                      {t("island.reply")}
+                    </span>
                   </Button>
                 )}
               </div>
