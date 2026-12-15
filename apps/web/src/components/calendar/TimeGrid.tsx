@@ -54,7 +54,7 @@ function Deadlines({ day, items }: { day: Date; items: CalItem[] }) {
       trigger={
         <Button variant="bare" className="cal-week__due tabular" aria-label={label} title={label}>
           <Icon name="issues" size={14} />
-          {items.length}
+          <span>{items.length}</span>
         </Button>
       }
     >
@@ -297,8 +297,8 @@ export function TimeGrid({
           const due = deadlines.filter((item) => sameDay(item.start, d));
           return (
             <div key={toYmd(d)} className="cal-week__day" data-today={isToday || undefined}>
-              <button
-                type="button"
+              <Button
+                variant="bare"
                 className="cal-week__daybtn"
                 aria-current={isToday ? "date" : undefined}
                 aria-pressed={sameDay(d, focusDay)}
@@ -308,7 +308,7 @@ export function TimeGrid({
                   {new Intl.DateTimeFormat(i18n.language, { weekday: "short" }).format(d).replace(/\.$/, "")}
                 </span>
                 <span className="cal-week__num tabular">{d.getDate()}</span>
-              </button>
+              </Button>
               {due.length > 0 && <Deadlines day={d} items={due} />}
             </div>
           );

@@ -68,8 +68,12 @@ export function DayRoutines({
     return (
       <Disclosure
         className="cal-forecast"
-        face={<Icon name="repeat" size={16} tone="muted" />}
-        summary={t("routines.horizon.agentRoutines", { count: total })}
+        summary={
+          <span className="cal-forecast__summary">
+            <Icon name="repeat" size={16} tone="muted" />
+            {t("routines.horizon.agentRoutines", { count: total })}
+          </span>
+        }
       >
         {list}
       </Disclosure>

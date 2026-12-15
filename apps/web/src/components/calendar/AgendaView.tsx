@@ -47,11 +47,8 @@ export function AgendaView({
     [days, items, proposals],
   );
   const weekday = new Intl.DateTimeFormat(locale, { weekday: "long" });
-  const date = new Intl.DateTimeFormat(locale, {
-    day: "numeric",
-    month: "long",
-    year: days[0]?.getFullYear() !== today.getFullYear() ? "numeric" : undefined,
-  });
+  const date = new Intl.DateTimeFormat(locale, { day: "numeric", month: "long" });
+  const dated = new Intl.DateTimeFormat(locale, { day: "numeric", month: "long", year: "numeric" });
   const relative = new Intl.RelativeTimeFormat(locale, { numeric: "auto" });
   const tomorrow = new Date(today.getFullYear(), today.getMonth(), today.getDate() + 1);
   const heading = (d: Date) =>
@@ -67,7 +64,7 @@ export function AgendaView({
             <h2 className="cal-agenda__title">
               {heading(d)}
               <time className="muted" dateTime={toYmd(d)}>
-                {date.format(d)}
+                {(today.getFullYear() === d.getFullYear() ? date : dated).format(d)}
               </time>
             </h2>
             {i === 0 && tools}
@@ -145,7 +142,12 @@ function AgendaRow({
   const start = row.kind === "entry" ? row.entry.at : new Date(row.proposal.start);
   const end = row.kind === "entry" ? row.entry.item.end : new Date(row.proposal.end);
   const time = item ? timeRange(i18n.language, item) : `${at(start)}–${at(end)}`;
-  const label = item?.allDay ? t("calendar.allDayAria", { title }) : t("calendar.eventAria", { title, time });
+  const label =
+    item?.kind === "deadline"
+      ? t("calendar.eventAria", { title, time: t("issues.due") })
+      : item?.allDay
+        ? t("calendar.allDayAria", { title })
+        : t("calendar.eventAria", { title, time });
   const people =
     row.kind === "proposal"
       ? [{ type: "agent" as const, id: row.proposal.agentId }]
@@ -170,8 +172,8 @@ function AgendaRow({
           aria-label={proposal ? `${label}, ${meta}` : label}
         >
           <span className="cal-entry__time tabular">
-            {item?.allDay ? t("calendar.allDay") : at(start)}
-            {!item?.allDay && kind !== "reminder" && <span className="small muted">{at(end)}</span>}
+            {kind === "deadline" ? t("issues.due") : item?.allDay ? t("calendar.allDay") : at(start)}
+            {!item?.allDay && kind !== "reminder" && <span className="cal-entry__end muted">{at(end)}</span>}
           </span>
           <span className="cal-entry__mark" aria-hidden="true">
             {kind === "event" ? (
@@ -188,7 +190,9 @@ function AgendaRow({
             {meta && <span className="small muted">{meta}</span>}
           </span>
           {people.length > 0 && (
-            <AvatarStack>{people.slice(0, 3).map((person) => actors.avatar(person, "sm"))}</AvatarStack>
+            <span className="cal-entry__people">
+              <AvatarStack>{people.slice(0, 3).map((person) => actors.avatar(person))}</AvatarStack>
+            </span>
           )}
         </Button>
       }

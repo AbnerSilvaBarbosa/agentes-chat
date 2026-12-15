@@ -479,7 +479,7 @@ export function CalendarPage({ day, zone, view: requested }: CalendarLocation & 
     <DayRoutines day={spot.day} zone={viewZone} now={now} today={sameDay(focus, today)} compact={compact} />
   );
   return (
-    <div className="cal-page" data-panel={panel || (agenda && !compact) || undefined}>
+    <div className="cal-page" data-panel={panel || undefined} data-agenda-side={(agenda && !compact) || undefined}>
       <div className="cal-page__header">
         <CalendarHeader mode={view} spot={spot} onCalendar={setView} action={create} />
         {!agenda && (

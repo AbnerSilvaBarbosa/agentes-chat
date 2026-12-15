@@ -552,7 +552,7 @@ export function RoutinesPage({ day, zone, scheduled }: CalendarLocation & { sche
                           </time>
                           <AgentAvatar agentId={routine.agentId} name={name} size="sm" />
                           <span className="routine-forecast__name">{routineTitle(routine)}</span>
-                          <span className="small muted">{name}</span>
+                          <span className="routine-forecast__agent small muted">{name}</span>
                           <Icon name="chevronRight" size={16} tone="muted" />
                         </Button>
                       );

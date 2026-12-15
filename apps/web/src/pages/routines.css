@@ -22,13 +22,20 @@
 .routine-forecast {
   width: 100%;
   display: grid;
-  grid-template-columns: 5em auto minmax(0, 1fr) minmax(0, auto) auto;
+  grid-template-columns: 4.5em auto minmax(0, 1fr) minmax(0, auto) auto;
   gap: var(--space-3);
-  align-items: center;
+  align-items: start;
   text-align: start;
   font-size: var(--text-md);
+  line-height: var(--space-6);
   overflow-wrap: anywhere;
   color: var(--ink);
+}
+.routine-forecast__agent {
+  line-height: inherit;
+}
+.routine-forecast > svg {
+  margin-top: var(--space-1);
 }
 .routine-forecast:hover {
   background: var(--plate-soft);
@@ -41,8 +48,9 @@
     grid-template-columns: auto auto minmax(0, 1fr) auto;
     gap: var(--space-1) var(--space-2);
   }
-  .routine-forecast > span:last-of-type {
+  .routine-forecast__agent {
     grid-column: 3;
+    line-height: normal;
   }
   .routine-forecast > svg {
     grid-column: 4;
