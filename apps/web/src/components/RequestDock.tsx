@@ -193,7 +193,7 @@ export function DockControls({ id }: { id: string }) {
   const count = state.entries.length;
   const at = state.entries.findIndex((e) => e.id === id);
   return (
-    <span className="rq-dock__controls ac-acts">
+    <span className="rq-dock__controls ac-acts ac-tail">
       {count > 1 && (
         <span className="rq-dock__steps">
           <Button
