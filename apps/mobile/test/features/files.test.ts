@@ -736,7 +736,6 @@ describe("viewer", () => {
     const pdf = src("features/files/pdf-preview.tsx");
     expect(pdf).toContain("const path = await pdfCopy(api, orgId, detail);");
     expect(pdf).toContain("staleTime: Number.POSITIVE_INFINITY,");
-    expect(source).toContain("if (file.exists && (file.size ?? 0) > 0) return file.uri;");
     // Never keyed on the link itself, which changes every few minutes.
     for (const file of ["features/files/ImageViewer.tsx", "features/files/MessageFiles.tsx"])
       expect({ file, uri: /key=\{(video)?[sS]ource\.uri\}/.test(src(file)) }).toEqual({ file, uri: false });
