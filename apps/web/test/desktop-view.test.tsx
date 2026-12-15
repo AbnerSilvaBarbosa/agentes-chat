@@ -1311,12 +1311,14 @@ describe("the agent's screen in the computer dialog", () => {
     expect(page.requested).toEqual([]);
     expect(document.fullscreenElement).toBeNull();
     expect(classes()).toContain("is-full");
-    // The screen and the dock under it alone: anything else in the dialog (its head, its sky strip) is hidden by a
-    // class it really has, or it would take a row of the window.
+    // The screen and the dock under it alone, on the agent's night (ADR 0058 §19), which lies under them and takes no
+    // row: anything else in the dialog (its head, its sky strip) is hidden by a class it really has, or it would take a
+    // row of the window.
     expect(document.querySelector(".cmp-dialog > .cmp-dock-band > .cmp-dock")).not.toBeNull();
+    expect(document.querySelector(".cmp-dialog > canvas.ac-night")).not.toBeNull();
     const css = await Bun.file(new URL("../src/components/computer/computer.css", import.meta.url).pathname).text();
     const others = [...(document.querySelector(".cmp-dialog")?.children ?? [])].filter(
-      (el) => !el.matches(".cmp-body, .cmp-dock-band"),
+      (el) => !el.matches(".cmp-body, .cmp-dock-band, .ac-night"),
     );
     expect(others.length).toBeGreaterThan(1);
     for (const el of others) {
