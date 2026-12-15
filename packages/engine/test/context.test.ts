@@ -8,6 +8,7 @@ import {
   buildRunContext,
   CONTINUE_THE_CONVERSATION,
   changedForSession,
+  computerPrompt,
   conversationText,
   createAgent,
   deviceRoster,
@@ -319,8 +320,22 @@ test("the main timeline reads a hand-off result once and still sees later replie
   expect(history).not.toContain("I asked for a check.");
   expect(history).toContain(`[ana, in another thread (${messageLink(f.org.id, detail)})]: ${detail.body}`);
   expect(history.split(reply.body)).toHaveLength(2);
-  expect(context.messages.filter((m) => m.role === "assistant")).toHaveLength(1);
   expect(context.messages.at(-1)?.content).toContain(messageLink(f.org.id, later));
+  // The session in the main timeline hasn't seen the answer written by a different session in the thread.
+  const resumed = computerPrompt({
+    runId: run.id,
+    orgId: f.org.id,
+    agentId: f.agent.id,
+    channelId: f.general.id,
+    threadRootId: null,
+    system: "",
+    tools: [],
+    session: { id: "s", machineId: "m", resume: true, cwd: "" },
+    trigger: trigger.body,
+    messages: context.messages.map((m) => ({ role: m.role, content: String(m.content) })),
+  });
+  expect(resumed.split(reply.body)).toHaveLength(2);
+  expect(resumed).toContain("You, result returned to this conversation");
 });
 
 test("history is capped at maxMessages, keeping the most recent", async () => {

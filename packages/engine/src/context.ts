@@ -3245,6 +3245,7 @@ export function toTurns(
       (m) =>
         m.authorAgentId === agentId &&
         !options.otherThreadMessages?.has(m.id) &&
+        !m.meta?.handOffResult &&
         !m.meta?.notice &&
         !taskNotice(m) &&
         m.body.trim(),
@@ -3283,9 +3284,11 @@ export function toTurns(
       else turns.push({ role: "user", parts: [{ id: m.id, text: task }] });
       continue;
     }
-    // Only an answer in this conversation marks how far a resumed computer session already read.
+    // A resumed computer session only sees messages after its own last turn. A result returned from a thread
+    // is new to this session, even when the same agent wrote it.
     const elsewhere = options.otherThreadMessages?.has(m.id);
-    const own = m.authorAgentId === agentId && !elsewhere;
+    const returned = Boolean(m.meta?.handOffResult);
+    const own = m.authorAgentId === agentId && !elsewhere && !returned;
     const role = own ? "assistant" : "user";
     const authorId = m.authorUserId ?? m.authorAgentId;
     // A routine's call: a person's message posted for its creator on a schedule, not typed by them (an
@@ -3293,14 +3296,12 @@ export function toTurns(
     const routine = m.authorType === "person" ? (m.meta?.routine as { name?: unknown } | undefined) : undefined;
     const app = m.authorType === "app" ? appAuthorOf(m.meta) : null;
     const who =
-      elsewhere && m.authorAgentId === agentId
-        ? "You"
-        : app
-          ? appWho(app)
-          : (authorId && names.get(authorId)) || "unknown";
+      m.authorAgentId === agentId ? "You" : app ? appWho(app) : (authorId && names.get(authorId)) || "unknown";
     const place = elsewhere
       ? `, in another thread${isConfidential(m.meta) ? "" : ` (${messageLink(m.orgId, m)})`}`
-      : "";
+      : returned
+        ? ", result returned to this conversation"
+        : "";
     // Another agent's message carrying what it read outside (ADR 0117): labeled and neutralised, not enveloped,
     // so it stays a teammate's message (a mention still wakes, and the run it wakes is marked in turn).
     const relayed = !own && m.authorType === "agent" && m.meta?.readOutside === true;
