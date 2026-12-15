@@ -2400,6 +2400,8 @@ html:not([data-pointer]) .ac-msg__time--details:focus-visible {
  * by space. What "Show" opens goes under it.
  */
 .ac-eventpill {
+  /* Its frame's line-height, also read by the rules that place the sentence's line. */
+  --pill-line: 18px;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -2419,6 +2421,31 @@ html:not([data-pointer]) .ac-msg__time--details:focus-visible {
 .ac-eventpill--start .ac-eventpill__actions {
   justify-content: flex-start;
 }
+/*
+ * First under the name and time (a stopped reply with no words, a request decided), its sentence's line centres where
+ * the words' first line would: the frame's 32px is room for its actions' plates, not space under the name. A line
+ * holding a button keeps its place, the button needs its room, and a request waiting has its own (in Bolhas a tab).
+ * Compacta draws these lines on its own grid. Bolhas's rule stands by its byline's. Past the work that says itself on
+ * the name's line while it is closed, as the words are.
+ */
+.ac-msg
+  .ac-msg__body
+  > .ac-msg__head:not(.ac-msg__bubble-head)
+  + .ac-eventpill:not(:has(.ac-btn), .rq-open, [data-look="compact"] *),
+.ac-msg
+  .ac-msg__body
+  > .ac-msg__head:not(.ac-msg__bubble-head)
+  + .ac-tools--away:not([data-open])
+  + .ac-eventpill:not(:has(.ac-btn), .rq-open, [data-look="compact"] *) {
+  margin-top: calc(2px + (var(--msg-line) - var(--control-h-sm)) / 2);
+}
+/* The same line first in a grouped row (its name hidden): where the words' first line would start. */
+.ac-msg
+  .ac-msg__body
+  > .ac-visually-hidden:first-child
+  + .ac-eventpill:not(:has(.ac-btn), .rq-open, [data-look="compact"] *, [data-look="bubbles"] *) {
+  margin-top: calc((var(--msg-line) - var(--control-h-sm)) / 2);
+}
 /* The sentence and its actions on one line while they fit, the actions under it when they don't. */
 .ac-eventpill__frame {
   display: inline-flex;
@@ -2430,7 +2457,7 @@ html:not([data-pointer]) .ac-msg__time--details:focus-visible {
   max-width: 100%;
   min-height: var(--control-h-sm);
   font-size: 13.5px;
-  line-height: 18px;
+  line-height: var(--pill-line);
   color: var(--ink2);
 }
 /* The mark on the sentence's first line's capitals, however the sentence wraps. */
@@ -8862,6 +8889,16 @@ article.ac-msg[data-bubble-face]:is([data-run="end"], [data-run="solo"]) {
 .ac-msg .ac-msg__body > .ac-msg__bubble-head + :is(.ac-msg__text, .ac-eventpill),
 .ac-msg .ac-msg__body > .ac-msg__bubble-head + .ac-tools--away:not([data-open]) + :is(.ac-msg__text, .ac-eventpill) {
   margin-top: var(--msg-part-gap);
+}
+/* A line with no bubble under the byline (a stopped reply with no words): its sentence where a bubble's edge would
+   be, the frame's room over it left for its actions' plates. */
+.ac-msg .ac-msg__body > .ac-msg__bubble-head + .ac-eventpill:not(:has(.ac-btn), .rq-open),
+.ac-msg
+  .ac-msg__body
+  > .ac-msg__bubble-head
+  + .ac-tools--away:not([data-open])
+  + .ac-eventpill:not(:has(.ac-btn), .rq-open) {
+  margin-top: calc(var(--msg-part-gap) + (var(--pill-line) - var(--control-h-sm)) / 2);
 }
 .ac-msg__bubble-head {
   --msg-byline-height: max(var(--name-face), var(--msg-line-tight));

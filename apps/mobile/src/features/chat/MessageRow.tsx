@@ -96,6 +96,7 @@ import {
   Count,
   EventPillAction,
   EventPillStart,
+  EventPillUnderName,
   haptics,
   Icon,
   InkOrbit,
@@ -230,6 +231,8 @@ import { HandedWorkLines, MessageWorkLine, RoutineRunBubble } from "./WorkLine";
 const TRAIL_RECENT_MS = 12 * 60 * 60_000;
 /** Only messages containing an `https://` address can produce link preview cards (`previewLinks`). */
 const HTTPS_LINK_RE = /https:\/\//i;
+/** Between a name and the words under it. */
+const NAME_GAP = 4;
 
 // The iOS menu lifts the painted bubble, leaving the row's transparent margins out of its shadow.
 // Read by the LinkPreviewNativeView patch, like the nested controls' own-hold marker.
@@ -1164,6 +1167,23 @@ function RowBody({
         <View style={lookRows.bubbleAuthor}>{who(true)}</View>
       </View>
     ) : null;
+  // A stopped reply with no words: its line is the first thing under the name (or a bubble's byline), where the words
+  // would start.
+  const stopUnderName =
+    nameLine &&
+    !compact &&
+    !inBubble &&
+    !words &&
+    !pinLine &&
+    !reportOpened &&
+    !opener &&
+    !media &&
+    !captioned &&
+    !workFold &&
+    !(bubbled && viaFoot) &&
+    !(voiceOf(meta) && !voiced) &&
+    !(isAgent && (meta?.speedFallback === true || standIn)) &&
+    !spilled;
   const nameOrWords = Boolean(inBubble || (nameLine && !bubbled) || pinLine || reportOpened || opener || words);
   return (
     <>
@@ -1328,19 +1348,21 @@ function RowBody({
                   {isAgent && standIn ? <ModelStandInLine message={m} text={standIn} /> : null}
                   {spilled ? <SpilledLine text={spilled} /> : null}
                   {(stopped || atLimit || providerCut) && m.agentRunId ? (
-                    <StoppedLine
-                      message={m}
-                      runId={m.agentRunId}
-                      stopped={
-                        stopped ?? {
-                          byUserId: null,
-                          byAgentId: null,
-                          code: null,
-                          continuedRunId: atLimit?.continuedRunId ?? providerCut?.continuedRunId ?? null,
+                    <EventPillUnderName.Provider value={stopUnderName ? (bubbled ? 0 : rhythm.part - NAME_GAP) : null}>
+                      <StoppedLine
+                        message={m}
+                        runId={m.agentRunId}
+                        stopped={
+                          stopped ?? {
+                            byUserId: null,
+                            byAgentId: null,
+                            code: null,
+                            continuedRunId: atLimit?.continuedRunId ?? providerCut?.continuedRunId ?? null,
+                          }
                         }
-                      }
-                      limit={providerCut ? "failed" : atLimit ? (atLimit.stuck ? "stuck" : "steps") : undefined}
-                    />
+                        limit={providerCut ? "failed" : atLimit ? (atLimit.stuck ? "stuck" : "steps") : undefined}
+                      />
+                    </EventPillUnderName.Provider>
                   ) : null}
                   {isAgent && m.actions?.length ? <Receipts message={m} onTap={onTap} onLongPress={press} /> : null}
                   {isAgent && handedTasksOf(meta).length > 0 ? <HandedTaskChips message={m} /> : null}
@@ -1980,7 +2002,14 @@ const styles = StyleSheet.create({
   choiceReply: { flexDirection: "row", alignItems: "flex-start", gap: 6, paddingVertical: 2 },
   choiceRows: { flexShrink: 1, gap: 2 },
   // Wraps on a narrow phone: a routine's tag and "Ver relatório" go to the next line instead of off the edge.
-  who: { flexDirection: "row", flexWrap: "wrap", alignItems: "baseline", columnGap: 8, rowGap: 4, marginBottom: 4 },
+  who: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    alignItems: "baseline",
+    columnGap: 8,
+    rowGap: 4,
+    marginBottom: NAME_GAP,
+  },
   // A person's name line keeps room at its end for the receipt's mark, with or without one, so a mark that comes
   // never wraps the line.
   whoRoom: { paddingRight: 40 },
