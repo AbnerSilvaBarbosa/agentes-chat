@@ -2455,7 +2455,9 @@ function AccountMenu({ personal = false, rail = false }: { personal?: boolean; r
       : navigate({ to: "/org/$orgId/settings", params: { orgId: org.id } }));
   // A dialog opens once the menu is gone and focus is back on this row, so closing the dialog lands here too.
   const afterMenu = useRef<(() => void) | null>(null);
-  const openAfter = (open: () => void) => () => {
+  const openAfter = (open: () => void, load?: () => Promise<unknown>) => () => {
+    // Fetch only the chosen editor while the menu closes. The dialog's render reuses the import or retries it.
+    void load?.().catch(() => undefined);
     afterMenu.current = open;
   };
   // How you appear, then what you're up to: the dialog, with your line in it when you wrote one (it shows on top).
@@ -2533,7 +2535,7 @@ function AccountMenu({ personal = false, rail = false }: { personal?: boolean; r
         }
       >
         <div className="profile-card__head profile-menu__head">
-          <MenuFace label={t("photo.change")} onSelect={openAfter(() => setPhoto(true))}>
+          <MenuFace label={t("photo.change")} onSelect={openAfter(() => setPhoto(true), ChangeAvatarDialog.load)}>
             <MyFace size="lg" presence={presence} presenceLabel={presenceWord} />
           </MenuFace>
           <span className="list-col">
@@ -2565,7 +2567,7 @@ function AccountMenu({ personal = false, rail = false }: { personal?: boolean; r
             {statusChoices}
           </MenuSub>
         )}
-        <MenuItem icon="edit" onSelect={openAfter(() => setProfile(true))}>
+        <MenuItem icon="edit" onSelect={openAfter(() => setProfile(true), ProfileDialog.load)}>
           {t("shell.editProfile")}
         </MenuItem>
         {personal && (
