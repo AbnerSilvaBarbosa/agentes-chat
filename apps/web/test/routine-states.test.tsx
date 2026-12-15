@@ -704,7 +704,8 @@ describe("Rotinas: the form's two plain questions", () => {
     expect(empty.querySelector(".ac-empty__title")?.textContent).toBe("Deixe o trabalho repetido com os agentes");
     expect(within(empty).getByRole("button", { name: "Nova rotina" })).toBeTruthy();
     expect(screen().getAllByRole("button", { name: "Nova rotina" })).toHaveLength(1);
-    expect(document.querySelector(".ac-pagehead")?.querySelectorAll("p")).toHaveLength(1);
+    expect(screen().getByRole("heading", { name: "Calendário" })).toBeTruthy();
+    expect(screen().getByRole("radio", { name: "Rotinas" }).getAttribute("aria-checked")).toBe("true");
   });
 
   test("Quando posta, sent with the routine; no access choice", async () => {

@@ -4,7 +4,6 @@ import { isTimeZone } from "@agenteschat/client/lib/routines";
 import { zonedInstant } from "@agenteschat/ui";
 import { openSearch } from "./open-param";
 
-export type CalendarMode = CalendarView | "overview";
 export type CalendarLocation = { day?: string; zone?: string };
 
 /** Only an existing day. Explicit undefined drops an invalid value the router would otherwise keep. */
@@ -17,15 +16,12 @@ function location(search: Record<string, unknown>): CalendarLocation {
 
 export function calendarSearch(
   search: Record<string, unknown>,
-): CalendarLocation & { open?: string | number; view?: CalendarMode } {
+): CalendarLocation & { open?: string | number; view?: CalendarView } {
   const { view } = search;
   return {
     ...openSearch(search),
     ...location(search),
-    view:
-      view === "week" || view === "month" || view === "day" || view === "agenda" || view === "overview"
-        ? view
-        : undefined,
+    view: view === "week" || view === "month" || view === "day" || view === "agenda" ? view : undefined,
   };
 }
 

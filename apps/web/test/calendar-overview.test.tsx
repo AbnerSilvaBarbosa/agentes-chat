@@ -47,7 +47,7 @@ describe("the calendar's day", () => {
     };
     const { router } = await renderApp(calendar, { api });
     await settle(10);
-    const preview = within(screen().getByRole("complementary", { name: "Rotinas de hoje" }));
+    const preview = within(screen().getByRole("region", { name: "Rotinas de hoje" }));
     expect(preview.getAllByRole("link", { name: /Resumo regional/ })).toHaveLength(3);
     expect(preview.queryByText("Resumo regional 4")).toBeNull();
     await click(preview.getByRole("link", { name: "Ver as 80 do dia" }));
@@ -67,7 +67,7 @@ describe("the calendar's day", () => {
     expect(screen().getByRole("article", { name: "Relatório mensal de reviews" })).toBeTruthy();
   }, 30000);
 
-  test("a routine opens in place, a day picked in the strip survives the trip through Routines", async () => {
+  test("a routine opens in place, a day picked in the month survives the trip through Routines", async () => {
     const api = createFakeApi(seedState());
     const { router } = await renderApp(calendar, { api });
     await settle(10);
@@ -81,7 +81,7 @@ describe("the calendar's day", () => {
     const next = addDays(CALENDAR_NOW, 1);
     const name = new Intl.DateTimeFormat("pt-BR", { dateStyle: "full" }).format(next);
     await click(screen().getByRole("button", { name }));
-    expect(screen().getByRole("complementary", { name: "Rotinas do dia" })).toBeTruthy();
+    expect(screen().getByRole("region", { name: "Rotinas do dia" })).toBeTruthy();
     await click(screen().getByRole("radio", { name: "Rotinas" }));
     expect(router.state.location.search).toMatchObject({ day: toYmd(next) });
     expect(screen().getByRole("article", { name: "Revisar PR aberto" })).toBeTruthy();

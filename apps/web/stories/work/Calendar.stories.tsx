@@ -11,7 +11,9 @@ const meta = {
       files: [
         "pages/CalendarPage.tsx",
         "components/calendar/CalendarHeader.tsx",
-        "components/calendar/DayOverview.tsx",
+        "components/calendar/AgendaView.tsx",
+        "components/calendar/DayRoutines.tsx",
+        "components/calendar/MiniMonth.tsx",
         "components/calendar/EventDialog.tsx",
         "components/calendar/EventChip.tsx",
         "components/calendar/TimeGrid.tsx",
@@ -65,12 +67,7 @@ export const NewEventDialog: StoryObj = screen(path, {
   },
 });
 
-export const AgendaLayouts: StoryObj = screen(path, {
-  play: async () => {
-    await userEvent.click(await page().findByRole("button", { name: "View" }, { timeout: 5000 }));
-    await expect(await page().findByRole("menuitem", { name: "Next 30 days" })).toBeVisible();
-  },
-});
+export const Day: StoryObj = screen(`${path}?view=day`);
 
 /** Monday's standup opened (`?day=` puts a phone's day view on Monday). */
 export const EventDialog: StoryObj = screen(`${path}?day=2026-10-12`, {

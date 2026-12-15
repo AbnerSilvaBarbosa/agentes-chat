@@ -1,87 +1,199 @@
-import { type CalItem, dayEntries, sameDay } from "@agenteschat/client/lib/calendar";
-import { toYmd } from "@agenteschat/client/lib/format";
-import { Button, EmptyState } from "@agenteschat/ui";
-import type { ReactNode } from "react";
+import type { CalendarProposal } from "@agenteschat/client";
+import { type CalItem, type DayRow, itemOwners, rowsOn, sameDay, uses12h } from "@agenteschat/client/lib/calendar";
+import { formatTime, toYmd, upperFirst } from "@agenteschat/client/lib/format";
+import { AvatarStack, Button, EmptyState, Icon, Popover } from "@agenteschat/ui";
+import { type ReactNode, useMemo } from "react";
 import { useTranslation } from "react-i18next";
+import { useActors } from "@/components/actors";
 import { useRightHandLook } from "@/hooks/useRightHandLook";
-import { dayLabel, EventChip } from "./EventChip";
+import { dayLabel, timeRange } from "./EventChip";
+import "./agenda.css";
 
-/**
- * Agenda: the next 30 days as a list, only the days with something. Each day's
- * rows are the month's (the owner's face, the time, the name).
- */
+/** A continuous agenda. Keep the selected day even if it's quiet. Skip the gaps after it. */
 export function AgendaView({
   days,
   items,
+  proposals,
   today,
   now,
   openKey,
   onOpenKey,
   details,
+  proposalDetails,
   onNew,
   onClearFilters,
+  tools,
+  routines,
 }: {
   days: Date[];
   items: CalItem[];
+  proposals: CalendarProposal[];
   today: Date;
   now: Date;
   openKey: string | null;
   onOpenKey: (key: string | null) => void;
   details: (item: CalItem) => ReactNode;
-  /** Absent for who can't post: creating an event is posting. */
-  onNew?: (() => void) | undefined;
-  /** With a source filtered out: nothing here says little about the days, the way out is the filter. */
-  onClearFilters?: (() => void) | undefined;
+  proposalDetails: (item: CalendarProposal) => ReactNode;
+  onNew?: () => void;
+  onClearFilters?: () => void;
+  tools: ReactNode;
+  routines?: ReactNode;
 }) {
   const { t, i18n } = useTranslation();
   const look = useRightHandLook();
-  const groups = days.map((d) => ({ d, list: dayEntries(items, d) })).filter((g) => g.list.length > 0);
-  if (groups.length === 0 && onClearFilters)
-    return (
-      <EmptyState size="panel" actions={<Button onClick={onClearFilters}>{t("filters.clearAll")}</Button>}>
-        {t("calendar.noResults")}
-      </EmptyState>
-    );
-  if (groups.length === 0)
-    return (
-      <EmptyState
-        size="page"
-        agent={look}
-        title={t("calendar.agendaEmptyTitle")}
-        actions={
-          onNew && (
-            <Button variant="primary" icon="plus" onClick={onNew}>
-              {t("calendar.new")}
-            </Button>
-          )
-        }
-      >
-        {t("calendar.agendaEmpty")}
-      </EmptyState>
-    );
+  const locale = i18n.language;
+  const groups = useMemo(
+    () => days.map((d) => ({ d, rows: rowsOn(items, proposals, d) })).filter((g, i) => i === 0 || g.rows.length),
+    [days, items, proposals],
+  );
+  const weekday = new Intl.DateTimeFormat(locale, { weekday: "long" });
+  const date = new Intl.DateTimeFormat(locale, {
+    day: "numeric",
+    month: "long",
+    year: days[0]?.getFullYear() !== today.getFullYear() ? "numeric" : undefined,
+  });
+  const relative = new Intl.RelativeTimeFormat(locale, { numeric: "auto" });
+  const tomorrow = new Date(today.getFullYear(), today.getMonth(), today.getDate() + 1);
+  const heading = (d: Date) =>
+    sameDay(d, today)
+      ? t("calendar.today")
+      : upperFirst(sameDay(d, tomorrow) ? relative.format(1, "day") : weekday.format(d), locale);
+
   return (
-    <div className="cal-agenda">
-      {groups.map((g) => (
-        <section key={toYmd(g.d)} className="cal-agenda__day" aria-label={dayLabel(i18n.language, g.d)}>
-          <h2 className="cal-agenda__date" data-today={sameDay(g.d, today) || undefined}>
-            <span className="cal-agenda__num tabular">{g.d.getDate()}</span>
-            <span className="small muted">{dayLabel(i18n.language, g.d)}</span>
-          </h2>
-          <div className="cal-agenda__list">
-            {g.list.map((e) => (
-              <EventChip
-                key={e.key}
-                item={e.item}
-                variant="line"
-                now={now}
-                open={openKey === e.key}
-                onOpenChange={(o) => onOpenKey(o ? e.key : null)}
-                details={details(e.item)}
-              />
-            ))}
+    <section className="cal-agenda" data-ampm={uses12h(locale) || undefined} aria-label={t("calendar.next30")}>
+      {groups.map(({ d, rows }, i) => (
+        <section key={toYmd(d)} className="cal-agenda__day" aria-label={dayLabel(locale, d)}>
+          <div className="cal-agenda__head">
+            <h2 className="cal-agenda__title">
+              {heading(d)}
+              <time className="muted" dateTime={toYmd(d)}>
+                {date.format(d)}
+              </time>
+            </h2>
+            {i === 0 && tools}
           </div>
+          {i === 0 && routines}
+          {!rows.length &&
+            (onClearFilters ? (
+              <EmptyState size="panel" actions={<Button onClick={onClearFilters}>{t("filters.clearAll")}</Button>}>
+                {t("calendar.noResults")}
+              </EmptyState>
+            ) : groups.length === 1 ? (
+              <EmptyState
+                size="page"
+                agent={look}
+                title={t("calendar.agendaEmptyTitle")}
+                actions={
+                  onNew && (
+                    <Button variant="primary" icon="plus" onClick={onNew}>
+                      {t("calendar.new")}
+                    </Button>
+                  )
+                }
+              >
+                {t("calendar.agendaEmpty")}
+              </EmptyState>
+            ) : (
+              <p className="cal-agenda__quiet muted">{t("calendar.emptyDay")}</p>
+            ))}
+          {rows.map((row) => {
+            const item = row.kind === "entry" ? row.entry.item : null;
+            const key = `${toYmd(d)}/${row.kind === "entry" ? row.entry.key : row.proposal.id}`;
+            return (
+              <AgendaRow
+                key={key}
+                row={row}
+                now={now}
+                open={openKey === key || (item && openKey === item.key && sameDay(d, item.start)) || false}
+                onOpenChange={(open) => onOpenKey(open ? key : null)}
+              >
+                {row.kind === "proposal" ? proposalDetails(row.proposal) : details(row.entry.item)}
+              </AgendaRow>
+            );
+          })}
         </section>
       ))}
-    </div>
+    </section>
+  );
+}
+
+/** The time stays in its own column. Only a place or an outstanding proposal needs a second line. */
+function AgendaRow({
+  row,
+  now,
+  open,
+  onOpenChange,
+  children,
+}: {
+  row: DayRow;
+  now: Date;
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  children: ReactNode;
+}) {
+  const { t, i18n } = useTranslation();
+  const actors = useActors();
+  const item = row.kind === "entry" ? row.entry.item : undefined;
+  const proposal = row.kind === "proposal" ? row.proposal : undefined;
+  const title =
+    row.kind === "proposal"
+      ? row.proposal.title
+      : item?.kind === "deadline"
+        ? t("calendar.deadline", { number: item.issueNumber, title: item.title })
+        : row.entry.item.title;
+  const at = (d: Date) => formatTime(i18n.language, d.toISOString());
+  const start = row.kind === "entry" ? row.entry.at : new Date(row.proposal.start);
+  const end = row.kind === "entry" ? row.entry.item.end : new Date(row.proposal.end);
+  const time = item ? timeRange(i18n.language, item) : `${at(start)}–${at(end)}`;
+  const label = item?.allDay ? t("calendar.allDayAria", { title }) : t("calendar.eventAria", { title, time });
+  const people =
+    row.kind === "proposal"
+      ? [{ type: "agent" as const, id: row.proposal.agentId }]
+      : row.entry.item.people.length
+        ? row.entry.item.people
+        : itemOwners(row.entry.item);
+  const meta = proposal ? t("calendar.proposal") : item?.location;
+  const kind = proposal ? "proposal" : item?.kind;
+  return (
+    <Popover
+      open={open}
+      onOpenChange={onOpenChange}
+      label={proposal ? t("calendar.proposal") : title}
+      side="right"
+      align="start"
+      className="cal-pop"
+      trigger={
+        <Button
+          variant="bare"
+          className="cal-entry"
+          data-past={(!proposal && (kind === "reminder" ? start <= now : end <= now)) || undefined}
+          aria-label={proposal ? `${label}, ${meta}` : label}
+        >
+          <span className="cal-entry__time tabular">
+            {item?.allDay ? t("calendar.allDay") : at(start)}
+            {!item?.allDay && kind !== "reminder" && <span className="small muted">{at(end)}</span>}
+          </span>
+          <span className="cal-entry__mark" aria-hidden="true">
+            {kind === "event" ? (
+              <span className="cal-entry__dot" />
+            ) : (
+              <Icon name={kind === "reminder" ? "bell" : kind === "deadline" ? "issues" : "calendar"} size={16} />
+            )}
+          </span>
+          <span className="cal-entry__text">
+            <span>
+              {title}
+              {item?.recurring && <Icon name="repeat" inline size={14} className="muted" />}
+            </span>
+            {meta && <span className="small muted">{meta}</span>}
+          </span>
+          {people.length > 0 && (
+            <AvatarStack>{people.slice(0, 3).map((person) => actors.avatar(person, "sm"))}</AvatarStack>
+          )}
+        </Button>
+      }
+    >
+      {children}
+    </Popover>
   );
 }

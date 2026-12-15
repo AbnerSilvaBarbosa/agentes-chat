@@ -1,12 +1,13 @@
-import { Icon, PageHeader, Segmented } from "@agenteschat/ui";
+import type { CalendarView } from "@agenteschat/client/lib/calendar";
+import { PageHeader, Segmented } from "@agenteschat/ui";
 import { useNavigate } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { useOrg } from "@/components/org-context";
-import type { CalendarLocation, CalendarMode } from "@/lib/calendar-search";
+import type { CalendarLocation } from "@/lib/calendar-search";
 import "./calendar-header.css";
 
-type Section = "overview" | "week" | "month" | "routines";
+type Section = CalendarView | "routines";
 
 /** Both routes share a view switcher. Links to a routine keep their original address. */
 export function CalendarHeader({
@@ -15,9 +16,9 @@ export function CalendarHeader({
   onCalendar,
   action,
 }: {
-  mode: CalendarMode | "routines";
+  mode: Section;
   spot: CalendarLocation;
-  onCalendar?: (next: CalendarMode) => void;
+  onCalendar?: (next: CalendarView) => void;
   action: ReactNode;
 }) {
   const { t } = useTranslation();
@@ -36,14 +37,15 @@ export function CalendarHeader({
       <div className="cal-heading__views">
         <Segmented<Section>
           label={t("calendar.view")}
-          value={mode === "day" || mode === "agenda" ? "overview" : mode}
+          value={mode}
           onValueChange={select}
           block
           options={[
-            { value: "overview", label: t("calendar.views.agenda") },
+            { value: "agenda", label: t("calendar.views.agenda") },
+            { value: "day", label: t("calendar.views.day") },
             { value: "week", label: t("calendar.views.week") },
             { value: "month", label: t("calendar.views.month") },
-            { value: "routines", label: t("routines.title"), mark: <Icon name="repeat" size={14} /> },
+            { value: "routines", label: t("routines.title") },
           ]}
         />
       </div>

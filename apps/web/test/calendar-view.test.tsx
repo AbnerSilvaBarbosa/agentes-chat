@@ -23,13 +23,6 @@ const openDue = async (day: Date) => {
   await click(dueOn(day) as HTMLElement);
   await settle(2);
 };
-const chooseLayout = async (name: string) => {
-  const button = screen().getByRole("button", { name: "Visualização" });
-  await act(async () => fireEvent.keyDown(button, { key: "Enter" }));
-  await settle(3);
-  await click(screen().getByRole("menuitem", { name }));
-  await settle(5);
-};
 const localZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
 const today = new Date();
 const at = (h: number, m = 0) => new Date(today.getFullYear(), today.getMonth(), today.getDate(), h, m);
@@ -227,8 +220,6 @@ describe("Calendário: views, moves and series", () => {
     expect(range()).toBe(new Intl.DateTimeFormat("pt-BR", { month: "long", year: "numeric" }).format(today));
     await click(screen().getByRole("radio", { name: "Agenda" }));
     await settle(4);
-    expect(document.querySelector(".cal-overview")).not.toBeNull();
-    await chooseLayout("Próximos 30 dias");
     expect(document.querySelector(".cal-agenda")).not.toBeNull();
   });
 
@@ -319,11 +310,12 @@ describe("Calendário: views, moves and series", () => {
     await go(async (api) => reminders(api, 2));
     await click(screen().getByRole("radio", { name: "Agenda" }));
     await settle(4);
-    await chooseLayout("Próximos 30 dias");
     const agenda = document.querySelector(".cal-agenda") as HTMLElement;
     const first = agenda.querySelector(".cal-agenda__day") as HTMLElement;
     const row = within(first).getByRole("button", { name: "Lembrete 1, 07:01" });
-    expect(parts(row)).toEqual(["face", "time tabular", "title"]);
+    expect(row.textContent).toContain("07:01");
+    expect(row.textContent).toContain("Lembrete 1");
+    expect(row.querySelector(".ac-avatar--agent")).not.toBeNull();
     await click(row);
     await settle(2);
     const details = screen().getByRole("region", { name: "Lembrete 1" });
@@ -584,7 +576,7 @@ describe("Calendário: views, moves and series", () => {
     expect(within(gutter as HTMLElement).getByRole("img", { name: "Dia todo" })).toBeTruthy();
   });
 
-  test("on a phone it opens on the day, not on a week of seven columns too narrow to read", async () => {
+  test("on a phone the agenda opens with a date picker and a direct switch to the hourly grid", async () => {
     const matchMedia = window.matchMedia;
     window.matchMedia = ((query: string) =>
       query === "(max-width: 640px)"
@@ -593,9 +585,13 @@ describe("Calendário: views, moves and series", () => {
     try {
       await go(undefined, "");
       expect(screen().getByRole("radio", { name: "Agenda" }).getAttribute("aria-checked")).toBe("true");
-      expect(document.querySelectorAll(".cal-strip__day")).toHaveLength(7);
-      expect(document.querySelector(".cal-overview")).not.toBeNull();
-      await chooseLayout("Grade do calendário");
+      expect(screen().getByRole("region", { name: "Próximos 30 dias" })).toBeTruthy();
+      await click(screen().getByRole("button", { name: "Escolher dia" }));
+      expect(screen().getByRole("dialog", { name: "Escolher dia" })).toBeTruthy();
+      await act(async () => fireEvent.keyDown(document.activeElement ?? window, { key: "Escape" }));
+      await settle(2);
+      await click(screen().getByRole("radio", { name: "Dia" }));
+      await settle(4);
       expect(document.querySelectorAll(".cal-week__col")).toHaveLength(1);
     } finally {
       window.matchMedia = matchMedia;
