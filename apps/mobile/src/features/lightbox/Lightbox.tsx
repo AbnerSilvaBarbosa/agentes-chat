@@ -129,9 +129,6 @@ const ASIDE_OUT = { duration: 120, reduceMotion: ReduceMotion.Never };
 const ASIDE_IN = { duration: 220, reduceMotion: ReduceMotion.Never };
 /** How the bars' fade follows the opening (`Chrome`'s drag: gone at 80, so they come in over the spring's last 20%). */
 const BARS_FOLLOW = 400;
-/** The bars' heights, kept for the next opening: a video's controls sit over the bottom one from its first frame. */
-let lastBars = { top: 0, bottom: 0 };
-
 // The worklets below run on the UI thread. Each helper is declared above the worklets that call it (a module's worklet
 // captures what it calls when it is defined), none has a default parameter, and none throws: an error on the UI thread
 // ends the app, so a view that went away is skipped.
@@ -232,15 +229,11 @@ function LightboxView({
   const [index, setIndex] = useState(open.index);
   const [paging, setPaging] = useState(false);
   const { chrome, zoomed, onTap, onZoom, onPage, setChrome } = useViewerControls();
-  const [bars, setBars] = useState(lastBars);
   // A finger on a video's timeline: the pages hold still under it.
   const [holding, setHolding] = useState(false);
   // Any touch on the bars starts a playing video's rest over (`ViewerVideo`): they go together.
   const [restTick, setRestTick] = useState(0);
   const touched = useCallback(() => setRestTick((n) => n + 1), []);
-  useEffect(() => {
-    lastBars = bars;
-  }, [bars]);
   // 0 at the tile, 1 open; closing once.
   const openProgress = useSharedValue(0);
   const closing = useSharedValue(false);
@@ -458,7 +451,6 @@ function LightboxView({
                   videoClock={videoClock}
                   chrome={chrome}
                   restTick={restTick}
-                  barsBottom={bars.bottom}
                   drag={drag}
                   onChrome={setChrome}
                   onHold={setHolding}
@@ -479,12 +471,11 @@ function LightboxView({
         chrome={chrome}
         zoomed={zoomed}
         drag={drag}
-        screenHeight={screen.height}
+        width={screen.width}
         onClose={requestClose}
         onTurn={turn}
         onLine={openLine}
         onDrive={leave}
-        onBars={setBars}
         onTouch={touched}
       />
     </Animated.View>
@@ -529,7 +520,6 @@ function Page({
   videoClock,
   chrome,
   restTick,
-  barsBottom,
   drag,
   onChrome,
   onHold,
@@ -558,7 +548,6 @@ function Page({
   /** The bars show: a video's controls show and rest with them. */
   chrome: boolean;
   restTick: number;
-  barsBottom: number;
   drag: Readonly<SharedValue<number>>;
   onChrome: (shown: boolean) => void;
   onHold: (holding: boolean) => void;
@@ -788,7 +777,6 @@ function Page({
           handed={handed}
           chrome={chrome}
           restTick={restTick}
-          barsBottom={barsBottom}
           drag={drag}
           tapRef={videoTap}
           onChrome={onChrome}

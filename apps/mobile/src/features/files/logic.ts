@@ -388,12 +388,24 @@ export function viewerControls(
   return state.chrome === chrome && !state.restore ? state : { zoomed: state.zoomed, chrome, restore: false };
 }
 
-/** The iOS viewer keeps the page count between the arrows if the translated text fits. Otherwise
- * show it in the subtitle. Keep 44 points for every button, including both ends of the gallery. */
-export function pagerLabelRoom(width: number, scale: number, label: string, actions: number): number {
-  const space = width - 8 - (actions + 2) * 44;
-  const wanted = Math.ceil(Math.max(44, label.length * 8 * scale));
-  return label && space >= wanted ? wanted : 0;
+/** The gallery keeps both arrows in place at the ends. Give the counter a stable width even
+ * across a change in digit count. At narrow widths the conversation keeps its icon and accessible name. */
+export function viewerToolbar(width: number, touch: number, position: string, scale: number) {
+  const gaps = 16;
+  const maxCounter = width - 4 * touch - gaps;
+  const counter = position ? Math.max(0, Math.min(maxCounter, Math.ceil(position.length * 8 * scale))) : 0;
+  const talkWidth = width - touch - 8 - (position ? 2 * touch + counter + 8 : 0);
+  const talk = talkWidth >= 224 * scale ? "preview" : talkWidth >= 120 * scale ? "label" : "icon";
+  return { counter, talk } as const;
+}
+
+/** The sender identifies a picture or video. Keep filenames (including generated ones) whole in More. */
+export function viewerHeading(author: string, name: string, date: string, audience: string | null) {
+  return {
+    title: author.trim() || name,
+    subtitle: date,
+    spoken: [author.trim(), name, date, audience].filter(Boolean).join(", "),
+  };
 }
 
 /** `id@version` pairs for the picture viewer's route (`?files=a@2,b@1`), and back. */
@@ -617,4 +629,9 @@ export function fileHoldKeys(view: string | null, inDrive: boolean): FileHoldKey
     "copy",
     ...(inDrive ? (["share", "drive"] as const) : []),
   ];
+}
+
+/** The viewer already has the file open and offers Send a copy directly. */
+export function viewerMenu(view: FileView, inDrive: boolean) {
+  return fileHoldKeys(view, inDrive).filter((key) => key !== "open" && key !== "copy");
 }
