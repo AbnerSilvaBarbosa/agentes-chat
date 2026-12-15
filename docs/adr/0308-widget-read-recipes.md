@@ -1,4 +1,4 @@
-# 0307. Reuse a verified read on scheduled widget updates
+# 0308. Reuse a verified read on scheduled widget updates
 
 - Status: Proposed
 - Date: 2026-12-14

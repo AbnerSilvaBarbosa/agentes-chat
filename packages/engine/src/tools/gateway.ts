@@ -141,7 +141,7 @@ export const isSensitive = (
 
 /**
  * Pin a widget's read to the tool the gateway actually resolved. The name alone can move to another connection.
- * Only unconditional reads qualify, even for agents whose approval rules would allow more (ADR 0307).
+ * Only unconditional reads qualify, even for agents whose approval rules would allow more (ADR 0308).
  */
 function widgetReadOf(tool: ToolDefinition) {
   if (toolKind(tool).kind !== "read" || isSensitive(tool) || tool.ownerUserId || tool.actions || tool.sqlReads)

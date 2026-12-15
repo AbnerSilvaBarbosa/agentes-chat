@@ -211,7 +211,7 @@ export const dashboardWidgetUpdates = pgTable(
   (t) => [index("dashboard_widget_updates_widget").on(t.widgetId, t.createdAt)],
 );
 
-/** A field of a successful read (ADR 0307). A text template has one literal {value} slot. */
+/** A field of a successful read (ADR 0308). A text template has one literal {value} slot. */
 export type WidgetReadField =
   | { kind: "column"; name: string }
   | { kind: "json"; path: string[] }
