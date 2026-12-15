@@ -1741,6 +1741,8 @@ export interface Model {
   provider: string;
   /** Its context window in tokens: which context limits are worth offering with it. */
   contextWindow?: number;
+  /** Levels the endpoint lists. An empty list means the model takes no effort. */
+  efforts?: BrainEffort[];
   inputUsdPerMTok: number;
   outputUsdPerMTok: number;
   /** The workspace can use it (has a key for the provider). Expected from the backend; derived until then. */
