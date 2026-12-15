@@ -298,7 +298,7 @@ html:not([data-pointer]) .side-row--press:focus-visible {
     box-shadow: 0 0 0 1px var(--line);
   }
   .shell__work > .shell__pages[data-side-column] > .shell__main {
-    border-radius: var(--radius-section) var(--radius-section) 4px var(--radius-section);
+    border-radius: var(--radius-section) var(--radius-section) var(--radius-xs) var(--radius-section);
   }
   [data-theme="light"] .shell__work > .shell__pages[data-side-column] > :is(.shell__main, .members-side) {
     box-shadow:
@@ -306,7 +306,7 @@ html:not([data-pointer]) .side-row--press:focus-visible {
       0 1px 3px rgba(9, 20, 34, 0.05);
   }
   .shell__work > .shell__pages > .members-side {
-    border-radius: var(--radius-section) var(--radius-section) var(--radius-section) 4px;
+    border-radius: var(--radius-section) var(--radius-section) var(--radius-section) var(--radius-xs);
     margin-left: var(--space-2);
     --bg: var(--pane);
     --surface: var(--pane);
