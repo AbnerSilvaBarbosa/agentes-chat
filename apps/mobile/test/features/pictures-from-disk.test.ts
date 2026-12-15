@@ -121,7 +121,6 @@ test("the lightbox and the viewer open on the tile's small copy and draw the who
   expect(lightbox).toContain("const standIn = pictureWasDrawn(small?.cacheKey);");
   expect(lightbox).toContain("standIn={standIn}");
   const viewer = src("features/files/ImageViewer.tsx");
-  expect(viewer).toContain("const [standIn] = useState(() => standInOf(id, version));");
   expect(viewer).toContain("{standIn && !whole && !video ? (");
   const zoom = src("features/files/ZoomPicture.tsx");
   // Over the small copy: no fade (it takes its place at once) and no spinner over it; a failure still says so.

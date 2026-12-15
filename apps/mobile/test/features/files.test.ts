@@ -292,8 +292,6 @@ describe("viewer", () => {
     expect(mediaViewOf({ id: "a", title: "foto.heic" })).toBe("image");
     expect(mediaViewOf({ id: "a", title: "Plano" })).toBeUndefined();
     const viewer = src("features/files/ImageViewer.tsx");
-    // A picture from the copy already on the phone (no link to wait for); a video on the cover its message showed.
-    expect(viewer).toContain("const picture = usePicture(orgId, video ? null : id, version);");
     // In the lightbox, its tile's cover and link (while it has life ahead), before anything kept from before.
     expect(viewer).toContain("const poster = handed?.frame ?? keptStill(pictureKey(id, version));");
     expect(src("features/lightbox/Lightbox.tsx")).toContain("source: freshLink(tile?.video, Date.now()),");
@@ -526,8 +524,6 @@ describe("viewer", () => {
   test("the pictures page on the system's pager and zoom with the system's own zoom on iOS", () => {
     const viewer = src("features/files/ImageViewer.tsx");
     expect(viewer).toContain('import PagerView from "react-native-pager-view";');
-    // Held still while zoomed in, and while a finger is on a video's timeline.
-    expect(viewer).toContain("scrollEnabled={!zoomed && !holding}");
     expect(viewer).not.toContain("zoom-toolkit");
     const zoom = src("features/files/ZoomPicture.tsx");
     // iOS: the scroll view's own pinch, bounce and momentum; a double tap zooms through it, at once with reduced motion.

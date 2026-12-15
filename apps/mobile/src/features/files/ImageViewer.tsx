@@ -11,6 +11,7 @@ import {
   type MutableRefObject,
   type ReactNode,
   useCallback,
+  useDeferredValue,
   useEffect,
   useMemo,
   useReducer,
@@ -52,6 +53,7 @@ import {
   Text,
   TOUCH,
   useFoldRoom,
+  useFontScale,
   useTheme,
 } from "@/ui";
 import { ThemeSchemeOverride } from "@/ui/theme";
@@ -154,8 +156,8 @@ function Viewer({
   const { width, height } = useWindowDimensions();
   const screen = useMemo(() => ({ width, height }), [width, height]);
   const pager = useRef<PagerView>(null);
-  const files = decodeFileList(rawFiles);
-  const first = Math.min(Math.max(Number(at) || 0, 0), Math.max(files.length - 1, 0));
+  const files = useMemo(() => decodeFileList(rawFiles), [rawFiles]);
+  const first = Math.min(Math.max(Math.trunc(Number(at)) || 0, 0), Math.max(files.length - 1, 0));
   const [index, setIndex] = useState(first);
   const [paging, setPaging] = useState(false);
   const { chrome, zoomed, onTap, onZoom, onPage, setChrome } = useViewerControls();
@@ -240,7 +242,7 @@ function Viewer({
         // either side, seen only as they slide.
         style={[styles.pager, { width: width + GAP, marginLeft: -GAP / 2 }]}
         initialPage={first}
-        scrollEnabled={!zoomed && !holding}
+        scrollEnabled={!zoomed && !holding && files.length > 1}
         overdrag
         offscreenPageLimit={1}
         onPageSelected={(e) => {
@@ -251,34 +253,43 @@ function Viewer({
         onPageScrollStateChanged={(e) => setPaging(e.nativeEvent.pageScrollState !== "idle")}
       >
         {files.map((f, i) => (
-          <View key={`${f.id}@${f.version ?? ""}`} style={styles.page} collapsable={false}>
+          <View
+            key={`${f.id}@${f.version ?? ""}`}
+            style={styles.page}
+            collapsable={false}
+            accessibilityElementsHidden={i !== index}
+            importantForAccessibility={i === index ? "auto" : "no-hide-descendants"}
+          >
             {/* The one in sight and one each side: they load as they come near. */}
             {Math.abs(i - index) <= 1 ? (
-              <Page
-                id={f.id}
-                {...(f.version !== undefined ? { version: f.version } : {})}
-                {...(f.view ? { view: f.view } : {})}
-                screen={screen}
-                active={i === index}
-                focused={focused}
-                paging={paging}
-                pullX={pullX}
-                pullY={pullY}
-                away={away}
-                leaving={leaving}
-                draft={i === index ? draft : null}
-                videoClock={videoClock}
-                chrome={chrome}
-                restTick={restTick}
-                drag={drag}
-                onChrome={setChrome}
-                onHold={setHolding}
-                onTap={onTap}
-                onZoom={onZoom}
-                onClose={close}
-                onPin={openPin}
-                onMark={markHere}
-              />
+              <PageSlot visible={i === index}>
+                <Page
+                  id={f.id}
+                  {...(f.version !== undefined ? { version: f.version } : {})}
+                  {...(f.view ? { view: f.view } : {})}
+                  screen={screen}
+                  active={i === index}
+                  focused={focused}
+                  paging={paging}
+                  pullX={pullX}
+                  pullY={pullY}
+                  away={away}
+                  leaving={leaving}
+                  draft={i === index ? draft : null}
+                  pins={i === index && media === "image" ? pins : NO_PINS}
+                  videoClock={videoClock}
+                  chrome={chrome}
+                  restTick={restTick}
+                  drag={drag}
+                  onChrome={setChrome}
+                  onHold={setHolding}
+                  onTap={onTap}
+                  onZoom={onZoom}
+                  onClose={close}
+                  onPin={openPin}
+                  onMark={markHere}
+                />
+              </PageSlot>
             ) : null}
           </View>
         ))}
@@ -301,6 +312,15 @@ function Viewer({
   );
 }
 
+/** Leave each native pager cell in place. The tapped photo mounts first, then its neighbours at
+ * lower priority. A page selected in the meantime never waits for the background render. */
+export function PageSlot({ visible, children }: { visible: boolean; children: ReactNode }) {
+  const ready = useDeferredValue(true, visible);
+  return visible || ready ? children : null;
+}
+
+const NO_PINS: MediaPin[] = [];
+
 /**
  * One page: a picture (`ZoomPicture`) or a video (`PageVideo`, the whole screen under the bars, playing while in sight,
  * a tap on it going to its player) and, on the one in sight at 1×, the pull to close, there from the first frame: a
@@ -322,6 +342,7 @@ function Page({
   away,
   leaving,
   draft,
+  pins,
   videoClock,
   focused,
   chrome,
@@ -348,6 +369,7 @@ function Page({
   leaving: SharedValue<boolean>;
   /** The comment being written about a point of this page's picture: its pin, on the page in sight. */
   draft: MediaPin | null;
+  pins: MediaPin[];
   /** Where the page in sight tells the moment its video is at. */
   videoClock: MutableRefObject<(() => number) | null>;
   /** The viewer is the screen in front (nothing pushed over it): its video plays only then. */
@@ -372,10 +394,11 @@ function Page({
   const video = info ? info.view === "video" : view ? view === "video" : artifact.isError ? false : null;
   // A picture as its message drew it: the copy already on the phone, with no link to wait for, else the link the
   // message or the Drive holds. A video reads its own (`PageVideo`).
-  const picture = usePicture(orgId, video ? null : id, version);
+  const imageVersion = version ?? artifact.data?.shownVersion;
+  const picture = usePicture(orgId, video === false ? id : null, imageVersion);
   // The server's small copy a tile drew of it (a Drive card's): there at once, under the whole picture until that is
   // drawn over it, with no spinner meanwhile.
-  const [standIn] = useState(() => standInOf(id, version));
+  const standIn = useMemo(() => standInOf(id, imageVersion), [id, imageVersion]);
   const [whole, setWhole] = useState(false);
   const onDrawn = useCallback(() => {
     // A frame later, so the whole picture is on screen before the one under it goes.
@@ -390,7 +413,6 @@ function Page({
     [active, onZoom],
   );
   // Its open comments' pins, on a picture (ADR 0208).
-  const pins = useMediaPins(mediaKindOfArtifact(artifact.data) === "image" ? artifact.data : undefined);
   const shownPins = useMemo(() => picturePins(pins), [pins]);
   const tapped = useCallback(
     (at: PictureTap) => {
@@ -497,7 +519,7 @@ function Page({
   });
   // A finger that moves first is the pull; one lifted before it moved, the tap.
   const pullOrTap = useExclusiveGestures(pull, tap);
-  const key = `${id}@${version ?? "latest"}`;
+  const key = picture.key;
   if (video)
     return (
       <PageVideo
@@ -784,7 +806,7 @@ function BarContent({
   const meId = useMeId() ?? "";
   const savedWhen = useSavedWhen();
   const insets = useSafeAreaInsets();
-  const { fontScale } = useWindowDimensions();
+  const fontScale = useFontScale();
   const { colors } = useTheme();
   const foldSide = useFoldRoom();
   const fold: { paddingLeft?: number; paddingRight?: number } = foldSide ? padPastFold(foldSide, 0) : {};

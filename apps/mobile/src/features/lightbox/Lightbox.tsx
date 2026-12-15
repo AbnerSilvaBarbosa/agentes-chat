@@ -8,7 +8,6 @@ import {
   type MutableRefObject,
   type ReactNode,
   useCallback,
-  useDeferredValue,
   useEffect,
   useLayoutEffect,
   useMemo,
@@ -34,7 +33,7 @@ import Animated, {
 } from "react-native-reanimated";
 import { scheduleOnRN, scheduleOnUI } from "react-native-worklets";
 import { haptics, useReducedMotion } from "@/ui";
-import { GAP, PageVideo, PLAYED_S, useViewerControls, ViewerBars, viewerStyles } from "../files/ImageViewer";
+import { GAP, PageSlot, PageVideo, PLAYED_S, useViewerControls, ViewerBars, viewerStyles } from "../files/ImageViewer";
 import { pictureKey, pictureWasDrawn, standInOf, usePicture } from "../files/source";
 import { keptStill } from "../files/VideoPlayer";
 import type { VideoMoment } from "../files/video-controls";
@@ -434,7 +433,13 @@ function LightboxView({
         onPageScrollStateChanged={(e) => setPaging(e.nativeEvent.pageScrollState !== "idle")}
       >
         {items.map((it, i) => (
-          <View key={it.key} style={viewerStyles.page} collapsable={false}>
+          <View
+            key={it.key}
+            style={viewerStyles.page}
+            collapsable={false}
+            accessibilityElementsHidden={i !== index}
+            importantForAccessibility={i === index ? "auto" : "no-hide-descendants"}
+          >
             {Math.abs(i - index) <= 1 ? (
               <PageSlot visible={i === index}>
                 <Page
@@ -486,13 +491,6 @@ function LightboxView({
       />
     </Animated.View>
   );
-}
-
-/** Leave each native pager cell in place. The tapped photo mounts first, then its neighbours at
- * lower priority. A page selected in the meantime never waits for the background render. */
-function PageSlot({ visible, children }: { visible: boolean; children: ReactNode }) {
-  const ready = useDeferredValue(true, visible);
-  return visible || ready ? children : null;
 }
 
 const STILL_FRAME = { ...restingFrame(AT_REST), growing: false, fades: false };
@@ -571,7 +569,9 @@ function Page({
   const contain = tile?.contain ?? false;
   const [zoomed, setZoomed] = useState(false);
   const [aspect, setAspect] = useState<number | null>(tile?.aspect ?? null);
-  const picture = usePicture(orgId, video ? null : file.id, version);
+  // The tile is registered as latest. Cache its pixels under the precise revision it showed.
+  const imageVersion = version ?? file.detail?.shownVersion;
+  const picture = usePicture(orgId, video ? null : file.id, imageVersion);
   // A video's cover (what its tile showed, else the one read for it before), its tile's link while it has life, and
   // the moment the tile was at (its player goes on from there).
   const [handed] = useState(() =>
@@ -599,7 +599,7 @@ function Page({
   // it is drawn itself, with no spinner over it meanwhile.
   const small = video
     ? null
-    : ((tile?.image as Exclude<TileImage, VideoThumbnail> | null | undefined) ?? standInOf(file.id, version));
+    : ((tile?.image as Exclude<TileImage, VideoThumbnail> | null | undefined) ?? standInOf(file.id, imageVersion));
   const still = video ? (handed?.frame ?? null) : (small ?? picture.source ?? null);
   const standIn = pictureWasDrawn(small?.cacheKey);
   // The viewer's own picture has drawn (a frame later, so it is on screen): the window under it goes.
