@@ -127,7 +127,15 @@ describe("the members column", () => {
         if (target.classList.contains("channel__header"))
           resize = (height) =>
             this.report(
-              [{ target, borderBoxSize: [{ blockSize: height, inlineSize: 800 }] } as ResizeObserverEntry],
+              [
+                {
+                  target,
+                  borderBoxSize: [{ blockSize: height, inlineSize: 800 }],
+                  contentRect: target.getBoundingClientRect(),
+                  contentBoxSize: [],
+                  devicePixelContentBoxSize: [],
+                },
+              ],
               this,
             );
       }

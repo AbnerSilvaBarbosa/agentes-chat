@@ -207,7 +207,7 @@ describe("only rows the browser has drawn keep the place", () => {
           get sized() {
             return sized;
           },
-          set sized(value: string) {
+          set sized(value: string | undefined) {
             writes++;
             sized = value;
           },
