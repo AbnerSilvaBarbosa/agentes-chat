@@ -145,6 +145,8 @@ describe("the week strip", () => {
   test("a link's day reads back to its local midnight, anything else to nothing", () => {
     expect(dayOfYmd("2026-11-27")).toEqual(FRIDAY);
     expect(dayOfYmd("27/11/2026")).toBeNull();
+    expect(dayOfYmd("2026-02-30")).toBeNull();
+    expect(dayOfYmd("2026-13-01")).toBeNull();
     expect(dayOfYmd(undefined)).toBeNull();
   });
 });

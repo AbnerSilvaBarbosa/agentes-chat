@@ -213,6 +213,8 @@ const WORK: Shot[] = [
   W("Work", "New routine", "Editing", main("routines/new.tsx"), `/routines/new?edit=${FIXED.routine}`),
   W("Work", "Routine time zone", "Loaded", main("routines/zone.tsx"), "/routines/zone"),
   W("Work", "Calendar", "This week", main("calendar/index.tsx"), "/calendar"),
+  W("Work", "Calendar", "Month", main("calendar/index.tsx"), "/calendar?view=month"),
+  W("Work", "Routines", "Selected day", main("routines/index.tsx"), "/routines?day=2026-10-14&scheduled=1"),
   W("Work", "Event", "Standup", main("calendar/event.tsx"), `/calendar/event?key=${FIXED.event}`),
   W("Work", "New event", "Blank", main("calendar/new.tsx"), "/calendar/new"),
   W("Work", "Edit event", "Standup", main("calendar/edit.tsx"), `/calendar/edit?key=${FIXED.event}`),

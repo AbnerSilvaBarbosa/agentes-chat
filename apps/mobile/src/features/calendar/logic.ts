@@ -16,7 +16,7 @@ import type { RulePreset } from "../routines/rule";
 /**
  * Calendário on the phone (the month and the day, the approved direction): the month as the large title, its grid
  * with a dot under each day that has something, and the chosen day's items under it, one line each: events, reminders,
- * tasks due and the times agents propose (routines stay on their own page, ADR 0053's 2026-11-27 addendum). The grid
+ * tasks due and the times agents propose. Routine forecasts stay separate from the day's commitments (ADR 0053). The grid
  * folds into the week strip. Everything here is pure (no React Native), so `bun test` runs it; the item model itself is
  * the web's (`@agenteschat/client/lib/calendar`: `toItems`, `dayEntries`).
  */
@@ -87,7 +87,7 @@ export function dayOfYmd(ymd: unknown): Date | null {
   if (typeof ymd !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(ymd)) return null;
   const [y, m, d] = ymd.split("-").map(Number);
   const day = new Date(y ?? 2000, (m ?? 1) - 1, d ?? 1);
-  return Number.isNaN(day.getTime()) ? null : day;
+  return toYmd(day) === ymd ? day : null;
 }
 
 /** "sexta-feira": a day's name in the reader's language. */
