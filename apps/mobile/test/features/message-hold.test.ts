@@ -168,8 +168,15 @@ describe("the finger dragged from the hold", () => {
   });
 
   test("only once it moved past the dead zone: the menu can open under a finger that never moved", () => {
-    expect(movedPast({ x: 0, y: 0 }, { x: 6, y: 7 })).toBe(false);
-    expect(movedPast({ x: 0, y: 0 }, { x: 6, y: 8 })).toBe(true);
-    expect(movedPast({ x: 0, y: 0 }, { x: 0, y: HOLD_DEAD })).toBe(true);
+    expect(movedPast({ x: 0, y: 0 }, { x: 6, y: 7 }, HOLD_DEAD)).toBe(false);
+    expect(movedPast({ x: 0, y: 0 }, { x: 6, y: 8 }, HOLD_DEAD)).toBe(true);
+    expect(movedPast({ x: 0, y: 0 }, { x: 0, y: HOLD_DEAD }, HOLD_DEAD)).toBe(true);
+  });
+
+  test("the UI thread's checks read only their arguments: a default parameter's constant never reaches it", () => {
+    // A worklet carries what its body names, not what a default parameter reads (a finger dragged from a held
+    // message once crashed on `HOLD_DEAD`): every parameter is one the caller passes.
+    expect(movedPast.length).toBe(3);
+    expect(targetAt.length).toBe(3);
   });
 });

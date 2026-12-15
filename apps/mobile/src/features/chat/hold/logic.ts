@@ -181,8 +181,11 @@ export function targetAt(targets: readonly HoldTarget[], x: number, y: number): 
   return null;
 }
 
-/** The finger moved far enough from where the lift started for lifting it to pick. */
-export function movedPast(from: { x: number; y: number }, to: { x: number; y: number }, dead = HOLD_DEAD): boolean {
+/**
+ * The finger moved `dead` (`HOLD_DEAD`) or more from where the lift started, for lifting it to pick. A worklet takes
+ * what it reads as arguments: a default reading this module's constant is not carried to the UI thread with it.
+ */
+export function movedPast(from: { x: number; y: number }, to: { x: number; y: number }, dead: number): boolean {
   "worklet";
   return Math.hypot(to.x - from.x, to.y - from.y) >= dead;
 }

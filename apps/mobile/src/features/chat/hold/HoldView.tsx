@@ -274,10 +274,11 @@ export function HoldView({ held, behind }: { held: Held; behind: RefObject<Nativ
   }, [back]);
 
   // A finger sliding onto another reaction or row is felt each time.
+  const feel = useCallback(() => haptics.selection(), []);
   useAnimatedReaction(
     () => holdHover.value,
     (now, before) => {
-      if (now && now !== before) scheduleOnRN(haptics.selection);
+      if (now && now !== before) scheduleOnRN(feel);
     },
   );
 

@@ -12,7 +12,7 @@ import { useRowLook } from "../look";
 import { useRowDirectory, useRowMeId } from "../row-data";
 import { useLatest } from "../screen/hooks";
 import type { MessageActionsContext } from "../sheets";
-import { HOLD_DELAY, HOLD_TALL, type HoldBox, holdLiftOf, movedPast, targetAt, unionBox } from "./logic";
+import { HOLD_DEAD, HOLD_DELAY, HOLD_TALL, type HoldBox, holdLiftOf, movedPast, targetAt, unionBox } from "./logic";
 import { snapshotOf } from "./snapshot";
 import {
   dropHold,
@@ -143,7 +143,7 @@ export function useMessageHold({
         const f = holdFinger.value;
         if (!f.down) return;
         const at = { x: e.absoluteX, y: e.absoluteY };
-        const moved = f.moved || movedPast({ x: f.startX, y: f.startY }, at);
+        const moved = f.moved || movedPast({ x: f.startX, y: f.startY }, at, HOLD_DEAD);
         holdFinger.value = { ...f, x: at.x, y: at.y, moved };
         if (moved) holdHover.value = targetAt(holdTargets.value, at.x, at.y);
       },
