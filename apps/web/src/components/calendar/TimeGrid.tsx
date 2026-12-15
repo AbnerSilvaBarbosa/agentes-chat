@@ -65,7 +65,7 @@ function Deadlines({ day, items }: { day: Date; items: CalItem[] }) {
             key={item.key}
             to="/org/$orgId/issues/$number"
             params={{ orgId: org.id, number: String(item.issueNumber) }}
-            className="cal-due-link"
+            className="cal-due-link ac-iconline"
           >
             {item.owner ? actors.avatar(item.owner) : <Icon name="issues" size={16} />}
             <span>{t("calendar.deadline", { number: item.issueNumber, title: item.title })}</span>

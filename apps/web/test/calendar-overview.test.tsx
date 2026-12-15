@@ -106,7 +106,8 @@ describe("the calendar's day", () => {
     await renderApp(`${calendar}?day=2027-01-26&zone=Asia%2FTokyo`, { api });
     await settle(8);
     const event = { name: "Virada de plantão, 00:30–00:45" };
-    expect(screen().getByRole("button", event)).toBeTruthy();
+    const row = screen().getByRole("button", event);
+    expect([...row.querySelectorAll("time")].map((time) => time.dateTime)).toEqual(["00:30", "00:45"]);
     await click(screen().getByRole("radio", { name: "Dia" }));
     expect(screen().getByRole("button", event)).toBeTruthy();
   });

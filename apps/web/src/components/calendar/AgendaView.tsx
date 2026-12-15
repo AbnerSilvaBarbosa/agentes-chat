@@ -196,9 +196,19 @@ function AgendaRow({
           data-past={(!proposal && (kind === "reminder" ? start <= now : end <= now)) || undefined}
           aria-label={proposal ? `${label}, ${meta}` : label}
         >
-          <span className="cal-entry__time tabular">
-            {kind === "deadline" ? t("issues.due") : item?.allDay ? t("calendar.allDay") : at(start)}
-            {!item?.allDay && kind !== "reminder" && <span className="cal-entry__end muted">{at(end)}</span>}
+          <span className="cal-entry__range tabular">
+            {kind === "deadline" ? (
+              t("issues.due")
+            ) : item?.allDay ? (
+              t("calendar.allDay")
+            ) : (
+              <time dateTime={start.toTimeString().slice(0, 5)}>{at(start)}</time>
+            )}
+            {!item?.allDay && kind !== "reminder" && (
+              <time className="cal-entry__end muted" dateTime={end.toTimeString().slice(0, 5)}>
+                {at(end)}
+              </time>
+            )}
           </span>
           <span className="cal-entry__mark" aria-hidden="true">
             {kind === "event" ? (

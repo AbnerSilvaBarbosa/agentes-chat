@@ -1,7 +1,13 @@
 /* The agenda and its date picker scroll independently. Keep the selected date in sight above its routines. */
-.cal-page[data-agenda-side] .cal-page__body {
-  grid-template-columns: minmax(0, 1fr) 272px;
-  gap: var(--space-8);
+.cal-page[data-agenda-side] {
+  container: calendar / inline-size;
+}
+/* The page can shrink before the observer moves the routines into the agenda. */
+@container calendar (min-width: 760px) {
+  .cal-page[data-agenda-side] .cal-page__body {
+    grid-template-columns: minmax(0, 1fr) 272px;
+    gap: var(--space-8);
+  }
 }
 .cal-side.cal-side--agenda {
   margin: calc(-1 * var(--ring-room));
@@ -30,6 +36,7 @@
 }
 .cal-agenda__head {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: var(--space-2);
   min-height: var(--control-h-sm);
@@ -64,7 +71,7 @@
 .cal-agenda .cal-nav {
   background: none;
   padding: 0;
-  gap: var(--space-1);
+  gap: var(--space-2);
 }
 .cal-agenda__quiet {
   margin-block: var(--space-2);
@@ -95,16 +102,19 @@
   gap: 0 var(--space-2);
   font-weight: 600;
 }
-.cal-entry__time {
+.cal-entry__range {
   font-size: var(--text-md);
   text-align: end;
   font-weight: 500;
+}
+.cal-entry__range time {
+  white-space: nowrap;
 }
 .cal-entry__end::before {
   content: "–";
   margin-inline: var(--space-1);
 }
-.cal-entry__time .muted,
+.cal-entry__range .muted,
 .cal-entry__text .muted {
   font-weight: 400;
 }
@@ -202,13 +212,13 @@
   .cal-agenda[data-ampm] .cal-agenda__day {
     --agenda-time: 4.75rem;
   }
-  .cal-entry__time,
+  .cal-entry__range,
   .cal-entry__text {
     display: flex;
     flex-direction: column;
     gap: 0;
   }
-  .cal-entry__time {
+  .cal-entry__range {
     font-size: var(--text-sm);
     line-height: inherit;
   }

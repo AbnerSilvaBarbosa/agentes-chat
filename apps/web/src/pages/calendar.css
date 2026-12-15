@@ -15,6 +15,7 @@
 }
 /* The bar under it: the way through the weeks, the view, working days. */
 .cal-page__tools {
+  container-type: inline-size;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -24,7 +25,7 @@
 .cal-page__options {
   display: flex;
   align-items: center;
-  gap: var(--space-1);
+  gap: var(--space-2);
   margin-inline-start: auto;
 }
 .cal-period {
@@ -41,6 +42,12 @@
 }
 .cal-period:hover {
   color: var(--muted);
+}
+/* Keep the arrows and filters together when the date needs a line of its own. */
+@container (max-width: 320px) {
+  .cal-period {
+    flex-basis: 100%;
+  }
 }
 /* Compact buttons on a track: corners stay concentric (button radius + the 2px inset). */
 .cal-nav {
@@ -112,7 +119,7 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: var(--space-half);
+  gap: var(--space-1);
   min-height: var(--control-h-sm);
   padding-inline: var(--space-1);
   border-radius: var(--radius-item);
@@ -120,10 +127,6 @@
   font-size: var(--text-xs);
 }
 .cal-due-link {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  align-items: start;
-  gap: var(--space-2);
   padding: var(--space-2);
   border-radius: var(--radius-item);
   color: var(--ink);
@@ -161,8 +164,8 @@
   font: inherit;
   cursor: pointer;
 }
-/* The last day's header stands on the week's edge, which clips: its ring goes inside. */
-html:not([data-pointer]) .cal-week__daybtn:focus-visible {
+/* The last day's header clips at the week's edge, so both rings go inside. */
+html:not([data-pointer]) :is(.cal-week__daybtn, .cal-week__due):focus-visible {
   outline: none;
   box-shadow: var(--focus-ring-inset);
 }
@@ -965,10 +968,14 @@ html:not([data-pointer]) .cal-mini__day:focus-visible {
     padding-bottom: var(--space-3);
   }
   .cal-page__tools {
-    gap: var(--space-1);
+    gap: var(--space-2);
+    justify-content: space-between;
+  }
+  .cal-page__tools .cal-page__options {
+    margin-inline-start: 0;
   }
   .cal-period {
-    flex: 1 1 5em;
+    max-width: 100%;
     font-size: var(--text-lg);
     overflow-wrap: anywhere;
   }
