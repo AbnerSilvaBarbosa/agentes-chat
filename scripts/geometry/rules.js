@@ -1297,6 +1297,19 @@
       }
     },
     /**
+     * A badge on a face never hangs past the foot of its conversation's row: a long list's rows contain their paint
+     * (`content-visibility: auto`), which cuts what leaves a row's box, as it cut a bubble face's badge under the last
+     * bubble. A row skipped before its first frame has nothing laid out in it yet: nothing a person sees.
+     */
+    rowbadge(out) {
+      for (const badge of document.querySelectorAll(".channel__messages > .ac-msg .ac-avatar__badge")) {
+        if (!seen(badge) || !badge.checkVisibility({ contentVisibilityAuto: true })) continue;
+        const row = badge.closest(".channel__messages > .ac-msg");
+        const px = badge.getBoundingClientRect().bottom - row.getBoundingClientRect().bottom;
+        if (px > 0.5) out.push({ rule: "rowbadge", node: badge, el: sig(badge), box: sig(row), px: +px.toFixed(1) });
+      }
+    },
+    /**
      * A line inside a message (a stopped reply, a stand-in, a request) starts where the message's words start, and so
      * do its actions when they wrap under its sentence: only a line standing alone in the conversation is centred. A
      * line set to the end (an own bubble's tab) is its look's choice.
@@ -2548,7 +2561,8 @@
           if (!k || k !== kind(b)) continue;
           const [ra, rb] = [plateOf(a), plateOf(b)];
           if (!sameLine(ra, rb)) continue;
-          const gap = rb.left - ra.right;
+          // In a reversed row (a request's main button first in its words, last on its right) the second comes first.
+          const gap = Math.max(rb.left - ra.right, ra.left - rb.right);
           const want = 8;
           if (Math.abs(gap - want) > 0.5)
             out.push({

@@ -213,6 +213,8 @@ const WORK: Shot[] = [
   W("Work", "New routine", "Editing", main("routines/new.tsx"), `/routines/new?edit=${FIXED.routine}`),
   W("Work", "Routine time zone", "Loaded", main("routines/zone.tsx"), "/routines/zone"),
   W("Work", "Calendar", "This week", main("calendar/index.tsx"), "/calendar"),
+  { ...W("Work", "Calendar", "Month", main("calendar/index.tsx"), "/calendar?view=month"), cold: true },
+  W("Work", "Routines", "Selected day", main("routines/index.tsx"), "/routines?day=2026-10-14&scheduled=1"),
   W("Work", "Event", "Standup", main("calendar/event.tsx"), `/calendar/event?key=${FIXED.event}`),
   W("Work", "New event", "Blank", main("calendar/new.tsx"), "/calendar/new"),
   W("Work", "Edit event", "Standup", main("calendar/edit.tsx"), `/calendar/edit?key=${FIXED.event}`),
@@ -854,6 +856,41 @@ const DAY_GREETING: Shot[] = [
 /** Calls (ADR 0297): a recap in #eng, a call on in Ada's DM, Atlas calling, joining one, an agent's voice. */
 const CALLS: Shot[] = [
   inWorld("grouped")("Chat", "Conversation", "Grouped messages", main("chat/[channelId].tsx"), `/chat/${ENG_ID}`),
+  inWorld("bubble-requests")(
+    "Chat",
+    "Conversation",
+    "Pending and decided requests",
+    main("chat/[channelId].tsx"),
+    `/chat/${ENG_ID}`,
+  ),
+  inWorld("bubble-work")(
+    "Chat",
+    "Conversation",
+    "Background work in bubbles",
+    main("chat/[channelId].tsx"),
+    `/chat/${ENG_ID}`,
+  ),
+  inWorld("bubble-album")(
+    "Chat",
+    "Conversation",
+    "Photo albums and captions",
+    main("chat/[channelId].tsx"),
+    `/chat/${ENG_ID}`,
+  ),
+  inWorld("bubble-tall-photo")(
+    "Chat",
+    "Conversation",
+    "Tall screenshot with a caption",
+    main("chat/[channelId].tsx"),
+    `/chat/${ENG_ID}`,
+  ),
+  inWorld("bubble-files")(
+    "Chat",
+    "Conversation",
+    "Picture, caption, file and voice note",
+    main("chat/[channelId].tsx"),
+    `/chat/${ENG_ID}`,
+  ),
   C("Chat", "Conversation", "A call's recap card", main("chat/[channelId].tsx"), `/chat/${ENG_ID}`),
   C(
     "Chat",

@@ -258,9 +258,16 @@ export const DeleteSelected: StoryObj = screen(wiki, {
 /** Import: Obsidian vaults and GitHub notes. */
 export const Import: StoryObj = screen(wiki, {
   play: async () => {
-    // Import is in the home's more menu.
-    const head = document.querySelector(".ac-pagehead") as HTMLElement;
-    await userEvent.click(await within(head).findByRole("button", { name: "More options" }, { timeout: 5000 }));
+    // The wiki tree loads before Home mounts its header. Other menus on the page have the same name.
+    const more = await waitFor(
+      () => {
+        const head = document.querySelector<HTMLElement>(".ac-pagehead");
+        if (!head) throw new Error("Waiting for the wiki header");
+        return within(head).getByRole("button", { name: "More options" });
+      },
+      { timeout: 5000 },
+    );
+    await userEvent.click(more);
     await press(/Import/, "menuitem");
     await dialogOpen();
   },

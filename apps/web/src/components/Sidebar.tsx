@@ -335,7 +335,10 @@ export const Sidebar = memo(function Sidebar() {
     (id) => personal || id !== "waiting",
   );
   const listed = toolOrder.filter((id) => inSidebarList(sidebarPlace(sidebarItems, id, personal), counts[id] ?? 0));
-  const inMore = toolOrder.filter((id) => !listed.includes(id));
+  // Routines lives inside Calendar. Keep a direct shortcut when the person pinned it.
+  const inMore = toolOrder.filter((id) => id !== "routines" && !listed.includes(id));
+  const viewingRoutines = useRouterState({ select: (s) => s.location.pathname.endsWith("/routines") });
+  const calendarActive = viewingRoutines && !listed.includes("routines");
   const countOf = (id: SidebarItem) =>
     id === "waiting" && waitingOnMe > 0 ? (
       <CountBadge aria-label={t("notifications.summaryWaiting", { count: waitingOnMe })}>
@@ -355,6 +358,8 @@ export const Sidebar = memo(function Sidebar() {
       to={SIDEBAR_TOOLS[id].to}
       params={{ orgId }}
       className="sidebar__item"
+      data-status={id === "calendar" && calendarActive ? "active" : undefined}
+      aria-current={id === "calendar" && calendarActive ? "page" : undefined}
       title={id === "threads" && unreadThreads > 0 ? t("shell.unreadThreads", { count: unreadThreads }) : undefined}
       data-unread={
         (id === "waiting" && unreadNotifications > 0) ||
@@ -386,6 +391,8 @@ export const Sidebar = memo(function Sidebar() {
         to={SIDEBAR_TOOLS[id].to}
         params={{ orgId }}
         className="sidebar__tile"
+        data-status={id === "calendar" && calendarActive ? "active" : undefined}
+        aria-current={id === "calendar" && calendarActive ? "page" : undefined}
         aria-label={
           mark
             ? t(`sidebarColumn.${mark.kind === "dot" ? "unread" : mark.kind}Count`, { name, count: mark.count })

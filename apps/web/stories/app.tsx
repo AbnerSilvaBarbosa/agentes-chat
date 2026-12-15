@@ -70,10 +70,19 @@ function fixClock() {
  * story's own changes, which may look a seeded name up, and after them, for what a fake's helper added.
  */
 const seeded = (option: ScreenOptions["state"]) => {
-  if (typeof option !== "function") return inEnglish(seedState(option));
-  const state = inEnglish(seedState());
+  if (typeof option !== "function") return inEnglish(asShipped(seedState(option)));
+  const state = inEnglish(asShipped(seedState()));
   return inEnglish(option(state) ?? state);
 };
+
+/**
+ * The tests' Walter sees every agent's work (`showActivity`). A person's account starts without it: the pictures show
+ * what a new account sees, and a story about the work turns it on.
+ */
+function asShipped(state: FakeState) {
+  for (const org of state.me?.organizations ?? []) org.showActivity = false;
+  return state;
+}
 
 async function startApp(path: string, options: ScreenOptions, globals: StoryContext["globals"]) {
   fixClock();
@@ -139,6 +148,11 @@ async function startApp(path: string, options: ScreenOptions, globals: StoryCont
 }
 
 type App = Awaited<ReturnType<typeof startApp>>;
+
+/** Query a control by the accessible name the running story gives it, including a locale picked in the catalog. */
+export function storyI18n(context: { loaded: Record<string, unknown> }) {
+  return (context.loaded.app as App).services.i18n;
+}
 
 /** The server sends this tab an event for me or the workspace (a call ringing me), as its socket would. */
 export function serverSays(context: { loaded: Record<string, unknown> }, scope: "user" | "org", event: unknown) {
