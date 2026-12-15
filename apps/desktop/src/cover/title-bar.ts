@@ -7,11 +7,21 @@
  * (cover.css). A press on a button never moves the focus, as on Windows' own, and asks the app (`window_button`).
  */
 
-import { iconShapes } from "@agenteschat/ui/icons/data";
 import { invoke } from "@tauri-apps/api/core";
 
 type Mark = "windowMinimize" | "windowMaximize" | "windowRestore" | "windowClose";
 type Button = "minimize" | "maximize" | "close";
+
+/** The four window-button marks (exact paths from `@agenteschat/ui/icons/extra`) so cover.html never pulls all icons. */
+const WINDOW_MARKS: Record<Mark, readonly (readonly [string, Record<string, string>])[]> = {
+  windowMinimize: [["path", { d: "M4.5 10h11" }]],
+  windowMaximize: [["rect", { x: "4.5", y: "4.5", width: "11", height: "11", rx: "2" }]],
+  windowRestore: [
+    ["rect", { x: "4.5", y: "7", width: "8.5", height: "8.5", rx: "1.75" }],
+    ["path", { d: "M7 7v-.5a2 2 0 0 1 2-2h4.5a2 2 0 0 1 2 2V11a2 2 0 0 1-2 2H13" }],
+  ],
+  windowClose: [["path", { d: "m4.5 4.5 11 11M15.5 4.5l-11 11" }]],
+};
 
 export interface WindowButtonWords {
   minimize: string;
@@ -28,7 +38,7 @@ function mark(name: Mark) {
   const svg = document.createElementNS(SVG, "svg");
   for (const [key, value] of Object.entries({ viewBox: "0 0 20 20", "aria-hidden": "true", focusable: "false" }))
     svg.setAttribute(key, value);
-  for (const [tag, attrs] of iconShapes[name]) {
+  for (const [tag, attrs] of WINDOW_MARKS[name]) {
     const shape = document.createElementNS(SVG, tag);
     for (const [key, value] of Object.entries(attrs)) shape.setAttribute(key, value);
     svg.append(shape);

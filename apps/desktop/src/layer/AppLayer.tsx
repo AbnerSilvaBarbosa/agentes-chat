@@ -7,23 +7,23 @@
  * Until the new screens land, each route shows today's: the first run, the settings' tabs, and the pairing, Prepare,
  * link and iPhone screens in a sheet's card.
  */
-import { type ReactNode, useCallback, useEffect, useState } from "react";
+import { lazy, type ReactNode, Suspense, useCallback, useEffect, useState } from "react";
 import { useHost } from "../app";
 import type { LayerMode, LayerRoute, LayerState } from "../host/types";
-import { FirstRun } from "./first-run/FirstRun";
 import { isSheet, routeKey } from "./routes";
-import { Settings } from "./settings/Settings";
-import { IphoneSheet } from "./sheets/IphoneSheet";
-import { PairLinkSheet } from "./sheets/PairLinkSheet";
-import { PermissionAskSheet } from "./sheets/PermissionAskSheet";
-import { PrepareSheet } from "./sheets/PrepareSheet";
-import { ReadySheet } from "./sheets/ReadySheet";
 import { SheetFrame } from "./sheets/SheetFrame";
 import { LayerWindowButtons, useWindowBar } from "./window-bar";
 import "./layer.css";
 
-/** How long after a route renders the layer says it painted it (a frame). */
-const PAINTED_AFTER_MS = 16;
+const FirstRun = lazy(() => import("./first-run/FirstRun").then((m) => ({ default: m.FirstRun })));
+const Settings = lazy(() => import("./settings/Settings").then((m) => ({ default: m.Settings })));
+const IphoneSheet = lazy(() => import("./sheets/IphoneSheet").then((m) => ({ default: m.IphoneSheet })));
+const PairLinkSheet = lazy(() => import("./sheets/PairLinkSheet").then((m) => ({ default: m.PairLinkSheet })));
+const PermissionAskSheet = lazy(() =>
+  import("./sheets/PermissionAskSheet").then((m) => ({ default: m.PermissionAskSheet })),
+);
+const PrepareSheet = lazy(() => import("./sheets/PrepareSheet").then((m) => ({ default: m.PrepareSheet })));
+const ReadySheet = lazy(() => import("./sheets/ReadySheet").then((m) => ({ default: m.ReadySheet })));
 
 export function AppLayer() {
   const host = useHost();
@@ -58,13 +58,24 @@ export function AppLayer() {
     document.documentElement.toggleAttribute("data-fullscreen", fullScreen);
   }, [mode, fullScreen, mac, bar]);
 
-  // Painted: the app shows the layer now (Rust waits a moment for this, then shows it anyway).
+  // Painted: notify Rust on the first committed frame after a visible route mounts (double rAF ensures layout+paint
+  // actually ran, never firing on hidden mode or racing heavy route mounts).
   const seq = state?.seq;
   useEffect(() => {
-    if (seq === undefined) return;
-    const timer = setTimeout(() => void host.layerPainted(seq).catch(() => {}), PAINTED_AFTER_MS);
-    return () => clearTimeout(timer);
-  }, [host, seq]);
+    if (seq === undefined || mode === "hidden") return;
+    if (typeof requestAnimationFrame !== "function") {
+      const timer = setTimeout(() => void host.layerPainted(seq).catch(() => {}), 16);
+      return () => clearTimeout(timer);
+    }
+    let inner = 0;
+    const outer = requestAnimationFrame(() => {
+      inner = requestAnimationFrame(() => void host.layerPainted(seq).catch(() => {}));
+    });
+    return () => {
+      cancelAnimationFrame(outer);
+      if (inner) cancelAnimationFrame(inner);
+    };
+  }, [host, seq, mode]);
 
   const hide = useCallback(() => void host.hideLayer().catch(() => {}), [host]);
 
@@ -89,7 +100,11 @@ export function AppLayer() {
   }, [screen, hide]);
 
   if (!route || !state) return <div className="dk-layer" data-mode="hidden" />;
-  const shown = <RouteScreen key={routeKey(route)} route={route} seq={state.seq} onClose={hide} />;
+  const shown = (
+    <Suspense fallback={null}>
+      <RouteScreen key={routeKey(route)} route={route} seq={state.seq} site={state.site} onClose={hide} />
+    </Suspense>
+  );
   return (
     <>
       {/* This computer's settings: the kit's dialog, its own scrim over the site (or over the app's background without
@@ -124,7 +139,17 @@ function LayerFrame({ bar, children }: { bar: boolean; children: ReactNode }) {
 }
 
 /** Today's screen for a route. */
-function RouteScreen({ route, seq, onClose }: { route: LayerRoute; seq: number; onClose: () => void }) {
+function RouteScreen({
+  route,
+  seq,
+  site,
+  onClose,
+}: {
+  route: LayerRoute;
+  seq: number;
+  site: LayerState["site"];
+  onClose: () => void;
+}) {
   switch (route.screen) {
     case "firstRun":
       return <FirstRun mode={route.mode} shownAt={seq} />;
@@ -132,7 +157,7 @@ function RouteScreen({ route, seq, onClose }: { route: LayerRoute; seq: number; 
     case "link":
       return <FirstRun shownAt={seq} linkOnly />;
     case "settings":
-      return <Settings section={route.section} focus={route.focus} shownAt={seq} />;
+      return <Settings section={route.section} focus={route.focus} shownAt={seq} initialSite={site} />;
     case "pairOffer":
       return <ReadySheet target={route.target} onClose={onClose} />;
     case "prepare":

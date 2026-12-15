@@ -26,11 +26,12 @@ import { ServerHere } from "./Server";
 import { sectionFor, sectionsOf } from "./sections";
 import "./settings.css";
 
-/** The site's part of the layer's state, kept current (`layer://state`). */
-function useLayerSite(): LayerState["site"] {
+/** The site's part of the layer's state, kept current (`layer://state`). Uses `AppLayer`'s live state when passed to avoid Frame-1 FOUC. */
+function useLayerSite(initial?: LayerState["site"]): LayerState["site"] {
   const host = useHost();
-  const [site, setSite] = useState<LayerState["site"]>({ there: false, org: null });
+  const [site, setSite] = useState<LayerState["site"]>(initial ?? { there: false, org: null });
   useEffect(() => {
+    if (initial !== undefined) return;
     let live = true;
     let seq = -1;
     const take = (state: LayerState) => {
@@ -47,8 +48,8 @@ function useLayerSite(): LayerState["site"] {
       live = false;
       off();
     };
-  }, [host]);
-  return site;
+  }, [host, initial]);
+  return initial ?? site;
 }
 
 /** The server the window opens now (`servers.json`), read again when asked. */
@@ -85,13 +86,23 @@ export interface SettingsContext {
  * `section`/`focus`: what the layer's route asks for; `shownAt`: the layer's `seq` when it was put on screen, a new one
  * is the settings shown again (the asked section, a fresh update check).
  */
-export function Settings({ section, focus, shownAt }: { section?: LayerSection; focus?: string; shownAt?: number }) {
+export function Settings({
+  section,
+  focus,
+  shownAt,
+  initialSite,
+}: {
+  section?: LayerSection;
+  focus?: string;
+  shownAt?: number;
+  initialSite?: LayerState["site"];
+}) {
   const { t } = useTranslation();
   const host = useHost();
   const snap = useSnapshot();
   const local = useLocalServer();
   const update = useUpdateCheck(false);
-  const site = useLayerSite();
+  const site = useLayerSite(initialSite);
   const bar = useWindowBar();
   const [current, readCurrent] = useCurrentServer();
   const homes = pairedHomes(snap);

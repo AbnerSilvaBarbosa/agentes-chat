@@ -1,6 +1,6 @@
 import { ErrorBoundary } from "@agenteschat/client/lib/error-boundary";
-import { installTitleTips, switchTheme } from "@agenteschat/ui";
-import { StrictMode } from "react";
+import { holdSkies, installTitleTips, switchTheme, watchSight } from "@agenteschat/ui";
+import { type ComponentType, StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { I18nextProvider } from "react-i18next";
 import "./styles.css";
@@ -8,20 +8,37 @@ import { AppProvider } from "./app";
 import { toolWords } from "./control/activity";
 import { raisePick } from "./control/notify";
 import { DesktopStore, orgName } from "./control/store";
-import { fakeHostAt } from "./dev/address";
-import { DevFrame } from "./dev/DevFrame";
 import { readPref } from "./hooks";
 import { createTauriHost, inTauri } from "./host/tauri";
 import type { Host } from "./host/types";
-import { LOCALE_PREF, loadDesktopI18n, pickLocale, switchDesktopLocale, systemLocale } from "./i18n";
+import { LOCALE_PREF, loadDesktopI18n, pickLocale, switchDesktopLocale, systemLocale } from "./i18n/runtime";
 import { KitText } from "./ui/kit-words";
 import { ToastProvider } from "./ui/Toast";
 import { baseName } from "./ui/time";
 import { WindowError, WindowView } from "./WindowView";
 
 const params = new URLSearchParams(window.location.search);
-const fakeHost = inTauri() ? null : fakeHostAt(params);
+let fakeHost: Host | null = null;
+let DevFrameComponent: ComponentType<{ host: Host }> | null = null;
+// Only load the browser-design fake host & DevFrame in dev builds (keeps ~90 KB of fake runner/site out of prod).
+if (import.meta.env.DEV && !inTauri()) {
+  const [{ fakeHostAt }, { DevFrame }] = await Promise.all([import("./dev/address"), import("./dev/DevFrame")]);
+  fakeHost = fakeHostAt(params);
+  DevFrameComponent = DevFrame;
+}
 const host: Host = fakeHost ?? createTauriHost();
+
+// Track page visibility, focus and idle state so hidden desktop webviews pause all canvas/spinner animations (ADR 0228).
+watchSight();
+// On Linux software rendering (WebKitGTK Compatibility mode), hold skies still so FirstRun doesn't burn CPU.
+if (host.platform === "linux") {
+  void host
+    .appInfo()
+    .then((info) => {
+      if (info.details.includes("CPU (")) holdSkies(true);
+    })
+    .catch(() => {});
+}
 
 // The browser's own language, or `?lang=` while designing.
 const i18n = await loadDesktopI18n(
@@ -75,7 +92,11 @@ if (root) {
             <ToastProvider>
               {/* A window that breaks shows why and a way to try again, never an empty window. */}
               <ErrorBoundary fallback={() => <WindowError />}>
-                {fakeHost ? <DevFrame host={fakeHost} /> : <WindowView name={host.window} />}
+                {fakeHost && DevFrameComponent ? (
+                  <DevFrameComponent host={fakeHost} />
+                ) : (
+                  <WindowView name={host.window} />
+                )}
               </ErrorBoundary>
             </ToastProvider>
           </AppProvider>
