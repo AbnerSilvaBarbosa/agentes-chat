@@ -4973,8 +4973,6 @@ function ActivityBar({
   // A request waiting for you, out of view: the bar says that instead (waiting beats working).
   const ask = asks[0];
   const askName = ask ? (dir.anyAgent(ask.agentId)?.name ?? t("channel.unknownAgent")) : "";
-  // What it is, after who asks: "Sol is waiting for your approval · Post the Reel".
-  const askWhat = ask?.what.replace(/\s+/g, " ").trim() ?? "";
   const away = ask ? undefined : waiting[0];
   const awayAgent = away?.asker?.type === "agent" ? dir.anyAgent(away.asker.id) : undefined;
   // Who asks it and for what, as for a card out of view; counted only when nothing says it.
@@ -5008,12 +5006,6 @@ function ActivityBar({
               components={{ b: <b /> }}
               {...TYPED_VALUES}
             />
-            {askWhat && (
-              <>
-                <span className="ac-typing__about-dot"> · </span>
-                {askWhat}
-              </>
-            )}
           </span>
           {asks.length > 1 && <span className="ac-typing__more">{t("ask.bar.more", { count: asks.length - 1 })}</span>}
           <span className="ac-typing__sep" aria-hidden="true" />

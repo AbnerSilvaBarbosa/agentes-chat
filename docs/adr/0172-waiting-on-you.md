@@ -72,7 +72,8 @@ the work it belongs to.
 - **Who asks what.** For an agent's approval, question, secret or browser request whose card isn't on screen, the line
   above the composer says it as for a card out of view ("Sol is waiting for your approval · Post the Reel", `+N` with
   more), from the waiting item (`waitingBarOf`, `@agenteschat/client/lib/waiting`). Anything else is still counted.
-  The line for a loaded card out of view adds what it asks the same way.
+  A loaded card scrolled out of view keeps its line as it was, who asks and never what: the card says it, and "See"
+  brings it back.
 - **"See" opens the request.** In one of this conversation's threads the web opens that thread beside it at the card;
   anywhere else, and on the phone, a request whose card is a message opens at that message, in its thread or its
   conversation (`waitingOpen`), never on its kind's own page.
