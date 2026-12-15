@@ -2722,6 +2722,35 @@
       }
     },
     /**
+     * A count or a dot placed on an icon (a sidebar tile's, an icon button's) stands on the icon: one end of it centred
+     * within 4px of a corner of the icon's box. Out at the corner of a tile with no plate at rest, it floated off the
+     * icon it counts. One on a control with a plate (a round button, a chosen tile) stands on that plate and is left
+     * alone, as are a face's (no icon under it).
+     */
+    iconmark(out) {
+      const NEAR = 4;
+      for (const mark of document.querySelectorAll(".ac-count, .ac-countchip, .sidebar__tile-dot")) {
+        if (!seen(mark) || style(mark).position !== "absolute") continue;
+        const host = mark.offsetParent;
+        if (!host || host === document.body) continue;
+        const icon = [...host.querySelectorAll("svg.ac-icon")].find(
+          (s) => !mark.contains(s) && !s.closest(".ac-avatar") && seen(s),
+        );
+        if (!icon) continue;
+        let plated = false;
+        for (let p = icon.parentElement; p && !plated; p = p === host ? null : p.parentElement)
+          plated = hasSurface(style(p));
+        if (plated) continue;
+        const m = mark.getBoundingClientRect();
+        const i = icon.getBoundingClientRect();
+        const r = m.height / 2;
+        const ends = [m.left + r, m.right - r].map((x) => [x, m.top + r]);
+        const corners = [i.left, i.right].flatMap((x) => [i.top, i.bottom].map((y) => [x, y]));
+        const off = Math.min(...ends.flatMap(([x, y]) => corners.map(([cx, cy]) => Math.hypot(x - cx, y - cy))));
+        if (off > NEAR) out.push({ rule: "iconmark", node: mark, el: sig(mark), box: sig(host), px: +off.toFixed(1) });
+      }
+    },
+    /**
      * A count that calls on someone (an unread or waiting count: the sidebar's, the bell's) shows against what is
      * behind it, its fill at least 3:1 (rule 19). A neutral count (`--quiet`) is a fact, not a call.
      */
