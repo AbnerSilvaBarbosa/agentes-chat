@@ -837,20 +837,38 @@ export async function moveHandOffTurnToThread(deps: { db: Database; pubsub?: Pub
   if (ctx.background || replyThreadOf(ctx) !== null) return false;
   const channel = await getChannelCached(deps.db, ctx.orgId, ctx.channelId);
   if (!channel || (channel.kind !== "channel" && channel.kind !== "dm") || isAgentOnlyDm(channel)) return false;
-  const [run] = await deps.db
-    .update(agentRuns)
-    .set({ replyInThread: true, updatedAt: new Date() })
-    .where(
-      and(
-        eq(agentRuns.id, ctx.runId),
-        eq(agentRuns.orgId, ctx.orgId),
-        eq(agentRuns.replyInThread, false),
-        eq(agentRuns.background, false),
-        isNull(agentRuns.workId),
-        eq(agentRuns.threadRootId, agentRuns.triggerMessageId),
-      ),
-    )
-    .returning({ id: agentRuns.id, agentId: agentRuns.agentId, threadRootId: agentRuns.threadRootId });
+  const run = await deps.db.transaction(async (tx) => {
+    const [moved] = await tx
+      .update(agentRuns)
+      .set({ replyInThread: true, updatedAt: new Date() })
+      .where(
+        and(
+          eq(agentRuns.id, ctx.runId),
+          eq(agentRuns.orgId, ctx.orgId),
+          eq(agentRuns.replyInThread, false),
+          eq(agentRuns.background, false),
+          isNull(agentRuns.workId),
+          eq(agentRuns.threadRootId, agentRuns.triggerMessageId),
+        ),
+      )
+      .returning({ id: agentRuns.id, agentId: agentRuns.agentId, threadRootId: agentRuns.threadRootId });
+    if (!moved) return null;
+    // Only this move out of the main timeline marks the root. A channel that already replied in threads keeps
+    // its original policy, even if the switch changes while the other agent works.
+    await tx
+      .update(messages)
+      .set({ meta: sql`${messages.meta} || '{"handOffThread":true}'::jsonb` })
+      .where(
+        and(
+          eq(messages.orgId, ctx.orgId),
+          eq(messages.channelId, ctx.channelId),
+          eq(messages.id, moved.threadRootId),
+          isNull(messages.threadId),
+          eq(messages.authorType, "person"),
+        ),
+      );
+    return moved;
+  });
   if (!run) return false;
   localMoves.add(run.id);
   if (deps.pubsub) {
