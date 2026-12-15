@@ -11707,6 +11707,23 @@ html:not([data-pointer]) .ac-tools__via:focus-visible {
   background: var(--raised);
   box-shadow: var(--e1), var(--top);
 }
+/* A custom repeat dialog already supplies the surface and padding. */
+.ac-recur--event {
+  padding: 0;
+  box-shadow: none;
+  background: none;
+}
+.ac-recur--event .ac-recur__period {
+  grid-template-columns: minmax(0, 1fr);
+}
+.ac-recur__business {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--text-sm);
+  color: var(--ink2);
+  cursor: pointer;
+}
 .ac-recur__summary {
   margin: 0;
   font-weight: 600;

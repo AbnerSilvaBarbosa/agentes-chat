@@ -6,7 +6,7 @@ setupDom();
 /**
  * TODO(new-event): these tests made `bun test` abort (exit 134, core dumped)
  * in CI right after the calendar proposal test: the "Novo evento" dialog with
- * the new DatePicker / TimeSelect / PeoplePicker, and the DatePicker and
+ * the new DatePicker / TimeSelect / ChipField, and the DatePicker and
  * TimeSelect interaction tests. They are skipped in the main suite; a
  * separate CI step runs this file alone with RUN_NEW_EVENT=1 and a 20 s
  * timeout, and a failure there fails CI. Bring them back into
@@ -202,8 +202,13 @@ describe("Calendário > Novo evento", () => {
       expect(picker.isConnected).toBe(false);
       // Participants: the label alone, no ⓘ explaining what agents do with an event.
       expect(within(dialog).queryByRole("button", { name: "Sobre Participantes" })).toBeNull();
-      // Picked ones become tokens above the search.
-      await click(within(dialog).getByRole("checkbox", { name: /Ada/ }));
+      // Guests stay compact until someone searches. Enter picks a match without submitting the form.
+      const guests = within(dialog).getByRole("combobox", { name: "Participantes" });
+      expect(body().queryByRole("listbox", { name: "Buscar pessoas e agentes" })).toBeNull();
+      await type(guests, "Ada");
+      expect(body().getByRole("option", { name: /Ada/ })).toBeTruthy();
+      await key(guests, "Enter");
+      await key(guests, "Escape");
       expect(within(dialog).getByRole("button", { name: "Remover Ada" })).toBeTruthy();
       await click(within(dialog).getByRole("button", { name: "Criar evento" }));
       await settle(5);

@@ -1,5 +1,6 @@
 import type { Actor, CalendarEvent, CalendarProposal, CalendarRange, RoutineTarget } from "../api/types";
 import { formatTime, toYmd, uses12h } from "./format";
+import { can } from "./permissions";
 
 export { uses12h };
 
@@ -19,6 +20,10 @@ export type RsvpStatus = CalendarEvent["rsvp"][number]["status"];
 /** The viewer's answer to an event they're invited to; null when they aren't. */
 export const myRsvp = (event: Pick<CalendarEvent, "rsvp"> | undefined, userId: string) =>
   event?.rsvp.find((r) => r.type === "person" && r.id === userId)?.status ?? null;
+
+/** Mirrors the calendar's requireEventEditor for both the editor and the drag handles. */
+export const canEditEvent = (org: Parameters<typeof can>[0], creator: Actor | undefined, meId: string | null) =>
+  (creator?.type === "person" && creator.id === meId) || can(org, "configure");
 
 /** Pixels per hour in the day/week grid. */
 export const HOUR_PX = 44;
@@ -189,7 +194,11 @@ export function toItems(range: CalendarRange | undefined): CalItem[] {
         start,
         end: end > start ? end : addMinutes(start, 30),
         allDay: e.allDay,
-        recurring: Boolean(e.rule && e.rule.freq !== "once") || e.recurrence !== "none" || Boolean(e.seriesId),
+        // Single events also carry their own id in seriesId. A detached occurrence has a different one.
+        recurring:
+          Boolean(e.rule && e.rule.freq !== "once") ||
+          e.recurrence !== "none" ||
+          Boolean(e.seriesId && e.seriesId !== e.id),
         agentId: agentAuthor ? e.createdBy.id : undefined,
         owner: e.createdBy,
         eventId: e.id,
