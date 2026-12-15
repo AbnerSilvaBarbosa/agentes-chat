@@ -143,12 +143,12 @@ function GitHubEventCard({
             {label}
           </EventPill>
         ) : (
-          <div className="cn-github__main ac-iconline">
-            {mark}
-            <span className="cn-github__label">{label}</span>
+          <div className="cn-github__main">
+            <span className="cn-github__mark ac-iconline">{mark}</span>
             <time className="cn-github__time" dateTime={message.createdAt}>
               {time}
             </time>
+            {label}
           </div>
         )}
         {children}
