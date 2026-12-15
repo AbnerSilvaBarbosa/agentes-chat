@@ -119,15 +119,16 @@ export function AlbumScreen({
   const saveAll = useSaveAll();
 
   // The words above the first item: its height places every item, the one tapped first in sight once both are laid
-  // out (the list's own first scroll, `initialScrollIndex`, knows neither the words nor the bar over the list).
+  // out (the list's own first scroll, `initialScrollIndex`, knows neither the words nor the bar over the list). Until a
+  // finger moves the list it is placed again whenever what is above it changes height: the message's words can come
+  // after the list, opened from a link.
   const [head, setHead] = useState<number | null>(null);
   const list = useRef<FlatList<Item>>(null);
   const at = Math.min(Math.max(Number(rawAt) || 0, 0), Math.max(items.length - 1, 0));
   const laidOut = useRef(false);
-  const placed = useRef(at === 0);
+  const held = useRef(at > 0);
   const place = useCallback(() => {
-    if (placed.current || head === null || !laidOut.current) return;
-    placed.current = true;
+    if (!held.current || head === null || !laidOut.current) return;
     // Under the bar on iOS (the list runs under its glass), below it on Android: a gap past it either way.
     const under = Platform.OS === "ios" ? bar : 0;
     const top = head + (offsets[at]?.offset ?? 0);
@@ -214,9 +215,9 @@ export function AlbumScreen({
         initialNumToRender={3}
         windowSize={WINDOW}
         onContentSizeChange={onContentSize}
-        // A finger on the list before it was placed: it stays where the person took it.
+        // A finger on the list: it stays where the person takes it.
         onScrollBeginDrag={() => {
-          placed.current = true;
+          held.current = false;
         }}
         contentInsetAdjustmentBehavior="automatic"
         style={[styles.screen, { backgroundColor: c.bg }]}
