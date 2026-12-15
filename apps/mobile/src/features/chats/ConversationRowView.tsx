@@ -30,7 +30,7 @@ import { GroupFace } from "../shared/GroupFace";
 import { useColors, useOrgId } from "../shared/hooks";
 import { useMoreMembers } from "../shared/MoreMembers";
 import { ChannelTile, PickMark } from "../shared/parts";
-import { StatusWord } from "../shared/StatusBadge";
+import { StatusWord } from "../shared/StatusWord";
 import type { ConversationRow } from "./logic";
 import type { AgentRowState } from "./now";
 import { chatPress, openChatRow, startChatPush } from "./push";
@@ -172,6 +172,13 @@ export const ConversationItem = memo(function ConversationItem({
     ) : l.kind === "away" ? (
       <View style={styles.work}>
         <LineIcon name="clock" size={15} color={c.muted} variant="small" text={LIST_PREVIEW} />
+        <Text variant="small" tone="muted" numberOfLines={1} style={[LIST_PREVIEW, styles.shrink]}>
+          {l.text}
+        </Text>
+      </View>
+    ) : l.kind === "call" ? (
+      <View style={styles.work}>
+        <LineIcon name="call" size={15} color={c.ok} variant="small" text={LIST_PREVIEW} />
         <Text variant="small" tone="muted" numberOfLines={1} style={[LIST_PREVIEW, styles.shrink]}>
           {l.text}
         </Text>

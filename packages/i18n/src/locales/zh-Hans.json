@@ -3461,15 +3461,6 @@
     "title": "团队周报",
     "dayTitle": "每日摘要",
     "suggestions_other": "{{count}} 条建议",
-    "stat": {
-      "done": "已完成的运行",
-      "stuck": "卡住了",
-      "waiting": "在等你",
-      "budget": "本月预算 {{budget}}"
-    },
-    "worked": "做得好的",
-    "workedRuns_other": "{{name}} 在 #{{channel}} 完成了 {{count}} 项工作",
-    "workedTasks_other": "{{name}} 关闭了 {{count}} 个任务",
     "improve": "可以改进的",
     "needsYou": "需要你处理",
     "approvals": {
@@ -4288,7 +4279,6 @@
   "teamChecks": {
     "group": "智能体没有重复做的事",
     "teammate": "没有重复：<b>{{who}}</b> 已在{{when}}对 {{target}} 做过这件事",
-    "self": "没有重复：我已在{{when}}对 {{target}} 做过这件事",
     "someone": "没有重复：团队中已有人在{{when}}对 {{target}} 做过这件事",
     "someonePersonal": "没有重复：已在{{when}}对 {{target}} 做过这件事",
     "inChannel": "在 #{{channel}}",
@@ -4698,6 +4688,9 @@
     "working": "工作中",
     "waiting": "等你处理",
     "idle": "无活动",
+    "inCall": "通话中",
+    "inCallAt": "在 #{{channel}} 通话中",
+    "inThisCall": "在此通话中",
     "lower": {
       "online": "在线",
       "away": "离开",
@@ -5411,7 +5404,8 @@
       "agent": "提议创建新智能体",
       "team": "提议一个团队",
       "firstTask": "第一个任务",
-      "code": "建议开一个代码会话"
+      "code": "建议开一个代码会话",
+      "event": "提议一个日程"
     },
     "kindDone": {
       "approval": "已请求你的审批",
@@ -5423,7 +5417,8 @@
       "proposal": "已提议一项更改",
       "agent": "已提议创建新智能体",
       "team": "已提议一个团队",
-      "code": "已建议开一个代码会话"
+      "code": "已建议开一个代码会话",
+      "event": "已提议一个日程"
     },
     "kindDoneOther": {
       "approval": "已请求审批",
@@ -5431,11 +5426,34 @@
       "browser": "曾需要有人在浏览器中操作",
       "desktop": "曾需要有人在电脑上操作"
     },
+    "card": {
+      "approval": "审批请求",
+      "secret": "机密信息请求",
+      "question": "问题",
+      "location": "位置请求",
+      "browser": "浏览器操作请求",
+      "desktop": "电脑操作请求",
+      "proposal": "更改提议",
+      "agent": "新智能体",
+      "team": "新团队",
+      "firstTask": "第一个任务",
+      "code": "代码会话",
+      "event": "日程提议"
+    },
     "waitingYou": "等你处理",
     "waitingFor": "等待 {{name}}",
     "seeChange": "查看更改",
     "seeScreen": "查看屏幕",
     "otherAnswer": "其他回答",
+    "dock": {
+      "label_other": "{{count}} 个请求在等你",
+      "count": "{{at}} / {{count}}",
+      "previous": "上一个请求",
+      "next": "下一个请求",
+      "fold": "收起请求",
+      "unfold": "展开请求",
+      "below": "查看"
+    },
     "bar": {
       "approval": "<b>{{name}}</b> 正在等你审批",
       "secret": "<b>{{name}}</b> 正在等待机密信息",
@@ -5448,6 +5466,7 @@
       "team": "<b>{{name}}</b> 提议了一个团队",
       "firstTask": "<b>{{name}}</b> 建议了第一个任务",
       "code": "<b>{{name}}</b> 建议开一个代码会话",
+      "event": "<b>{{name}}</b> 提议一个日程",
       "more": "+{{count}}",
       "here_other": "这里有 {{count}} 件事等你处理",
       "see": "查看"
@@ -5483,6 +5502,9 @@
     "askPlain": "需要你同意才能继续：",
     "askPlainOther": "需要有人同意才能继续：",
     "seeDetails": "查看详情",
+    "hideDetails": "隐藏详情",
+    "command": "命令",
+    "commandIn": "{{language}} 命令",
     "notNow": "暂不",
     "askMany_other": "这 {{count}} 项需要你同意才能继续：",
     "askManyOther_other": "这 {{count}} 项需要有人同意才能继续：",
@@ -5593,7 +5615,8 @@
       "leavesPersonal": "会发给其他人 · 无法撤销",
       "noUndo": "无法撤销",
       "revert": "可以用 revert 撤销",
-      "unsent": "留在草稿中：不会发送任何内容"
+      "unsent": "留在草稿中：不会发送任何内容",
+      "computer": "可能会修改它工作所在电脑上的文件"
     },
     "seeWholeText": "查看完整文本",
     "requestDetails": "请求详情",
@@ -5613,9 +5636,9 @@
       "unapproved": "到时间前没有人批准，所以什么都没做。"
     },
     "titles": {
-      "run_code": "运行 {{language}} 代码",
+      "run_code": "运行一条命令",
       "upload_file": "将 {{path}} 发送到 Drive",
-      "run_skill_script": "运行技能 {{skill}} 的脚本 {{path}}",
+      "run_skill_script": "使用技能 {{skill}}",
       "post_message": "在 #{{channel}} 中发布",
       "request_permission": "开启：{{permission}}",
       "delete_branches_other": "删除 {{repo}} 中的 {{count}} 个分支",
@@ -5695,7 +5718,8 @@
       "send": "发送"
     },
     "waiting": {
-      "title": "等你处理"
+      "title": "等你处理",
+      "hint": "审批请求、问题和提及会显示在这里。"
     },
     "working": {
       "title": "正在工作",
@@ -5746,13 +5770,21 @@
       "budget_out_other": "{{names}} 的预算已用完。",
       "budget_low_other": "{{names}} 的预算即将用完。",
       "computer_other": "{{names}} 已离线，有智能体在等待。",
+      "access_gap_other": "你的智能体一直收到 {{names}} 的同一个拒绝。重试不会改变结果，请授予访问权限，或告诉它们谁可以。",
+      "always_candidate_other": "本周你批准了 {{names}} 的每一个请求，一个也没有拒绝。",
+      "routines_orphaned_other": "{{names}} 已归档，其看板的更新已停止。请交给其他智能体。",
+      "plan_limit_other": "{{names}} 今天达到上限，多个智能体在等待。",
       "ownSignIn": "{{computer}} 上的 {{cli}}",
       "act": {
         "sign_in": "重新登录",
         "held": "查看账号",
         "reconnect": "重新连接",
         "budget": "提高预算",
-        "computer": "更换电脑"
+        "computer": "更换电脑",
+        "access": "查看访问权限",
+        "approvals": "设置审批",
+        "routines": "查看例行任务",
+        "plan": "查看 AI 账户"
       }
     },
     "docTitleUnread": "({{count}}) 收件箱",
@@ -10693,6 +10725,13 @@
   },
   "calendar": {
     "title": "日历",
+    "create": "创建",
+    "dayRoutines": "当天的例行工作",
+    "todayRoutines": "今天的例行工作",
+    "allRoutines": "查看所有例行工作",
+    "seeDayRoutines": "查看当天全部 {{total}} 项例行工作",
+    "next30": "未来 30 天",
+    "emptyDay": "当天没有安排。",
     "prev": {
       "day": "前一天",
       "week": "上一周",
@@ -16073,6 +16112,9 @@
     "done": {
       "title": "{{name}} 已连接",
       "everyone": "所有智能体都可以使用。",
+      "some_other": "{{names}} 可以使用。",
+      "someMore": "{{names}} 和另外 {{count}} 个智能体可以使用。",
+      "nobody": "还没有智能体可以使用。",
       "asks_other": "{{count}} 项操作会在聊天中请求审批。",
       "adjust": "调整",
       "ok": "完成"
@@ -18957,6 +18999,21 @@
   "settings": {
     "notOpen": "你在这个工作区的角色打不开 {{section}}。管理角色的人可以为你开放。",
     "nav": "设置分区",
+    "sounds": {
+      "title": "声音",
+      "style": "风格",
+      "volume": "音量",
+      "volumeQuiet": "小",
+      "volumeNormal": "正常",
+      "volumeLoud": "大",
+      "group": {
+        "messages": "消息和提醒",
+        "ringing": "来电铃声",
+        "calls": "通话开始和结束",
+        "people": "有人加入或离开通话",
+        "mic": "静音和取消静音"
+      }
+    },
     "thisDevice": {
       "title": "这台 {{device}}",
       "section": {
@@ -19098,6 +19155,8 @@
         "textSizeHelp": "消息的文字，适用于所有对话，并同步到你的所有设备",
         "fullMessages": "显示完整消息",
         "fullMessagesHelp": "长消息不再折叠为“查看更多”，适用于所有对话，并同步到你的所有设备",
+        "dockRequests": "在消息框上方显示请求",
+        "dockRequestsHelp": "等待你处理的审批和问题会留在消息框上方，对话中显示一行",
         "textSizePhone": "作用于整个应用，并叠加在手机的文字大小之上",
         "textXs": "更小",
         "textSm": "小",
@@ -20834,7 +20893,7 @@
     },
     "request_public_link": {
       "label": "申请公开链接",
-      "description": "请你确认是否为 Drive 文件、文件夹或共享 Drive 创建公开链接。"
+      "description": "请你确认是否为 Drive 中的单个文件创建公开链接。"
     },
     "list_issues": {
       "label": "查看任务",
@@ -22662,6 +22721,13 @@
     "stopOnHome": "从首页移除",
     "onHome": "首页显示中",
     "onHomeDone": "首页现在显示此仪表板",
+    "switch": "切换仪表盘",
+    "seeAllBoards": "查看所有仪表盘",
+    "workspaceDefault": "工作区默认设置",
+    "makeDefault": "设为所有成员的默认仪表盘",
+    "clearDefault": "取消所有成员的默认仪表盘",
+    "defaultHint": "除非自行选择其他仪表盘，否则现有成员和新成员都会在首页看到此仪表盘。",
+    "clearDefaultHint": "使用工作区默认设置的成员将重新看到“我的首页”。",
     "groups": {
       "workspace": "工作区",
       "roles": "你的角色",
@@ -23035,14 +23101,9 @@
     "never": "永不过期",
     "day": "24 小时",
     "file": "任何拥有链接的人都可以免登录查看和下载此版本。",
-    "files": "任何拥有链接的人都可以免登录查看和下载已保存的版本。不包含私人文件、对话和以后上传的文件。",
-    "countLabel": "要分享的文件 · {{total}} 个",
-    "empty": "此处没有与整个工作区共享的文件。",
-    "tooMany": "要通过链接分享，请选择文件数不超过 {{limit}} 个的文件夹。",
     "loading": "正在检查链接",
     "failed": "无法检查此链接。请重试。",
-    "review": "所选内容已更改。请先核对文件，再创建新链接。",
-    "shared": "共享 Drive",
+    "review": "文件或其链接已更改。请先核对，再创建新链接。",
     "unavailable": "此链接不可用",
     "unavailableText": "链接可能已过期或已撤销。请索取新链接。",
     "noPreview": "请下载文件以在设备上打开。",
@@ -25424,6 +25485,7 @@
     "invite": "邀请智能体",
     "inviteNone": "你能呼叫的智能体都已在这里。",
     "inProgress": "通话进行中",
+    "nobody": "通话中没有人",
     "withName": "与 {{name}} 通话",
     "people_other": "通话中 {{count}} 人",
     "you": "你",
@@ -25441,6 +25503,7 @@
     "ring": {
       "title": "{{name}} 来电",
       "place": "{{place}} 中的语音通话",
+      "dm": "语音通话",
       "decline": "拒绝",
       "reply": "回复",
       "answer": "接听"

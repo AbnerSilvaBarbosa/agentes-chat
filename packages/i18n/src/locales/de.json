@@ -3610,17 +3610,6 @@
     "dayTitle": "Tageszusammenfassung",
     "suggestions_one": "{{count}} Vorschlag",
     "suggestions_other": "{{count}} Vorschläge",
-    "stat": {
-      "done": "Durchläufe beendet",
-      "stuck": "hängen geblieben",
-      "waiting": "warten auf dich",
-      "budget": "von {{budget}} diesen Monat"
-    },
-    "worked": "Hat geklappt",
-    "workedRuns_one": "{{name}} hat {{count}} Auftrag in #{{channel}} erledigt",
-    "workedRuns_other": "{{name}} hat {{count}} Aufträge in #{{channel}} erledigt",
-    "workedTasks_one": "{{name}} hat {{count}} Aufgabe geschlossen",
-    "workedTasks_other": "{{name}} hat {{count}} Aufgaben geschlossen",
     "improve": "Zu verbessern",
     "needsYou": "Braucht dich",
     "approvals": {
@@ -4481,7 +4470,6 @@
   "teamChecks": {
     "group": "Was der Agent nicht wiederholt hat",
     "teammate": "Nicht wiederholt: <b>{{who}}</b> hat das {{when}} schon mit {{target}} gemacht",
-    "self": "Nicht wiederholt: Ich habe das {{when}} schon mit {{target}} gemacht",
     "someone": "Nicht wiederholt: Jemand im Team hat das {{when}} schon mit {{target}} gemacht",
     "someonePersonal": "Nicht wiederholt: Das wurde {{when}} schon mit {{target}} gemacht",
     "inChannel": "in #{{channel}}",
@@ -4895,6 +4883,9 @@
     "working": "Arbeitet",
     "waiting": "Wartet auf dich",
     "idle": "Inaktiv",
+    "inCall": "Im Anruf",
+    "inCallAt": "Im Anruf in #{{channel}}",
+    "inThisCall": "Im Anruf",
     "lower": {
       "online": "online",
       "away": "abwesend",
@@ -5638,7 +5629,8 @@
       "agent": "Schlägt einen neuen Agenten vor",
       "team": "Schlägt ein Team vor",
       "firstTask": "Erste Aufgabe",
-      "code": "Schlägt eine Code-Sitzung vor"
+      "code": "Schlägt eine Code-Sitzung vor",
+      "event": "Schlägt einen Termin vor"
     },
     "kindDone": {
       "approval": "Hat um deine Freigabe gebeten",
@@ -5650,7 +5642,8 @@
       "proposal": "Hat eine Änderung vorgeschlagen",
       "agent": "Hat einen neuen Agenten vorgeschlagen",
       "team": "Hat ein Team vorgeschlagen",
-      "code": "Hat eine Code-Sitzung vorgeschlagen"
+      "code": "Hat eine Code-Sitzung vorgeschlagen",
+      "event": "Hat einen Termin vorgeschlagen"
     },
     "kindDoneOther": {
       "approval": "Hat um Freigabe gebeten",
@@ -5658,11 +5651,35 @@
       "browser": "Brauchte jemanden im Browser",
       "desktop": "Brauchte jemanden am Computer"
     },
+    "card": {
+      "approval": "Freigabeanfrage",
+      "secret": "Secret-Anfrage",
+      "question": "Frage",
+      "location": "Standortanfrage",
+      "browser": "Hilfe im Browser",
+      "desktop": "Hilfe am Computer",
+      "proposal": "Änderungsvorschlag",
+      "agent": "Neuer Agent",
+      "team": "Neues Team",
+      "firstTask": "Erste Aufgabe",
+      "code": "Code-Sitzung",
+      "event": "Terminvorschlag"
+    },
     "waitingYou": "wartet auf dich",
     "waitingFor": "wartet auf {{name}}",
     "seeChange": "Änderung ansehen",
     "seeScreen": "Bildschirm ansehen",
     "otherAnswer": "Andere Antwort",
+    "dock": {
+      "label_one": "Eine Anfrage wartet auf dich",
+      "label_other": "{{count}} Anfragen warten auf dich",
+      "count": "{{at}} von {{count}}",
+      "previous": "Vorherige Anfrage",
+      "next": "Nächste Anfrage",
+      "fold": "Anfrage einklappen",
+      "unfold": "Anfrage öffnen",
+      "below": "Anzeigen"
+    },
     "bar": {
       "approval": "<b>{{name}}</b> wartet auf deine Freigabe",
       "secret": "<b>{{name}}</b> wartet auf ein Secret",
@@ -5675,6 +5692,7 @@
       "team": "<b>{{name}}</b> schlägt ein Team vor",
       "firstTask": "<b>{{name}}</b> schlägt eine erste Aufgabe vor",
       "code": "<b>{{name}}</b> schlägt eine Code-Sitzung vor",
+      "event": "<b>{{name}}</b> schlägt einen Termin vor",
       "more": "+{{count}}",
       "here_one": "{{count}} wartet hier auf dich",
       "here_other": "{{count}} warten hier auf dich",
@@ -5712,6 +5730,9 @@
     "askPlain": "Ich brauche dein OK, um weiterzumachen:",
     "askPlainOther": "Ich brauche ein OK, um weiterzumachen:",
     "seeDetails": "Details ansehen",
+    "hideDetails": "Details ausblenden",
+    "command": "Befehl",
+    "commandIn": "Befehl in {{language}}",
     "notNow": "Nicht jetzt",
     "askMany_one": "Ich brauche dein OK, damit das weitergeht:",
     "askMany_other": "Ich brauche dein OK, damit diese {{count}} weitergehen:",
@@ -5825,7 +5846,8 @@
       "leavesPersonal": "Geht an jemand anderen · kann nicht rückgängig gemacht werden",
       "noUndo": "Kann nicht rückgängig gemacht werden",
       "revert": "Mit einem Revert rückgängig zu machen",
-      "unsent": "Bleibt in den Entwürfen: Es wird nichts gesendet"
+      "unsent": "Bleibt in den Entwürfen: Es wird nichts gesendet",
+      "computer": "Kann Dateien auf dem Computer ändern, auf dem er arbeitet"
     },
     "seeWholeText": "Ganzen Text ansehen",
     "requestDetails": "Details der Anfrage",
@@ -5845,9 +5867,9 @@
       "unapproved": "Niemand hat es rechtzeitig freigegeben, also ist nichts passiert."
     },
     "titles": {
-      "run_code": "{{language}}-Code ausführen",
+      "run_code": "Einen Befehl ausführen",
       "upload_file": "{{path}} an Drive senden",
-      "run_skill_script": "Skript {{path}} des Skills {{skill}} ausführen",
+      "run_skill_script": "Den Skill {{skill}} nutzen",
       "post_message": "In #{{channel}} posten",
       "request_permission": "Einschalten: {{permission}}",
       "delete_branches_one": "{{count}} Branch in {{repo}} löschen",
@@ -5930,7 +5952,8 @@
       "send": "Senden"
     },
     "waiting": {
-      "title": "Wartet auf dich"
+      "title": "Wartet auf dich",
+      "hint": "Hier erscheinen Freigabeanfragen, Fragen und Erwähnungen."
     },
     "working": {
       "title": "Arbeitet gerade",
@@ -5990,13 +6013,25 @@
       "budget_low_other": "Die Budgets von {{names}} sind fast aufgebraucht.",
       "computer_one": "{{names}} ist offline, Agenten warten.",
       "computer_other": "{{names}} sind offline, Agenten warten.",
+      "access_gap_one": "Deine Agenten bekommen von {{names}} immer wieder dieselbe Ablehnung. Ein neuer Versuch ändert nichts, also gib Zugriff oder sag ihnen, wer das kann.",
+      "access_gap_other": "Deine Agenten bekommen von {{names}} immer wieder dieselben Ablehnungen. Ein neuer Versuch ändert nichts, also gib Zugriff oder sag ihnen, wer das kann.",
+      "always_candidate_one": "Diese Woche hast du jede Anfrage von {{names}} freigegeben und keine abgelehnt.",
+      "always_candidate_other": "Diese Woche hast du jede Anfrage von {{names}} freigegeben und keine abgelehnt.",
+      "routines_orphaned_one": "{{names}} wurde archiviert, und die Updates seiner Dashboards haben aufgehört. Gib sie einem anderen Agenten.",
+      "routines_orphaned_other": "{{names}} wurden archiviert, und die Updates ihrer Dashboards haben aufgehört. Gib sie anderen Agenten.",
+      "plan_limit_one": "{{names}} hat heute sein Limit erreicht, während mehrere Agenten darauf warten.",
+      "plan_limit_other": "{{names}} haben heute ihre Limits erreicht, während mehrere Agenten darauf warten.",
       "ownSignIn": "{{cli}} auf {{computer}}",
       "act": {
         "sign_in": "Erneut anmelden",
         "held": "Konto ansehen",
         "reconnect": "Neu verbinden",
         "budget": "Budget erhöhen",
-        "computer": "Computer wechseln"
+        "computer": "Computer wechseln",
+        "access": "Zugriff ansehen",
+        "approvals": "Freigaben einstellen",
+        "routines": "Routinen ansehen",
+        "plan": "KI-Konten ansehen"
       }
     },
     "docTitleUnread": "({{count}}) Posteingang",
@@ -11109,6 +11144,13 @@
   },
   "calendar": {
     "title": "Kalender",
+    "create": "Erstellen",
+    "dayRoutines": "Routinen für diesen Tag",
+    "todayRoutines": "Heutige Routinen",
+    "allRoutines": "Alle Routinen anzeigen",
+    "seeDayRoutines": "Alle {{total}} für diesen Tag anzeigen",
+    "next30": "Nächste 30 Tage",
+    "emptyDay": "Für diesen Tag ist nichts geplant.",
     "prev": {
       "day": "Vorheriger Tag",
       "week": "Vorherige Woche",
@@ -16618,6 +16660,10 @@
     "done": {
       "title": "{{name}} verbunden",
       "everyone": "Jeder Agent kann ihn nutzen.",
+      "some_one": "{{names}} kann ihn nutzen.",
+      "some_other": "{{names}} können ihn nutzen.",
+      "someMore": "{{names}} und {{count}} weitere können ihn nutzen.",
+      "nobody": "Noch kann ihn kein Agent nutzen.",
       "asks_one": "{{count}} Aktion fragt im Chat nach Freigabe.",
       "asks_other": "{{count}} Aktionen fragen im Chat nach Freigabe.",
       "adjust": "Anpassen",
@@ -19547,6 +19593,21 @@
   "settings": {
     "notOpen": "Deine Rolle in diesem Workspace öffnet {{section}} nicht. Wer die Rollen verwaltet, kann es für dich freigeben.",
     "nav": "Bereiche der Einstellungen",
+    "sounds": {
+      "title": "Töne",
+      "style": "Stil",
+      "volume": "Lautstärke",
+      "volumeQuiet": "Leise",
+      "volumeNormal": "Normal",
+      "volumeLoud": "Laut",
+      "group": {
+        "messages": "Nachrichten und Hinweise",
+        "ringing": "Klingeln",
+        "calls": "Beginn und Ende eines Anrufs",
+        "people": "Jemand tritt einem Anruf bei oder verlässt ihn",
+        "mic": "Stummschalten und wieder einschalten"
+      }
+    },
     "thisDevice": {
       "title": "Dieser {{device}}",
       "section": {
@@ -19690,6 +19751,8 @@
         "textSizeHelp": "Für Nachrichten, in allen Unterhaltungen und auf all deinen Geräten",
         "fullMessages": "Nachrichten vollständig anzeigen",
         "fullMessagesHelp": "Lange Nachrichten ohne „Mehr anzeigen“, in allen Unterhaltungen und auf all deinen Geräten",
+        "dockRequests": "Anfragen über dem Nachrichtenfeld",
+        "dockRequestsHelp": "Freigaben und Fragen, die auf dich warten, bleiben über dem Nachrichtenfeld, mit einer Zeile im Gespräch",
         "textSizePhone": "Gilt für die ganze App, zusätzlich zur Textgröße deines Handys",
         "textXs": "Kleiner",
         "textSm": "Klein",
@@ -21449,7 +21512,7 @@
     },
     "request_public_link": {
       "label": "Öffentlichen Link anfordern",
-      "description": "Bittet dich um Bestätigung für einen öffentlichen Link zu einer Drive-Datei, einem Ordner oder der gemeinsamen Ablage."
+      "description": "Bittet dich um Bestätigung für einen öffentlichen Link zu einer einzelnen Drive-Datei."
     },
     "list_issues": {
       "label": "Aufgaben ansehen",
@@ -23207,6 +23270,13 @@
     "stopOnHome": "Von Start entfernen",
     "onHome": "Auf Start",
     "onHomeDone": "Start zeigt jetzt dieses Dashboard",
+    "switch": "Dashboard wechseln",
+    "seeAllBoards": "Alle Dashboards anzeigen",
+    "workspaceDefault": "Workspace-Standard",
+    "makeDefault": "Als Standard für alle festlegen",
+    "clearDefault": "Standard für alle entfernen",
+    "defaultHint": "Aktuelle und neue Mitglieder sehen dieses Dashboard auf Start, sofern sie kein anderes auswählen.",
+    "clearDefaultHint": "Wer dem Workspace-Standard folgt, sieht wieder „Mein Start“.",
     "groups": {
       "workspace": "Workspace",
       "roles": "Deine Rollen",
@@ -23588,14 +23658,9 @@
     "never": "Ohne Ablaufdatum",
     "day": "24 Stunden",
     "file": "Alle mit dem Link können diese Version ohne Anmeldung ansehen und herunterladen.",
-    "files": "Alle mit dem Link können die gespeicherten Versionen ohne Anmeldung ansehen und herunterladen. Private Dateien, Gespräche und spätere Uploads bleiben ausgeschlossen.",
-    "countLabel": "Zu teilende Dateien · {{total}}",
-    "empty": "Hier gibt es keine mit dem ganzen Arbeitsbereich geteilten Dateien.",
-    "tooMany": "Wähle zum Teilen per Link einen Ordner mit höchstens {{limit}} Dateien.",
     "loading": "Link wird geprüft",
     "failed": "Der Link konnte nicht geprüft werden. Versuche es erneut.",
-    "review": "Die Auswahl hat sich geändert. Prüfe die Dateien, bevor du einen neuen Link erstellst.",
-    "shared": "Gemeinsamer Drive",
+    "review": "Die Datei oder ihr Link hat sich geändert. Prüfe beides, bevor du einen neuen Link erstellst.",
     "unavailable": "Dieser Link ist nicht verfügbar",
     "unavailableText": "Der Link ist möglicherweise abgelaufen oder wurde widerrufen. Bitte um einen neuen Link.",
     "noPreview": "Lade die Datei herunter, um sie auf deinem Gerät zu öffnen.",
@@ -26009,6 +26074,7 @@
     "invite": "Agenten einladen",
     "inviteNone": "Alle Agenten, die du anrufen kannst, sind schon hier.",
     "inProgress": "Anruf läuft",
+    "nobody": "Niemand ist im Anruf",
     "withName": "Anruf mit {{name}}",
     "people_one": "{{count}} im Anruf",
     "people_other": "{{count}} im Anruf",
@@ -26027,6 +26093,7 @@
     "ring": {
       "title": "{{name}} ruft an",
       "place": "Sprachanruf in {{place}}",
+      "dm": "Sprachanruf",
       "decline": "Ablehnen",
       "reply": "Antworten",
       "answer": "Annehmen"
