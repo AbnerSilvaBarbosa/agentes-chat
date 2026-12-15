@@ -544,8 +544,8 @@ export function RequestCard({
       {heading && why}
       {inChat && waiting && <div className="rq__waits">{waiting}</div>}
       {!folded && warning && (
-        <p className="rq__warning ac-iconline" data-tone={warning.tone}>
-          <Icon name={warning.icon} size={14} />
+        <p className={cx("rq__warning", !inChat && "ac-iconline")} data-tone={warning.tone}>
+          {!inChat && <Icon name={warning.icon} size={14} />}
           <span>{warning.text}</span>
         </p>
       )}

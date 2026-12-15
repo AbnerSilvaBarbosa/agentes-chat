@@ -42,7 +42,9 @@ describe("an approval's preview: what will happen, in what Detalhes opens", () =
     });
     const request = within(card);
     const warning = "Pode mudar arquivos no computador em que ele trabalha";
-    expect(request.getByText(warning)).toBeTruthy();
+    const notice = request.getByText(warning).closest("p");
+    expect(notice).toBeTruthy();
+    expect(notice?.querySelector("svg")).toBeNull();
     expect(request.queryByText(code)).toBeNull();
     await click(request.getByRole("button", { name: "Ver detalhes" }));
     expect(request.getAllByText(warning)).toHaveLength(1);

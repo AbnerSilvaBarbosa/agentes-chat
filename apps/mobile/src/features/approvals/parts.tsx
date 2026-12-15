@@ -316,9 +316,8 @@ const WARNING_ICON: Record<ApprovalWarning, IconName> = {
 };
 
 /**
- * A request's one warning (`approvalWarning`, ADR 0273): its mark and its words, in amber for what can't be taken back
- * or goes to production, quiet otherwise; nothing when it has none. What leaves a personal workspace (ADR 0159) goes to
- * someone else, not out of a company. `large`: on the request's screen, a step up from the card's.
+ * A request's warning (`approvalWarning`, ADR 0273) lines up with its reason in chat. The sheet adds the mark.
+ * What leaves a personal workspace (ADR 0159) goes to someone else.
  */
 export function ApprovalWarningLine({ approval: a, large = false }: { approval: Approval; large?: boolean }) {
   const { t } = useTranslation();
@@ -328,13 +327,20 @@ export function ApprovalWarningLine({ approval: a, large = false }: { approval: 
   if (!found) return null;
   const key = found.warning === "leaves" && personal ? "leavesPersonal" : found.warning;
   const color = found.tone === "warn" ? c.amberInk : c.muted;
-  const variant = large ? "subhead" : "footnote";
+  const words = t(`approval.warning.${key}`);
+  if (!large) {
+    return (
+      <Text variant="footnote" style={{ color }} textBreakStrategy="balanced" lineBreakStrategyIOS="standard">
+        {words}
+      </Text>
+    );
+  }
   return (
     // Its mark on the words' first line, also when they wrap.
     <View style={styles.warning}>
-      <LineIcon variant={variant} name={WARNING_ICON[found.warning]} size={large ? 16 : 15} color={color} />
-      <Text variant={variant} style={[styles.grow, { color }]}>
-        {t(`approval.warning.${key}`)}
+      <LineIcon variant="subhead" name={WARNING_ICON[found.warning]} size={16} color={color} />
+      <Text variant="subhead" style={[styles.grow, { color }]}>
+        {words}
       </Text>
     </View>
   );
