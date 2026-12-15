@@ -144,7 +144,8 @@ export class DesktopStore {
           void this.refresh(homeId);
           return;
         }
-        if (!this.layerHidden) this.apply(homeId, message.event);
+        // Pairing can finish after its sheet steps aside. The listener still needs to apply the chosen tools.
+        if (!this.layerHidden || message.event.kind.startsWith("pair.")) this.apply(homeId, message.event);
       }),
     );
     // Brought up (windows start hidden and stay alive): read everything again, so nothing missed
@@ -200,11 +201,11 @@ export class DesktopStore {
   async refresh(homeId: string): Promise<void> {
     try {
       const reply = await this.client.request(homeId, { type: "status" });
-      if (this.layerHidden) return;
       if (this.acceptStatus(homeId, reply)) {
         this.patch(homeId, { status: reply, access: reply.access ?? this.home(homeId)?.access ?? null });
-        void this.syncLogo(homeId, reply);
+        if (!this.layerHidden) void this.syncLogo(homeId, reply);
       }
+      if (this.layerHidden) return;
       // A newer status may have arrived meanwhile: go on with whichever is current.
       const home = this.home(homeId);
       if (!home) return;

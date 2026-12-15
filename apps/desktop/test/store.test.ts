@@ -271,6 +271,24 @@ test("hiding a layer keeps replies in flight and a new runner's sequence, then c
   stop();
 });
 
+test("pairing finishes after its sheet closes without reading the hidden jobs or logo", async () => {
+  const { store, reply, layer, event, asked, drain } = heldSetup("app");
+  const stop = store.start();
+  await drain();
+  layer(1, "hidden");
+  const count = asked.length;
+  const received: string[] = [];
+  const off = store.onEvent((_, e) => received.push(e.kind));
+  reply.status = at(2, "online");
+  event({ kind: "pair.done", org: { id: "o", name: "Studio" }, machine: { id: "m", name: "Laptop" } });
+  await drain();
+  expect(received).toEqual(["pair.done"]);
+  expect(store.home("h1")?.status?.seq).toBe(2);
+  expect(asked.slice(count)).toEqual(["status"]);
+  off();
+  stop();
+});
+
 test("a batched refresh keeps live jobs that arrived while it waited for access and skips notch logos", async () => {
   const { store, reply, event, release, drain, asked } = heldSetup();
   reply.status = status('"a.png"');
