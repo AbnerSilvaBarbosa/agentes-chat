@@ -174,11 +174,6 @@ export function IssuesPage() {
   const [projectParam, setProjectParam] = useProjectParam();
   const projectsQuery = useIssueProjects(org.id);
   const project = projectOfFilter(projectsQuery.data?.projects, projectParam);
-  // A project's board names it first: "Site novo · Tarefas · Acme".
-  usePageTitle([
-    projectParam === NO_PROJECT ? t("issues.projects.none") : projectParam && project?.name,
-    t("issues.title"),
-  ]);
   const projectAction = useIssueProjectAction(org.id);
   // "Novo projeto", "Editar projeto" and "Excluir projeto", one at a time.
   const [projectDialog, setProjectDialog] = useState<"new" | "edit" | "delete" | null>(null);
@@ -213,6 +208,16 @@ export function IssuesPage() {
   );
   const opened = listed ?? (projectParam && outside.data?.number === openNumber ? outside.data : null);
   const toggle = (n: number) => setOpenParam(openNumber === n ? null : n);
+  // The open task names the tab as its own page does, "#131 Corrigir o login · Tarefas · Acme": its dialog covers the
+  // board. Otherwise a project's board names the project first, "Site novo · Tarefas · Acme".
+  usePageTitle([
+    opened
+      ? `#${opened.number} ${opened.title}`
+      : projectParam === NO_PROJECT
+        ? t("issues.projects.none")
+        : projectParam && project?.name,
+    t("issues.title"),
+  ]);
   // The saved view decides the layout: until it comes, the skeleton (not the default board, then the list).
   const viewLoading = viewQuery.isLoading;
   // "N" opens "Nova issue", "/" the search (not while typing or in a dialog; the details dialog closes itself on Esc).

@@ -226,6 +226,19 @@ describe("the tab follows what is on screen", () => {
     expect(document.title).toBe("#eng · Acme");
   });
 
+  test("a task opened over the board names the tab as its own page does, the board's name back once it closes", async () => {
+    const { router } = await renderApp(at("issues"), { api: createFakeApi(seedState()) });
+    await settle(8);
+    expect(document.title).toBe("Tarefas · Acme");
+    await act(() => router.navigate({ href: at("issues?open=126") }));
+    await settle(8);
+    expect(document.querySelector('[role="dialog"]')?.textContent).toContain("Organizar o roadmap do trimestre");
+    expect(document.title).toBe("#126 Organizar o roadmap do trimestre · Tarefas · Acme");
+    await act(() => router.navigate({ href: at("issues") }));
+    await settle(6);
+    expect(document.title).toBe("Tarefas · Acme");
+  });
+
   test("the unread count stays in front of the page's title", async () => {
     const state = seedState();
     seedDm(state, { type: "agent", id: ADA_ID }, { unread: 3 });
