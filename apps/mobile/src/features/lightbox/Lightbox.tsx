@@ -231,7 +231,7 @@ function LightboxView({
   const { items } = open;
   const [index, setIndex] = useState(open.index);
   const [paging, setPaging] = useState(false);
-  const { chrome, zoomed, onTap, onZoom, setChrome } = useViewerControls(items[open.index]?.kind);
+  const { chrome, zoomed, onTap, onZoom, onPage, setChrome } = useViewerControls();
   const [bars, setBars] = useState(lastBars);
   // A finger on a video's timeline: the pages hold still under it.
   const [holding, setHolding] = useState(false);
@@ -429,7 +429,7 @@ function LightboxView({
         onPageSelected={(e) => {
           const next = Math.round(e.nativeEvent.position);
           setIndex(next);
-          onZoom(false);
+          if (next !== index) onPage();
           open.onIndexChange?.(next);
         }}
         onPageScrollStateChanged={(e) => setPaging(e.nativeEvent.pageScrollState !== "idle")}

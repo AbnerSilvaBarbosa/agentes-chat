@@ -369,16 +369,15 @@ interface ViewerControls {
   restore: boolean;
 }
 
-/** Start video playback without a flash of controls. A photo or an unresolved link opens with its actions. */
-export function initialViewerControls(media: MediaView | undefined): ViewerControls {
-  return { zoomed: false, chrome: media !== "video", restore: false };
-}
+/** Show how to leave and navigate immediately. A playing video can then hide its controls on idle. */
+export const initialViewerControls: ViewerControls = { zoomed: false, chrome: true, restore: false };
 
 /** Zoom hides the bars temporarily. A tap or the video's own controls make an explicit choice instead. */
 export function viewerControls(
   state: ViewerControls,
-  action: "zoom" | "fit" | "tap" | "show" | "hide",
+  action: "zoom" | "fit" | "tap" | "show" | "hide" | "page",
 ): ViewerControls {
+  if (action === "page") return initialViewerControls;
   if (action === "zoom") return state.zoomed ? state : { zoomed: true, chrome: false, restore: state.chrome };
   if (action === "fit")
     return state.zoomed ? { zoomed: false, chrome: state.restore || state.chrome, restore: false } : state;

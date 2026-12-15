@@ -95,12 +95,13 @@ import { PageWait, ZoomPicture } from "./ZoomPicture";
 import { awaySpeed, type PictureTap, pullCloses, pullDirection, pulledPlacement, type Size } from "./zoom";
 
 /** The viewer pushed by a file link and the one growing out of a chat tile share the same gestures. */
-export function useViewerControls(first: MediaView | undefined) {
-  const [{ chrome, zoomed }, update] = useReducer(viewerControls, first, initialViewerControls);
+export function useViewerControls() {
+  const [{ chrome, zoomed }, update] = useReducer(viewerControls, initialViewerControls);
+  const onPage = useCallback(() => update("page"), []);
   const onZoom = useCallback((now: boolean) => update(now ? "zoom" : "fit"), []);
   const onTap = useCallback(() => update("tap"), []);
   const setChrome = useCallback((visible: boolean) => update(visible ? "show" : "hide"), []);
-  return { chrome, zoomed, onTap, onZoom, setChrome };
+  return { chrome, zoomed, onTap, onZoom, onPage, setChrome };
 }
 
 /**
@@ -185,8 +186,7 @@ function Viewer({
   const first = Math.min(Math.max(Number(at) || 0, 0), Math.max(files.length - 1, 0));
   const [index, setIndex] = useState(first);
   const [paging, setPaging] = useState(false);
-  // Opening on a video, the picture shows alone: a tap brings the bars and its controls.
-  const { chrome, zoomed, onTap, onZoom, setChrome } = useViewerControls(files[first]?.view);
+  const { chrome, zoomed, onTap, onZoom, onPage, setChrome } = useViewerControls();
   // How tall the bars are: a video's controls sit just over the bottom one.
   const [bars, setBars] = useState({ top: 0, bottom: 0 });
   // A finger on a video's timeline: the pages hold still under it.
@@ -274,8 +274,9 @@ function Viewer({
         overdrag
         offscreenPageLimit={1}
         onPageSelected={(e) => {
-          setIndex(Math.round(e.nativeEvent.position));
-          onZoom(false);
+          const next = Math.round(e.nativeEvent.position);
+          if (next !== index) onPage();
+          setIndex(next);
         }}
         onPageScrollStateChanged={(e) => setPaging(e.nativeEvent.pageScrollState !== "idle")}
       >

@@ -205,11 +205,12 @@ describe("our video player in the app", () => {
     expect(player).not.toContain('if (phase !== "playing" || reader) setShowing(true);');
   });
 
-  test("only a known video starts without bars, and a tap brings them back", () => {
-    const playing = initialViewerControls("video");
-    expect(playing).toEqual({ chrome: false, zoomed: false, restore: false });
-    expect(viewerControls(playing, "tap")).toEqual(initialViewerControls("image"));
-    expect(initialViewerControls(undefined).chrome).toBe(true);
+  test("the first page and the next page both offer controls, even after a video rested", () => {
+    expect(initialViewerControls).toEqual({ chrome: true, zoomed: false, restore: false });
+    const rested = viewerControls(initialViewerControls, "hide");
+    expect(rested.chrome).toBe(false);
+    expect(viewerControls(rested, "page")).toEqual(initialViewerControls);
+    expect(viewerControls(viewerControls(rested, "zoom"), "page")).toEqual(initialViewerControls);
   });
 
   test("the controls sit on a shade that comes and goes with them", () => {
