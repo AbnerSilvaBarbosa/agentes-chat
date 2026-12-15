@@ -5,9 +5,10 @@ import { ScrollView, StyleSheet, useWindowDimensions, View, type ViewStyle } fro
 import Animated, { FadeIn, FadeOut } from "react-native-reanimated";
 import { useReducedMotion, useTheme } from "@/ui";
 import { COMPOSER_FIELD } from "@/ui/Composer";
-import { composerSurface } from "@/ui/field-surface";
-import { os } from "@/ui/Text";
+import { composerSurface, type FieldEdges } from "@/ui/field-surface";
+import type { AppColors } from "@/ui/palette";
 import { SPACE } from "@/ui/rhythm";
+import { os } from "@/ui/Text";
 import { ProposalCard } from "../agents/ProposalCard";
 import { HandoffCard } from "../browser/HandoffCard";
 import { AskDockControls, InDockContext, useDockState } from "./ask-dock-parts";
@@ -25,10 +26,7 @@ const DOCK_R = COMPOSER_FIELD / 2;
 const PEEK = SPACE[2];
 
 /** The tray's surface: the field's outline, a step under its fill. */
-const traySurface = (
-  colors: Parameters<typeof composerSurface>[0],
-  edges: Parameters<typeof composerSurface>[1],
-): ViewStyle => ({
+const traySurface = (colors: AppColors, edges: FieldEdges): ViewStyle => ({
   ...composerSurface(colors, edges, os),
   backgroundColor: colors.sunken,
 });
@@ -60,7 +58,9 @@ export function AskDock({ messages }: { messages: readonly Message[] }) {
       style={[styles.dock, { paddingTop: behind * PEEK }]}
     >
       {behind > 1 ? <View style={[styles.peek, styles.far, traySurface(colors, fieldEdges)]} /> : null}
-      {behind > 0 ? <View style={[styles.peek, { top: (behind - 1) * PEEK }, traySurface(colors, fieldEdges)]} /> : null}
+      {behind > 0 ? (
+        <View style={[styles.peek, { top: (behind - 1) * PEEK }, traySurface(colors, fieldEdges)]} />
+      ) : null}
       <View style={[styles.box, traySurface(colors, fieldEdges)]}>
         {/* One header across the tray's top: the agent's pixel sky behind the steps and the card's first line alike,
             the card's words on the tray's own surface under it, no line between. */}
