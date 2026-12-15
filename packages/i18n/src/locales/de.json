@@ -5979,13 +5979,25 @@
       "budget_low_other": "Die Budgets von {{names}} sind fast aufgebraucht.",
       "computer_one": "{{names}} ist offline, Agenten warten.",
       "computer_other": "{{names}} sind offline, Agenten warten.",
+      "access_gap_one": "Deine Agenten bekommen von {{names}} immer wieder dieselbe Ablehnung. Ein neuer Versuch ändert nichts, also gib Zugriff oder sag ihnen, wer das kann.",
+      "access_gap_other": "Deine Agenten bekommen von {{names}} immer wieder dieselben Ablehnungen. Ein neuer Versuch ändert nichts, also gib Zugriff oder sag ihnen, wer das kann.",
+      "always_candidate_one": "Diese Woche hast du jede Anfrage von {{names}} freigegeben und keine abgelehnt.",
+      "always_candidate_other": "Diese Woche hast du jede Anfrage von {{names}} freigegeben und keine abgelehnt.",
+      "routines_orphaned_one": "{{names}} wurde archiviert, und die Updates seiner Dashboards haben aufgehört. Gib sie einem anderen Agenten.",
+      "routines_orphaned_other": "{{names}} wurden archiviert, und die Updates ihrer Dashboards haben aufgehört. Gib sie anderen Agenten.",
+      "plan_limit_one": "{{names}} hat heute sein Limit erreicht, während mehrere Agenten darauf warten.",
+      "plan_limit_other": "{{names}} haben heute ihre Limits erreicht, während mehrere Agenten darauf warten.",
       "ownSignIn": "{{cli}} auf {{computer}}",
       "act": {
         "sign_in": "Erneut anmelden",
         "held": "Konto ansehen",
         "reconnect": "Neu verbinden",
         "budget": "Budget erhöhen",
-        "computer": "Computer wechseln"
+        "computer": "Computer wechseln",
+        "access": "Zugriff ansehen",
+        "approvals": "Freigaben einstellen",
+        "routines": "Routinen ansehen",
+        "plan": "KI-Konten ansehen"
       }
     },
     "docTitleUnread": "({{count}}) Posteingang",

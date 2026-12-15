@@ -6743,6 +6743,19 @@ export const en = {
       budget_low_other: "{{names}} are about to run out of budget.",
       computer_one: "{{names}} is offline with agents waiting.",
       computer_other: "{{names}} are offline with agents waiting.",
+      /** Agents keep meeting the same access refusal from a connected app (`names`: the apps, as people know them). */
+      access_gap_one:
+        "Your agents keep hitting the same refusal from {{names}}. Retrying won't change it, so give access or tell them who can.",
+      access_gap_other:
+        "Your agents keep hitting the same refusals from {{names}}. Retrying won't change them, so give access or tell them who can.",
+      /** `names`: agents whose every request the reader approved this week. The level stays theirs. */
+      always_candidate_one: "This week you approved every request from {{names}} and refused none.",
+      always_candidate_other: "This week you approved every request from {{names}} and refused none.",
+      routines_orphaned_one: "{{names}} was archived and its dashboard updates stopped. Hand them to another agent.",
+      routines_orphaned_other:
+        "{{names}} were archived and their dashboard updates stopped. Hand them to other agents.",
+      plan_limit_one: "{{names}} hit its limit today with several agents waiting on it.",
+      plan_limit_other: "{{names}} hit their limits today with several agents waiting on them.",
       /** A computer's own sign-in of a coding CLI, as one of the names a sign-in row lists. */
       ownSignIn: "{{cli}} on {{computer}}",
       /** The notice's one button: the way out, where the notice opens. */
@@ -6752,6 +6765,10 @@ export const en = {
         reconnect: "Reconnect",
         budget: "Raise budget",
         computer: "Switch computer",
+        access: "See access",
+        approvals: "Approval settings",
+        routines: "See routines",
+        plan: "See AI accounts",
       },
     },
     docTitleUnread: "({{count}}) Inbox",

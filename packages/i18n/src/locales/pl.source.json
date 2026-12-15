@@ -14582,6 +14582,30 @@
       "other": "{{names}} are offline with agents waiting."
     }
   },
+  "notifications.teamWatch.access_gap": {
+    "value": {
+      "one": "Your agents keep hitting the same refusal from {{names}}. Retrying won't change it, so give access or tell them who can.",
+      "other": "Your agents keep hitting the same refusals from {{names}}. Retrying won't change them, so give access or tell them who can."
+    }
+  },
+  "notifications.teamWatch.always_candidate": {
+    "value": {
+      "one": "This week you approved every request from {{names}} and refused none.",
+      "other": "This week you approved every request from {{names}} and refused none."
+    }
+  },
+  "notifications.teamWatch.routines_orphaned": {
+    "value": {
+      "one": "{{names}} was archived and its dashboard updates stopped. Hand them to another agent.",
+      "other": "{{names}} were archived and their dashboard updates stopped. Hand them to other agents."
+    }
+  },
+  "notifications.teamWatch.plan_limit": {
+    "value": {
+      "one": "{{names}} hit its limit today with several agents waiting on it.",
+      "other": "{{names}} hit their limits today with several agents waiting on them."
+    }
+  },
   "notifications.teamWatch.ownSignIn": {
     "value": "{{cli}} on {{computer}}"
   },
@@ -14599,6 +14623,18 @@
   },
   "notifications.teamWatch.act.computer": {
     "value": "Switch computer"
+  },
+  "notifications.teamWatch.act.access": {
+    "value": "See access"
+  },
+  "notifications.teamWatch.act.approvals": {
+    "value": "Approval settings"
+  },
+  "notifications.teamWatch.act.routines": {
+    "value": "See routines"
+  },
+  "notifications.teamWatch.act.plan": {
+    "value": "See AI accounts"
   },
   "notifications.docTitleUnread": {
     "value": "({{count}}) Inbox"

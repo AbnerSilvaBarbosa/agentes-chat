@@ -5737,13 +5737,21 @@
       "budget_out_other": "{{names}} 的预算已用完。",
       "budget_low_other": "{{names}} 的预算即将用完。",
       "computer_other": "{{names}} 已离线，有智能体在等待。",
+      "access_gap_other": "你的智能体一直收到 {{names}} 的同一个拒绝。重试不会改变结果，请授予访问权限，或告诉它们谁可以。",
+      "always_candidate_other": "本周你批准了 {{names}} 的每一个请求，一个也没有拒绝。",
+      "routines_orphaned_other": "{{names}} 已归档，其看板的更新已停止。请交给其他智能体。",
+      "plan_limit_other": "{{names}} 今天达到上限，多个智能体在等待。",
       "ownSignIn": "{{computer}} 上的 {{cli}}",
       "act": {
         "sign_in": "重新登录",
         "held": "查看账号",
         "reconnect": "重新连接",
         "budget": "提高预算",
-        "computer": "更换电脑"
+        "computer": "更换电脑",
+        "access": "查看访问权限",
+        "approvals": "设置审批",
+        "routines": "查看例行任务",
+        "plan": "查看 AI 账户"
       }
     },
     "docTitleUnread": "({{count}}) 收件箱",

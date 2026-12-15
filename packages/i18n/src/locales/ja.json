@@ -5735,13 +5735,21 @@
       "budget_out_other": "{{names}}の予算を使い切りました。",
       "budget_low_other": "{{names}}の予算がまもなくなくなります。",
       "computer_other": "{{names}} がオフラインで、エージェントが待っています。",
+      "access_gap_other": "エージェントが {{names}} から同じ拒否を何度も受けています。やり直しても変わりません。アクセスを与えるか、誰ならできるかを伝えてください。",
+      "always_candidate_other": "今週、{{names}} からの依頼をすべて承認し、一度も却下しませんでした。",
+      "routines_orphaned_other": "{{names}} がアーカイブされ、ダッシュボードの更新が止まりました。別のエージェントに引き継いでください。",
+      "plan_limit_other": "{{names}} が今日上限に達し、複数のエージェントが待っています。",
       "ownSignIn": "{{computer}} の {{cli}}",
       "act": {
         "sign_in": "もう一度サインイン",
         "held": "アカウントを見る",
         "reconnect": "再接続",
         "budget": "予算を増やす",
-        "computer": "コンピューターを切り替える"
+        "computer": "コンピューターを切り替える",
+        "access": "アクセスを見る",
+        "approvals": "承認を設定",
+        "routines": "ルーティンを見る",
+        "plan": "AIアカウントを見る"
       }
     },
     "docTitleUnread": "({{count}}) 受信トレイ",

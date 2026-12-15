@@ -5978,13 +5978,25 @@
       "budget_low_other": "De budgetten van {{names}} zijn bijna op.",
       "computer_one": "{{names}} is offline terwijl agents wachten.",
       "computer_other": "{{names}} zijn offline terwijl agents wachten.",
+      "access_gap_one": "Je agents krijgen steeds dezelfde weigering van {{names}}. Opnieuw proberen verandert niets, dus geef toegang of zeg wie dat kan.",
+      "access_gap_other": "Je agents krijgen steeds dezelfde weigeringen van {{names}}. Opnieuw proberen verandert niets, dus geef toegang of zeg wie dat kan.",
+      "always_candidate_one": "Deze week heb je elk verzoek van {{names}} goedgekeurd en er geen geweigerd.",
+      "always_candidate_other": "Deze week heb je elk verzoek van {{names}} goedgekeurd en er geen geweigerd.",
+      "routines_orphaned_one": "{{names}} is gearchiveerd en de updates van zijn dashboards zijn gestopt. Geef ze aan een andere agent.",
+      "routines_orphaned_other": "{{names}} zijn gearchiveerd en de updates van hun dashboards zijn gestopt. Geef ze aan andere agents.",
+      "plan_limit_one": "{{names}} zat vandaag aan zijn limiet terwijl meerdere agents erop wachtten.",
+      "plan_limit_other": "{{names}} zaten vandaag aan hun limieten terwijl meerdere agents erop wachtten.",
       "ownSignIn": "{{cli}} op {{computer}}",
       "act": {
         "sign_in": "Opnieuw aanmelden",
         "held": "Account bekijken",
         "reconnect": "Opnieuw verbinden",
         "budget": "Budget verhogen",
-        "computer": "Van computer wisselen"
+        "computer": "Van computer wisselen",
+        "access": "Toegang bekijken",
+        "approvals": "Goedkeuringen instellen",
+        "routines": "Routines bekijken",
+        "plan": "AI-accounts bekijken"
       }
     },
     "docTitleUnread": "({{count}}) Postvak IN",

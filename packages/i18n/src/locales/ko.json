@@ -5733,13 +5733,21 @@
       "budget_out_other": "{{names}}의 예산을 다 썼어요.",
       "budget_low_other": "{{names}}의 예산이 곧 바닥나요.",
       "computer_other": "{{names}}이(가) 오프라인이고 에이전트가 기다리고 있어요.",
+      "access_gap_other": "에이전트들이 {{names}}에서 같은 거부를 계속 받고 있어요. 다시 시도해도 바뀌지 않아요. 접근 권한을 주거나 누가 할 수 있는지 알려 주세요.",
+      "always_candidate_other": "이번 주에 {{names}}의 요청을 모두 승인했고 한 번도 거절하지 않았어요.",
+      "routines_orphaned_other": "{{names}}이(가) 보관되어 대시보드 업데이트가 멈췄어요. 다른 에이전트에게 넘겨 주세요.",
+      "plan_limit_other": "{{names}}이(가) 오늘 한도에 도달해 여러 에이전트가 기다리고 있어요.",
       "ownSignIn": "{{computer}}의 {{cli}}",
       "act": {
         "sign_in": "다시 로그인",
         "held": "계정 보기",
         "reconnect": "다시 연결",
         "budget": "예산 늘리기",
-        "computer": "컴퓨터 바꾸기"
+        "computer": "컴퓨터 바꾸기",
+        "access": "접근 보기",
+        "approvals": "승인 설정",
+        "routines": "루틴 보기",
+        "plan": "AI 계정 보기"
       }
     },
     "docTitleUnread": "({{count}}) 받은편지함",
