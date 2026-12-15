@@ -141,7 +141,9 @@ impl Runners {
 
     /// Whether any home is signed in to an organization (its config holds a token).
     pub fn any_paired(&self) -> bool {
-        self.lock().values().any(|r| paired_home(&r.dir))
+        // Menu refreshes can involve several files. Leave the runner map free for IPC during those reads.
+        let homes: Vec<_> = self.lock().values().map(|r| r.dir.clone()).collect();
+        homes.iter().any(|dir| paired_home(dir))
     }
 
     pub fn is_shut_down(&self) -> bool {
@@ -612,17 +614,28 @@ fn home_config(dir: &std::path::Path) -> Option<serde_json::Value> {
 
 /// A home's `config.json` has a machine token: it is signed in (the token itself is never read further).
 fn paired_home(dir: &std::path::Path) -> bool {
-    fs::read_to_string(dir.join("config.json"))
-        .ok()
-        .and_then(|text| serde_json::from_str::<serde_json::Value>(&text).ok())
-        .and_then(|v| v.get("token").and_then(|t| t.as_str()).map(|t| !t.is_empty()))
-        .unwrap_or(false)
+    home_config(dir).is_some_and(|v| v.get("token").and_then(|t| t.as_str()).is_some_and(|t| !t.is_empty()))
 }
 
 #[cfg(test)]
 mod tests {
     use super::{app_homes, delivery, drop_unpaired, host_homes_in, no_longer_ours, Delivery, LineSplitter};
     use std::path::PathBuf;
+
+    #[test]
+    fn the_menu_sees_pairing_changes_without_restarting_the_runner() {
+        let dir = std::env::temp_dir().join(format!("agentes-menu-{}", std::process::id()));
+        let runners = super::Runners::default();
+        std::fs::create_dir_all(&dir).unwrap();
+        runners.lock().insert("local".into(), super::Runner::new(dir.clone()));
+        let config = dir.join("config.json");
+        std::fs::write(&config, r#"{"token":""}"#).unwrap();
+        assert!(!runners.any_paired());
+        std::fs::write(&config, r#"{"token":"example"}"#).unwrap();
+        assert!(runners.any_paired());
+        std::fs::remove_dir_all(dir).unwrap();
+        assert!(!runners.any_paired());
+    }
 
     #[test]
     fn an_early_pairing_survives_the_startup_scan() {
