@@ -7,6 +7,7 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.os.Build
+import android.os.Bundle
 import expo.modules.kotlin.exception.Exceptions
 import expo.modules.kotlin.modules.Module
 import expo.modules.kotlin.modules.ModuleDefinition
@@ -28,6 +29,10 @@ class HomeWidgetsModule : Module() {
       if (Build.VERSION.SDK_INT < 26 || manager == null || !manager.isRequestPinAppWidgetSupported) {
         return@Function false
       }
+      val card = HomeCards.all(app).firstOrNull { it.optString("key") == key } ?: return@Function false
+      val preview = Bundle().apply {
+        putParcelable(AppWidgetManager.EXTRA_APPWIDGET_PREVIEW, widgetViews(app, card, Bundle.EMPTY))
+      }
       val provider = ComponentName(app, HomeWidgetProvider::class.java)
       // The launcher supplies EXTRA_APPWIDGET_ID. Give each card its own explicit, single-use callback so a
       // later request cannot take an earlier request's place, even with the app gone by the time it arrives.
@@ -38,7 +43,7 @@ class HomeWidgetsModule : Module() {
       val mutable = if (Build.VERSION.SDK_INT >= 31) PendingIntent.FLAG_MUTABLE else 0
       val callback = PendingIntent.getBroadcast(app, 0, intent, PendingIntent.FLAG_ONE_SHOT or mutable)
       try {
-        manager.requestPinAppWidget(provider, null, callback)
+        manager.requestPinAppWidget(provider, preview, callback)
       } catch (_: IllegalStateException) {
         false // The activity already left the foreground.
       }
