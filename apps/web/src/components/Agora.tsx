@@ -23,6 +23,7 @@ import {
 import { errorText } from "@agenteschat/client/lib/errors";
 import { formatLineTime, upperFirst } from "@agenteschat/client/lib/format";
 import { linePlace, taskWaitWords, todayStart } from "@agenteschat/client/lib/task-manager";
+import { isPersonal } from "@agenteschat/client/lib/workspace-mode";
 import { Button, cx, GroupHeading, Icon, MenuItem, MenuSeparator, MoreMenu, Popover, Spinner } from "@agenteschat/ui";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useMemo, useRef, useState } from "react";
@@ -132,7 +133,7 @@ export function AgoraButton({
         align={below ? "end" : (align ?? "start")}
         sideOffset={offset}
         label={t("agora.label")}
-        className="agora"
+        className={cx("agora", !isPersonal(org) && "agora--column")}
         trigger={
           <Button
             ref={button}

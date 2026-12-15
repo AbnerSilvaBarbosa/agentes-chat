@@ -60,7 +60,7 @@
   .agora.ac-popover {
     width: min(292px, calc(100vw - 68px));
   }
-  :root:has(.sidebar[data-layout="column"]) .agora {
+  .agora.agora--column.ac-popover {
     width: min(356px, calc(100vw - 68px));
   }
 }

@@ -123,7 +123,7 @@ html[data-desktop] {
     height: 64px;
   }
   html[data-desktop] .shell .workspace-sky--side > .ac-sky,
-  :root:has(.sidebar[data-layout="column"][data-rail="true"]) .workspace-sky--bar > .ac-sky {
+  .titlebar[data-layout="column"] .workspace-sky--bar.workspace-sky--rail > .ac-sky {
     -webkit-mask-image: linear-gradient(to bottom, #000, transparent);
     mask-image: linear-gradient(to bottom, #000, transparent);
   }
@@ -147,10 +147,10 @@ html[data-desktop] {
   width: 67px;
 }
 /* A team's sidebar is its tool column and its list (ADR 0260): 320px, the column's 64 alone when collapsed. */
-:root:has(.sidebar[data-layout="column"]) .workspace-sky--bar {
+.titlebar[data-layout="column"] .workspace-sky--bar {
   width: 320px;
 }
-:root:has(.sidebar[data-layout="column"]) .workspace-sky--bar.workspace-sky--rail {
+.titlebar[data-layout="column"] .workspace-sky--bar.workspace-sky--rail {
   width: 63px;
 }
 .titlebar__nav {
