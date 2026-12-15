@@ -4856,6 +4856,9 @@
     "working": "Çalışıyor",
     "waiting": "Sizi bekliyor",
     "idle": "Boşta",
+    "inCall": "Aramada",
+    "inCallAt": "#{{channel}} kanalında aramada",
+    "inThisCall": "Bu aramada",
     "lower": {
       "online": "çevrimiçi",
       "away": "uzakta",

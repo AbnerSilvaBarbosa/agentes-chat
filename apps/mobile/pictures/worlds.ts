@@ -1537,6 +1537,11 @@ const callsWorld: World = {
       calls: {
         available: async () => ({ available: true }),
         live: async () => [live],
+        // Ada and João in her DM's call: a DM is never named, so their lines say "In a call".
+        presence: async () => [
+          { kind: "person", id: "u-joao", channelId: null },
+          { kind: "agent", id: ADA_ID, channelId: null },
+        ],
         get: async (_orgId: string, callId: string) => (callId === CALL_RINGING_ID ? ringing : live),
         start: async () => ({ call: live, join: { url: "", token: "", expiresAt: ago(-10) } }),
         token: async () => ({ url: "", token: "", expiresAt: ago(-10) }),
@@ -1657,6 +1662,15 @@ export const WORLDS: Record<string, World> = {
   },
   "day-greeting": dayGreetingWorld,
   calls: callsWorld,
+  // Ada with nothing asked of me: her row on the Agents tab says her call, not her request under "Waiting on you".
+  "calls-free": {
+    ...callsWorld,
+    state: (state) => {
+      const s = callsWorld.state?.(state) ?? state;
+      s.approvals = s.approvals.filter((a) => a.agentId !== ADA_ID);
+      return s;
+    },
+  },
   "agent-status": statusWorld,
   grouped: { signedIn: true, state: groupedMessages },
   team: { signedIn: true, state: team, prepare: teamApi, made: firstFile },

@@ -5309,6 +5309,9 @@ export const ptBR = {
     waiting: "Esperando você",
     /** An agent idle a while (server `away`): never a person's "away", which reads as gone, nor asleep. */
     idle: "Inativo",
+    inCall: "Em chamada",
+    inCallAt: "Em chamada em #{{channel}}",
+    inThisCall: "Na chamada",
     lower: {
       online: "online",
       away: "ausente",

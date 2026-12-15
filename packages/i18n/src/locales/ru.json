@@ -5211,6 +5211,9 @@
     "working": "Работает",
     "waiting": "Ждёт вас",
     "idle": "Неактивен",
+    "inCall": "В звонке",
+    "inCallAt": "В звонке в #{{channel}}",
+    "inThisCall": "В этом звонке",
     "lower": {
       "online": "в сети",
       "away": "отошёл",

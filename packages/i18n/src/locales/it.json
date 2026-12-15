@@ -5052,6 +5052,9 @@
     "working": "Al lavoro",
     "waiting": "Ti aspetta",
     "idle": "Inattivo",
+    "inCall": "In chiamata",
+    "inCallAt": "In chiamata in #{{channel}}",
+    "inThisCall": "Nella chiamata",
     "lower": {
       "online": "online",
       "away": "assente",

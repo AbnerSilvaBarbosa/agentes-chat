@@ -5039,6 +5039,9 @@
     "working": "Trabajando",
     "waiting": "Esperándote",
     "idle": "Inactivo",
+    "inCall": "En una llamada",
+    "inCallAt": "En una llamada en #{{channel}}",
+    "inThisCall": "En la llamada",
     "lower": {
       "online": "en línea",
       "away": "ausente",

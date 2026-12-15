@@ -4880,6 +4880,9 @@
     "working": "Bezig",
     "waiting": "Wacht op jou",
     "idle": "Inactief",
+    "inCall": "In een gesprek",
+    "inCallAt": "In een gesprek in #{{channel}}",
+    "inThisCall": "In het gesprek",
     "lower": {
       "online": "online",
       "away": "afwezig",

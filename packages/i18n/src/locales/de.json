@@ -4883,6 +4883,9 @@
     "working": "Arbeitet",
     "waiting": "Wartet auf dich",
     "idle": "Inaktiv",
+    "inCall": "Im Anruf",
+    "inCallAt": "Im Anruf in #{{channel}}",
+    "inThisCall": "Im Anruf",
     "lower": {
       "online": "online",
       "away": "abwesend",

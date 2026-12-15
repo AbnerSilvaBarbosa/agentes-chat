@@ -20,6 +20,7 @@ const meta = {
         "calls/VoiceRoster.tsx",
         "calls/CallTile.tsx",
         "calls/CallButton.tsx",
+        "calls/presence.tsx",
       ],
     },
   },
@@ -191,6 +192,44 @@ export const Ringing: StoryObj = screen(ENG, {
   },
 });
 
+/**
+ * Who is in a call, seen from #general: João and Ada in #eng's call ("In a call in #eng"), Atlas in a DM's call that
+ * is never named ("In a call").
+ */
+const inCalls = (s: FakeState) => {
+  standup({}, [{ kind: "person", id: "u-joao", state: "in", voice: null }], [ADA_ID])(s);
+  s.channelMembers[GENERAL_ID] = [
+    { type: "person", id: "u-walter" },
+    { type: "person", id: "u-joao" },
+    { type: "agent", id: ADA_ID },
+    { type: "agent", id: ATLAS_ID },
+  ];
+  const dm: CallView = {
+    ...call("dm-someone-else", []),
+    participants: [{ kind: "agent", id: ATLAS_ID, state: "in", voice: "on" }],
+  };
+  s.voiceCalls?.live.push(dm);
+  return s;
+};
+
+/** The members column says who is in a call and which, naming a channel only, never a DM. */
+export const InCallMembers: StoryObj = screen(`/org/${ORG_ID}/c/${GENERAL_ID}`, { state: inCalls });
+
+/**
+ * An agent's profile card while it is in a call: the call it is in, under its name. Opened from the members column, which
+ * a phone-wide window folds into a sheet: pictured wide only.
+ */
+export const InCallProfile: StoryObj = {
+  ...screen(`/org/${ORG_ID}/c/${GENERAL_ID}`, {
+    state: inCalls,
+    play: async () => {
+      await press("Profile of Ada");
+      await dialogOpen("Profile");
+    },
+  }),
+  tags: ["fixed-size"],
+};
+
 const recap = (state: CallRecapCard["state"] = "posted"): CallRecapCard => ({
   v: 1,
   callId: "call-standup",
@@ -262,6 +301,43 @@ export const Recap: StoryObj = screen(ENG, { state: withRecap("posted") });
 
 /** Tasks made: each item names its task. */
 export const RecapTasksMade: StoryObj = screen(ENG, { state: withRecap("tasks_made") });
+
+/**
+ * The worst case: a long call name, nine people (six faces then "+3"), a long owner name and long items. The faces go
+ * under the title when they don't fit beside it, the owner keeps the end of the item's first line.
+ */
+export const RecapCrowded: StoryObj = {
+  ...screen(ENG, {
+    state: (s) => {
+      withRecap("tasks_made")(s);
+      const msg = s.messages.find((m) => m.id === "m-recap");
+      const card = msg?.meta?.callRecap as CallRecapCard | undefined;
+      if (card) {
+        card.title = "Quarterly planning with the infrastructure and mobile teams";
+        card.participants = [
+          ...card.participants,
+          ...["Bartholomew Featherstonehaugh", "Chiara", "Dmitri", "Eun-ji", "Fatou"].map((name, i) => ({
+            kind: "person" as const,
+            id: `u-extra-${i}`,
+            name,
+          })),
+        ];
+        card.actionItems = [
+          ...card.actionItems,
+          {
+            id: "i4",
+            text: "Write down every step of the rollback for the payments service, with who to call at night and which dashboards to watch while it runs",
+            owner: { kind: "person", id: "u-extra-0" },
+            due: "Friday",
+            taskNumber: 130,
+          },
+        ];
+      }
+      return s;
+    },
+  }),
+  tags: ["long-text"],
+};
 
 /** The recap opened whole, on its Transcript tab. */
 export const RecapTranscript: StoryObj = screen(ENG, {

@@ -4688,6 +4688,9 @@
     "working": "工作中",
     "waiting": "等你处理",
     "idle": "无活动",
+    "inCall": "通话中",
+    "inCallAt": "在 #{{channel}} 通话中",
+    "inThisCall": "在此通话中",
     "lower": {
       "online": "在线",
       "away": "离开",

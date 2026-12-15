@@ -11930,6 +11930,15 @@
   "presence.idle": {
     "value": "Idle"
   },
+  "presence.inCall": {
+    "value": "In a call"
+  },
+  "presence.inCallAt": {
+    "value": "In a call in #{{channel}}"
+  },
+  "presence.inThisCall": {
+    "value": "In the call"
+  },
   "presence.lower.online": {
     "value": "online"
   },

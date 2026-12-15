@@ -5215,6 +5215,9 @@
     "working": "W pracy",
     "waiting": "Czeka na ciebie",
     "idle": "Nieaktywny",
+    "inCall": "W rozmowie",
+    "inCallAt": "W rozmowie na #{{channel}}",
+    "inThisCall": "W tej rozmowie",
     "lower": {
       "online": "online",
       "away": "zaraz wracam",

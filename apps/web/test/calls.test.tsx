@@ -5,7 +5,7 @@ setupDom();
 
 import type { CallRecapCard, Message } from "@agenteschat/client";
 import { act, cleanup, fireEvent, within } from "@testing-library/react";
-import { ADA_ID, ATLAS_ID, createFakeApi, ENG_ID, NOW, ORG_ID, seedState } from "./fake-api";
+import { ADA_ID, ATLAS_ID, createFakeApi, ENG_ID, GENERAL_ID, NOW, ORG_ID, seedState } from "./fake-api";
 import { type FakeRoom, fakeVoiceCalls } from "./fakes/calls";
 import { renderApp, screen, settle } from "./render";
 
@@ -413,5 +413,49 @@ describe("worst-case data", () => {
     expect(bar.querySelectorAll(".call-face")).toHaveLength(5);
     for (const name of ["Silenciar", "Legendas", "Sair", "Abrir a chamada"])
       expect(within(bar).getByRole("button", { name })).toBeTruthy();
+  });
+});
+
+describe("who is in a call", () => {
+  /** Ada in #eng's call, Atlas in a DM's call between others. */
+  const inCalls = () => {
+    const state = withCall(seedState());
+    state.voiceCalls?.live.push({
+      id: "call-dm",
+      channelId: "dm-others",
+      kind: "dm",
+      state: "live",
+      startedAt: NOW.toISOString(),
+      endedAt: null,
+      endReason: null,
+      participants: [{ kind: "agent", id: ATLAS_ID, state: "in", voice: "on" }],
+    });
+    state.channelMembers[GENERAL_ID] = [
+      { type: "person", id: "u-walter" },
+      { type: "agent", id: ADA_ID },
+      { type: "agent", id: ATLAS_ID },
+    ];
+    return state;
+  };
+
+  test("another channel's members name the call's channel, never a DM", async () => {
+    await renderApp(`/org/${ORG_ID}/c/${GENERAL_ID}`, { api: createFakeApi(inCalls()) });
+    await settle(8);
+    const column = document.querySelector(".members-side") as HTMLElement;
+    expect(within(column).getByText("Em chamada em #eng")).toBeTruthy();
+    expect(within(column).getByText("Em chamada")).toBeTruthy();
+  });
+
+  test("an agent's sidebar row says its call over its work", async () => {
+    await renderApp(`/org/${ORG_ID}/c/${GENERAL_ID}`, { api: createFakeApi(inCalls()) });
+    await settle(8);
+    const row = (id: string) => document.querySelector(`[data-agent-row="${id}"] .sidebar__preview`)?.textContent;
+    expect(row(ADA_ID)).toBe("Em chamada em #eng");
+    expect(row(ATLAS_ID)).toBe("Em chamada");
+  });
+
+  test("the call's own channel says the call", async () => {
+    await open(inCalls());
+    expect(screen().getAllByText("Na chamada").length).toBeGreaterThan(0);
   });
 });

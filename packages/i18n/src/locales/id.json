@@ -4706,6 +4706,9 @@
     "working": "Sedang bekerja",
     "waiting": "Menunggumu",
     "idle": "Tidak aktif",
+    "inCall": "Sedang dalam panggilan",
+    "inCallAt": "Dalam panggilan di #{{channel}}",
+    "inThisCall": "Dalam panggilan ini",
     "lower": {
       "online": "online",
       "away": "sedang pergi",
