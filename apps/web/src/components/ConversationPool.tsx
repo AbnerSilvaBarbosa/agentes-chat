@@ -1,5 +1,5 @@
 import { Outlet, useRouterState } from "@tanstack/react-router";
-import { Activity, type ComponentType, lazy, Suspense, useState } from "react";
+import { Activity, type ComponentType, lazy, memo, Suspense, useState } from "react";
 import type { ChannelPage as ChannelPageFn } from "@/pages/ChannelPage";
 import type { DmPage as DmPageFn } from "@/pages/DmPage";
 
@@ -37,26 +37,24 @@ function ConversationLoadingShell() {
   );
 }
 
-function PooledChannel({ channelId }: { channelId: string }) {
-  return (
-    <Suspense fallback={<ConversationLoadingShell />}>
-      <LazyChannelPage channelId={channelId} />
-    </Suspense>
-  );
-}
-
-function PooledDm({ target }: { target: { agentId: string } | { userId: string } }) {
-  return (
-    <Suspense fallback={<ConversationLoadingShell />}>
-      <LazyDmPage target={target} />
-    </Suspense>
-  );
-}
-
 type PoolEntry =
   | { key: string; kind: "channel"; id: string }
   | { key: string; kind: "dm-agent"; id: string }
   | { key: string; kind: "dm-person"; id: string };
+
+// A pool entry keeps its identity until eviction. Switching Activity mode alone needs no new target
+// object or render of the other conversations in the pool.
+const Conversation = memo(function Conversation({ item }: { item: PoolEntry }) {
+  return (
+    <Suspense fallback={<ConversationLoadingShell />}>
+      {item.kind === "channel" ? (
+        <LazyChannelPage channelId={item.id} />
+      ) : (
+        <LazyDmPage target={item.kind === "dm-agent" ? { agentId: item.id } : { userId: item.id }} />
+      )}
+    </Suspense>
+  );
+});
 
 interface RouteMatch {
   entry: PoolEntry | null;
@@ -103,11 +101,7 @@ function parseConversationKey(routeKey: string): RouteMatch {
   return { entry: null, evictKey: null };
 }
 
-/**
- * Keeps the last `POOL_MAX` visited conversations mounted inside React 19 `<Activity mode="visible" | "hidden">`.
- * Switching back to a recent conversation flips `mode="visible"` in a single frame — zero DOM teardown/rebuild,
- * zero Markdown re-parsing, zero GC pause — while inactive conversations have their effects paused and zero layout cost.
- */
+/** Keep recent conversations mounted, with their effects paused and the DOM hidden when inactive. */
 export function ConversationOutlet({ orgId }: { orgId: string }) {
   // Follow the exact committed leaf match in `s.matches` (the exact array `<Outlet />` renders), returning a
   // primitive string so `useRouterState`'s referential equality never triggers extra renders or store loops.
@@ -155,30 +149,16 @@ export function ConversationOutlet({ orgId }: { orgId: string }) {
     setPoolState({ orgId, entries, order });
   }
 
-  // Render the active route (whether `<Outlet />` or the active pooled `<Activity>`) first in DOM order so any
-  // document-level selector (`document.querySelector(".channel__header")`, accessibility landmarks, tests) always
-  // resolves the visible conversation first, while `ChannelPage` preserves scroll across Activity transitions.
-  const orderedEntries = active
-    ? [...entries.filter((e) => e.key === active.key), ...entries.filter((e) => e.key !== active.key)]
-    : entries;
-
+  // Recency controls eviction only. Moving even a hidden sibling can reset WebKit scroll positions
+  // and makes the browser detach and reinsert entire message lists on the way to the active one.
   return (
     <>
       {active === null && <Outlet />}
-      {orderedEntries.map((item) => {
-        const mode = active?.key === item.key ? "visible" : "hidden";
-        return (
-          <Activity key={`${orgId}:${item.key}`} mode={mode}>
-            {item.kind === "channel" ? (
-              <PooledChannel channelId={item.id} />
-            ) : item.kind === "dm-agent" ? (
-              <PooledDm target={{ agentId: item.id }} />
-            ) : (
-              <PooledDm target={{ userId: item.id }} />
-            )}
-          </Activity>
-        );
-      })}
+      {entries.map((item) => (
+        <Activity key={`${orgId}:${item.key}`} mode={active?.key === item.key ? "visible" : "hidden"}>
+          <Conversation item={item} />
+        </Activity>
+      ))}
     </>
   );
 }

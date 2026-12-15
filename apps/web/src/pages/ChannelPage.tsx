@@ -484,6 +484,7 @@ import { useAgentLines } from "@/hooks/usePresence";
 import { useRightHandLook } from "@/hooks/useRightHandLook";
 import { useHeaderSearch } from "@/hooks/useWorkspaceSearch";
 import { TYPED_VALUES } from "@/i18n";
+import { queryVisible } from "@/lib/activity-dom";
 import { onAgentPanel, takeAgentPanel } from "@/lib/agent-panel-ask";
 import { onChannelDetails, takeChannelDetails } from "@/lib/channel-details";
 import { inTextField, selectingIn } from "@/lib/context-menu";
@@ -1201,7 +1202,7 @@ function ChannelView({
   }, [setAgentPlace]);
   // The conversation stays in use beside the page: what would take the panel's place asks first over unsaved edits.
   const profileKeeps = useCallback(() => {
-    if (!document.querySelector(".thread-panel [data-dirty]")) return false;
+    if (!queryVisible(".thread-panel [data-dirty]")) return false;
     askProfileClose();
     return true;
   }, [askProfileClose]);
