@@ -12,6 +12,7 @@ import { useOpenLive } from "@/components/live/open";
 import { useOrg } from "@/components/org-context";
 import { PanelGrip, SIDE_COLUMN_DOCK } from "@/components/PanelGrip";
 import { useNow } from "@/hooks/useNow";
+import { queryVisible } from "@/lib/activity-dom";
 import { leaveAnimated } from "@/lib/leave";
 import { recentFilesFilters } from "@/lib/prefetch";
 import { STORAGE_KEYS, storage, storedStrings } from "@/lib/storage";
@@ -240,7 +241,7 @@ export function SideSheet({
   const { t } = useTranslation();
   const head = useRef<{ of: Element; stop: () => void } | null>(null);
   useLayoutEffect(() => {
-    const sheet = pages.querySelector<HTMLElement>(":scope > .members-side:not([data-leaving])");
+    const sheet = queryVisible(SIDE_COLUMN_DOCK.panel, pages);
     // Never pressed (0): a page drawn within its first 600 ms of `performance.now()` would read as just toggled.
     const byHand = () => moved.current > 0 && performance.now() - moved.current < MOVED_MS;
     // Only its own glide ends it: what moves inside it (a row coming in) bubbles up here too.
@@ -263,20 +264,24 @@ export function SideSheet({
   // Its header as tall as the page's (`SideHead`), followed as that one grows or another takes its place.
   const lastHeadH = useRef<string>("");
   useLayoutEffect(() => {
-    const of = pages.querySelector(":scope > .shell__main > .channel__header");
+    const of = queryVisible(":scope > .shell__main > .channel__header", pages);
     if (head.current?.of === of) return;
     head.current?.stop();
     head.current = null;
     if (!(of instanceof HTMLElement)) return;
-    const fit = () => {
-      const next = `${of.offsetHeight}px`;
+    const fit = (height: number) => {
+      const next = `${Math.round(height)}px`;
       if (next === lastHeadH.current) return;
       lastHeadH.current = next;
       pages.style.setProperty("--side-head-h", next);
     };
-    fit();
-    const watch = typeof ResizeObserver === "function" ? new ResizeObserver(fit) : null;
-    watch?.observe(of);
+    // ResizeObserver delivers the first height before paint, without forcing a layout in the reveal commit.
+    const watch =
+      typeof ResizeObserver === "function"
+        ? new ResizeObserver(([entry]) => fit(entry?.borderBoxSize?.[0]?.blockSize ?? of.offsetHeight))
+        : null;
+    if (watch) watch.observe(of, { box: "border-box" });
+    else fit(of.offsetHeight);
     head.current = { of, stop: () => watch?.disconnect() };
   });
   useLayoutEffect(
