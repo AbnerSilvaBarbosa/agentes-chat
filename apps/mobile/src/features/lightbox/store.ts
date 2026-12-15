@@ -5,6 +5,7 @@ import { type AnimatedRef, useAnimatedRef } from "react-native-reanimated";
 import type { FileRef } from "../files/logic";
 import type { VideoMoment } from "../files/video-controls";
 import type { TileLink } from "./link";
+import { keyedStack } from "./tiles";
 
 /**
  * The lightbox's state, outside React: what is open, from which tiles, in which place. A message's pictures and videos
@@ -61,7 +62,8 @@ export interface Lightbox {
   index: number;
 }
 
-const tiles = new Map<string, Tile>();
+/** Every tile mounted under each key: the last one mounted is in front (`keyedStack`). */
+const tiles = keyedStack<Tile>();
 const hosts: number[] = [];
 let hostIds = 0;
 let open: Lightbox | null = null;
@@ -79,8 +81,11 @@ const subscribe = (listener: () => void) => {
   };
 };
 
-/** The tile registered under `key` (the last one mounted, when a file shows twice). */
-export const tileOf = (key: string): Tile | undefined => tiles.get(key);
+/**
+ * The tile registered under `key`: the last one mounted, when a file shows twice (the album's list over its message).
+ * When that one goes, the one under it is the tile again.
+ */
+export const tileOf = (key: string): Tile | undefined => tiles.top(key);
 
 /**
  * A tile the lightbox opens from: `ref` goes on the view that shows the picture (an `Animated.View`, not collapsed),
@@ -117,10 +122,7 @@ export function useLightboxTile(key: string | null, tile: Omit<Tile, "ref">): An
         return latest.current.handBack;
       },
     };
-    tiles.set(key, entry);
-    return () => {
-      if (tiles.get(key) === entry) tiles.delete(key);
-    };
+    return tiles.add(key, entry);
   }, [key, ref]);
   return ref;
 }
