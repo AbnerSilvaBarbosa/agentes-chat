@@ -148,11 +148,7 @@ describe("a failed request in the person's words (errorText)", () => {
     expect(say(409, "agent_package.changed")).toBe(ptBR.agentPackage.changed);
     expect(say(409, "agent_package.closed")).toBe(ptBR.agentPackage.closed);
     expect(say(409, "drive.link_changed")).toBe(ptBR.publicLink.review);
-    expect(say(400, "drive.link_empty")).toBe(ptBR.publicLink.empty);
     expect(say(404, "drive.link_unavailable")).toBe(ptBR.publicLink.unavailable);
-    expect(say(400, "drive.too_many_files", { limit: 5000 })).toBe(
-      ptBR.publicLink.tooMany.replace("{{limit}}", "5000"),
-    );
   });
 
   test("the only owner whose others are all outside collaborators hears the way out that works", () => {

@@ -22008,7 +22008,7 @@
     },
     "request_public_link": {
       "label": "Solicitar enlace público",
-      "description": "Te pide que confirmes un enlace público para un archivo de Drive, una carpeta o el Drive compartido."
+      "description": "Te pide que confirmes un enlace público a un solo archivo de Drive."
     },
     "list_issues": {
       "label": "Ver tareas",
@@ -24234,14 +24234,9 @@
     "never": "Sin caducidad",
     "day": "24 horas",
     "file": "Cualquiera que tenga el enlace podrá ver y descargar esta versión sin iniciar sesión.",
-    "files": "Cualquiera que tenga el enlace podrá ver y descargar las versiones guardadas sin iniciar sesión. Se excluyen archivos privados, conversaciones y nuevas subidas.",
-    "countLabel": "Archivos para compartir · {{total}}",
-    "empty": "Aquí no hay archivos compartidos con todo el espacio.",
-    "tooMany": "Para compartir por enlace, elige una carpeta con un máximo de {{limit}} archivos.",
     "loading": "Comprobando el enlace",
     "failed": "No se pudo comprobar el enlace. Inténtalo de nuevo.",
-    "review": "La selección cambió. Revisa los archivos antes de crear otro enlace.",
-    "shared": "Drive compartido",
+    "review": "El archivo o su enlace cambió. Revisa el archivo antes de crear otro enlace.",
     "unavailable": "Este enlace no está disponible",
     "unavailableText": "Puede haber caducado o haberse revocado. Pide otro enlace.",
     "noPreview": "Descarga el archivo para abrirlo en tu dispositivo.",

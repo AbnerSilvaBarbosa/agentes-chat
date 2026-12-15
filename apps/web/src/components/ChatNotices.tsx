@@ -27,6 +27,7 @@ import {
   EventPillMore,
   Icon,
   type IconName,
+  MessageVia,
   PixelStop,
   ProviderLogo,
   RoleMark,
@@ -524,15 +525,19 @@ export function AppAuthorTags({ name, sender }: { name: string; sender: string |
   );
 }
 
-/** A person's message sent through a connected AI app (ADR 0119): "via Claude", with the app's mark when known. */
-export function AppViaTag({ via, person }: { via: AppVia; person: string }) {
+/**
+ * A person's message sent through a connected AI app (ADR 0119): "via Claude", with the app's mark when known. A quiet
+ * line beside the message's time (`Message`'s `mark`) in every look, who sent it through what on hover or a tap.
+ */
+export function AppViaMark({ via, person }: { via: AppVia; person: string }) {
   const { t } = useTranslation();
   const mark = via.brand ? APP_BRANDS[via.brand] : undefined;
   return (
-    <span className="msg-reminder msg-via" title={t("apps.viaTip", { person, name: via.name })}>
-      {mark ? <ProviderLogo id={mark} size="xs" /> : <Icon name="link" size={14} />}
-      {t("apps.via", { name: via.name })}
-    </span>
+    <MessageVia
+      glyph={mark ? <ProviderLogo id={mark} size="xs" /> : <Icon name="link" size={14} />}
+      label={t("apps.via", { name: via.name })}
+      tip={t("apps.viaTip", { person, name: via.name })}
+    />
   );
 }
 
@@ -551,22 +556,19 @@ export function AskedByTag({ person, agent, mine }: { person: string; agent: str
 }
 
 /**
- * A person's message written on the outside chat surface (ADR 0187): a glyph before the message's time (`Message`'s
- * `mark`), named "via <surface>", or "forwarded via" for someone else's words they passed on.
+ * A person's message written on the outside chat surface (ADR 0187): as `AppViaMark`, "via <surface>", or
+ * "forwarded via" for someone else's words they passed on.
  */
 export function SurfaceViaMark({ via, person }: { via: SurfaceVia; person: string }) {
   const { t, i18n } = useTranslation();
   const surface = surfaceViaName(via.surface, useSurfaceLinks().data?.surface?.name, i18n.language);
   const kind = via.forwarded ? "forwarded" : "via";
   return (
-    <span
-      className="msg-via"
-      role="img"
-      aria-label={t(`surface.${kind}`, { surface })}
-      title={t(`surface.${kind}Tip`, { person, surface })}
-    >
-      {via.forwarded ? <Icon name="quote" size={14} /> : <SurfaceMark name={via.surface} size={14} />}
-    </span>
+    <MessageVia
+      glyph={via.forwarded ? <Icon name="quote" size={14} /> : <SurfaceMark name={via.surface} size={14} />}
+      label={t(`surface.${kind}`, { surface })}
+      tip={t(`surface.${kind}Tip`, { person, surface })}
+    />
   );
 }
 

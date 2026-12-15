@@ -393,7 +393,7 @@ export const Sidebar = memo(function Sidebar() {
         }
         data-mark={mark?.kind}
       >
-        <Icon name={SIDEBAR_TOOLS[id].icon} />
+        <Icon name={SIDEBAR_TOOLS[id].icon} className="sidebar__tile-icon" />
         {mark &&
           (mark.kind === "dot" ? (
             <span className="sidebar__tile-dot" aria-hidden="true" />

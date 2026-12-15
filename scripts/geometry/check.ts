@@ -375,6 +375,7 @@ export const SELF_TESTED = [
   "undoinline",
   "barend",
   "countfill",
+  "iconmark",
   "calstack",
   "bleed",
   "stampout",

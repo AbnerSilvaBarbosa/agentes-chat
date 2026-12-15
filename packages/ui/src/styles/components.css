@@ -1777,7 +1777,8 @@ html:not([data-pointer]) .ac-msg--grouped:focus-within .ac-msg__gutter--aside > 
 .ac-msg__head > .ac-msg__aside {
   align-self: center;
 }
-.ac-msg__time {
+.ac-msg__time,
+.ac-msg__head > .ac-msg__mark:has(> .ac-msg__via) {
   font-size: max(11px, calc(var(--msg-text) - 2px));
   color: var(--faint);
 }
@@ -8396,6 +8397,69 @@ html:not([data-pointer]) .ac-msg:focus-within .ac-msg__actions,
   margin-right: var(--space-1);
   font-size: 11px;
 }
+/*
+ * What a message came through (`MessageVia`): "via Claude Code" in the time's type wherever the time is (the head, my
+ * row's foot, a bubble's stamp), a dot after its last word when the time follows. A long name wraps under itself; the
+ * time keeps its place.
+ */
+.ac-msg__mark:has(> .ac-msg__via) {
+  flex: 0 1 auto;
+  min-width: 0;
+  translate: none;
+}
+.ac-msg__mark > .ac-msg__via {
+  display: inline-flex;
+  align-items: baseline;
+  gap: var(--space-1);
+  min-width: 0;
+  color: var(--muted);
+  font-weight: 400;
+  cursor: default;
+}
+/* The glyph on the capitals' middle of the first line, however many lines a long name takes. */
+.ac-msg__via > :first-child {
+  flex: none;
+  align-self: flex-start;
+  translate: 0 calc(8px - var(--cap-mid) - 50%);
+}
+@supports (top: 1lh) {
+  .ac-msg__via > :first-child {
+    translate: 0 calc(0.5lh - var(--cap-mid) - 50%);
+  }
+}
+.ac-msg__via-label {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+/* In the head it moves to a line of its own, with the time, before it breaks a name. */
+.ac-msg__head > .ac-msg__mark:has(> .ac-msg__via) {
+  flex: none;
+  max-width: 100%;
+  align-self: baseline;
+}
+.ac-msg__own-foot > .ac-msg__mark:has(> .ac-msg__via) {
+  align-self: flex-end;
+  height: auto;
+  min-height: 16px;
+  line-height: 16px;
+}
+.ac-msg__mark:has(+ :is(.ac-msg__time, .ac-msg__own-time)) .ac-msg__via-label::after {
+  content: "·";
+  padding-inline-start: var(--space-1);
+  color: var(--faint);
+}
+.ac-msg__head > .ac-msg__mark:has(+ .ac-msg__time) .ac-msg__via-label::after {
+  padding-inline-start: var(--space-2);
+}
+/* A grouped row's gutter is a face wide: the glyph alone there, the words in its tip. */
+.ac-msg__aside .ac-msg__via-label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
 .ac-msg__own-foot > .ac-msg__aside {
   gap: 0;
   height: 16px;
@@ -14382,6 +14446,13 @@ html:not([data-pointer]) .ac-setrow--open:focus-visible {
      line under it, sends the end under them. A 220 basis for any words sends a short title's value and button under it,
      and kept a long state line beside a button, squeezed to three lines and more (a full workspace's, in a 390 sheet). */
   .ac-setrow:not(.ac-setrow--toggle, .ac-setrow--open, .ac-setrow--lead) > .ac-setrow__text {
+    flex-basis: content;
+  }
+  /* A logo before the title and a value before the chevron (an account in Uso): the logo takes its room from the 160px
+     of words, and the end is no longer small. So the words and the end share the line only while both fit, as above:
+     a short name keeps its value beside it, and a longer one sends the value under it. Squeezed beside the value, an
+     account's name in German ran to three lines at 320. */
+  .ac-setrow.ac-setrow--lead.ac-setrow--open:has(> .ac-setrow__end > .ac-setrow__value) > .ac-setrow__text {
     flex-basis: content;
   }
 }
