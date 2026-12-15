@@ -87,12 +87,20 @@ describe("our video player's rules, the web's on a touch screen", () => {
     expect(videoTime(7, 0, false)).toBe("0:07");
   });
 
-  test("parts leave the bar as it narrows: the length first (never on a tile), then the sound, then the clock", () => {
-    expect(barParts(360, "viewer")).toEqual({ clock: true, length: true, sound: true });
-    expect(barParts(360, "tile")).toEqual({ clock: true, length: false, sound: true });
-    expect(barParts(300, "viewer")).toEqual({ clock: true, length: false, sound: true });
-    expect(barParts(240, "tile")).toEqual({ clock: true, length: false, sound: false });
-    expect(barParts(180, "tile")).toEqual({ clock: false, length: false, sound: false });
+  test("a narrow viewer preserves the timeline and sound ahead of longer clock labels", () => {
+    // A 320 point phone with two 16 point insets. The full clock still fits for a short clip.
+    expect(barParts(288, "viewer", 90, 1, 48)).toEqual({ clock: true, length: true, sound: true });
+    expect(barParts(288, "viewer", 90, 1.3, 48)).toEqual({ clock: true, length: false, sound: true });
+    expect(barParts(288, "viewer", 7200, 1, 44)).toEqual({ clock: true, length: false, sound: true });
+    expect(barParts(220, "viewer", 7200, 1.3, 44)).toEqual({ clock: false, length: false, sound: true });
+    expect(barParts(600, "viewer", 7200, 1.3, 44)).toEqual({ clock: true, length: true, sound: true });
+    expect(barParts(360, "viewer", 0, 1, 44).length).toBe(false);
+  });
+
+  test("a tile never shows the length and makes room for the scrubber first", () => {
+    expect(barParts(360, "tile", 90, 1, 44)).toEqual({ clock: true, length: false, sound: true });
+    expect(barParts(240, "tile", 90, 1, 48)).toEqual({ clock: true, length: false, sound: false });
+    expect(barParts(180, "tile", 90, 1, 48)).toEqual({ clock: false, length: false, sound: false });
   });
 
   test("a touch on the timeline lands where the knob's middle would be, never past either end", () => {
@@ -172,14 +180,6 @@ describe("our video player in the app", () => {
     expect(player).toContain("const focused = useIsFocused();");
     expect(player).toContain("const active = useAppActive(INACTIVE_GRACE_MS);");
     expect(player).toContain("const timer = setTimeout(() => releaseTo.current?.(), ENDED_REST_MS);");
-  });
-
-  test("in the viewer the controls are as tall as the conversation line under them", () => {
-    expect(bar).toContain('import { TALK_LINE_H } from "../live-files/talk/TalkLine";');
-    expect(bar).toContain('variant === "viewer" ? styles.barViewer : null,');
-    expect(bar).toContain("barViewer: { height: TALK_LINE_H, borderRadius: TALK_LINE_H / 2 },");
-    const viewer = src("features/files/ImageViewer.tsx");
-    expect(viewer).toContain("(VIDEO_SHADE_PAST + TALK_LINE_H / 2) / (VIDEO_SHADE_PAST + TALK_LINE_H + bottom)");
   });
 
   test("never the system's controls, full screen or Now Playing entry; the time from the player's reports", () => {

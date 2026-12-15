@@ -81,12 +81,18 @@ export function videoTime(seconds: number, duration: number, withLength: boolean
 }
 
 /**
- * The parts of the bar that fit its width, as the web's: the length leaves first (a tile never shows it), then the
- * sound, then the clock. The play key and the timeline always stay. The phone's numbers: a phone's viewer is its
- * screen's width, about 360 across, where the length still fits.
+ * Leave a useful stretch of timeline (80), even on a split screen with large text and an hours-long clip.
+ * Budget a tabular digit per character, including the narrower separators. The track and clock each have
+ * 4 points on both sides. Drop the length before the elapsed time, keeping sound reachable in the viewer.
  */
-export function barParts(width: number, variant: VideoVariant): { clock: boolean; length: boolean; sound: boolean } {
-  return { clock: width >= 200, length: variant === "viewer" && width >= 320, sound: width >= 280 };
+export function barParts(width: number, variant: VideoVariant, duration: number, scale: number, touch: number) {
+  const sound = width >= (variant === "viewer" ? 200 : 280);
+  const room = width - touch - (sound ? touch : 12) - 80 - 16;
+  const digits = videoClock(duration).length;
+  const digit = 8 * scale;
+  const clock = digits * digit <= room;
+  const length = variant === "viewer" && duration > 0 && (digits * 2 + 3) * digit <= room;
+  return { clock, length, sound };
 }
 
 /** A number held between 0 and 1 (NaN as 0). */
