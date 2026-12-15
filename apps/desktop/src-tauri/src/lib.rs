@@ -1032,12 +1032,14 @@ fn on_window_event(window: &tauri::Window, event: &WindowEvent) {
             }
         }
         WindowEvent::Focused(true) if window.label() == main_window::LABEL => {
+            health::set_active(true);
             main_window::focused(window.app_handle());
             // The window came back (maybe from System Settings): this computer's essentials again (ADR 0265 §7).
             always_on::on_front(window.app_handle());
             title_bar::focused(window.app_handle(), true);
         }
         WindowEvent::Focused(false) if window.label() == main_window::LABEL => {
+            health::set_active(false);
             main_window::keep_lights(window.app_handle());
             title_bar::focused(window.app_handle(), false);
         }
@@ -1046,6 +1048,7 @@ fn on_window_event(window: &tauri::Window, event: &WindowEvent) {
             // background (background.rs).
             api.prevent_close();
             if window.label() == main_window::LABEL {
+                health::set_active(false);
                 window_state::remember(window, false);
                 // Settings and sheets end with the window (a setup on screen too, `prepare.rs`); the first run stays
                 // in it, its setup going on (Cancel stops it), and opening the app brings it back.

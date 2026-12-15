@@ -619,29 +619,39 @@ fn off_window(view: tauri::LogicalSize<f64>, window: tauri::LogicalSize<f64>) ->
 /// Windows the window's pages hear whether it is maximized (title_bar.rs).
 pub fn fit_page(app: &AppHandle) {
     keep_lights(app);
+    if FIT_QUEUED.swap(true, Ordering::AcqRel) {
+        return;
+    }
     let handle = app.clone();
-    let _ = app.run_on_main_thread(move || {
+    let queued = app.run_on_main_thread(move || {
+        FIT_QUEUED.store(false, Ordering::Release);
         let window = handle.get_window(LABEL);
         let full = window.as_ref().is_some_and(in_full_screen);
         // The app layer draws its own title bar: it hears full screen too.
         crate::app_layer::full_screen(&handle, full);
         crate::title_bar::tell(&handle);
         let Some(page) = handle.get_webview(LABEL) else { return };
-        let zoom = crate::menus::current_zoom(&handle).to_string();
+        let zoom = crate::menus::current_zoom(&handle);
+        let bits = zoom.to_bits();
         let mut told = PAGE_TOLD.lock().unwrap_or_else(|e| e.into_inner());
-        if told.as_ref() == Some(&(zoom.clone(), full)) {
+        if *told == Some((bits, full)) {
             return;
         }
         let sent = page.eval(format!(
             "document.documentElement.style.setProperty('--app-zoom','{zoom}');\
              document.documentElement.toggleAttribute('data-fullscreen',{full});"
         ));
-        *told = sent.is_ok().then_some((zoom, full));
+        *told = sent.is_ok().then_some((bits, full));
     });
+    if queued.is_err() {
+        FIT_QUEUED.store(false, Ordering::Release);
+    }
 }
 
-/// The zoom and full screen the page loaded now was told (`fit_page`); a new page load starts with none.
-static PAGE_TOLD: Mutex<Option<(String, bool)>> = Mutex::new(None);
+/// A `fit_page` turn is already queued on the main thread (coalesces 60–120 Hz resize bursts).
+static FIT_QUEUED: AtomicBool = AtomicBool::new(false);
+/// The zoom (`f64::to_bits`) and full screen the page loaded now was told (`fit_page`); a new page load starts with none.
+static PAGE_TOLD: Mutex<Option<(u64, bool)>> = Mutex::new(None);
 
 /// A whole page loaded: it hears the zoom and full screen again. Not as it starts loading: a resize meanwhile is told
 /// to the page being replaced, and the new one would never hear it.
@@ -854,7 +864,10 @@ unsafe fn follow_layout(button: *mut objc2::runtime::AnyObject) {
         let Some(superclass) = this.class().superclass() else { return };
         let _: () = unsafe { msg_send![super(this, superclass), layout] };
         if let Some(origin) = placed_at(this) {
-            let _: () = unsafe { msg_send![this, setFrameOrigin: origin] };
+            let cur: crate::notch::native::CGRect = unsafe { msg_send![this, frame] };
+            if (cur.origin.x - origin.x).abs() > 0.5 || (cur.origin.y - origin.y).abs() > 0.5 {
+                let _: () = unsafe { msg_send![this, setFrameOrigin: origin] };
+            }
         }
     }
 
@@ -978,9 +991,12 @@ fn place_lights(window: &tauri::Window) {
             second.origin.x - first.origin.x
         });
         let mut bar: CGRect = msg_send![container, frame];
-        bar.size.height = TITLE_BAR;
-        bar.origin.y = window_frame.size.height - TITLE_BAR;
-        let _: () = msg_send![container, setFrame: bar];
+        let target_y = window_frame.size.height - TITLE_BAR;
+        if (bar.size.height - TITLE_BAR).abs() > 0.5 || (bar.origin.y - target_y).abs() > 0.5 {
+            bar.size.height = TITLE_BAR;
+            bar.origin.y = target_y;
+            let _: () = msg_send![container, setFrame: bar];
+        }
         let mut at = Vec::with_capacity(3);
         for (i, button) in buttons.into_iter().enumerate() {
             let frame: CGRect = msg_send![button, frame];
@@ -989,7 +1005,9 @@ fn place_lights(window: &tauri::Window) {
                 y: (TITLE_BAR - frame.size.height) / 2.0,
             };
             at.push((button as usize, origin));
-            let _: () = msg_send![button, setFrameOrigin: origin];
+            if (frame.origin.x - origin.x).abs() > 0.5 || (frame.origin.y - origin.y).abs() > 0.5 {
+                let _: () = msg_send![button, setFrameOrigin: origin];
+            }
         }
         LIGHTS_AT.with(|a| *a.borrow_mut() = at);
     }

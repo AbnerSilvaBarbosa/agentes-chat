@@ -130,6 +130,7 @@ fn cover(app: &AppHandle, held: bool) {
         let _ = cover.set_size(size);
     }
     let _ = cover.show();
+    crate::title_bar::tell(app);
     main_window::keep_lights(app);
     // Typing goes to what shows, not to the page loading behind it (the app layer first, when it is over both).
     main_window::focus_top(app, true);

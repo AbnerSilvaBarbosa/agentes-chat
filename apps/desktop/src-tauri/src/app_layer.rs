@@ -444,6 +444,7 @@ fn reveal(app: &AppHandle, seq: u64) {
         let _ = layer.set_size(size);
     }
     let _ = layer.show();
+    crate::title_bar::tell(app);
     if let Some(site) = app.get_webview(main_window::LABEL) {
         if hides_site(mode, cfg!(target_os = "linux"), cfg!(target_os = "macos")) {
             let _ = site.hide();
