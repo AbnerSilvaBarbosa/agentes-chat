@@ -35,7 +35,16 @@ import { useSaveAll } from "../../files/actions";
 import { useOrgId } from "../../shared/hooks";
 import { QUICK_REACTIONS } from "../logic";
 import { type MessageAction, messageActionsOf } from "../sheets";
-import { albumActionsOf, albumWordOf, type HoldBox, type HoldTarget, holdMenuOf, placeHold } from "./logic";
+import {
+  albumActionsOf,
+  albumWordOf,
+  type HoldBox,
+  type HoldTarget,
+  holdMenuOf,
+  holdMostOf,
+  holdRowsFor,
+  placeHold,
+} from "./logic";
 import { snapshotOf } from "./snapshot";
 import { endHold, type Held, holdHover, holdTargets, type NativeView, setHoldPicker } from "./store";
 
@@ -130,7 +139,7 @@ export function HoldView({ held, behind }: { held: Held; behind: RefObject<Nativ
       });
     };
     held.measure().then((now) => {
-      if (now && origin) landing.value = now.y - origin.y;
+      if (now && origin) landing.value = now.y + held.top - origin.y;
       out();
     }, out);
   });
@@ -168,7 +177,6 @@ export function HoldView({ held, behind }: { held: Held; behind: RefObject<Nativ
         },
   );
   const all = [...actions.groups.flat(), ...albumActions];
-  const menu = holdMenuOf(all);
   const reactions = !m.local;
 
   const run = useLatestCallback((key: string) => {
@@ -230,15 +238,34 @@ export function HoldView({ held, behind }: { held: Held; behind: RefObject<Nativ
   // A long message's start, as wide as its bubble (inside the screen).
   const previewWidth = area ? Math.min(right - left, area.width - 2 * GAP, PREVIEW_MAX) : 0;
   const previewX = held.mine ? right - previewWidth : left;
+  // Without the face beside someone's bubble and the empty gap above the row.
   const lifted: HoldBox | null = frame
     ? held.image
-      ? { x: frame.x + held.crop, y: frame.y, width: frame.width - held.crop, height: frame.height }
+      ? {
+          x: frame.x + held.crop,
+          y: frame.y + held.top,
+          width: frame.width - held.crop,
+          height: frame.height - held.top,
+        }
       : previewHeight !== null
-        ? { x: previewX, y: frame.y, width: previewWidth, height: previewHeight }
+        ? { x: previewX, y: frame.y + held.top, width: previewWidth, height: previewHeight }
         : null
     : null;
+  // As many actions before "More" as leave the whole message in sight (fewer for a tall one), once it is measured.
+  const most =
+    lifted && area
+      ? holdRowsFor({
+          actions: all,
+          room: area.height - insets.top - insets.bottom - 2 * GAP,
+          reactions: reactions ? REACTIONS.height : 0,
+          message: lifted.height,
+          gap: GAP,
+          menu: { row: MENU.row, pad: MENU.pad, rule: RULE + 2 * MENU.rule },
+        })
+      : null;
+  const menu = holdMenuOf(all, most ?? holdMostOf(all));
   const place =
-    lifted && area && menuSize
+    lifted && area && menuSize && most !== null
       ? placeHold({
           screen: area,
           clear: { top: insets.top + GAP, bottom: insets.bottom + GAP },
@@ -316,7 +343,7 @@ export function HoldView({ held, behind }: { held: Held; behind: RefObject<Nativ
     },
   });
 
-  const fromY = frame?.y ?? 0;
+  const fromY = lifted?.y ?? 0;
   const toY = place?.rowY ?? 0;
   const preview = !held.image;
   const strength = BLURRED[scheme];
@@ -402,6 +429,7 @@ export function HoldView({ held, behind }: { held: Held; behind: RefObject<Nativ
           <Lifted
             image={held.image}
             crop={held.crop}
+            top={held.top}
             row={frame}
             width={lifted.width}
             shown={place?.shown ?? lifted.height}
@@ -485,57 +513,59 @@ export function HoldView({ held, behind }: { held: Held; behind: RefObject<Nativ
         </Animated.View>
       ) : null}
 
-      {/* The actions under it: measured unseen first, then placed. */}
-      <Animated.View
-        onLayout={(e) => {
-          const { width, height } = e.nativeEvent.layout;
-          setMenuSize((s) => (s && s.width === width && s.height === height ? s : { width, height }));
-        }}
-        style={[
-          styles.at,
-          {
-            left: place ? place.menu.x : 0,
-            top: place ? place.menu.y : 0,
-            minWidth: MENU.min,
-            maxWidth: MENU.max,
-            transformOrigin: `${side} top`,
-          },
-          place ? menuIn : styles.unseen,
-        ]}
-      >
-        <MenuCard dim={more} shadow={shadow}>
-          {rows.map((row) =>
-            row.rule ? (
-              <Rule key={row.key} />
-            ) : (
-              <MenuRow key={row.key} item={row} onPress={() => run(row.key)} onLayout={target(row.key, "menu")} />
-            ),
-          )}
-          {moreRows.length > 0 ? (
-            <>
-              <Rule />
-              <MenuRow
-                item={{ key: "more", label: t("mobile.chat.hold.more"), icon: "more" }}
-                trailing="right"
-                onPress={() => run("more")}
-                onLayout={target("more", "menu")}
-              />
-            </>
+      {/* The actions under it, once the message is measured: measured unseen first, then placed. */}
+      {most !== null ? (
+        <Animated.View
+          onLayout={(e) => {
+            const { width, height } = e.nativeEvent.layout;
+            setMenuSize((s) => (s && s.width === width && s.height === height ? s : { width, height }));
+          }}
+          style={[
+            styles.at,
+            {
+              left: place ? place.menu.x : 0,
+              top: place ? place.menu.y : 0,
+              minWidth: MENU.min,
+              maxWidth: MENU.max,
+              transformOrigin: `${side} top`,
+            },
+            place ? menuIn : styles.unseen,
+          ]}
+        >
+          <MenuCard dim={more} shadow={shadow}>
+            {rows.map((row) =>
+              row.rule ? (
+                <Rule key={row.key} />
+              ) : (
+                <MenuRow key={row.key} item={row} onPress={() => run(row.key)} onLayout={target(row.key, "menu")} />
+              ),
+            )}
+            {moreRows.length > 0 ? (
+              <>
+                <Rule />
+                <MenuRow
+                  item={{ key: "more", label: t("mobile.chat.hold.more"), icon: "more" }}
+                  trailing="right"
+                  onPress={() => run("more")}
+                  onLayout={target("more", "menu")}
+                />
+              </>
+            ) : null}
+          </MenuCard>
+          {/* "More": the rest in a card of its own over the menu's foot, as the system's own menus open a submenu. */}
+          {more ? (
+            <MoreCard
+              rows={moreRows}
+              title={t("mobile.chat.hold.more")}
+              menuHeight={menuSize?.height ?? 0}
+              floor={area && place ? area.height - insets.bottom - GAP - place.menu.y : Number.POSITIVE_INFINITY}
+              shadow={shadow}
+              onBack={() => run("less")}
+              onRun={run}
+            />
           ) : null}
-        </MenuCard>
-        {/* "More": the rest in a card of its own over the menu's foot, as the system's own menus open a submenu. */}
-        {more ? (
-          <MoreCard
-            rows={moreRows}
-            title={t("mobile.chat.hold.more")}
-            menuHeight={menuSize?.height ?? 0}
-            floor={area && place ? area.height - insets.bottom - GAP - place.menu.y : Number.POSITIVE_INFINITY}
-            shadow={shadow}
-            onBack={() => run("less")}
-            onRun={run}
-          />
-        ) : null}
-      </Animated.View>
+        </Animated.View>
+      ) : null}
     </View>
   );
 }
@@ -558,24 +588,29 @@ function litOf(a: MessageAction): Lit {
   return { key: a.key, label: a.label, icon: a.icon, leading: a.leading, danger: a.danger };
 }
 
-/** The held row's picture, without the face beside someone's bubble; a tall one's start, fading at its foot. */
+/**
+ * The held row's picture, without the face beside someone's bubble and the gap above it; a tall one's start, fading at
+ * its foot.
+ */
 function Lifted({
   image,
   crop,
+  top,
   row,
   width,
   shown,
 }: {
   image: SkImage;
   crop: number;
+  top: number;
   row: HoldBox;
   width: number;
   shown: number;
 }) {
-  const picture = <SkiaImage image={image} x={-crop} y={0} width={row.width} height={row.height} fit="fill" />;
+  const picture = <SkiaImage image={image} x={-crop} y={-top} width={row.width} height={row.height} fit="fill" />;
   return (
     <Canvas style={{ width, height: shown }}>
-      {shown < row.height ? (
+      {shown < row.height - top ? (
         <Mask
           mask={
             <Rect x={0} y={0} width={width} height={shown}>

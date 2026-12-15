@@ -68,7 +68,8 @@ export function useMessageHold({
   const bubble = useRef<NativeView | null>(null);
   const files = useRef<NativeView | null>(null);
   const album = useRef<HeldAlbum | null>(null);
-  const parts = useMemo<HoldParts>(() => ({ bubble, files, album }), []);
+  const top = useRef(0);
+  const parts = useMemo<HoldParts>(() => ({ bubble, files, album, top }), []);
   // Its menu goes with the row: a conversation closing under it leaves nothing open.
   useEffect(() => () => dropHold(parts), [parts]);
   const shown = useSharedValue(1);
@@ -92,15 +93,16 @@ export function useMessageHold({
       const words = plainLines(textOrMedia(t, m.body, m.meta))
         .slice(0, PREVIEW_LINES)
         .join("\n");
-      const { anchor, crop } = holdLiftOf(frame, unionBox(bubbleBox, filesBox), bubbles, mine);
+      const lifted = holdLiftOf(frame, unionBox(bubbleBox, filesBox), bubbles, mine, top.current);
       openHold({
         owner: parts,
         context,
         frame,
         image,
         preview: image ? null : { name: dir.nameOf(m.author) || t("mobile.chat.someone"), words },
-        anchor,
-        crop: image ? crop : 0,
+        anchor: lifted.anchor,
+        crop: image ? lifted.crop : 0,
+        top: lifted.top,
         mine,
         album: album.current,
         meId,

@@ -42,6 +42,8 @@ export interface Held {
   anchor: { left: number; right: number };
   /** The row's start left out of the lifted picture (the face beside someone's bubble). */
   crop: number;
+  /** The row's top left out of it: the gap above it, empty. */
+  top: number;
   mine: boolean;
   album: HeldAlbum | null;
   meId: string | null;
@@ -137,11 +139,15 @@ export function pickHeld(key: string) {
   picker?.(key);
 }
 
-/** What a held row's parts tell its hold: its bubble and its files (where the menu lines up) and its album. */
+/**
+ * What a held row's parts tell its hold: its bubble and its files (where the menu lines up), its album, and how much
+ * of its top is the empty gap above it.
+ */
 export interface HoldParts {
   bubble: RefObject<NativeView | null>;
   files: RefObject<NativeView | null>;
   album: { current: HeldAlbum | null };
+  top: { current: number };
 }
 
 export const HoldPartsContext = createContext<HoldParts | null>(null);

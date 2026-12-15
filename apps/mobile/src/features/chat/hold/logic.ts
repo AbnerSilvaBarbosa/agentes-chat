@@ -13,8 +13,10 @@ export const HOLD_DELAY = 380;
  * finger that never moved, and lifting it there picks nothing.
  */
 export const HOLD_DEAD = 10;
-/** At most this many actions before "More", in two groups of three. */
+/** At most this many actions before "More", in two groups of three; five on a message with an album. */
 export const HOLD_FIRST = 6;
+/** A message that needs the room for itself keeps at least this many before "More". */
+export const HOLD_FEWEST = 3;
 /** Taller than this share of the screen, a message is lifted by its start, not whole. */
 export const HOLD_TALL = 1.2;
 
@@ -32,11 +34,16 @@ export interface HoldMenu<T> {
   more: T[];
 }
 
+/** The most actions a held message's menu shows before "More": five where an album's two lead, else six. */
+export function holdMostOf(actions: readonly { key: string }[]): number {
+  return actions.some((a) => a.key === "album" || a.key === "save") ? HOLD_FIRST - 1 : HOLD_FIRST;
+}
+
 /**
- * The menu of a held message: up to `HOLD_FIRST` actions in two groups of three, the rest behind "More". A "More"
- * would hold a single action: it shows with the others instead.
+ * The menu of a held message: up to `most` actions in groups of three, the rest behind "More". A "More" would hold
+ * a single action: it shows with the others instead.
  */
-export function holdMenuOf<T extends { key: string }>(actions: readonly T[]): HoldMenu<T> {
+export function holdMenuOf<T extends { key: string }>(actions: readonly T[], most = holdMostOf(actions)): HoldMenu<T> {
   const order = actions.some((a) => a.key === "album" || a.key === "save") ? FIRST_ALBUM : FIRST;
   const rank = (key: string) => {
     const at = order.indexOf(key);
@@ -47,13 +54,44 @@ export function holdMenuOf<T extends { key: string }>(actions: readonly T[]): Ho
     .filter(({ a }) => !LATER.includes(a.key))
     .sort((x, y) => rank(x.a.key) - rank(y.a.key) || x.i - y.i)
     .map(({ a }) => a);
-  let shown = first.slice(0, HOLD_FIRST);
-  let more = [...first.slice(HOLD_FIRST), ...actions.filter((a) => LATER.includes(a.key))];
+  let shown = first.slice(0, most);
+  let more = [...first.slice(most), ...actions.filter((a) => LATER.includes(a.key))];
   if (more.length === 1) {
     shown = [...shown, ...more];
     more = [];
   }
   return { groups: [shown.slice(0, 3), shown.slice(3)].filter((g) => g.length > 0), more };
+}
+
+export interface HoldRowsInput {
+  /** Every action the message has. */
+  actions: readonly { key: string }[];
+  /** The height between the screen's clear top and bottom. */
+  room: number;
+  /** The reactions' capsule (0: none). */
+  reactions: number;
+  /** The lifted message. */
+  message: number;
+  gap: number;
+  /** The menu as drawn: a row, its padding above and under the rows, a divider with the room around it. */
+  menu: { row: number; pad: number; rule: number };
+}
+
+/**
+ * How many actions the menu shows before "More" for the whole message to stay in sight: the most it may
+ * (`holdMostOf`), fewer as the message needs the room, never under `HOLD_FEWEST` (then the message shows its start).
+ */
+export function holdRowsFor(i: HoldRowsInput): number {
+  const most = holdMostOf(i.actions);
+  const above = i.reactions > 0 ? i.reactions + i.gap : 0;
+  const free = i.room - above - i.message - i.gap;
+  for (let n = most; n > HOLD_FEWEST; n--) {
+    const { groups, more } = holdMenuOf(i.actions, n);
+    const rows = groups.reduce((sum, g) => sum + g.length, 0) + (more.length > 0 ? 1 : 0);
+    const rules = groups.length - 1 + (more.length > 0 ? 1 : 0);
+    if (2 * i.menu.pad + rows * i.menu.row + rules * i.menu.rule <= free) return n;
+  }
+  return HOLD_FEWEST;
 }
 
 /** How "See all" names an album: its photos, its videos, or both. */
@@ -93,18 +131,28 @@ export interface HoldLift {
   anchor: { left: number; right: number };
   /** How much of the row's start is left out of the lifted picture: the face beside someone's bubble. */
   crop: number;
+  /** How much of the row's top is left out: the gap above it, which only parts it from the message before. */
+  top: number;
 }
 
 /**
  * What of a held row is lifted: in bubbles, its message (its bubble and its files) without the face beside it, the
- * reactions and the menu lined up with it; a row of the other looks is the message itself, lifted whole.
+ * reactions and the menu lined up with it; a row of the other looks is the message itself, lifted whole. Neither
+ * keeps the empty gap above it (`emptyTop`), so the reactions sit as close over the message as the menu under it.
  */
-export function holdLiftOf(row: HoldBox, content: HoldBox | null, bubbles: boolean, mine: boolean): HoldLift {
+export function holdLiftOf(
+  row: HoldBox,
+  content: HoldBox | null,
+  bubbles: boolean,
+  mine: boolean,
+  emptyTop: number,
+): HoldLift {
   const right = row.x + row.width;
-  if (!bubbles || !content) return { anchor: { left: row.x, right }, crop: 0 };
+  const top = Math.min(Math.max(emptyTop, 0), Math.max(row.height - 1, 0));
+  if (!bubbles || !content) return { anchor: { left: row.x, right }, crop: 0, top };
   const left = Math.min(Math.max(content.x, row.x), right);
   const end = Math.min(Math.max(content.x + content.width, left), right);
-  return { anchor: { left, right: end }, crop: mine ? 0 : left - row.x };
+  return { anchor: { left, right: end }, crop: mine ? 0 : left - row.x, top };
 }
 
 export interface HoldPlaceInput {

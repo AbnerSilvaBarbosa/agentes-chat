@@ -771,6 +771,18 @@ function RowBody({
       : null;
   const viaFoot = viaText && (!via || lastOfRun) ? viaText : null;
 
+  // A voice message keeps its player and its words together in one bubble, under the byline.
+  const voiced = bubbled && Boolean(voiceOf(meta)) && !brainWait && !deviceWait && !choiceReply;
+  const inBubble = (bubbled && Boolean(body) && !brainWait && !deviceWait && !choiceReply) || voiced;
+  const quoteAbove = Boolean(quote && !inBubble);
+  // The gap above the row, empty: its hold lifts the message without it (ADR 0310). Someone's mention of me has a
+  // plate reaching into its lower half, and a consultation's line stands a turn under what is above.
+  const plated = !onRight && tintsMe && !inBubble && !quoteAbove && liveRef === null;
+  const emptyTop = pairRow ? Math.min(rowGap, rhythm.turn) : plated ? rowGap - plateGap / 2 : rowGap;
+  useEffect(() => {
+    if (holdParts) holdParts.top.current = emptyTop;
+  }, [holdParts, emptyTop]);
+
   if (onRight) {
     const swipeTime =
       bubbled && m.local !== "failed" ? (
@@ -1066,9 +1078,6 @@ function RowBody({
     </ClippedMessage>
   ) : null;
   const words = said ? <WordsSurfaceContext.Provider value={wordsSurface}>{said}</WordsSurfaceContext.Provider> : null;
-  // A voice message keeps its player and its words together in one bubble, under the byline.
-  const voiced = bubbled && Boolean(voiceOf(meta)) && !brainWait && !deviceWait && !choiceReply;
-  const inBubble = (bubbled && Boolean(body) && !brainWait && !deviceWait && !choiceReply) || voiced;
   // What a message is says itself on its name's line, quiet (a routine it answers, a reminder, an app, who asked it):
   // a DM's bubbles, which name nobody, show that line for it.
   const tagged = Boolean(app || (viaText && !bubbled) || asker || reminder || routine || talker || helping || m.pinned);
@@ -1092,7 +1101,6 @@ function RowBody({
       </View>
     ) : null;
 
-  const quoteAbove = Boolean(quote && !inBubble);
   // A DM's bubbles name nobody (`look.names` off): a card that comes alone (a question, the browser) carries no name
   // line either, unless a tag has something to say.
   const nameLine = !grouped && !(bubbled && !look.names && !tagged);

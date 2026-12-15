@@ -3,9 +3,11 @@ import {
   albumActionsOf,
   albumWordOf,
   HOLD_DEAD,
+  HOLD_FEWEST,
   HOLD_FIRST,
   holdLiftOf,
   holdMenuOf,
+  holdRowsFor,
   movedPast,
   placeHold,
   targetAt,
@@ -27,15 +29,15 @@ describe("a held message's menu", () => {
     expect(keys(menu.more)).toEqual(["select", "link", "dashboard", "agent"]);
   });
 
-  test("an album's message: see them all and save them all under Reply, its caption's copy behind More", () => {
+  test("an album's message: see them all and save them all under Reply, five before More, its caption's copy behind it", () => {
     const menu = holdMenuOf(
       actions("reply", "thread", "copy", "select", "pin", "remind", "mission", "link", "agent", "album", "save"),
     );
     expect(menu.groups.map(keys)).toEqual([
       ["reply", "album", "save"],
-      ["thread", "pin", "remind"],
+      ["thread", "pin"],
     ]);
-    expect(keys(menu.more)).toEqual(["copy", "mission", "select", "link", "agent"]);
+    expect(keys(menu.more)).toEqual(["remind", "copy", "mission", "select", "link", "agent"]);
   });
 
   test("never a More that holds one action, never more than the first six before it", () => {
@@ -45,6 +47,12 @@ describe("a held message's menu", () => {
     const many = holdMenuOf(actions("reply", "thread", "copy", "pin", "resolve", "remind", "mission", "link", "agent"));
     expect(many.groups.flat()).toHaveLength(HOLD_FIRST);
     expect(keys(many.more)).toEqual(["mission", "link", "agent"]);
+  });
+
+  test("as few as asked before More, Reply always first", () => {
+    const menu = holdMenuOf(actions("reply", "thread", "copy", "pin", "remind", "mission", "link"), HOLD_FEWEST);
+    expect(menu.groups.map(keys)).toEqual([["reply", "thread", "copy"]]);
+    expect(keys(menu.more)).toEqual(["pin", "remind", "mission", "link"]);
   });
 
   test("a message still on its way: its one action, one group, no More", () => {
@@ -81,16 +89,24 @@ describe("what of the row is lifted", () => {
   });
 
   test("someone's bubble without the face beside it; mine whole; the other looks' row whole", () => {
-    expect(holdLiftOf(row, bubble, true, false)).toEqual({ anchor: { left: 52, right: 272 }, crop: 52 });
+    expect(holdLiftOf(row, bubble, true, false, 0)).toEqual({ anchor: { left: 52, right: 272 }, crop: 52, top: 0 });
     const mineBubble = { x: 150, y: 320, width: 224, height: 60 };
-    expect(holdLiftOf(row, mineBubble, true, true)).toEqual({ anchor: { left: 150, right: 374 }, crop: 0 });
-    expect(holdLiftOf(row, bubble, false, false)).toEqual({ anchor: { left: 0, right: 390 }, crop: 0 });
-    expect(holdLiftOf(row, null, true, false)).toEqual({ anchor: { left: 0, right: 390 }, crop: 0 });
+    expect(holdLiftOf(row, mineBubble, true, true, 0)).toEqual({ anchor: { left: 150, right: 374 }, crop: 0, top: 0 });
+    expect(holdLiftOf(row, bubble, false, false, 0)).toEqual({ anchor: { left: 0, right: 390 }, crop: 0, top: 0 });
+    expect(holdLiftOf(row, null, true, false, 0)).toEqual({ anchor: { left: 0, right: 390 }, crop: 0, top: 0 });
+  });
+
+  test("never the gap above the row, in any look: the reactions sit as close over it as the menu under it", () => {
+    expect(holdLiftOf(row, bubble, true, false, 16).top).toBe(16);
+    expect(holdLiftOf(row, null, false, false, 16).top).toBe(16);
+    // A gap the row can't have (measured before a resize) never takes the whole of it.
+    expect(holdLiftOf(row, bubble, true, false, 200).top).toBe(79);
+    expect(holdLiftOf(row, bubble, true, false, -4).top).toBe(0);
   });
 
   test("a bubble measured past the row's edges stays inside it", () => {
     const wide = { x: -10, y: 320, width: 500, height: 60 };
-    expect(holdLiftOf(row, wide, true, false)).toEqual({ anchor: { left: 0, right: 390 }, crop: 0 });
+    expect(holdLiftOf(row, wide, true, false, 0)).toEqual({ anchor: { left: 0, right: 390 }, crop: 0, top: 0 });
   });
 });
 
@@ -178,5 +194,31 @@ describe("the finger dragged from the hold", () => {
     // message once crashed on `HOLD_DEAD`): every parameter is one the caller passes.
     expect(movedPast.length).toBe(3);
     expect(targetAt.length).toBe(3);
+  });
+});
+
+describe("how many actions the menu shows for the message to stay in sight", () => {
+  const text = actions("reply", "thread", "copy", "select", "pin", "remind", "mission", "link", "agent");
+  const album = actions("reply", "thread", "copy", "pin", "remind", "mission", "link", "album", "save");
+  // Android's menu: rows of 48, 8 above and under them, a divider of 1 with 8 around it.
+  const menu = { row: 48, pad: 8, rule: 17 };
+  const at = (list: { key: string }[], message: number) =>
+    holdRowsFor({ actions: list, room: 680, reactions: 56, message, gap: 8, menu });
+
+  test("a short message: the most it may show, six, or five with an album", () => {
+    expect(at(text, 60)).toBe(HOLD_FIRST);
+    expect(at(album, 60)).toBe(HOLD_FIRST - 1);
+  });
+
+  test("a taller one gives up rows to More, one at a time, Reply's group the last to go", () => {
+    // Six and More: 8 + 7 rows of 48 + 2 dividers of 17 + 8 = 386, what 680 leaves past the capsule, 222 and the gaps.
+    expect(at(text, 222)).toBe(6);
+    expect(at(text, 223)).toBe(5);
+    expect(at(album, 290)).toBe(4);
+  });
+
+  test("never under three: a message taller than that shows its start", () => {
+    expect(at(text, 600)).toBe(HOLD_FEWEST);
+    expect(at(album, 2000)).toBe(HOLD_FEWEST);
   });
 });
