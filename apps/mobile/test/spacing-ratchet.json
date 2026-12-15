@@ -49,7 +49,6 @@
   "src/features/calendar/DayParts.tsx": 7,
   "src/features/calendar/EventForm.tsx": 2,
   "src/features/calendar/MonthGrid.tsx": 2,
-  "src/features/calendar/WeekStrip.tsx": 1,
   "src/features/chat/AgentReceipts.tsx": 3,
   "src/features/chat/AttachmentStrip.tsx": 5,
   "src/features/chat/ChannelPicker.tsx": 1,
