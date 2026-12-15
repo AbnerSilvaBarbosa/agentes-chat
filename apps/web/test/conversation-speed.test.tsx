@@ -176,7 +176,7 @@ describe("conversations load fast", () => {
     }
   }, 15_000);
 
-  test("Safari measures the batch before letting WebKit skip offscreen rows", async () => {
+  test("Safari keeps a short page drawn and measures the batch before it can grow into a long history", async () => {
     const supports = spyOn(Object.getPrototypeOf(CSS) as typeof CSS, "supports").mockImplementation(
       (property: string) => property !== "overflow-anchor",
     );
@@ -196,6 +196,7 @@ describe("conversations load fast", () => {
       await renderApp(`/org/${ORG_ID}/c/${GENERAL_ID}`, { api: createFakeApi(state) });
       await settle();
       const list = screen().getByRole("region", { name: "Mensagens" });
+      expect(list.dataset.manualAnchor).toBe("page");
       const rows = Array.from(list.children) as HTMLElement[];
       const resize = observed.get(rows[0] as HTMLElement);
       if (!resize || rows.length < 2) throw new Error("missing row observer");

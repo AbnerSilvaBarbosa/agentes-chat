@@ -6012,8 +6012,11 @@ html:not([data-pointer]) .tr-subj__h:focus-visible {
  * it was laid out once (`data-sized`, set by the list's ResizeObserver): skipped from then on, it keeps the height it
  * remembers. Such a browser draws a skipped row only once it reaches the screen: one never drawn would come in at the
  * 56px placeholder and grow as it crosses the list's top edge, pushing what the person reads down by hundreds of pixels
- * on every long message scrolled into view from above.
+ * on every long message scrolled into view from above. On a short history (the latest page and up to one more),
+ * keep the rows drawn. In WebKit, skipping and restoring them as the viewport moves costs more than scrolling the
+ * measured page. Long histories still skip distant rows.
  */
+.channel__messages[data-manual-anchor="page"] .ac-msg,
 .channel__messages[data-manual-anchor] .ac-msg:not([data-sized]) {
   content-visibility: visible;
 }
