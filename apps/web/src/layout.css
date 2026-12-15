@@ -501,10 +501,13 @@ p {
    panels, the wiki's and the calendar's) shows its thumb only while the pointer is on it or the keyboard moves through
    it. The scrollbar is still drawn, clear, so nothing moves when it shows. Through the token: Chrome repaints a
    scrollbar when its element's style changes, never for a `:hover` that only its pseudo-elements read. A list of
-   columns, not every box: a rule on every box would restyle a long chat's whole subtree on each hover. */
+   columns, not every box: a rule on every box would restyle a long chat's whole subtree on each hover.
+   In a chat only the messages scroll. Changing an inherited token on the whole page whenever the composer
+   gains focus restyled the entire history on every switch. */
 :is(
   .sidebar__scroll,
-  .shell__main,
+  .shell__main:not(.shell__main--chat),
+  .channel__messages,
   .shell__main .page-split > *,
   .issues-col > .issues-col__cards,
   .side-col__scroll,

@@ -342,7 +342,8 @@ describe("columns that scroll on their own", () => {
   /** The work area's columns: each one scrolls by itself, its thumb shows only while the pointer is on it. */
   const COLUMNS = [
     ".sidebar__scroll",
-    ".shell__main",
+    ".shell__main:not(.shell__main--chat)",
+    ".channel__messages",
     ".shell__main .page-split>*",
     ".issues-col>.issues-col__cards",
     ".side-col__scroll",
