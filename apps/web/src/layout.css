@@ -12782,9 +12782,18 @@ html:not([data-pointer]) .channel-perms__target:focus-visible {
 }
 /* Keep the focus selector separate on deeper descendants. In WebKit a nested :focus-within
    there can invalidate the whole workspace every time the composer gets focus. */
-.sidebar:not([data-rail="true"]) .sidebar__row[data-acts]:hover > .sidebar__item > :is(.sidebar__item-meta, .sidebar__unread),
-.sidebar:not([data-rail="true"]) .sidebar__row[data-acts]:focus-within > .sidebar__item > :is(.sidebar__item-meta, .sidebar__unread),
-.sidebar:not([data-rail="true"]) .sidebar__row[data-acts]:has([data-state="open"]) > .sidebar__item > :is(.sidebar__item-meta, .sidebar__unread) {
+.sidebar:not([data-rail="true"])
+  .sidebar__row[data-acts]:hover
+  > .sidebar__item
+  > :is(.sidebar__item-meta, .sidebar__unread),
+.sidebar:not([data-rail="true"])
+  .sidebar__row[data-acts]:focus-within
+  > .sidebar__item
+  > :is(.sidebar__item-meta, .sidebar__unread),
+.sidebar:not([data-rail="true"])
+  .sidebar__row[data-acts]:has([data-state="open"])
+  > .sidebar__item
+  > :is(.sidebar__item-meta, .sidebar__unread) {
   visibility: hidden;
 }
 /* The name and role run the row's width, so the buttons (`data-acts`: how many) get their own room instead of
@@ -15522,7 +15531,10 @@ html:not([data-pointer]) .sidebar__tile:focus-visible {
 }
 .sidebar:not([data-rail="true"]) .sidebar__row[data-acts]:hover > .sidebar__item--lines .sidebar__lines-sub,
 .sidebar:not([data-rail="true"]) .sidebar__row[data-acts]:focus-within > .sidebar__item--lines .sidebar__lines-sub,
-.sidebar:not([data-rail="true"]) .sidebar__row[data-acts]:has([data-state="open"]) > .sidebar__item--lines .sidebar__lines-sub {
+.sidebar:not([data-rail="true"])
+  .sidebar__row[data-acts]:has([data-state="open"])
+  > .sidebar__item--lines
+  .sidebar__lines-sub {
   padding-right: calc(var(--acts-room, 32px) - 8px);
 }
 .sidebar[data-layout="column"] .sidebar__item > .ac-avatar--sm {
