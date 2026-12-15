@@ -6015,7 +6015,8 @@
       "agent": "Proponuje nowego agenta",
       "team": "Proponuje zespół",
       "firstTask": "Pierwsze zadanie",
-      "code": "Proponuje sesję kodu"
+      "code": "Proponuje sesję kodu",
+      "event": "Proponuje wydarzenie"
     },
     "kindDone": {
       "approval": "Poproszono o twoje zatwierdzenie",
@@ -6027,13 +6028,28 @@
       "proposal": "Zaproponowano zmianę",
       "agent": "Zaproponowano nowego agenta",
       "team": "Zaproponowano zespół",
-      "code": "Zaproponowano sesję kodu"
+      "code": "Zaproponowano sesję kodu",
+      "event": "Zaproponowano wydarzenie"
     },
     "kindDoneOther": {
       "approval": "Poproszono o zatwierdzenie",
       "location": "Poproszono o lokalizację",
       "browser": "Potrzebna była czyjaś pomoc w przeglądarce",
       "desktop": "Potrzebna była czyjaś pomoc przy komputerze"
+    },
+    "card": {
+      "approval": "Prośba o zatwierdzenie",
+      "secret": "Prośba o sekret",
+      "question": "Pytanie",
+      "location": "Prośba o lokalizację",
+      "browser": "Pomoc w przeglądarce",
+      "desktop": "Pomoc przy komputerze",
+      "proposal": "Propozycja zmiany",
+      "agent": "Nowy agent",
+      "team": "Nowy zespół",
+      "firstTask": "Pierwsze zadanie",
+      "code": "Sesja kodu",
+      "event": "Propozycja wydarzenia"
     },
     "waitingYou": "czeka na ciebie",
     "waitingFor": "czeka na: {{name}}",
@@ -6052,6 +6068,7 @@
       "team": "<b>{{name}}</b> proponuje zespół",
       "firstTask": "<b>{{name}}</b> proponuje pierwsze zadanie",
       "code": "<b>{{name}}</b> proponuje sesję kodu",
+      "event": "<b>{{name}}</b> proponuje wydarzenie",
       "more": "+{{count}}",
       "here_one": "{{count}} czeka tu na ciebie",
       "here_few": "{{count}} czekają tu na ciebie",

@@ -5598,7 +5598,8 @@
       "agent": "Yeni bir ajan öneriyor",
       "team": "Bir ekip öneriyor",
       "firstTask": "İlk görev",
-      "code": "Bir kod oturumu öneriyor"
+      "code": "Bir kod oturumu öneriyor",
+      "event": "Bir etkinlik öneriyor"
     },
     "kindDone": {
       "approval": "Onayınızı istedi",
@@ -5610,13 +5611,28 @@
       "proposal": "Bir değişiklik önerdi",
       "agent": "Yeni bir ajan önerdi",
       "team": "Bir ekip önerdi",
-      "code": "Bir kod oturumu önerdi"
+      "code": "Bir kod oturumu önerdi",
+      "event": "Bir etkinlik önerdi"
     },
     "kindDoneOther": {
       "approval": "Onay istedi",
       "location": "Konum istedi",
       "browser": "Tarayıcıda birine ihtiyacı vardı",
       "desktop": "Bilgisayarda birine ihtiyacı vardı"
+    },
+    "card": {
+      "approval": "Onay isteği",
+      "secret": "Gizli bilgi isteği",
+      "question": "Soru",
+      "location": "Konum isteği",
+      "browser": "Tarayıcıda yardım",
+      "desktop": "Bilgisayarda yardım",
+      "proposal": "Değişiklik önerisi",
+      "agent": "Yeni ajan",
+      "team": "Yeni ekip",
+      "firstTask": "İlk görev",
+      "code": "Kod oturumu",
+      "event": "Etkinlik önerisi"
     },
     "waitingYou": "sizi bekliyor",
     "waitingFor": "{{name}} bekleniyor",
@@ -5635,6 +5651,7 @@
       "team": "<b>{{name}}</b> bir ekip öneriyor",
       "firstTask": "<b>{{name}}</b> ilk görevi öneriyor",
       "code": "<b>{{name}}</b> bir kod oturumu öneriyor",
+      "event": "<b>{{name}}</b> bir etkinlik öneriyor",
       "more": "+{{count}}",
       "here_one": "Burada sizi bekleyen {{count}} şey var",
       "here_other": "Burada sizi bekleyen {{count}} şey var",

@@ -5622,7 +5622,8 @@
       "agent": "Stelt een nieuwe agent voor",
       "team": "Stelt een team voor",
       "firstTask": "Eerste taak",
-      "code": "Stelt een codesessie voor"
+      "code": "Stelt een codesessie voor",
+      "event": "Stelt een afspraak voor"
     },
     "kindDone": {
       "approval": "Vroeg om je goedkeuring",
@@ -5634,13 +5635,28 @@
       "proposal": "Stelde een wijziging voor",
       "agent": "Stelde een nieuwe agent voor",
       "team": "Stelde een team voor",
-      "code": "Stelde een codesessie voor"
+      "code": "Stelde een codesessie voor",
+      "event": "Stelde een afspraak voor"
     },
     "kindDoneOther": {
       "approval": "Vroeg om goedkeuring",
       "location": "Vroeg om een locatie",
       "browser": "Had iemand nodig in de browser",
       "desktop": "Had iemand nodig op de computer"
+    },
+    "card": {
+      "approval": "Verzoek om goedkeuring",
+      "secret": "Verzoek om een geheim",
+      "question": "Vraag",
+      "location": "Verzoek om locatie",
+      "browser": "Hulp in de browser",
+      "desktop": "Hulp op de computer",
+      "proposal": "Wijzigingsvoorstel",
+      "agent": "Nieuwe agent",
+      "team": "Nieuw team",
+      "firstTask": "Eerste taak",
+      "code": "Codesessie",
+      "event": "Voorstel voor een afspraak"
     },
     "waitingYou": "wacht op jou",
     "waitingFor": "wacht op {{name}}",
@@ -5659,6 +5675,7 @@
       "team": "<b>{{name}}</b> stelt een team voor",
       "firstTask": "<b>{{name}}</b> stelt een eerste taak voor",
       "code": "<b>{{name}}</b> stelt een codesessie voor",
+      "event": "<b>{{name}}</b> stelt een afspraak voor",
       "more": "+{{count}}",
       "here_one": "{{count}} wacht hier op jou",
       "here_other": "{{count}} wachten hier op jou",

@@ -6095,6 +6095,7 @@ export const ptBR = {
       team: "Propõe um time",
       firstTask: "Primeira tarefa",
       code: "Sugere uma sessão de código",
+      event: "Propõe um evento",
     },
     /** Once decided, what it asked: of the viewer (`kindDone`), or of no one (`kindDoneOther`). */
     kindDone: {
@@ -6108,12 +6109,31 @@ export const ptBR = {
       agent: "Propôs um novo agente",
       team: "Propôs um time",
       code: "Sugeriu uma sessão de código",
+      event: "Propôs um evento",
     },
     kindDoneOther: {
       approval: "Pediu aprovação",
       location: "Pediu uma localização",
       browser: "Precisou de alguém no navegador",
       desktop: "Precisou de alguém no computador",
+    },
+    /**
+     * What a request is, on its card's first line in a conversation (ADR 0273, addendum of 2026-12-14). Nothing there
+     * says it waits for the viewer: its buttons ask.
+     */
+    card: {
+      approval: "Pedido de aprovação",
+      secret: "Pedido de segredo",
+      question: "Pergunta",
+      location: "Pedido de localização",
+      browser: "Ajuda no navegador",
+      desktop: "Ajuda no computador",
+      proposal: "Proposta de mudança",
+      agent: "Novo agente",
+      team: "Novo time",
+      firstTask: "Primeira tarefa",
+      code: "Sessão de código",
+      event: "Proposta de evento",
     },
     waitingYou: "esperando você",
     waitingFor: "esperando {{name}}",
@@ -6133,6 +6153,7 @@ export const ptBR = {
       team: "<b>{{name}}</b> propõe um time",
       firstTask: "<b>{{name}}</b> sugere uma primeira tarefa",
       code: "<b>{{name}}</b> sugere uma sessão de código",
+      event: "<b>{{name}}</b> propõe um evento",
       more: "+{{count}}",
       /** What waits on me here with its card not loaded (older, or in a thread): "Ver" goes to the oldest. */
       here_one: "{{count}} esperando você aqui",

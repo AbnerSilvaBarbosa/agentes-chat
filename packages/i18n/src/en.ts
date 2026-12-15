@@ -6367,6 +6367,7 @@ export const en = {
       team: "Proposes a team",
       firstTask: "First task",
       code: "Suggests a code session",
+      event: "Proposes an event",
     },
     /** Once decided, what it asked: of the viewer (`kindDone`), or of no one (`kindDoneOther`). */
     kindDone: {
@@ -6380,12 +6381,31 @@ export const en = {
       agent: "Proposed a new agent",
       team: "Proposed a team",
       code: "Suggested a code session",
+      event: "Proposed an event",
     },
     kindDoneOther: {
       approval: "Asked for approval",
       location: "Asked for a location",
       browser: "Needed someone in the browser",
       desktop: "Needed someone on the computer",
+    },
+    /**
+     * What a request is, on its card's first line in a conversation (ADR 0273, addendum of 2026-12-14). Nothing there
+     * says it waits for the viewer: its buttons ask.
+     */
+    card: {
+      approval: "Approval request",
+      secret: "Secret request",
+      question: "Question",
+      location: "Location request",
+      browser: "Help in the browser",
+      desktop: "Help on the computer",
+      proposal: "Change proposal",
+      agent: "New agent",
+      team: "New team",
+      firstTask: "First task",
+      code: "Code session",
+      event: "Event proposal",
     },
     waitingYou: "waiting for you",
     waitingFor: "waiting for {{name}}",
@@ -6405,6 +6425,7 @@ export const en = {
       team: "<b>{{name}}</b> proposes a team",
       firstTask: "<b>{{name}}</b> suggests a first task",
       code: "<b>{{name}}</b> suggests a code session",
+      event: "<b>{{name}}</b> proposes an event",
       more: "+{{count}}",
       /** What waits on me here with its card not loaded (older, or in a thread): "Ver" goes to the oldest. */
       here_one: "{{count}} waiting on you here",

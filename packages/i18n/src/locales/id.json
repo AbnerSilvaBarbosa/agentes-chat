@@ -5420,7 +5420,8 @@
       "agent": "Mengusulkan agen baru",
       "team": "Mengusulkan tim",
       "firstTask": "Tugas pertama",
-      "code": "Menyarankan sesi kode"
+      "code": "Menyarankan sesi kode",
+      "event": "Mengusulkan acara"
     },
     "kindDone": {
       "approval": "Telah meminta persetujuanmu",
@@ -5432,13 +5433,28 @@
       "proposal": "Telah mengusulkan perubahan",
       "agent": "Telah mengusulkan agen baru",
       "team": "Telah mengusulkan tim",
-      "code": "Telah menyarankan sesi kode"
+      "code": "Telah menyarankan sesi kode",
+      "event": "Telah mengusulkan acara"
     },
     "kindDoneOther": {
       "approval": "Telah meminta persetujuan",
       "location": "Telah meminta lokasi",
       "browser": "Telah membutuhkan seseorang di browser",
       "desktop": "Telah membutuhkan seseorang di komputer"
+    },
+    "card": {
+      "approval": "Permintaan persetujuan",
+      "secret": "Permintaan rahasia",
+      "question": "Pertanyaan",
+      "location": "Permintaan lokasi",
+      "browser": "Bantuan di browser",
+      "desktop": "Bantuan di komputer",
+      "proposal": "Usulan perubahan",
+      "agent": "Agen baru",
+      "team": "Tim baru",
+      "firstTask": "Tugas pertama",
+      "code": "Sesi kode",
+      "event": "Usulan acara"
     },
     "waitingYou": "menunggumu",
     "waitingFor": "menunggu {{name}}",
@@ -5457,6 +5473,7 @@
       "team": "<b>{{name}}</b> mengusulkan tim",
       "firstTask": "<b>{{name}}</b> menyarankan tugas pertama",
       "code": "<b>{{name}}</b> menyarankan sesi kode",
+      "event": "<b>{{name}}</b> mengusulkan acara",
       "more": "+{{count}}",
       "here_other": "{{count}} menunggumu di sini",
       "see": "Lihat"

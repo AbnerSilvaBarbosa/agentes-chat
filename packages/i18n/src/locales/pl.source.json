@@ -13760,6 +13760,9 @@
   "ask.kind.code": {
     "value": "Suggests a code session"
   },
+  "ask.kind.event": {
+    "value": "Proposes an event"
+  },
   "ask.kindDone.approval": {
     "value": "Asked for your approval"
   },
@@ -13790,6 +13793,9 @@
   "ask.kindDone.code": {
     "value": "Suggested a code session"
   },
+  "ask.kindDone.event": {
+    "value": "Proposed an event"
+  },
   "ask.kindDoneOther.approval": {
     "value": "Asked for approval"
   },
@@ -13801,6 +13807,42 @@
   },
   "ask.kindDoneOther.desktop": {
     "value": "Needed someone on the computer"
+  },
+  "ask.card.approval": {
+    "value": "Approval request"
+  },
+  "ask.card.secret": {
+    "value": "Secret request"
+  },
+  "ask.card.question": {
+    "value": "Question"
+  },
+  "ask.card.location": {
+    "value": "Location request"
+  },
+  "ask.card.browser": {
+    "value": "Help in the browser"
+  },
+  "ask.card.desktop": {
+    "value": "Help on the computer"
+  },
+  "ask.card.proposal": {
+    "value": "Change proposal"
+  },
+  "ask.card.agent": {
+    "value": "New agent"
+  },
+  "ask.card.team": {
+    "value": "New team"
+  },
+  "ask.card.firstTask": {
+    "value": "First task"
+  },
+  "ask.card.code": {
+    "value": "Code session"
+  },
+  "ask.card.event": {
+    "value": "Event proposal"
   },
   "ask.waitingYou": {
     "value": "waiting for you"
@@ -13849,6 +13891,9 @@
   },
   "ask.bar.code": {
     "value": "<b>{{name}}</b> suggests a code session"
+  },
+  "ask.bar.event": {
+    "value": "<b>{{name}}</b> proposes an event"
   },
   "ask.bar.more": {
     "value": "+{{count}}"

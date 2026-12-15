@@ -5626,7 +5626,8 @@
       "agent": "Schlägt einen neuen Agenten vor",
       "team": "Schlägt ein Team vor",
       "firstTask": "Erste Aufgabe",
-      "code": "Schlägt eine Code-Sitzung vor"
+      "code": "Schlägt eine Code-Sitzung vor",
+      "event": "Schlägt einen Termin vor"
     },
     "kindDone": {
       "approval": "Hat um deine Freigabe gebeten",
@@ -5638,13 +5639,28 @@
       "proposal": "Hat eine Änderung vorgeschlagen",
       "agent": "Hat einen neuen Agenten vorgeschlagen",
       "team": "Hat ein Team vorgeschlagen",
-      "code": "Hat eine Code-Sitzung vorgeschlagen"
+      "code": "Hat eine Code-Sitzung vorgeschlagen",
+      "event": "Hat einen Termin vorgeschlagen"
     },
     "kindDoneOther": {
       "approval": "Hat um Freigabe gebeten",
       "location": "Hat um einen Standort gebeten",
       "browser": "Brauchte jemanden im Browser",
       "desktop": "Brauchte jemanden am Computer"
+    },
+    "card": {
+      "approval": "Freigabeanfrage",
+      "secret": "Secret-Anfrage",
+      "question": "Frage",
+      "location": "Standortanfrage",
+      "browser": "Hilfe im Browser",
+      "desktop": "Hilfe am Computer",
+      "proposal": "Änderungsvorschlag",
+      "agent": "Neuer Agent",
+      "team": "Neues Team",
+      "firstTask": "Erste Aufgabe",
+      "code": "Code-Sitzung",
+      "event": "Terminvorschlag"
     },
     "waitingYou": "wartet auf dich",
     "waitingFor": "wartet auf {{name}}",
@@ -5663,6 +5679,7 @@
       "team": "<b>{{name}}</b> schlägt ein Team vor",
       "firstTask": "<b>{{name}}</b> schlägt eine erste Aufgabe vor",
       "code": "<b>{{name}}</b> schlägt eine Code-Sitzung vor",
+      "event": "<b>{{name}}</b> schlägt einen Termin vor",
       "more": "+{{count}}",
       "here_one": "{{count}} wartet hier auf dich",
       "here_other": "{{count}} warten hier auf dich",

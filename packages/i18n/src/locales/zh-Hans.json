@@ -5401,7 +5401,8 @@
       "agent": "提议创建新智能体",
       "team": "提议一个团队",
       "firstTask": "第一个任务",
-      "code": "建议开一个代码会话"
+      "code": "建议开一个代码会话",
+      "event": "提议一个日程"
     },
     "kindDone": {
       "approval": "已请求你的审批",
@@ -5413,13 +5414,28 @@
       "proposal": "已提议一项更改",
       "agent": "已提议创建新智能体",
       "team": "已提议一个团队",
-      "code": "已建议开一个代码会话"
+      "code": "已建议开一个代码会话",
+      "event": "已提议一个日程"
     },
     "kindDoneOther": {
       "approval": "已请求审批",
       "location": "已请求位置",
       "browser": "曾需要有人在浏览器中操作",
       "desktop": "曾需要有人在电脑上操作"
+    },
+    "card": {
+      "approval": "审批请求",
+      "secret": "机密信息请求",
+      "question": "问题",
+      "location": "位置请求",
+      "browser": "浏览器操作请求",
+      "desktop": "电脑操作请求",
+      "proposal": "更改提议",
+      "agent": "新智能体",
+      "team": "新团队",
+      "firstTask": "第一个任务",
+      "code": "代码会话",
+      "event": "日程提议"
     },
     "waitingYou": "等你处理",
     "waitingFor": "等待 {{name}}",
@@ -5438,6 +5454,7 @@
       "team": "<b>{{name}}</b> 提议了一个团队",
       "firstTask": "<b>{{name}}</b> 建议了第一个任务",
       "code": "<b>{{name}}</b> 建议开一个代码会话",
+      "event": "<b>{{name}}</b> 提议一个日程",
       "more": "+{{count}}",
       "here_other": "这里有 {{count}} 件事等你处理",
       "see": "查看"

@@ -56,7 +56,7 @@ describe("a personal workspace's words on the phone (ADR 0159)", () => {
     // The request's one warning (ADR 0273, addendum of 2026-12-15): what leaves a personal workspace goes to someone
     // else. One line on the card's face and on the sheet its "See details" opens.
     expect(parts).toContain('const key = found.warning === "leaves" && personal ? "leavesPersonal" : found.warning;');
-    expect(src("chat/cards.tsx")).toContain("notice={<ApprovalWarningLine approval={a} />}");
+    expect(src("chat/cards.tsx")).toContain("<ApprovalWarningLine approval={a} />");
     expect(src("approvals/ApprovalSheet.tsx")).toContain("<ApprovalWarningLine approval={a} large />");
     // Only "external" has a sibling: the other traits keep their one key.
     expect(parts).toContain(
