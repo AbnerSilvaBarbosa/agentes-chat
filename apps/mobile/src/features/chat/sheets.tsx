@@ -93,6 +93,8 @@ export interface MessageActionsContext {
   onReply?: ((m: Message) => void) | undefined;
   /** "Select text": its words open in place, to copy or quote a passage. Absent where nothing can be written. */
   onSelectText?: ((m: Message) => void) | undefined;
+  /** "+" beside the quick reactions: every other emoji, to react with (`ReactionPicker`). */
+  onMoreReactions?: ((m: Message) => void) | undefined;
 }
 
 /** One action of a message's menu: the sheet's row, with the system's symbol for the native menu. */
@@ -189,10 +191,7 @@ export function messageActionsOf(
   };
   const react = (emoji: string) => {
     tapHaptic();
-    const reaction = reactionName(emoji);
-    const now = qc.getQueryData<ReactionCount[]>(keys.reactions(orgId, m.id)) ?? m.reactions;
-    const mine = reactionPills(now, meId).find((p) => p.reaction === reaction)?.mine ?? false;
-    toggle({ reaction, on: !mine });
+    toggle(reactionToggleOf(qc, orgId, m, meId, emoji));
     close();
   };
   // Copied: said by the app only where the system doesn't say it itself (`copyText`); a refusal, always.
@@ -392,6 +391,14 @@ export function MessageActions(props: MessageActionsContext) {
       </View>
     </>
   );
+}
+
+/** A reaction picked for a message: added, or taken back when it is already mine (as its pills show it now). */
+export function reactionToggleOf(qc: QueryClient, orgId: string, m: Message, meId: string | null, emoji: string) {
+  const reaction = reactionName(emoji);
+  const now = qc.getQueryData<ReactionCount[]>(keys.reactions(orgId, m.id)) ?? m.reactions;
+  const mine = reactionPills(now, meId).find((p) => p.reaction === reaction)?.mine ?? false;
+  return { reaction, on: !mine };
 }
 
 // ── "+" in the composer ──────────────────────────────────────────────────────
