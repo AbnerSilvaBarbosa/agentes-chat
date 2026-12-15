@@ -22,13 +22,16 @@ Someone else looking at the phone can see those too.
 3. The app gives the system only a compact, localized view of the chosen cards. Each has an opaque local identifier.
    A tap takes the person back to the widget in the app. The session, prompts, history and the rest of the dashboard
    stay out of the widget store. The native views work without a running JavaScript process.
-4. Read through the signed-in app. Refresh the display when the app returns and as the data changes. Show when the
-   data was read so a saved value can be recognized as such. On a change of server, account or workspace, withdraw
-   the previous cards. Signing out, losing access, deleting the widget or withdrawing a choice clears its data.
-   A configured widget whose choice is gone must never silently show another card.
+4. Read through the signed-in app. Refresh the display when the app returns and as the data changes. With at least
+   one choice in this workspace, register one Expo background task for the phone. Ask for at least 30 minutes between
+   runs. On each wake, check the session and membership before reading only the widgets already on display. Discard
+   results if a newer reading, a withdrawal or a workspace change came first. Show the time of the data on the card.
+5. On a change of server, account or workspace, withdraw the previous cards. Signing out, losing access, deleting
+   the widget or withdrawing a choice clears its data. A configured widget whose choice is gone must never silently
+   show another card.
 
 ## Consequences
 
-Both platforms need a native build. The app can request a redraw, but the system decides when to show it.
-A phone that has been offline can show the last data it received until it next checks access. No extra credentials,
-server endpoints, agent budget or push registrations are needed.
+Both platforms need a native build. The system decides when to wake the app and when to redraw the widget.
+If background work is unavailable or the phone is offline, a card can show the last data it received until the
+app next checks access. No extra credentials, server endpoints, agent budget or push registrations are needed.

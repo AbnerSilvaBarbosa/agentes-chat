@@ -2,6 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { ApiError } from "@agenteschat/client";
 import type { HomeCard } from "../../src/features/home-widgets/card";
 import { createHomeStore, onWidgetError, openedWidget, readChoices } from "../../src/features/home-widgets/logic";
+import { refreshHomeCards } from "../../src/features/home-widgets/refresh";
 
 const here = { place: "https://space.example.com", userId: "reader", orgId: "studio" };
 const other = { ...here, orgId: "another" };
@@ -18,6 +19,119 @@ const make = (key: string): HomeCard => ({
   stamp: "",
   light: "#222222",
   dark: "#fefefe",
+});
+
+describe("a background Home Screen refresh", () => {
+  const reads = {
+    current: () => true,
+    canRead: async () => true,
+    widget: async (_orgId: string, id: string) => ({
+      ...one,
+      id,
+      kind: "kpi" as const,
+      title: "Updated",
+      spec: { kind: "kpi" as const, value: 4210 },
+      status: "ok" as const,
+      wait: null,
+      refreshedAt: "2026-05-06T08:00:00Z",
+    }),
+    language: "pt-BR",
+    say: (key: string) => key,
+  };
+
+  test("on a cold wake reads only visible choices and writes once, keeping the agent colors", async () => {
+    const { store, cards, start, writes } = phone();
+    store.choose(here, one, make);
+    store.choose(here, two, make);
+    store.choose(here, { ...one, id: "private" }, make);
+    store.update(here, [{ key: "local-3", action: "hide" }]);
+    const before = writes();
+    const requested: string[] = [];
+    await refreshHomeCards(start(), {
+      ...reads,
+      widget: async (orgId, id) => {
+        requested.push(`${orgId}/${id}`);
+        return reads.widget(orgId, id);
+      },
+    });
+    expect(requested).toEqual(["studio/sales", "studio/tickets"]);
+    expect(writes()).toBe(before + 1);
+    expect(cards()).toHaveLength(2);
+    expect(cards()[0]).toMatchObject({ title: "Updated", value: "4.210", dark: "#fefefe", light: "#222222" });
+  });
+
+  test("withdrawal or a fresher foreground reading wins over an older network response", async () => {
+    const { store, cards, start } = phone();
+    store.choose(here, one, make);
+    const wake = start();
+    await refreshHomeCards(wake, {
+      ...reads,
+      widget: async (orgId, id) => {
+        store.update(here, [{ key: "local-1", dashboardId: "board", card: { ...make("local-1"), value: "999" } }]);
+        return reads.widget(orgId, id);
+      },
+    });
+    expect(cards()[0]?.value).toBe("999");
+    await refreshHomeCards(wake, {
+      ...reads,
+      widget: async (orgId, id) => {
+        store.withdraw(here, "local-1");
+        return reads.widget(orgId, id);
+      },
+    });
+    expect(cards()).toBeEmpty();
+    expect(start().choices()).toBeEmpty();
+  });
+
+  test("no membership hides every reading before querying details, no choices never ask the server", async () => {
+    const { store, cards } = phone();
+    let checks = 0;
+    let details = 0;
+    const denied = {
+      ...reads,
+      canRead: async () => {
+        checks++;
+        return false;
+      },
+      widget: async (orgId: string, id: string) => {
+        details++;
+        return reads.widget(orgId, id);
+      },
+    };
+    await refreshHomeCards(store, denied);
+    expect(checks).toBe(0);
+    store.choose(here, one, make);
+    await refreshHomeCards(store, { ...denied, current: () => false });
+    expect(checks).toBe(0);
+    await refreshHomeCards(store, denied);
+    expect(checks).toBe(1);
+    expect(details).toBe(0);
+    expect(cards()).toBeEmpty();
+  });
+
+  test("access loss drops the affected choice, network outages retain the others, a 401 hides all", async () => {
+    const { store, cards } = phone();
+    store.choose(here, one, make);
+    store.choose(here, two, make);
+    await refreshHomeCards(store, {
+      ...reads,
+      widget: async (_orgId, id) => {
+        throw new ApiError(id === one.id ? 403 : 502, "unavailable", "");
+      },
+    });
+    expect(store.choices().map((c) => c.widgetId)).toEqual([two.id]);
+    expect(cards()).toEqual([make("local-2")]);
+    store.choose(here, one, make);
+    await refreshHomeCards(store, {
+      ...reads,
+      widget: async (orgId, id) => {
+        if (id === one.id) throw new ApiError(401, "signed-out", "");
+        return reads.widget(orgId, id);
+      },
+    });
+    expect(cards()).toBeEmpty();
+    expect(store.choices()).toHaveLength(2);
+  });
 });
 
 function phone() {

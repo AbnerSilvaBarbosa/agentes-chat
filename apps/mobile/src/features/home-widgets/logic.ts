@@ -72,6 +72,22 @@ interface Storage {
 type Source = Pick<Widget, "id" | "dashboardId" | "draft">;
 export type Change = { key: string; card: HomeCard; dashboardId: string } | { key: string; action: "hide" | "forget" };
 
+function readCards(display: WidgetDisplay) {
+  let raw: string | null = null;
+  const saved = new Map<string, HomeCard>();
+  try {
+    raw = display.read();
+    const cards: HomeCard[] = JSON.parse(raw ?? "[]");
+    for (const card of cards) saved.set(card.key, card);
+  } catch {
+    // An unreadable file is rebuilt from authorized data only.
+    saved.clear();
+  }
+  return { raw, saved };
+}
+
+export type HomeStore = ReturnType<typeof createHomeStore>;
+
 /**
  * Keep the private choices and the native display separate. The latter holds only the current workspace's compact
  * cards. The key survives a rename or move, but a new choice after removal gets a new key. Outstanding query results
@@ -82,7 +98,7 @@ export function createHomeStore({ read, save, makeKey, display }: Storage) {
   let active: WidgetScope | null = null;
   const listeners = new Set<() => void>();
 
-  function commit(next: Choice[], changes: Change[] = [], interactive = false): boolean {
+  function commit(next: Choice[], changes: Change[] = [], interactive = false, scope = active): boolean {
     const updates = new Map(changes.map((change) => [change.key, change]));
     const remaining = next
       .filter((c) => {
@@ -95,19 +111,10 @@ export function createHomeStore({ read, save, makeKey, display }: Storage) {
           ? { ...c, dashboardId: change.dashboardId }
           : c;
       });
-    let raw: string | null = null;
-    const saved = new Map<string, HomeCard>();
-    try {
-      raw = display.read();
-      const cards: HomeCard[] = JSON.parse(raw ?? "[]");
-      for (const card of cards) saved.set(card.key, card);
-    } catch {
-      // An unreadable file is rebuilt from authorized data only.
-      saved.clear();
-    }
+    const { raw, saved } = readCards(display);
     const shown: HomeCard[] = [];
     for (const choice of remaining) {
-      if (!inScope(choice, active)) continue;
+      if (!inScope(choice, scope)) continue;
       const change = updates.get(choice.key);
       const card = change ? ("card" in change ? change.card : null) : saved.get(choice.key);
       if (card?.key === choice.key) shown.push(card);
@@ -171,6 +178,31 @@ export function createHomeStore({ read, save, makeKey, display }: Storage) {
         choices,
         changes.filter((c) => keys.has(c.key)),
       );
+    },
+    // A system wake may start without React, hence without an active screen. Refresh only what is already visible.
+    // Any newer reading, workspace switch or withdrawal while the network was busy wins over this one.
+    snapshot() {
+      const before = choices;
+      const { raw, saved } = readCards(display);
+      const shown = choices.flatMap((choice) => {
+        const card = saved.get(choice.key);
+        return card ? [{ choice, card }] : [];
+      });
+      const scope = shown[0]?.choice;
+      if (!scope || shown.some(({ choice }) => !inScope(choice, scope))) return null;
+      return {
+        scope,
+        shown,
+        apply(changes: Change[]) {
+          if (before !== choices || (active && !inScope(scope, active)) || display.read() !== raw) return false;
+          return commit(
+            choices,
+            changes.filter((change) => saved.has(change.key)),
+            false,
+            scope,
+          );
+        },
+      };
     },
     requestPin(key: string) {
       if (!choices.some((c) => c.key === key && inScope(c, active))) return false;

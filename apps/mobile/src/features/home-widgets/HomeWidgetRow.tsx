@@ -7,8 +7,8 @@ import { Button, GroupedRow, Sheet, SheetBar, Text } from "@/ui";
 import type { AgentColor } from "../shared/logic";
 import { successHaptic } from "../shared/parts";
 import { homeCard } from "./card";
-import { type HomeStore, useWidgetScope } from "./HomeWidgetWork";
-import { inScope } from "./logic";
+import { useWidgetScope } from "./HomeWidgetWork";
+import { type HomeStore, inScope } from "./logic";
 
 const android = Platform.OS === "android";
 const canChoose = !android && Number.parseInt(String(Platform.Version), 10) >= 17;

@@ -117,7 +117,7 @@ export type CardSource = Pick<Widget, "kind" | "title" | "spec" | "refreshedAt" 
 export function homeCard(
   key: string,
   w: CardSource,
-  color: AgentColor,
+  color: AgentColor | Pick<HomeCard, "light" | "dark">,
   locale: string,
   say: (key: string) => string,
 ): HomeCard {
@@ -141,8 +141,8 @@ export function homeCard(
         ? at.toLocaleString(locale, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })
         : "",
     status,
-    light: widgetTones(color, false).stroke,
-    dark: widgetTones(color, true).stroke,
+    light: typeof color === "string" ? widgetTones(color, false).stroke : color.light,
+    dark: typeof color === "string" ? widgetTones(color, true).stroke : color.dark,
     ...(data.chart ? { chart: data.chart } : {}),
   };
 }

@@ -8,10 +8,9 @@ import { useSession } from "@/providers/session";
 import { useConnection, useDirectory } from "../shared/hooks";
 import { agentLook } from "../shared/logic";
 import { homeCard } from "./card";
-import { type Change, type Choice, inScope, onWidgetError, type WidgetScope } from "./logic";
+import { type Change, type Choice, type HomeStore, inScope, onWidgetError, type WidgetScope } from "./logic";
 import { homeWidgets } from "./store";
-
-export type HomeStore = NonNullable<typeof homeWidgets>;
+import { scheduleHomeWidgets } from "./task";
 
 /** A cached workspace can arrive before its session. Never use another person's cache to fill these widgets. */
 export function useWidgetScope(): WidgetScope | null {
@@ -41,7 +40,11 @@ function ActiveWidgets({ store }: { store: HomeStore }) {
     if (!session.signedIn) store.signOut(place);
     else if (!gate.loading) store.activate(scope);
   }, [store, place, scope, gate.loading, session.pending, session.signedIn]);
-  return scope && selected.length > 0 ? <Follow store={store} scope={scope} selected={selected} /> : null;
+  const enabled = selected.length > 0;
+  useEffect(() => {
+    if (!session.pending && !gate.loading) scheduleHomeWidgets(enabled);
+  }, [enabled, gate.loading, session.pending]);
+  return scope && enabled ? <Follow store={store} scope={scope} selected={selected} /> : null;
 }
 
 /**

@@ -291,7 +291,9 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     // microphone and camera go on in the background through iOS's audio mode (expo-audio's) and, on Android, the
     // call's foreground service (modules/call-service, which declares its permissions).
     "@livekit/react-native-expo-plugin",
-    // The Home Screen widget (ADR 0307) uses that same extension. Runs after expo-widgets writes its files.
+    // The app can re-read chosen widgets when the OS gives it time in the background (ADR 0307).
+    "expo-background-task",
+    // The Home Screen widget uses the Live Activity's extension. Runs after expo-widgets writes its files.
     "./plugins/with-home-widgets",
     // The agents at work in the Dynamic Island and on the Lock Screen (ADR 0210): a widget extension
     // (`<bundle id>.ExpoWidgetsTarget`, in the app group `group.<bundle id>`) for the Live Activity the server starts,
