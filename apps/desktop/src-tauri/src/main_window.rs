@@ -307,8 +307,11 @@ fn build(app: &AppHandle, page: Option<Url>) -> Result<(), String> {
     };
     #[cfg(target_os = "macos")]
     tune_url_cache();
-    let cache_preload = if matches!(start.scheme(), "http" | "https") {
-        crate::cache::preload_script(app, &start.origin().ascii_serialization())
+    let origin = start.origin().ascii_serialization();
+    let cache_preload = if matches!(start.scheme(), "http" | "https")
+        && (!crate::local_server::is_here(app, &origin) || crate::local_server::is_running(app))
+    {
+        crate::cache::preload_script(app, &origin)
     } else {
         String::new()
     };
@@ -1382,8 +1385,9 @@ fn checked(request: &Value) -> Result<Value, String> {
         }
         Some("cacheSet") => {
             let key = text("key").filter(|k| crate::cache::file_for_key(k).is_some()).ok_or("bad cache key")?;
-            let value = text("value").filter(|v| v.len() <= crate::cache::MAX_VALUE_BYTES).ok_or("bad cache value")?;
-            Ok(json!({ "kind": "cacheSet", "key": key, "value": value }))
+            // The handler moves the validated string out of the original request after checking the server.
+            text("value").filter(|v| v.len() <= crate::cache::MAX_VALUE_BYTES).ok_or("bad cache value")?;
+            Ok(json!({ "kind": "cacheSet", "key": key }))
         }
         Some("cacheRemove") => {
             let key = text("key").filter(|k| crate::cache::file_for_key(k).is_some()).ok_or("bad cache key")?;
@@ -1577,44 +1581,14 @@ pub async fn pair_ask(app: AppHandle, webview: tauri::Webview, server: String, o
 }
 
 #[tauri::command]
-pub async fn this_mac(app: AppHandle, webview: tauri::Webview, mut request: Value) -> Result<Value, String> {
+pub async fn this_mac(app: AppHandle, webview: tauri::Webview, request: Value) -> Result<Value, String> {
     // The site itself, not the cover that shares its window.
     if webview.label() != LABEL {
         return Err("only the main window asks this".into());
     }
     let origin = page_origin(&app, &webview).ok_or("not a server of this app")?;
-    // Fast-path local snapshot cache operations: avoid cloning up to 2 MiB through `checked()` and avoid
-    // hitting `.env` / `answers_within` on every cache read/write.
-    if let Some(kind) = request.get("kind").and_then(Value::as_str) {
-        match kind {
-            "cacheGet" => {
-                let key = request.get("key").and_then(Value::as_str).ok_or("bad cache key")?;
-                let value = crate::cache::get(&app, &origin, key);
-                return Ok(json!({ "value": value }));
-            }
-            "cacheSet" => {
-                let obj = request.as_object_mut().ok_or("bad request")?;
-                let key = obj.get("key").and_then(Value::as_str).ok_or("bad cache key")?.to_string();
-                let value = match obj.remove("value") {
-                    Some(Value::String(s)) => s,
-                    _ => return Err("bad cache value".into()),
-                };
-                crate::cache::set(&app, &origin, &key, value)?;
-                return Ok(json!({}));
-            }
-            "cacheRemove" => {
-                let key = request.get("key").and_then(Value::as_str).ok_or("bad cache key")?;
-                crate::cache::remove(&app, &origin, key)?;
-                return Ok(json!({}));
-            }
-            "cacheClear" => {
-                crate::cache::clear(&app, &origin);
-                return Ok(json!({}));
-            }
-            _ => {}
-        }
-    }
-    let mut request = checked(&request)?;
+    let mut original = request;
+    let mut request = checked(&original)?;
     let server_here = crate::local_server::is_here(&app, &origin);
     // The server here's pages count only while its own child answers there: another program can listen on
     // its port while it is down. A page that loaded as it came up waits for that a moment.
@@ -1631,6 +1605,26 @@ pub async fn this_mac(app: AppHandle, webview: tauri::Webview, mut request: Valu
     }
     // What the app itself answers (the popover isn't needed).
     match request["kind"].as_str() {
+        Some("cacheGet") => {
+            let key = request["key"].as_str().unwrap_or_default();
+            let value = crate::cache::get(&app, &origin, key);
+            return Ok(json!({ "value": value }));
+        }
+        Some("cacheSet") => {
+            let key = request["key"].as_str().unwrap_or_default();
+            let Value::String(value) = original["value"].take() else { return Err("bad cache value".into()) };
+            crate::cache::set(&app, &origin, key, value)?;
+            return Ok(json!({}));
+        }
+        Some("cacheRemove") => {
+            let key = request["key"].as_str().unwrap_or_default();
+            crate::cache::remove(&app, &origin, key)?;
+            return Ok(json!({}));
+        }
+        Some("cacheClear") => {
+            crate::cache::clear(&app, &origin);
+            return Ok(json!({}));
+        }
         // Its opening (once) and its web view's memory, for the site's speed report.
         Some("vitals") => {
             let measurer = app.clone();
@@ -1867,6 +1861,17 @@ pub fn this_mac_reply(app: AppHandle, window: tauri::Window, id: u64, ok: bool, 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn cache_requests_validate_keys_and_sizes_without_copying_the_snapshot() {
+        let set = |key: &str, value: Value| checked(&json!({ "kind": "cacheSet", "key": key, "value": value }));
+        assert_eq!(set("shell", json!("data")), Ok(json!({ "kind": "cacheSet", "key": "shell" })));
+        assert!(set("shell", json!(false)).is_err());
+        assert!(set("shell", Value::String("x".repeat(crate::cache::MAX_VALUE_BYTES + 1))).is_err());
+        for kind in ["cacheGet", "cacheSet", "cacheRemove"] {
+            assert!(checked(&json!({ "kind": kind, "key": "chat:o/../shell", "value": "x" })).is_err());
+        }
+    }
 
     #[test]
     fn a_view_more_than_a_point_off_the_window_is_off() {
