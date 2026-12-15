@@ -17532,7 +17532,7 @@ export const ptBR = {
     clarity: {
       token: "Token da API",
       steps:
-        "No Clarity, abra o projeto, vá em Settings › Data Export e escolha Generate new API token. Copie o token e cole aqui. Cada token lê um projeto. O Clarity permite 10 leituras por dia por projeto.",
+        "No Clarity, abra o projeto, vá em Settings › Data Export e escolha Generate new API token. Copie o token e cole aqui. Cada token lê um projeto. O Clarity permite 10 leituras por dia por projeto.",
     },
     telegram: {
       token: "Token do bot",

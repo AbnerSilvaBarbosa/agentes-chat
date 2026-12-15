@@ -17837,7 +17837,7 @@ export const en = {
     clarity: {
       token: "API token",
       steps:
-        "In Clarity, open your project, then Settings › Data Export, and select Generate new API token. Copy the token and paste it here. Each token reads one project. Clarity allows 10 reads a day per project.",
+        "In Clarity, open your project, then Settings › Data Export, and select Generate new API token. Copy the token and paste it here. Each token reads one project. Clarity allows 10 reads a day per project.",
     },
     telegram: {
       token: "Bot token",
