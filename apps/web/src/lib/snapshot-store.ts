@@ -21,6 +21,8 @@ function seedDesktopMemory() {
     if (typeof v !== "string") continue;
     if (k === "shell") shellMemory = v;
     else if (k.startsWith("chat:")) chatMemory.set(k.slice(5), v);
+    // Drop the duplicate string reference from the global preload object once copied into RAM mirror.
+    delete preloaded[k];
   }
 }
 
@@ -119,8 +121,6 @@ export const snapshotStore: SnapshotStorage = {
   write: async (value) => {
     shellMemory = value;
     if (hasDesktopCache()) {
-      const preloaded = desktopCache.preload();
-      if (preloaded) preloaded.shell = value;
       await desktopCache.set("shell", value);
       return;
     }
@@ -130,10 +130,6 @@ export const snapshotStore: SnapshotStorage = {
     shellMemory = null;
     chatMemory.clear();
     if (hasDesktopCache()) {
-      const preloaded = desktopCache.preload();
-      if (preloaded) {
-        for (const k of Object.keys(preloaded)) delete preloaded[k];
-      }
       await desktopCache.clear();
       return;
     }
@@ -147,10 +143,7 @@ export const snapshotStore: SnapshotStorage = {
     write: async (chat, value) => {
       chatMemory.set(chat, value);
       if (hasDesktopCache()) {
-        const key = `chat:${chat}`;
-        const preloaded = desktopCache.preload();
-        if (preloaded) preloaded[key] = value;
-        await desktopCache.set(key, value);
+        await desktopCache.set(`chat:${chat}`, value);
         return;
       }
       await run(CHATS_STORE, "readwrite", (s) => s.put(value, chat));
@@ -158,10 +151,7 @@ export const snapshotStore: SnapshotStorage = {
     remove: async (chat) => {
       chatMemory.delete(chat);
       if (hasDesktopCache()) {
-        const key = `chat:${chat}`;
-        const preloaded = desktopCache.preload();
-        if (preloaded) delete preloaded[key];
-        await desktopCache.remove(key);
+        await desktopCache.remove(`chat:${chat}`);
         return;
       }
       await run(CHATS_STORE, "readwrite", (s) => s.delete(chat));

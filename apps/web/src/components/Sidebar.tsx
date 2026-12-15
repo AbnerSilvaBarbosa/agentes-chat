@@ -557,8 +557,8 @@ export const Sidebar = memo(function Sidebar() {
   // background (no sliding pill).
   const navRef = useRef<HTMLDivElement>(null);
   useRowsDrawIn(navRef);
-  // The list fades out at an edge only while there is more to scroll past it (no hard cut); re-checked as lists load.
-  useScrollEdges(navRef, [channels.data, dms.data, shownAgents.length, dir.members.length, rail]);
+  // The list fades out at an edge only while there is more to scroll past it (no hard cut); re-checked as list counts change.
+  useScrollEdges(navRef, [channels.data?.length, dms.data?.length, shownAgents.length, dir.members.length, rail]);
 
   // A tablet's open sidebar folds back on a new page, a width change, Esc (before the page sees it: Esc in a channel
   // would stop an agent; an open menu closes first), a press outside it and focus leaving it (Tab past its end would
@@ -1950,8 +1950,10 @@ function AgentRow({
 }) {
   const { t, i18n } = useTranslation();
   const { org, me } = useOrg();
-  const state = useStreams((st) => agentStateIn(st, a.id));
-  const workingIn = useStreams((st) => agentWorkingIn(st, a.id));
+  const streamKey = useStreams((st) => `${agentStateIn(st, a.id)}\0${agentWorkingIn(st, a.id) ?? ""}`);
+  const sep = streamKey.indexOf("\0");
+  const state = streamKey.slice(0, sep) as ReturnType<typeof agentStateIn>;
+  const workingIn = streamKey.slice(sep + 1) || null;
   // Its presence from its work and its line (ADR 0084): the badge on its face, both in the row's title (no emoji in
   // the list: the line shows where the agent is opened).
   const shown = useAgentPresence(a.id);
@@ -2017,6 +2019,17 @@ function AgentRow({
   // A count on its face covers its presence badge: then the tip says it.
   const covered = count.badge && presence ? word : null;
   const rowTitle = [covered, tip].filter(Boolean).join(" · ") || undefined;
+  const asleep = isOutOfOffice(shown?.line);
+  const avatarState =
+    waitingFor || noInternet
+      ? "idle"
+      : state === "idle"
+        ? working
+          ? "thinking"
+          : asleep
+            ? "sleeping"
+            : "idle"
+        : state;
   const face = (
     <AgentAvatar
       agentId={a.id}
@@ -2026,8 +2039,9 @@ function AgentRow({
       presence={presence}
       presenceLabel={word ?? undefined}
       badge={count.badge}
-      asleep={isOutOfOffice(shown?.line)}
-      {...(waitingFor || noInternet ? { state: "idle" as const, expression: "closed" as const } : {})}
+      asleep={asleep}
+      state={avatarState}
+      {...(waitingFor || noInternet ? { expression: "closed" as const } : {})}
     />
   );
   return (

@@ -294,7 +294,16 @@ export function createStreamsStore(
               [(event as unknown as RunContinuedEvent).runId]: (event as unknown as RunContinuedEvent).newRunId,
             }
           : state.continued;
-      const streaming = event.type === "agent.delta" || event.type === ("agent.tool.output" as string);
+      // High-frequency streaming, tool progress, typing and receipt events coalesce to at most one render per animation frame.
+      const streaming =
+        event.type === "agent.delta" ||
+        event.type === ("agent.tool.output" as string) ||
+        event.type === ("agent.step" as string) ||
+        event.type === ("agent.tool" as string) ||
+        event.type === ("agent.tool.progress" as string) ||
+        event.type === "typing" ||
+        event.type === "agent.typing" ||
+        event.type === ("message.receipt" as string);
       let streams = applyChannelEvent(state.streams, event, now());
       // Tentar de novo: a new run took a message whose run failed (the server deleted that one), so its failed row goes
       // and only the new run's shows.
