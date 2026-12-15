@@ -189,6 +189,7 @@ fn stop_children(app: &AppHandle) {
         std::thread::spawn(move || local_server::shutdown(&app))
     };
     app.state::<Runners>().shutdown_all();
+    cache::flush_on_quit();
     let _ = server.join();
 }
 
