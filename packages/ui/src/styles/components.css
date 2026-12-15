@@ -11815,6 +11815,8 @@ html:not([data-pointer]) .ac-recur__day:focus-visible {
 .ac-pagehead__actions {
   display: flex;
   flex-wrap: wrap;
+  /* A select with a long value must shrink before it can push the other actions off the page. */
+  min-width: 0;
   align-items: center;
   gap: 8px;
   min-height: var(--control-h-md);

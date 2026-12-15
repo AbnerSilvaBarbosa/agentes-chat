@@ -423,5 +423,5 @@ test("a row's, a pinned face's and a sector's long press is felt as it takes, be
   // A part of Conversas held: on iOS the system's menu over the lifted header, as a message's; elsewhere our sheet.
   expect(section).toContain("const system = hold && !menu && HAS_SYSTEM_MENU ? hold : null;");
   expect(section).toContain("onPress: () => void showActionSheet(title, hold.actions)");
-  expect(section).toMatch(/\{system \? \([\s\S]*?<SystemMenu[\s\S]*?\{head\}\s*<\/SystemMenu>/);
+  expect(section).toMatch(/\bsystem \? \([\s\S]*?<SystemMenu\b[\s\S]*?\{head\}\s*<\/SystemMenu>/);
 });

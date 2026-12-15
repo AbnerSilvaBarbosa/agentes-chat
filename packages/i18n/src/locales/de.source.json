@@ -14465,6 +14465,9 @@
   "home.waiting.title": {
     "value": "Waiting on you"
   },
+  "home.waiting.hint": {
+    "value": "Approval requests, questions and mentions appear here."
+  },
   "home.working.title": {
     "value": "Working now"
   },
@@ -56459,6 +56462,27 @@
   },
   "dashboards.onHomeDone": {
     "value": "Home now shows this dashboard"
+  },
+  "dashboards.switch": {
+    "value": "Switch dashboard"
+  },
+  "dashboards.seeAllBoards": {
+    "value": "View all dashboards"
+  },
+  "dashboards.workspaceDefault": {
+    "value": "Workspace default"
+  },
+  "dashboards.makeDefault": {
+    "value": "Set as default for everyone"
+  },
+  "dashboards.clearDefault": {
+    "value": "Remove as default for everyone"
+  },
+  "dashboards.defaultHint": {
+    "value": "Current and new members see this dashboard on Home unless they choose another one."
+  },
+  "dashboards.clearDefaultHint": {
+    "value": "Members who follow the workspace default will see My Home again."
   },
   "dashboards.groups.workspace": {
     "value": "Workspace"

@@ -83,6 +83,8 @@ export const dashboards = pgTable(
     editRoleIds: uuid().array().notNull().default(sql`'{}'::uuid[]`),
     /** Shown first in the list (its owner or an admin sets it). */
     pinned: boolean().notNull().default(false),
+    /** The board Home shows to members without a personal choice (ADR 0135 §24). Only for the whole workspace. */
+    workspaceDefault: boolean().notNull().default(false),
     /** Order in the list among the pinned or the rest, lowest first. */
     position: doublePrecision().notNull().default(0),
     /** A home board's fixed tiles ("Waiting on you", "Working now") and where they sit; empty for a board. */
@@ -97,6 +99,7 @@ export const dashboards = pgTable(
   (t) => [
     index("dashboards_org_audience").on(t.orgId, t.audience).where(sql`${t.deletedAt} is null`),
     index("dashboards_org_owner").on(t.orgId, t.ownerUserId).where(sql`${t.deletedAt} is null`),
+    uniqueIndex("dashboards_one_default").on(t.orgId).where(sql`${t.workspaceDefault}`),
     // One home board per person and workspace.
     uniqueIndex("dashboards_one_home")
       .on(t.orgId, t.ownerUserId)

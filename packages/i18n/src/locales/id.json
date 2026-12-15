@@ -5704,7 +5704,8 @@
       "send": "Kirim"
     },
     "waiting": {
-      "title": "Menunggumu"
+      "title": "Menunggumu",
+      "hint": "Permintaan persetujuan, pertanyaan, dan sebutan muncul di sini."
     },
     "working": {
       "title": "Sedang bekerja",
@@ -22581,6 +22582,13 @@
     "stopOnHome": "Hapus dari Beranda",
     "onHome": "Di Beranda",
     "onHomeDone": "Beranda kini menampilkan dasbor ini",
+    "switch": "Ganti dasbor",
+    "seeAllBoards": "Lihat semua dasbor",
+    "workspaceDefault": "Default ruang kerja",
+    "makeDefault": "Jadikan default untuk semua orang",
+    "clearDefault": "Hapus default untuk semua orang",
+    "defaultHint": "Anggota lama dan baru akan melihat dasbor ini di Beranda kecuali jika mereka memilih dasbor lain.",
+    "clearDefaultHint": "Anggota yang mengikuti pilihan default ruang kerja akan kembali melihat Berandaku.",
     "groups": {
       "workspace": "Ruang kerja",
       "roles": "Peranmu",

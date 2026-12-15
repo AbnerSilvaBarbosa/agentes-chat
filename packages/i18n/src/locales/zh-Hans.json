@@ -5686,7 +5686,8 @@
       "send": "发送"
     },
     "waiting": {
-      "title": "等你处理"
+      "title": "等你处理",
+      "hint": "审批请求、问题和提及会显示在这里。"
     },
     "working": {
       "title": "正在工作",
@@ -22661,6 +22662,13 @@
     "stopOnHome": "从首页移除",
     "onHome": "首页显示中",
     "onHomeDone": "首页现在显示此仪表板",
+    "switch": "切换仪表盘",
+    "seeAllBoards": "查看所有仪表盘",
+    "workspaceDefault": "工作区默认设置",
+    "makeDefault": "设为所有成员的默认仪表盘",
+    "clearDefault": "取消所有成员的默认仪表盘",
+    "defaultHint": "除非自行选择其他仪表盘，否则现有成员和新成员都会在首页看到此仪表盘。",
+    "clearDefaultHint": "使用工作区默认设置的成员将重新看到“我的首页”。",
     "groups": {
       "workspace": "工作区",
       "roles": "你的角色",

@@ -5682,7 +5682,8 @@
       "send": "보내기"
     },
     "waiting": {
-      "title": "나를 기다리는 항목"
+      "title": "나를 기다리는 항목",
+      "hint": "승인 요청, 질문, 멘션이 여기에 표시됩니다."
     },
     "working": {
       "title": "지금 작업 중",
@@ -22470,6 +22471,13 @@
     "stopOnHome": "홈에서 빼기",
     "onHome": "홈에 표시 중",
     "onHomeDone": "이제 홈에 이 대시보드가 표시됩니다",
+    "switch": "대시보드 전환",
+    "seeAllBoards": "모든 대시보드 보기",
+    "workspaceDefault": "워크스페이스 기본값",
+    "makeDefault": "모든 멤버의 기본값으로 설정",
+    "clearDefault": "모든 멤버의 기본값 해제",
+    "defaultHint": "현재 멤버와 새 멤버가 다른 대시보드를 선택하지 않으면 홈에 이 대시보드가 표시됩니다.",
+    "clearDefaultHint": "워크스페이스 기본값을 사용하는 멤버에게는 다시 내 홈이 표시됩니다.",
     "groups": {
       "workspace": "워크스페이스",
       "roles": "내 역할",

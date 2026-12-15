@@ -218,6 +218,9 @@ export interface DashboardListView {
   dashboards: DashboardSummaryView[];
   /** The board Início shows instead of the viewer's own home (one of `dashboards`); null = their own. */
   homeDashboardId: string | null;
+  /** The workspace board an administrator chose for everyone without a personal choice. */
+  defaultDashboardId: string | null;
+  followsDefault: boolean;
 }
 
 export interface WidgetView {

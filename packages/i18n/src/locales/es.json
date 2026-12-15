@@ -6099,7 +6099,8 @@
       "send": "Enviar"
     },
     "waiting": {
-      "title": "Esperándote"
+      "title": "Esperándote",
+      "hint": "Aquí aparecen las solicitudes de aprobación, las preguntas y las menciones."
     },
     "working": {
       "title": "Trabajando ahora",
@@ -23851,6 +23852,13 @@
     "stopOnHome": "Quitar de Inicio",
     "onHome": "En Inicio",
     "onHomeDone": "Inicio ahora muestra este panel",
+    "switch": "Cambiar de panel",
+    "seeAllBoards": "Ver todos los paneles",
+    "workspaceDefault": "Predeterminado del espacio de trabajo",
+    "makeDefault": "Establecer como predeterminado para todos",
+    "clearDefault": "Quitar como predeterminado para todos",
+    "defaultHint": "Los miembros actuales y nuevos verán este panel en Inicio a menos que elijan otro.",
+    "clearDefaultHint": "Quienes usen el panel predeterminado del espacio de trabajo volverán a ver Mi inicio.",
     "groups": {
       "workspace": "Espacio de trabajo",
       "roles": "Tus roles",
