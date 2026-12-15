@@ -5,8 +5,10 @@ import android.content.Context
 import android.content.res.Configuration
 import android.graphics.BitmapFactory
 import android.graphics.Color
+import android.graphics.Paint
 import android.os.Bundle
 import android.util.Base64
+import android.util.TypedValue
 import android.view.View
 import android.widget.RemoteViews
 import org.json.JSONObject
@@ -70,13 +72,20 @@ internal fun widgetViews(context: Context, card: JSONObject?, options: Bundle): 
   }
   val count = ((room - 12) / (17 * scale)).toInt().coerceIn(0, 4)
   val showDetail = detail.isNotEmpty() && count > 0
-  val withFace = showDetail && value.isNotEmpty() && face != null
+  // In a two-column tile the avatar and the comparison compete for the same line. Keep the note readable.
+  val note = showDetail && value.isNotEmpty()
+  val size = if (note && width < 160 * scale) 12f else 13f
+  val textWidth = if (note) Paint().apply { textSize = size * scale }.measureText(detail) else 0f
+  val withFace = note && face != null && (textWidth <= width - 56 || textWidth > width - 32)
+  val noteLines = if (textWidth > width - 32) 2 else 1
+  val maxLines = if (note) minOf(noteLines, count) else max(1, count)
   visible(R.id.home_widget_detail, showDetail)
-  views.setInt(R.id.home_widget_lines, "setMaxLines", if (value.isEmpty()) max(1, count) else 1)
+  views.setTextViewTextSize(R.id.home_widget_lines, TypedValue.COMPLEX_UNIT_SP, size)
+  views.setInt(R.id.home_widget_lines, "setMaxLines", maxLines)
   text(R.id.home_widget_lines, if (showDetail) detail else "")
   views.setImageViewBitmap(R.id.home_widget_face, if (withFace) face else null)
   visible(R.id.home_widget_face, withFace)
-  if (showDetail) room -= 8 + 17 * scale * minOf(count, lines?.length() ?: count)
+  if (showDetail) room -= 8 + 17 * scale * (if (note) maxLines else minOf(count, lines?.length() ?: count))
 
   val byline = when {
     labeled -> listOf(chart?.optString("unit").orEmpty(), chart?.optString("note").orEmpty().ifEmpty { agent })
