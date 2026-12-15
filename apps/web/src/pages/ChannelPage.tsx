@@ -186,6 +186,7 @@ import {
 import { leadTakesRoom, picksForMe, replyAloneKey } from "@agenteschat/client/lib/routing";
 import { ConversationSeat } from "@agenteschat/client/lib/seat-context";
 import { seenMessageId } from "@agenteschat/client/lib/seen";
+import { shownReceipts } from "@agenteschat/client/lib/shown-receipts";
 import { type TalkNotice, talkFolds, talkSides } from "@agenteschat/client/lib/talk-line";
 import { hiddenCount, tasksOf, todayStart } from "@agenteschat/client/lib/task-manager";
 import { closedByItself, hiddenByThreads, rangeCandidates, threadStartOf } from "@agenteschat/client/lib/threads";
@@ -5443,6 +5444,9 @@ export const TimelineMessage = memo(function TimelineMessage({
   const issueWork = issueWorkOf(meta);
   // Mount the actions and their channel, account and machine queries only on replies that carry them.
   const savedAgent = m.author.type === "agent" && !m.local;
+  const changes = savedAgent && !live && m.actions?.length ? shownReceipts(m) : [];
+  // The face follows the last bubble, above files and reactions. A request or work update comes after the changes.
+  const laterBubble = Boolean(!live && (approvalId || question || secretRequest || m.longWork || m.meta?.routineRuns));
   const reach = savedAgent ? reachOf(meta) : [];
   const offer = savedAgent ? feedbackOfferFor(meta, me.user.id) : null;
   const toolOff = m.author.type === "agent" ? messageToolOff(meta) : null;
@@ -5647,7 +5651,7 @@ export const TimelineMessage = memo(function TimelineMessage({
         own={own}
         run={run}
         bare={waiting || (!bodyShown && !voiceInBubble)}
-        bubbleTail={Boolean(!live && (approvalId || question || secretRequest || m.longWork || m.meta?.routineRuns))}
+        bubbleTail={changes.length > 0 || laterBubble}
         quote={
           quoted || liveRef ? (
             <>
@@ -5881,7 +5885,8 @@ export const TimelineMessage = memo(function TimelineMessage({
                   )}
                 </div>
               )}
-              {m.author.type === "agent" && !m.local && <AgentActionReceipts message={m} />}
+              {changes.length > 0 && <AgentActionReceipts message={m} list={changes} />}
+              {changes.length > 0 && !laterBubble && <MessageBubbleEnd />}
               {m.author.type === "agent" && !m.local && <HandedTaskChips message={m} />}
               {m.author.type === "agent" && !m.local && <ViewChips message={m} />}
               {m.author.type === "agent" && !m.local && <TeamChecks message={m} />}
@@ -5980,7 +5985,7 @@ export const TimelineMessage = memo(function TimelineMessage({
               )}
               {/* A routine the agent started from here (`meta.routineRuns`): it works in its own room, its card here. */}
               {m.author.type === "agent" && !m.local && m.meta?.routineRuns ? <RoutineRunLines message={m} /> : null}
-              <MessageBubbleEnd />
+              {laterBubble && <MessageBubbleEnd />}
               {/* Everyone's reactions (👍/👎 on an agent's reply are its feedback, in the same pills). */}
               {!m.local && !readOnly && <MessageReactions reactions={reactions} />}
               {/* A "Responder" thread went on from here: its line (opens the panel). */}

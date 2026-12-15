@@ -1318,11 +1318,30 @@ describe("automatic lines (notices) and fast replies", () => {
       names,
     );
     expect(line).toMatchObject({
+      kind: "card",
+      icon: "github",
       key: "chat.notice.github.commentIssue",
       values: { who: "drive-by", number: "5", repo: "acme/app" },
       detail: { content: "Pode revisar?\n\nhttps://github.com/acme/app/issues/5" },
       answer: true,
     });
+  });
+
+  test("a GitHub check has a detail to open only when there are words or a link, and never requests an answer", () => {
+    const check = (text: string) =>
+      eventLineOf(agentMsg("check", { notice: { kind: "github_check", text, refs: { number: "7" } } }), names);
+    expect(check("")).toMatchObject({ kind: "notice", icon: "github", detail: null, answer: false });
+    expect(check("Tests failed")).toMatchObject({
+      kind: "card",
+      icon: "github",
+      detail: { content: "Tests failed" },
+      answer: false,
+    });
+  });
+
+  test("asking for a reply can be the only button on a GitHub card", () => {
+    const notice = { kind: "github_event", text: "", refs: { outside: "1" } };
+    expect(eventLineOf(agentMsg("ask", { notice }), names)).toMatchObject({ kind: "card", detail: null, answer: true });
   });
 
   test("another agent's answer and note say its name, not the agent-facing handle (no @)", () => {
