@@ -3,7 +3,7 @@ import { filesShown, messageAlbum } from "@agenteschat/client/lib/artifacts";
 import { formatBytes, mediaKindOfArtifact, pictureRatio, previewKindOfName } from "@agenteschat/client/lib/files";
 import { keepWhole } from "@agenteschat/client/lib/format";
 import { Image } from "expo-image";
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ActivityIndicator, Text as RNText, StyleSheet, View } from "react-native";
 import Animated from "react-native-reanimated";
@@ -13,6 +13,7 @@ import { ChoicesCard } from "../blocks/ChoicesCard";
 import { LiveBlockCard } from "../blocks/LiveBlock";
 import { PollCard } from "../blocks/PollCard";
 import { FileCommentsLink } from "../chat/cards";
+import { type HeldAlbum, useHoldParts } from "../chat/hold/store";
 import { useCardPlace, useCardWell, useKeptWidth, useMessageCardCorners, useMessageCardFrame } from "../chat/look";
 import { lightboxKey, MediaFrom, openMedia, useMediaFrom } from "../lightbox/open";
 import { useLightboxTile } from "../lightbox/store";
@@ -173,6 +174,20 @@ export function MessageFiles({
   // The message they came on, for the lightbox its pictures open: its words and Reply (a lightbox over the
   // conversation itself answers in place).
   const mediaFrom = useMemo(() => (message ? { message } : null), [message]);
+  // A held message's menu sees them all and saves them all (ADR 0310): its album as the tiles open it.
+  const holdParts = useHoldParts();
+  useEffect(() => {
+    const first = media[0];
+    if (!holdParts || !first) return;
+    const album: HeldAlbum = {
+      files: media,
+      open: () => (opensAlbum ? showAlbum(0) : openMedia(first, media, mediaFrom)),
+    };
+    holdParts.album.current = album;
+    return () => {
+      if (holdParts.album.current === album) holdParts.album.current = null;
+    };
+  });
   const [only] = tiles;
   const onlyBox =
     only && !mosaic && !only.video
@@ -193,7 +208,7 @@ export function MessageFiles({
   // Opening a file or a picture is plain navigation: the press shows it, with no haptic.
   return (
     <MediaFrom.Provider value={mediaFrom}>
-      <View onLayout={onWidth} style={[styles.wrap, align === "end" && styles.end]}>
+      <View ref={holdParts?.files} onLayout={onWidth} style={[styles.wrap, align === "end" && styles.end]}>
         {mosaic ? (
           <MediaMosaic width={blockWidth} count={media.length} caption={caption}>
             {(index, box, position, overflow) => {

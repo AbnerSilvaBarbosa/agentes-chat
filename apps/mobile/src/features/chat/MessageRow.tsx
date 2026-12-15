@@ -153,6 +153,7 @@ import { ClippedMessage, OpenedMessagesContext } from "./ClippedMessage";
 import { ConsultPairRow, useRunConsults } from "./ConsultGroup";
 import { ApprovalInline, QuestionCard, ThreadLink, ThreadReplyingLink } from "./cards";
 import { FeedbackOfferRow } from "./FeedbackOffer";
+import { useHoldParts } from "./hold/store";
 import { HandedTaskChips, IssueWorkCard, ViewChips } from "./issue-work";
 import { keepOpen, keptOpen } from "./kept-sizes";
 import { LinkPreviews } from "./LinkPreviews";
@@ -230,10 +231,6 @@ const TRAIL_RECENT_MS = 12 * 60 * 60_000;
 const HTTPS_LINK_RE = /https:\/\//i;
 /** Between a name and the words under it. */
 const NAME_GAP = 4;
-
-// The iOS menu lifts the painted bubble, leaving the row's transparent margins out of its shadow.
-// Read by the LinkPreviewNativeView patch, like the nested controls' own-hold marker.
-const MENU_BUBBLE = Platform.OS === "ios" ? "message-bubble" : undefined;
 
 /**
  * One message: the face and name (dropped when grouped), a pin mark when
@@ -325,6 +322,8 @@ function RowBody({
 }: RowProps) {
   // The app's words, language and clock, read once for every row (`RowEnv`).
   const { t, language, when } = useRowEnv();
+  // Its hold lines the reactions and the menu up with the painted bubble (ADR 0310).
+  const holdParts = useHoldParts();
   // Mine and not sent for lack of a connection: it waits and goes by itself when the connection is back.
   const offline = useWaiting(m.local === "failed" ? m.clientId : null);
   // The moment a send fails (not a row drawn already failed, nor one waiting for the connection): the row shakes
@@ -461,7 +460,7 @@ function RowBody({
   const helping = useRowConsultsPart(m.channelId, (list) =>
     helpingRun ? list.byConsultedRun.get(helpingRun) : undefined,
   );
-  // No `onLongPress` where the system's menu takes the hold (iOS): the row adds nothing of its own to it.
+  // No `onLongPress` but with a screen reader: a hold is the row's own gesture (`useMessageHold`, ADR 0310).
   const press =
     readOnly || !onLongPress
       ? undefined
@@ -798,7 +797,7 @@ function RowBody({
       <View style={styles.meFiles}>{choiceReply}</View>
     ) : body || player ? (
       <View
-        testID={MENU_BUBBLE}
+        ref={holdParts?.bubble}
         style={[
           bubbled ? lookRows.bubble : styles.bubble,
           styles.bubbleEnd,
@@ -1277,7 +1276,7 @@ function RowBody({
                           {pinLine}
                           {reportOpened}
                           <View
-                            testID={MENU_BUBBLE}
+                            ref={holdParts?.bubble}
                             onLayout={(e) => {
                               lane.onBubble?.(e);
                               bubbleCap.onBubble(e);
