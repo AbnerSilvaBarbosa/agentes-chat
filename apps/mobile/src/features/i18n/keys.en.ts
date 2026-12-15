@@ -1391,6 +1391,8 @@ export const featureKeysEn = {
     sendCopy: "Send a copy",
     savePhotos: "Save to Photos",
     drive: "View in Drive",
+    /** The picture viewer's ⋯, opened from an album's screen: back to the message in its conversation. */
+    showInChat: "Show in conversation",
     saved: "Saved to Photos",
     photosDenied: "No access to Photos",
     photosDeniedSub: "Allow it in Settings to save pictures.",

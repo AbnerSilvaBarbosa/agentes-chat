@@ -1176,6 +1176,7 @@
     "sendCopy": "发送副本",
     "savePhotos": "保存到相册",
     "drive": "在 Drive 中查看",
+    "showInChat": "在对话中显示",
     "saved": "已保存到相册",
     "photosDenied": "无法访问相册",
     "photosDeniedSub": "请在设置中允许访问，以保存图片。",

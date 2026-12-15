@@ -3086,6 +3086,9 @@
   "files.drive": {
     "value": "View in Drive"
   },
+  "files.showInChat": {
+    "value": "Show in conversation"
+  },
   "files.saved": {
     "value": "Saved to Photos"
   },

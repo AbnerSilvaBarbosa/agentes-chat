@@ -769,7 +769,63 @@ export function fileHoldKeys(view: string | null, inDrive: boolean): FileHoldKey
   ];
 }
 
-/** The viewer already has the file open and offers Send a copy directly. */
-export function viewerMenu(view: FileView, inDrive: boolean) {
-  return fileHoldKeys(view, inDrive).filter((key) => key !== "open" && key !== "copy");
+/** A choice of the picture viewer's ⋯ (`viewerMenu`). */
+export type ViewerMenuKey = "photos" | "copyImage" | "download" | "show" | "drive" | "share";
+
+/**
+ * The picture viewer's ⋯, in three groups, as its bars show them: keeping it (Save to Photos, Copy image for a picture,
+ * Download), where it lives (Show in conversation, when the viewer opened away from its message, and See in the Drive),
+ * then who sees it (Share). Send a copy is the bar's own button. A file whose details haven't come: Download alone.
+ */
+export function viewerMenu(
+  view: FileView | null,
+  inDrive: boolean,
+  canShow: boolean,
+): { key: ViewerMenuKey; section: "keep" | "where" | "who" }[] {
+  if (view === null) return [{ key: "download", section: "keep" }];
+  const media = view === "image" || view === "video";
+  return [
+    ...(media ? [{ key: "photos" as const, section: "keep" as const }] : []),
+    ...(view === "image" ? [{ key: "copyImage" as const, section: "keep" as const }] : []),
+    { key: "download", section: "keep" },
+    ...(canShow ? [{ key: "show" as const, section: "where" as const }] : []),
+    ...(inDrive
+      ? [
+          { key: "drive" as const, section: "where" as const },
+          { key: "share" as const, section: "who" as const },
+        ]
+      : []),
+  ];
+}
+
+/**
+ * The viewer's strip of the album's pictures under the words, on each system's look. iOS (as Photos): thin frames 40
+ * tall, `thin` wide and `apart` from each other, the one in sight at its own shape (`MIN` to `MAX` wide), `around` from its
+ * neighbours. Android: squares `size` across, `step` apart, the one in sight ringed (`ring` wide, `ringGap` out).
+ */
+export const STRIP = {
+  ios: { height: 40, thin: 26, apart: 2, around: 6, min: 30, max: 64, radius: 4 },
+  android: { size: 44, step: 52, radius: 6, ring: 2, ringGap: 2 },
+} as const;
+
+/** Where each frame of the strip stands (`left` from the strip's start, `width`), the one in sight centred on `middle`. */
+export function stripFrames(
+  count: number,
+  current: number,
+  ratio: number | null,
+  middle: number,
+  look: "ios" | "android",
+): { left: number; width: number }[] {
+  if (look === "android") {
+    const { size, step } = STRIP.android;
+    return Array.from({ length: count }, (_, i) => ({ left: middle - size / 2 + (i - current) * step, width: size }));
+  }
+  const { height, thin, apart, around, min, max } = STRIP.ios;
+  const shown = Math.min(Math.max(Math.round(height * (ratio && ratio > 0 ? ratio : 1)), min), max);
+  const start = middle - shown / 2;
+  return Array.from({ length: count }, (_, i) => {
+    if (i === current) return { left: start, width: shown };
+    if (i < current) return { left: start - around - (current - i) * (thin + apart) + apart, width: thin };
+    return { left: start + shown + around + (i - current - 1) * (thin + apart), width: thin };
+  });
 }

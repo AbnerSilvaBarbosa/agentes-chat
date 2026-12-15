@@ -1332,6 +1332,7 @@ export const featureKeysPtBR = {
     sendCopy: "Enviar cópia",
     savePhotos: "Salvar em Fotos",
     drive: "Ver no Drive",
+    showInChat: "Mostrar na conversa",
     saved: "Salvo em Fotos",
     photosDenied: "Sem acesso às Fotos",
     photosDeniedSub: "Permita em Ajustes para salvar imagens.",

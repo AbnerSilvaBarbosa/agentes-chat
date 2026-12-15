@@ -1,6 +1,8 @@
 import { type ArtifactDetail, keys, useApi } from "@agenteschat/client";
 import { relativeDay } from "@agenteschat/client/lib/format";
 import { useQueryClient } from "@tanstack/react-query";
+import * as Clipboard from "expo-clipboard";
+import { File } from "expo-file-system";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Linking } from "react-native";
@@ -99,6 +101,28 @@ export function useFileActions(detail: ArtifactDetail | undefined) {
   };
 
   return { download, share, shareSheet, savePhotos, drive, busy };
+}
+
+/**
+ * Copiar imagem (the picture viewer's ⋯): the picture itself on the clipboard, as the web's menu copies it, read from the
+ * copy Save and Share use. One that can't be read or copied says so and points to Download.
+ */
+export function useCopyImage(detail: ArtifactDetail | undefined) {
+  const { t } = useTranslation();
+  const api = useApi();
+  const orgId = useOrgId();
+  const toast = useToast();
+  return async () => {
+    if (!detail) return;
+    try {
+      const { uri } = await localCopy(api, orgId, detail);
+      await Clipboard.setImageAsync(await new File(uri).base64());
+      successHaptic();
+      toast({ title: t("contextMenu.imageCopied"), icon: "copy" });
+    } catch {
+      toast({ title: t("contextMenu.copyImageFailed"), icon: "x" });
+    }
+  };
 }
 
 /**

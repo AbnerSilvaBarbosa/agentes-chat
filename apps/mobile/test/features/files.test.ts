@@ -26,11 +26,13 @@ import {
   pageStep,
   photoCaption,
   resolveDownloadUrl,
+  STRIP,
   safeFileName,
   shareSource,
   singleImageBox,
   singleImageHeight,
   stillAt,
+  stripFrames,
   utf8Bytes,
   videoBox,
   videoClock,
@@ -928,10 +930,45 @@ describe("a document's head", () => {
     });
   });
 
-  test("More keeps saving and access distinct from sending a copy, and respects Drive visibility", () => {
-    expect(viewerMenu("image", true)).toEqual(["download", "photos", "share", "drive"]);
-    expect(viewerMenu("video", false)).toEqual(["download", "photos"]);
-    expect(viewerMenu("other", false)).toEqual(["download"]);
+  test("the viewer's ⋯: keeping it, where it lives, who sees it, in that order and only what applies", () => {
+    const keys = (view: Parameters<typeof viewerMenu>[0], inDrive: boolean, canShow: boolean) =>
+      viewerMenu(view, inDrive, canShow).map((c) => `${c.section}:${c.key}`);
+    expect(keys("image", true, true)).toEqual([
+      "keep:photos",
+      "keep:copyImage",
+      "keep:download",
+      "where:show",
+      "where:drive",
+      "who:share",
+    ]);
+    // Over its own conversation there is nothing to show it in; a video has no picture to copy.
+    expect(keys("video", true, false)).toEqual(["keep:photos", "keep:download", "where:drive", "who:share"]);
+    expect(keys("image", false, false)).toEqual(["keep:photos", "keep:copyImage", "keep:download"]);
+    expect(keys("other", false, true)).toEqual(["keep:download", "where:show"]);
+    // Its details not come yet: only what works from the message's reference.
+    expect(keys(null, true, true)).toEqual(["keep:download"]);
+  });
+
+  test("the viewer's strip: the one in sight at its own shape in the middle, its neighbours thin and even", () => {
+    const { thin, apart, around, min, max } = STRIP.ios;
+    const frames = stripFrames(5, 2, 1.5, 195, "ios");
+    expect(frames[2]).toEqual({ left: 195 - 30, width: 60 });
+    // The neighbours `around` from it, then `apart` from each other, all thin.
+    expect(frames[1]).toEqual({ left: 165 - around - thin, width: thin });
+    expect(frames[0]).toEqual({ left: 165 - around - thin - apart - thin, width: thin });
+    expect(frames[3]).toEqual({ left: 225 + around, width: thin });
+    expect(frames[4]).toEqual({ left: 225 + around + thin + apart, width: thin });
+    // Very tall or very wide pictures keep the frame between its least and its most; unknown is square.
+    expect(stripFrames(1, 0, 0.2, 100, "ios")[0]?.width).toBe(min);
+    expect(stripFrames(1, 0, 9, 100, "ios")[0]?.width).toBe(max);
+    expect(stripFrames(1, 0, null, 100, "ios")[0]?.width).toBe(40);
+    // Android: even squares, the one in sight centred.
+    const { size, step } = STRIP.android;
+    expect(stripFrames(3, 1, 2, 180, "android")).toEqual([
+      { left: 180 - size / 2 - step, width: size },
+      { left: 180 - size / 2, width: size },
+      { left: 180 - size / 2 + step, width: size },
+    ]);
   });
 
   test("a file on its way into the Drive holds a card's place, its name and a spinner, until it's there", () => {

@@ -1176,6 +1176,7 @@
     "sendCopy": "コピーを送信",
     "savePhotos": "写真に保存",
     "drive": "Driveで表示",
+    "showInChat": "会話で表示",
     "saved": "写真に保存しました",
     "photosDenied": "写真へのアクセスがありません",
     "photosDeniedSub": "画像を保存するには、設定で許可してください。",
