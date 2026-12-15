@@ -1,29 +1,28 @@
 import { expect, test } from "bun:test";
-import { artifactRefs } from "@agenteschat/client/lib/artifacts";
+import { ALBUM_TILES, artifactRefs, messageAlbum } from "@agenteschat/client/lib/artifacts";
 import { createFakeApi, ORG_ID, seedState } from "../../web/test/fake-api";
 import { SHOTS } from "../pictures/screens";
-import { DM_ADA_ID, swapped, WORLDS } from "../pictures/worlds";
-import { decodeFileList, fileInfo } from "../src/features/files/logic";
+import { DM_ADA_ID, WORLDS } from "../pictures/worlds";
+import { artifactsOf } from "../src/features/chat/logic";
+import { decodeFileList, isMediaFile } from "../src/features/files/logic";
 
-test("the viewer shot opens the DM's pictures in order, starting on a long generated filename", async () => {
-  const shot = SHOTS.find((s) => s.world === "gallery" && s.path.startsWith("/images?"));
+test("the viewer opens every picture in the DM mosaic, starting on a long generated filename", async () => {
+  const shots = SHOTS.filter((s) => s.world === "gallery");
+  const viewer = shots.find((s) => s.path.startsWith("/images?"));
   const world = WORLDS.gallery;
-  if (!shot || !world?.made) throw new Error("Missing gallery shot or uploads");
-  const params = new URL(shot.path, "https://example.com").searchParams;
+  if (!viewer || !world?.gallery) throw new Error("Missing gallery shot or pictures");
+  expect(world.gallery.channelId).toBe(DM_ADA_ID);
+  expect(shots.some((s) => s.path === `/chat/${DM_ADA_ID}`)).toBe(true);
+  const params = new URL(viewer.path, "https://example.com").searchParams;
   const pages = decodeFileList(params.get("files") ?? undefined);
   const seed = seedState();
   const api = createFakeApi(world.state?.(seed) ?? seed);
-  const ids = new Map(Object.entries(await world.made(api)));
-  const files = swapped(pages, ids);
   const messages = await api.chat.messages(ORG_ID, DM_ADA_ID);
-  expect(files.length).toBeGreaterThan(1);
-  expect(files.map(({ id, version }) => ({ id, version }))).toEqual(artifactRefs(messages.at(-1)?.meta));
-  const names = [];
-  for (const { id, version, view } of files) {
-    const file = fileInfo(await api.artifacts.get(ORG_ID, id, version));
-    expect(view).toBe("image");
-    expect(file.view).toBe(view);
-    names.push(file.name);
-  }
-  expect(names[Number(params.get("at"))]).toMatch(/^image-\d{14}-\d+\.png$/);
+  const meta = messages.at(-1)?.meta;
+  const album = messageAlbum(artifactsOf(meta), isMediaFile);
+  expect(album?.tiles).toHaveLength(ALBUM_TILES);
+  expect(album?.moreMedia).toBeGreaterThan(0);
+  expect(album?.media.map(({ id }) => id)).toEqual(Object.keys(world.gallery.pictures));
+  expect(pages).toEqual(artifactRefs(meta).map(({ id, version }) => ({ id, version, view: "image" })));
+  expect(album?.tiles[Number(params.get("at"))]?.title).toMatch(/^image-\d{14}-\d+\.png$/);
 });

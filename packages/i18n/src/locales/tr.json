@@ -4444,7 +4444,6 @@
   "teamChecks": {
     "group": "Ajanın tekrarlamadıkları",
     "teammate": "Tekrarlanmadı: <b>{{who}}</b> bunu {{when}} {{target}} ile zaten yaptı",
-    "self": "Tekrarlanmadı: bunu {{when}} {{target}} ile zaten yaptım",
     "someone": "Tekrarlanmadı: ekipten biri bunu {{when}} {{target}} ile zaten yaptı",
     "someonePersonal": "Tekrarlanmadı: bu, {{when}} {{target}} ile zaten yapılmıştı",
     "inChannel": "#{{channel}} kanalında",
@@ -4857,6 +4856,9 @@
     "working": "Çalışıyor",
     "waiting": "Sizi bekliyor",
     "idle": "Boşta",
+    "inCall": "Aramada",
+    "inCallAt": "#{{channel}} kanalında aramada",
+    "inThisCall": "Bu aramada",
     "lower": {
       "online": "çevrimiçi",
       "away": "uzakta",
@@ -5599,7 +5601,8 @@
       "agent": "Yeni bir ajan öneriyor",
       "team": "Bir ekip öneriyor",
       "firstTask": "İlk görev",
-      "code": "Bir kod oturumu öneriyor"
+      "code": "Bir kod oturumu öneriyor",
+      "event": "Bir etkinlik öneriyor"
     },
     "kindDone": {
       "approval": "Onayınızı istedi",
@@ -5611,13 +5614,28 @@
       "proposal": "Bir değişiklik önerdi",
       "agent": "Yeni bir ajan önerdi",
       "team": "Bir ekip önerdi",
-      "code": "Bir kod oturumu önerdi"
+      "code": "Bir kod oturumu önerdi",
+      "event": "Bir etkinlik önerdi"
     },
     "kindDoneOther": {
       "approval": "Onay istedi",
       "location": "Konum istedi",
       "browser": "Tarayıcıda birine ihtiyacı vardı",
       "desktop": "Bilgisayarda birine ihtiyacı vardı"
+    },
+    "card": {
+      "approval": "Onay isteği",
+      "secret": "Gizli bilgi isteği",
+      "question": "Soru",
+      "location": "Konum isteği",
+      "browser": "Tarayıcıda yardım",
+      "desktop": "Bilgisayarda yardım",
+      "proposal": "Değişiklik önerisi",
+      "agent": "Yeni ajan",
+      "team": "Yeni ekip",
+      "firstTask": "İlk görev",
+      "code": "Kod oturumu",
+      "event": "Etkinlik önerisi"
     },
     "waitingYou": "sizi bekliyor",
     "waitingFor": "{{name}} bekleniyor",
@@ -5636,6 +5654,7 @@
       "team": "<b>{{name}}</b> bir ekip öneriyor",
       "firstTask": "<b>{{name}}</b> ilk görevi öneriyor",
       "code": "<b>{{name}}</b> bir kod oturumu öneriyor",
+      "event": "<b>{{name}}</b> bir etkinlik öneriyor",
       "more": "+{{count}}",
       "here_one": "Burada sizi bekleyen {{count}} şey var",
       "here_other": "Burada sizi bekleyen {{count}} şey var",
@@ -5673,6 +5692,9 @@
     "askPlain": "Devam etmek için onayınız gerekiyor:",
     "askPlainOther": "Devam etmek için bir onay gerekiyor:",
     "seeDetails": "Ayrıntıları gör",
+    "hideDetails": "Ayrıntıları gizle",
+    "command": "Komut",
+    "commandIn": "{{language}} komutu",
     "notNow": "Şimdi değil",
     "askMany_one": "Bunun devam etmesi için onayınız gerekiyor:",
     "askMany_other": "Bu {{count}} işlemin devam etmesi için onayınız gerekiyor:",
@@ -5786,7 +5808,8 @@
       "leavesPersonal": "Başka birine gider · geri alınamaz",
       "noUndo": "Geri alınamaz",
       "revert": "Bir revert ile geri alınabilir",
-      "unsent": "Taslaklarda kalır: hiçbir şey gönderilmez"
+      "unsent": "Taslaklarda kalır: hiçbir şey gönderilmez",
+      "computer": "Çalıştığı bilgisayardaki dosyaları değiştirebilir"
     },
     "seeWholeText": "Metnin tamamını gör",
     "requestDetails": "Talep ayrıntıları",
@@ -5806,9 +5829,9 @@
       "unapproved": "Zamanı gelmeden kimse onaylamadı, bu yüzden hiçbir şey yapılmadı."
     },
     "titles": {
-      "run_code": "{{language}} kodu çalıştır",
+      "run_code": "Bir komut çalıştırmak",
       "upload_file": "{{path}} dosyasını Drive'a gönder",
-      "run_skill_script": "{{skill}} becerisinin {{path}} betiğini çalıştır",
+      "run_skill_script": "{{skill}} becerisini kullanmak",
       "post_message": "#{{channel}} kanalında paylaş",
       "request_permission": "Aç: {{permission}}",
       "delete_branches_one": "{{repo}} içinde {{count}} dalı sil",
@@ -5891,7 +5914,8 @@
       "send": "Gönder"
     },
     "waiting": {
-      "title": "Sizi bekleyenler"
+      "title": "Sizi bekleyenler",
+      "hint": "Onay istekleri, sorular ve bahsetmeler burada görünür."
     },
     "working": {
       "title": "Şu anda çalışanlar",
@@ -5951,13 +5975,25 @@
       "budget_low_other": "{{names}} için bütçeler bitmek üzere.",
       "computer_one": "{{names}} çevrimdışı ve ajanlar bekliyor.",
       "computer_other": "{{names}} çevrimdışı ve ajanlar bekliyor.",
+      "access_gap_one": "Ajanların {{names}} tarafından hep aynı retle karşılaşıyor. Tekrar denemek bir şey değiştirmez, bu yüzden erişim ver ya da kimin verebileceğini söyle.",
+      "access_gap_other": "Ajanların {{names}} tarafından hep aynı retlerle karşılaşıyor. Tekrar denemek bir şey değiştirmez, bu yüzden erişim ver ya da kimin verebileceğini söyle.",
+      "always_candidate_one": "Bu hafta {{names}} için gelen tüm istekleri onayladın ve hiçbirini reddetmedin.",
+      "always_candidate_other": "Bu hafta {{names}} için gelen tüm istekleri onayladın ve hiçbirini reddetmedin.",
+      "routines_orphaned_one": "{{names}} arşivlendi ve panolarının güncellemeleri durdu. Onları başka bir ajana ver.",
+      "routines_orphaned_other": "{{names}} arşivlendi ve panolarının güncellemeleri durdu. Onları başka ajanlara ver.",
+      "plan_limit_one": "{{names}} bugün sınırına ulaştı ve birkaç ajan bekliyor.",
+      "plan_limit_other": "{{names}} bugün sınırlarına ulaştı ve birkaç ajan bekliyor.",
       "ownSignIn": "{{computer}} üzerindeki {{cli}}",
       "act": {
         "sign_in": "Yeniden oturum aç",
         "held": "Hesabı görün",
         "reconnect": "Yeniden bağla",
         "budget": "Bütçeyi artır",
-        "computer": "Bilgisayarı değiştir"
+        "computer": "Bilgisayarı değiştir",
+        "access": "Erişimi gör",
+        "approvals": "Onayları ayarla",
+        "routines": "Rutinleri gör",
+        "plan": "Yapay zeka hesaplarını gör"
       }
     },
     "docTitleUnread": "({{count}}) Gelen kutusu",
@@ -11034,6 +11070,13 @@
   },
   "calendar": {
     "title": "Takvim",
+    "create": "Oluştur",
+    "dayRoutines": "Günün rutinleri",
+    "todayRoutines": "Bugünün rutinleri",
+    "allRoutines": "Tüm rutinleri gör",
+    "seeDayRoutines": "Günün {{total}} rutinini gör",
+    "next30": "Önümüzdeki 30 gün",
+    "emptyDay": "Bu gün için plan yok.",
     "prev": {
       "day": "Önceki gün",
       "week": "Önceki hafta",
@@ -16534,6 +16577,10 @@
     "done": {
       "title": "{{name}} bağlandı",
       "everyone": "Her ajan kullanabilir.",
+      "some_one": "{{names}} kullanabilir.",
+      "some_other": "{{names}} kullanabilir.",
+      "someMore": "{{names}} ve {{count}} kişi daha kullanabilir.",
+      "nobody": "Henüz hiçbir ajan kullanamıyor.",
       "asks_one": "{{count}} işlem sohbette onay ister.",
       "asks_other": "{{count}} işlem sohbette onay ister.",
       "adjust": "Ayarla",
@@ -19463,6 +19510,21 @@
   "settings": {
     "notOpen": "Bu çalışma alanındaki rolünüz {{section}} bölümünü açmıyor. Rolleri yöneten kişi sizin için açabilir.",
     "nav": "Ayarlar bölümleri",
+    "sounds": {
+      "title": "Sesler",
+      "style": "Stil",
+      "volume": "Ses düzeyi",
+      "volumeQuiet": "Kısık",
+      "volumeNormal": "Normal",
+      "volumeLoud": "Yüksek",
+      "group": {
+        "messages": "Mesajlar ve uyarılar",
+        "ringing": "Zil sesi",
+        "calls": "Aramanın başlaması ve bitmesi",
+        "people": "Biri aramaya katıldığında veya ayrıldığında",
+        "mic": "Sesi kapatma ve açma"
+      }
+    },
     "thisDevice": {
       "title": "Bu {{device}}",
       "section": {
@@ -23117,6 +23179,13 @@
     "stopOnHome": "Ana sayfadan kaldır",
     "onHome": "Ana sayfada",
     "onHomeDone": "Ana sayfa artık bu panoyu gösteriyor",
+    "switch": "Panoyu değiştir",
+    "seeAllBoards": "Tüm panoları gör",
+    "workspaceDefault": "Çalışma alanı varsayılanı",
+    "makeDefault": "Herkes için varsayılan yap",
+    "clearDefault": "Herkes için varsayılanı kaldır",
+    "defaultHint": "Mevcut ve yeni üyeler başka bir pano seçmedikçe ana sayfada bu panoyu görür.",
+    "clearDefaultHint": "Çalışma alanının varsayılanını kullanan üyeler tekrar Ana sayfam ekranını görür.",
     "groups": {
       "workspace": "Çalışma alanı",
       "roles": "Rolleriniz",
@@ -25912,6 +25981,7 @@
     "invite": "Ajan davet et",
     "inviteNone": "Arayabileceğiniz tüm ajanlar zaten burada.",
     "inProgress": "Arama sürüyor",
+    "nobody": "Aramada kimse yok",
     "withName": "{{name}} ile arama",
     "people_one": "Aramada {{count}} kişi",
     "people_other": "Aramada {{count}} kişi",
@@ -25930,6 +26000,7 @@
     "ring": {
       "title": "{{name}} arıyor",
       "place": "{{place}} içinde sesli arama",
+      "dm": "Sesli arama",
       "decline": "Reddet",
       "reply": "Yanıtla",
       "answer": "Cevapla"

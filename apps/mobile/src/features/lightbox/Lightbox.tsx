@@ -241,7 +241,7 @@ function LightboxView({
   // A pull of the finger (the page in sight follows it); closing, it stays where it was let go.
   const pullX = useSharedValue(0);
   const pullY = useSharedValue(0);
-  // The tiles' views, by page, looked up again as the person pages (a deck's card, a row that came into the list).
+  // The tiles' views, by page, looked up again as the person pages (an album tile, a row that came into the list).
   // biome-ignore lint/correctness/useExhaustiveDependencies: read again on each page
   const refs = useMemo(() => items.map((it) => tileOf(it.key)?.ref ?? null), [items, index]);
   const animated = !reduced;
@@ -428,7 +428,6 @@ function LightboxView({
           const next = Math.round(e.nativeEvent.position);
           setIndex(next);
           if (next !== index) onPage();
-          open.onIndexChange?.(next);
         }}
         onPageScrollStateChanged={(e) => setPaging(e.nativeEvent.pageScrollState !== "idle")}
       >
@@ -569,7 +568,7 @@ function Page({
   const contain = tile?.contain ?? false;
   const [zoomed, setZoomed] = useState(false);
   const [aspect, setAspect] = useState<number | null>(tile?.aspect ?? null);
-  // The tile is registered as latest. Cache its pixels under the precise revision it showed.
+  // A tile opened as latest can still supply the precise revision it drew.
   const imageVersion = version ?? file.detail?.shownVersion;
   const picture = usePicture(orgId, video ? null : file.id, imageVersion);
   // A video's cover (what its tile showed, else the one read for it before), its tile's link while it has life, and

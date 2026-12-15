@@ -273,6 +273,7 @@ export {
 export {
   DayDivider,
   Message,
+  MessageBubbleEnd,
   type MessageLook,
   MessageLookContext,
   type MessageProps,
@@ -406,6 +407,8 @@ export {
   List,
   ListRow,
   type ListRowProps,
+  MediaRowButton,
+  type MediaRowButtonProps,
   Meter,
   Notice,
   OptionCard,

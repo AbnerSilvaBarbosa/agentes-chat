@@ -5,7 +5,7 @@ import { Platform, Settings } from "react-native";
 import { englishAnswers, inEnglish } from "../../web/stories/english";
 import { createFakeApi, fakeLiveOf, seedState } from "../../web/test/fake-api";
 import { FakeSocket, fakeSockets } from "../../web/test/fake-socket";
-import { demoGallery, keepGalleryPictures } from "./gallery";
+import { demoGallery, drawGallery } from "./gallery";
 import { DM_ADA_ID, demoAttachment, pageCards, timingDm, WORLDS, type World } from "./worlds";
 
 /** A shot's link carries `pictures=<world>/<shot id>`. */
@@ -86,8 +86,8 @@ export function current(): Built {
     void demoGallery(api);
   }
   const sockets = fakeSockets({ live: fakeLiveOf.get(api)?.server });
-  built = { name, world, user: state.me?.user ?? null, api, sockets, ids: idsOf(world.made?.(api)) };
-  if (name === "gallery") keepGalleryPictures();
+  const made = world.gallery ? drawGallery(api, world.gallery) : world.made?.(api);
+  built = { name, world, user: state.me?.user ?? null, api, sockets, ids: idsOf(made) };
   return built;
 }
 

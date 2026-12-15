@@ -749,6 +749,7 @@ const PLAIN_LINE = new Set([
   "widget.already_updated",
   "widget.failed_why",
   "widget.not_this_run",
+  "widget.read_changed",
   "wiki.no_free_slug",
   // Clips (ADR 0293): only an agent's `generate_video` meets these, and it tells the people in its own words.
   "videos.frame",

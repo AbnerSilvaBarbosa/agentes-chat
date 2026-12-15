@@ -23,9 +23,11 @@ import { renameSheet, SYSTEM, setValues, sheetIds, sheetLocale, writeDocument } 
 import { type ExampleWords, exampleWidgetSpec } from "@agenteschat/ui/widgets/spec";
 import { macWith, planAccount, used } from "../../web/stories/agents/limits";
 import { bundle, installedStudio, packageStory, studioApps } from "../../web/stories/chat/agent-package";
+import { views as landscapes, report } from "../../web/stories/chat/album";
 import { groupedMessages } from "../../web/stories/chat/grouped";
 import { lineOf, lodiOffers, OPEN_PAGE_WHY, openPageOffer } from "../../web/stories/chat/open-page";
 import { OVERNIGHT, VISITED_YESTERDAY } from "../../web/stories/chat/overnight";
+import { stoppedReplies } from "../../web/stories/chat/stopped";
 import { lodiViews, VIEW_TASK_TITLE, viewTask } from "../../web/stories/chat/view-chips";
 import { codeSession, codeTerminals } from "../../web/test/code-session-fixture";
 import {
@@ -48,6 +50,7 @@ import {
 } from "../../web/test/fake-api";
 import type { FakeSocket } from "../../web/test/fake-socket";
 import { notification } from "../../web/test/fakes/notifications";
+import { bubbleAlbum, bubbleFiles, bubbleRequests, bubbleTallPhoto, bubbleWork } from "./bubbles";
 
 /**
  * A made-up workspace a shot opens in (`screens.ts`), on the web tests' fake server seeded in English, as the web's
@@ -56,6 +59,8 @@ import { notification } from "../../web/test/fakes/notifications";
  */
 export type World = {
   signedIn: boolean;
+  /** Offline gallery images for this screenshot, keyed by fixed attachment id. */
+  gallery?: { pictures: Record<string, string>; channelId?: string; note?: { id: string; name: string; text: string } };
   /** The fake's own sample files, wiki pages, skills and routines; off: none. */
   samples?: boolean;
   /** Changes the seeded (English) state; its return value replaces it. */
@@ -138,28 +143,19 @@ export function timingDm(state: FakeState) {
   }
 }
 
-/** The viewer opens the same uploads as the deck in Ada's DM. The native image loader reads
- * their bundled copies (gallery.ts) while the in-memory uploader needs only the file metadata. */
-export const GALLERY = [
-  {
-    id: "gallery-night",
-    name: "image-20261204172356-847206.png",
-    size: 5438,
-    asset: () => require("../assets/app-icons/night/preview.png"),
-  },
-  { id: "gallery-sky", name: "Sky.png", size: 5587, asset: () => require("../assets/app-icons/sky/preview.png") },
-  { id: "gallery-moon", name: "Moon.png", size: 4865, asset: () => require("../assets/app-icons/moon/preview.png") },
-];
+/** The first picture has a generated filename. The last, a tall screenshot, is past the mosaic's visible tiles. */
+const { sunrise, ...otherViews } = landscapes;
+export const GALLERY = { "image-20261204172356-847206": sunrise, ...otherViews, ...report };
 
-async function gallery(api: ApiClient) {
-  const ids: Record<string, string> = {};
-  for (const { id, name, size } of GALLERY) {
-    const part = { name, size, type: "image/png" } as File;
-    const file = await api.artifacts.upload(ORG_ID, part, { channelId: DM_ADA_ID });
-    ids[id] = file.id;
-  }
-  await api.chat.post(ORG_ID, DM_ADA_ID, { body: "Which icon do you prefer?", attachments: Object.values(ids) });
-  return ids;
+function galleryConversation(state: FakeState) {
+  const channelId = seedDm(state, { type: "agent", id: ADA_ID }, { body: "Pode mandar as capas e o relatório?" });
+  const artifacts = Object.keys(GALLERY).map((id) => ({ id, title: `${id}.png`, version: 1 }));
+  state.messages.push(
+    lineOf("gallery", channelId, { type: "person", id: "u-walter" }, "Qual capa você prefere?", 1, {
+      meta: { artifacts },
+    }),
+  );
+  return state;
 }
 
 /** A file whose bytes are local, so holding, exporting and cancelling work with no real server or account. */
@@ -913,6 +909,7 @@ function workApi(api: ApiClient, phone = true) {
     ],
   } as unknown as NonNullable<ApiClient["browserProfiles"]>;
   const boards = fakeDashboardsOf.get(api);
+  if (boards) boards.defaultDashboardId = BOARD_ID;
   boards?.addBoard({
     id: BOARD_ID,
     title: "Acme today",
@@ -1557,6 +1554,11 @@ const callsWorld: World = {
       calls: {
         available: async () => ({ available: true }),
         live: async () => [live],
+        // Ada and João in her DM's call: a DM is never named, so their lines say "In a call".
+        presence: async () => [
+          { kind: "person", id: "u-joao", channelId: null },
+          { kind: "agent", id: ADA_ID, channelId: null },
+        ],
         get: async (_orgId: string, callId: string) => (callId === CALL_RINGING_ID ? ringing : live),
         start: async () => ({ call: live, join: { url: "", token: "", expiresAt: ago(-10) } }),
         token: async () => ({ url: "", token: "", expiresAt: ago(-10) }),
@@ -1643,6 +1645,11 @@ const dayGreetingWorld: World = {
 };
 
 export const WORLDS: Record<string, World> = {
+  "bubble-requests": bubbleRequests,
+  "bubble-work": bubbleWork,
+  "bubble-files": bubbleFiles,
+  "bubble-album": bubbleAlbum,
+  "bubble-tall-photo": bubbleTallPhoto,
   notice: {
     signedIn: true,
     notice: notification({
@@ -1672,9 +1679,24 @@ export const WORLDS: Record<string, World> = {
   },
   "day-greeting": dayGreetingWorld,
   calls: callsWorld,
+  // Ada with nothing asked of me: her row on the Agents tab says her call, not her request under "Waiting on you".
+  "calls-free": {
+    ...callsWorld,
+    state: (state) => {
+      const s = callsWorld.state?.(state) ?? state;
+      s.approvals = s.approvals.filter((a) => a.agentId !== ADA_ID);
+      return s;
+    },
+  },
   "agent-status": statusWorld,
   grouped: { signedIn: true, state: groupedMessages },
-  gallery: { signedIn: true, state: team, locale: "pt-BR", made: gallery },
+  gallery: {
+    signedIn: true,
+    state: galleryConversation,
+    locale: "pt-BR",
+    gallery: { pictures: GALLERY, channelId: DM_ADA_ID },
+  },
+  stopped: { signedIn: true, state: stoppedReplies },
   team: { signedIn: true, state: team, prepare: teamApi, made: firstFile },
   "package-review": { signedIn: true, ...packageStory(bundle) },
   "package-apps": { signedIn: true, ...packageStory(studioApps) },

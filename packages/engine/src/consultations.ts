@@ -566,7 +566,7 @@ export async function peopleSee(db: Executor, run: AgentRun, here: { kind: strin
 }
 
 /** What the sender reads when the brakes held its note (ADR 0131 §4 and §6). */
-const HELD_WORDS: Record<Exclude<BrakeOutcome, "later" | "digest">, string> = {
+const HELD_WORDS: Record<Exclude<BrakeOutcome, "later" | "digest" | "news">, string> = {
   linked: "is already working on this same item: your note joined that work, nothing new started.",
   loop: "stopped working on this item on its own: it came back too often today, and a person was asked how to handle it. Don't send it again.",
 };

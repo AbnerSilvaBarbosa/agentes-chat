@@ -31,6 +31,7 @@ export {
   type SendHow,
 } from "./Composer";
 export { Count, type CountProps } from "./Count";
+export { DECISION_CLEAR, DecisionEdges, DecisionKeys, DecisionRow } from "./Decision";
 export { DiffView } from "./DiffView";
 export { EmptyState, type EmptyStateProps } from "./EmptyState";
 export {
@@ -40,6 +41,7 @@ export {
   type EventPillProps,
   EventPillStart,
   EventPillText,
+  EventPillUnderName,
 } from "./EventPill";
 export { CLICK_IN, FADE_IN, FADE_OUT, RISE_IN } from "./entrances";
 export { type FilterItem, Filters, type FiltersProps } from "./Filters";

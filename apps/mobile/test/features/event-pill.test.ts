@@ -105,6 +105,20 @@ describe("the event pill", () => {
     expect(pill).toContain("actionUnder: { paddingHorizontal: 0, minHeight: ACTION_UNDER_H,");
   });
 
+  test("first under the name (a stopped reply with no words), its sentence sits where the words would start", () => {
+    const pill = src("ui/EventPill.tsx");
+    const row = src("features/chat/MessageRow.tsx");
+    expect(row).toMatch(/who: \{[^}]*marginBottom: NAME_GAP,/);
+    // The row asks only for the stopped line, never in Compacta, nor under a part drawn before it.
+    expect(row).toContain("value={stopUnderName ? (bubbled ? 0 : rhythm.part - NAME_GAP) : null}");
+    const when = row.slice(row.indexOf("const stopUnderName ="), row.indexOf("const nameOrWords ="));
+    for (const not of ["!compact", "!words", "!pinLine", "!media", "!captioned", "!workFold", "!spilled", "!inBubble"])
+      expect(when).toContain(not);
+    // It pays back the row's extra gap and the frame's room over its sentence (MAIN_Y): the sentence lands NAME_GAP
+    // under the name, or a bubble's edge under a byline.
+    expect(pill).toContain("over === null ? null : { marginTop: -(over + MAIN_Y) }");
+  });
+
   test("a sentence that wraps keeps its mark and its time on its first line, not between two lines (#8)", () => {
     const pill = src("ui/EventPill.tsx");
     // The row tops its parts; the mark sits where the eye reads the words' first line, the time is one such line.
@@ -183,12 +197,14 @@ describe("the event pill", () => {
     expect(answer).toContain("time: endedAt ? when.short(endedAt) : undefined");
     expect(answer).toContain('label={t("approval.ahead.cancel")}');
     expect(answer).toContain('t("approval.reasonLine", { reason: a.reason })');
-    // No card stays once decided: the pill (`AskDone`), alone or with the others of its card.
-    expect(cards).toContain("<AskDone");
-    expect(cards).toContain('if (a.status !== "pending") return <ApprovalDone approval={a} />;');
-    expect(cards).toContain(
-      "if (items.length > 1) return <ApprovalGroupAsk items={items} />;\n  return <ApprovalAsk approval={a} />;",
-    );
+    // Decided, it stays its card, alone or with the others of its card: how it ended in the buttons' place, no pill.
+    expect(cards).not.toContain("<AskDone");
+    expect(cards).toContain("answer={answer}");
+    const inline = cards.slice(cards.indexOf("function ApprovalInline("), cards.indexOf("const celebrated"));
+    expect(inline).toContain("items.map((item) => asOfNow(item))");
+    expect(inline).toContain("useExpired(cardDeadline(current))");
+    expect(inline).toContain("if (current.length > 1) return <ApprovalGroupAsk items={current} />");
+    expect(inline).toContain("return <ApprovalAsk approval={asOfNow(a)} />");
     // The card stops telling the conversation it waits.
     const asks = src("features/chat/asks.tsx");
     expect(asks).toContain("{pillWords(answer.time ? ");

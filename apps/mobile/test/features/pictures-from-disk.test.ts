@@ -1,7 +1,6 @@
 import { expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
-import { makesSmall, tileKey, tileWidthFor, viewerVersion } from "../../src/features/files/logic";
-import { messagePicture } from "../../src/features/files/message-picture";
+import { makesSmall, messagePicture, tileKey, tileWidthFor, viewerVersion } from "../../src/features/files/logic";
 import { sentMedia } from "../../src/features/files/sent-media";
 
 test("the local original is only for the uploading account, workspace and version", () => {
@@ -26,7 +25,7 @@ test("the local original is only for the uploading account, workspace and versio
   expect(sent.get("team", "next", 1)).toBeUndefined();
 });
 
-test("message images wait for current details and version only their tile bytes", () => {
+test("album thumbnails wait for a revision and open the same bytes in the lightbox", () => {
   const file = { id: "a", title: "photo.jpg" };
   const detail = {
     kind: "file" as const,
@@ -35,14 +34,13 @@ test("message images wait for current details and version only their tile bytes"
     version: 3,
     shownVersion: 3,
   };
-  expect(messagePicture(file, undefined).id).toBeNull();
-  expect(messagePicture({ id: "local-photo", title: file.title }, undefined).id).toBeNull();
-  expect(messagePicture(file, detail, false).id).toBeNull();
-  expect(messagePicture(file, detail)).toEqual({ id: file.id, version: 3, small: true });
-  expect(viewerVersion({ ...file, detail })).toBeUndefined();
+  expect(messagePicture(file).id).toBeNull();
+  const opens = { ...file, detail, version: detail.shownVersion };
+  expect(messagePicture(opens)).toEqual({ id: file.id, version: 3, small: true });
+  expect(viewerVersion(opens)).toBe(messagePicture(opens).version);
   const changed = { ...detail, version: 4, shownVersion: 4, content: { ...detail.content, contentType: "image/gif" } };
-  expect(messagePicture(file, changed)).toEqual({ id: file.id, version: 4, small: false });
-  expect(viewerVersion({ ...file, detail: changed })).toBeUndefined();
+  expect(messagePicture({ ...file, detail: changed })).toEqual({ id: file.id, version: 4, small: false });
+  expect(messagePicture(opens).version).toBe(3);
 });
 
 const src = (f: string) => readFileSync(new URL(`../../src/${f}`, import.meta.url), "utf8").replace(/\s+/g, " ");
@@ -60,7 +58,6 @@ test("every picture tile reads the server's small copy at its pixels, the whole 
   for (const file of [
     "features/files/MessageFiles.tsx",
     "features/files/AttachmentTile.tsx",
-    "features/files/ImageStack.tsx",
     "features/drive/DriveCard.tsx",
   ]) {
     const tile = src(file);
@@ -88,7 +85,7 @@ test("every picture tile reads the server's small copy at its pixels, the whole 
 });
 
 test("a tile's small copy: 480 wide while that covers its pixels, else 960, one entry per file, version and width", () => {
-  // Two to a row on a 3× screen (146 points), a lone picture or a deck's card (up to 300 points) on 2× and 3×.
+  // Two to a row on a 3× screen (146 points), a lone picture (up to 300 points) on 2× and 3×.
   expect(tileWidthFor(146, 3)).toBe(480);
   expect(tileWidthFor(160, 3)).toBe(480);
   expect(tileWidthFor(161, 3)).toBe(960);
