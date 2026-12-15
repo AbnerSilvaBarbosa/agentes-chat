@@ -5760,7 +5760,7 @@ export const TimelineMessage = memo(function TimelineMessage({
           ) : undefined
         }
         menu={
-          barred && menu.touch.length > 0
+          barred && menu.touch
             ? { label: t("channel.actions", { name }), items: <MenuEntries entries={menu.touch} /> }
             : undefined
         }

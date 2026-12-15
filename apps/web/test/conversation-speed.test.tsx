@@ -92,11 +92,18 @@ describe("conversations load fast", () => {
       ].map((queryKey) => services.queryClient.getQueryCache().find({ queryKey })?.getObserversCount() ?? 0);
     const observers = sharedObservers();
     const list = screen().getByRole("region", { name: "Mensagens" });
-    await act(async () => {
-      fireEvent.wheel(list);
-      fireEvent.scroll(list, { target: { scrollTop: 0 } });
-    });
-    await settle(6);
+    const translations = spyOn(services.i18n, "t");
+    try {
+      await act(async () => {
+        fireEvent.wheel(list);
+        fireEvent.scroll(list, { target: { scrollTop: 0 } });
+      });
+      await settle(6);
+      // Paging in more rows never prepares the actions inside their closed menus.
+      expect(translations.mock.calls.some(([key]) => key === "contextMenu.copyText")).toBe(false);
+    } finally {
+      translations.mockRestore();
+    }
     expect(pages.at(-1)).toEqual({ before: history(130)[30]?.createdAt, limit: 50 });
     expect(document.body.textContent).toContain("Mensagem antiga 29");
     expect(document.body.textContent).toContain("Mensagem antiga 129");
