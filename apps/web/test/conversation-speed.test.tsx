@@ -100,7 +100,9 @@ describe("conversations load fast", () => {
       });
       await settle(6);
       // Paging in more rows never prepares the actions inside their closed menus.
-      expect(translations.mock.calls.some(([key]) => key === "contextMenu.copyText")).toBe(false);
+      const translated = translations.mock.calls.map(([key]) => key);
+      expect(translated).not.toContain("contextMenu.copyText");
+      expect(translated).not.toContain("emoji.dialog");
     } finally {
       translations.mockRestore();
     }

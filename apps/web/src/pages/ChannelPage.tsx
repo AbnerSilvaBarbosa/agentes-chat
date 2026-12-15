@@ -426,7 +426,7 @@ import { AuthorStatus } from "@/components/Presence";
 import { ProfileTrigger } from "@/components/ProfileCard";
 import { QuoteSelection } from "@/components/QuoteSelection";
 import { ReachLines } from "@/components/ReachLines";
-import { MessageReactions, useEmojiLabels, useMessageReactions } from "@/components/Reactions";
+import { ConversationEmojiLabels, MessageReactions, useEmojiLabels, useMessageReactions } from "@/components/Reactions";
 import {
   type AskRegistry,
   AskRegistryProvider,
@@ -3344,6 +3344,7 @@ function ChannelView({
                         {olderState !== "loading" && <DatePill scroller={scroller} ref={datePill} />}
                         <RowsProvider
                           asks={askRegistry}
+                          emoji={emojiPicker}
                           stop={stopTarget?.runId}
                           drawn={rowDrawn}
                           seat={{
@@ -4590,6 +4591,7 @@ const RowDrawnContext = createContext<(() => void) | undefined>(undefined);
  */
 function RowsProvider({
   asks,
+  emoji,
   stop,
   drawn,
   seat,
@@ -4597,6 +4599,7 @@ function RowsProvider({
   children,
 }: {
   asks: AskRegistry;
+  emoji: ReturnType<typeof useEmojiLabels>;
   stop: string | undefined;
   drawn: () => void;
   seat: Omit<Parameters<typeof ConversationSeat>[0], "children">;
@@ -4608,7 +4611,9 @@ function RowsProvider({
       <CodeConversation.Provider value={code}>
         <AskRegistryProvider value={asks}>
           <RowDrawnContext.Provider value={drawn}>
-            <RowStopContext.Provider value={stop}>{children}</RowStopContext.Provider>
+            <RowStopContext.Provider value={stop}>
+              <ConversationEmojiLabels.Provider value={emoji}>{children}</ConversationEmojiLabels.Provider>
+            </RowStopContext.Provider>
           </RowDrawnContext.Provider>
         </AskRegistryProvider>
       </CodeConversation.Provider>
