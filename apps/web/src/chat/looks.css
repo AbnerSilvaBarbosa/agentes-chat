@@ -42,13 +42,10 @@
 
 /*
  * An event pill right under a bubble (stopped here, a request waiting or decided) is the bubble's tab: one piece with
- * it, in its color, no frame, on the bubble's edge; the bubble's corner over it squares off. What it holds keeps the
+ * it, in its color, no frame, on the bubble's edge. The kit joins their facing corners. What it holds keeps the
  * same room from both ends: its mark from the start, its last action's plate (or its sentence) from the end, the plate
  * a step in from the top and bottom with the tab's corner less that step.
  */
-.ac-msg[data-look="bubbles"]:not(.ac-msg--own) .ac-msg__text:has(+ .ac-eventpill) {
-  border-bottom-left-radius: 4px;
-}
 .ac-msg[data-look="bubbles"]
   .ac-msg__body
   > :is(.ac-msg__text + .ac-eventpill, :is(.ac-visually-hidden, .ac-msg__head) + .rq-open) {
@@ -69,7 +66,7 @@
   --tab-r: 12px;
   min-height: var(--tab-h);
   padding-inline: var(--action-clear);
-  border-radius: 4px var(--tab-r) var(--tab-r);
+  border-radius: var(--tab-r);
   box-shadow: none;
   background: color-mix(in srgb, var(--msg-bubble), var(--ink) 3%);
   font-size: 13px;
@@ -106,11 +103,6 @@
   > .ac-eventpill__frame:has(.ac-btn)
   > .ac-eventpill__main {
   padding-block: 0;
-}
-/* An offer that is its own message, under the words of the message before it: the same tab, standing alone, so every
-   corner rounds. */
-.ac-msg[data-look="bubbles"] :is(.ac-visually-hidden, .ac-msg__head) + .rq-open > .ac-eventpill__frame {
-  border-radius: var(--tab-r);
 }
 /* A DM whose sides say who spoke shows no faces: its quiet rows start where its rows' words do, at their own padding. */
 .channel__messages[data-faces="false"] {
