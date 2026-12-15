@@ -284,6 +284,8 @@ describe("Markdown tables", () => {
     const rows = Array.from({ length: n }, (_, i) => `| Item ${i + 1} | **${i * 10}** |`);
     return ["| Nome | Total |", "| --- | ---: |", ...rows].join("\n");
   };
+  /** The inline length a table writes for what it measured: its offsets follow the columns, never a stylesheet. */
+  const px = (n: number) => `${n}px`;
 
   test("resizing several tables reads each pinned column once before moving any column or fade", () => {
     const native = globalThis.ResizeObserver;
@@ -326,13 +328,15 @@ describe("Markdown tables", () => {
       for (const node of [name, first, count, item, second]) expect(batch.targets.has(node)).toBe(true);
       // ResizeObserver runs after layout and before paint. Mounting must not force a layout before it runs.
       expect(first.style.scrollPaddingLeft).toBeFalsy();
-      let width = 90;
+      const nameWidth = 76;
+      const countWidth = 28;
+      let itemWidth = 90;
       let bar = 12;
       const reads: string[] = [];
       for (const [node, key, size] of [
-        [name, "offsetWidth", () => 76],
-        [count, "offsetWidth", () => 28],
-        [item, "offsetWidth", () => width],
+        [name, "offsetWidth", () => nameWidth],
+        [count, "offsetWidth", () => countWidth],
+        [item, "offsetWidth", () => itemWidth],
         [second, "offsetHeight", () => 150 + bar],
         [second, "clientHeight", () => 150],
       ] as const) {
@@ -345,16 +349,16 @@ describe("Markdown tables", () => {
       }
       batch.resize(first, name, count, item, second);
       expect(reads).toEqual(["", "", "", "", ""]);
-      expect(first.style.scrollPaddingLeft).toBe("76px");
-      expect(second.style.getPropertyValue("--table-card-stick")).toBe("28px");
-      expect(second.style.scrollPaddingLeft).toBe("118px");
-      expect(second.parentElement?.style.getPropertyValue("--table-card-bar")).toBe("12px");
-      width = 125;
+      expect(first.style.scrollPaddingLeft).toBe(px(nameWidth));
+      expect(second.style.getPropertyValue("--table-card-stick")).toBe(px(countWidth));
+      expect(second.style.scrollPaddingLeft).toBe(px(countWidth + itemWidth));
+      expect(second.parentElement?.style.getPropertyValue("--table-card-bar")).toBe(px(bar));
+      itemWidth = 125;
       bar = 0;
       batch.resize(item);
       expect(reads).toHaveLength(9);
-      expect(second.style.scrollPaddingLeft).toBe("153px");
-      expect(second.parentElement?.style.getPropertyValue("--table-card-bar")).toBe("0px");
+      expect(second.style.scrollPaddingLeft).toBe(px(countWidth + itemWidth));
+      expect(second.parentElement?.style.getPropertyValue("--table-card-bar")).toBe(px(bar));
       const changes = new MutationObserver(() => {});
       changes.observe(second.parentElement as HTMLElement, { subtree: true, attributeFilter: ["style"] });
       batch.resize(second);
@@ -386,10 +390,11 @@ describe("Markdown tables", () => {
     try {
       const el = body(rowsOf(2)).querySelector(".table-card__scroll") as HTMLElement;
       expect(el.style.scrollPaddingLeft).toBeFalsy();
-      Object.defineProperty(el.querySelector("th"), "offsetWidth", { value: 81 });
+      const nameWidth = 81;
+      Object.defineProperty(el.querySelector("th"), "offsetWidth", { value: nameWidth });
       Object.defineProperty(el, "scrollWidth", { value: 400 });
       fireEvent.scroll(el);
-      expect(el.style.scrollPaddingLeft).toBe("81px");
+      expect(el.style.scrollPaddingLeft).toBe(px(nameWidth));
     } finally {
       cleanup();
       globalThis.ResizeObserver = native;
