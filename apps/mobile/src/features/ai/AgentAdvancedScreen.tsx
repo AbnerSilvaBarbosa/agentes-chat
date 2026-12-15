@@ -303,7 +303,7 @@ export function AgentAdvancedScreen({ agentId }: { agentId: string }) {
                     brain={kind}
                     plan={signInPlan(view, row, kind)}
                     coding={plan}
-                    keep
+                    advanced
                   />
                 ) : null}
               </>
