@@ -1,5 +1,5 @@
-import type { Actor, CalendarEvent, CalendarRange, RoutineTarget } from "../api/types";
-import { formatTime, uses12h } from "./format";
+import type { Actor, CalendarEvent, CalendarProposal, CalendarRange, RoutineTarget } from "../api/types";
+import { formatTime, toYmd, uses12h } from "./format";
 
 export { uses12h };
 
@@ -397,6 +397,59 @@ export function dayEntries(items: CalItem[], day: Date): DayEntry[] {
     .filter((it) => onDay(it, day))
     .map((item): DayEntry => ({ key: item.key, item, at: item.start }))
     .sort((a, b) => Number(b.item.allDay) - Number(a.item.allDay) || a.at.getTime() - b.at.getTime());
+}
+
+/** An all-day row of a day (a task due, an all-day event): first in its day, with no time of its own. */
+export const isAllDayEntry = (e: DayEntry) => e.item.allDay;
+
+/** The agents' proposals still waiting for an answer that fall on `day`, by their start. */
+export const proposalsOn = (proposals: readonly CalendarProposal[], day: Date) =>
+  proposals
+    .filter((p) => p.status === "pending" && sameDay(new Date(p.start), day))
+    .sort((a, b) => a.start.localeCompare(b.start));
+
+/** One row of a day in the order it shows: an item, or an agent's proposed time placed at its start. */
+export type DayRow = { kind: "entry"; entry: DayEntry } | { kind: "proposal"; proposal: CalendarProposal };
+
+/** A day's rows with its proposals among them, by time (all day first). */
+export function dayRows(entries: readonly DayEntry[], proposals: readonly CalendarProposal[]): DayRow[] {
+  const rows: (DayRow & { at: number; allDay: boolean })[] = [
+    ...entries.map((entry) => ({
+      kind: "entry" as const,
+      entry,
+      at: entry.at.getTime(),
+      allDay: isAllDayEntry(entry),
+    })),
+    ...proposals.map((proposal) => ({
+      kind: "proposal" as const,
+      proposal,
+      at: new Date(proposal.start).getTime(),
+      allDay: false,
+    })),
+  ];
+  return rows
+    .sort((a, b) => Number(b.allDay) - Number(a.allDay) || a.at - b.at)
+    .map(({ at: _at, allDay: _allDay, ...row }) => row as DayRow);
+}
+
+/** The rows of one day of a range. */
+export const rowsOn = (items: CalItem[], proposals: readonly CalendarProposal[], day: Date) =>
+  dayRows(dayEntries(items, day), proposalsOn(proposals, day));
+
+/**
+ * The days of a range that have something (an item that falls on them, all its days for one that spans several, or a
+ * proposal waiting), by `YYYY-MM-DD`: one quiet dot each on the grid and the strip.
+ */
+export function busyDays(
+  items: readonly CalItem[],
+  proposals: readonly CalendarProposal[],
+  from: Date,
+  to: Date,
+): Set<string> {
+  const out = new Set<string>();
+  for (let d = startOfDay(from); d < to; d = addDays(d, 1)) if (items.some((it) => onDay(it, d))) out.add(toYmd(d));
+  for (const p of proposals) if (p.status === "pending") out.add(toYmd(new Date(p.start)));
+  return out;
 }
 
 export interface Bar {

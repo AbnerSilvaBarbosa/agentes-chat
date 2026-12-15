@@ -15,6 +15,7 @@ import {
   onDay,
   rangeLabel,
   routinePreview,
+  scheduledRoutines,
   toItems,
   upcomingItems,
   viewDays,
@@ -57,6 +58,21 @@ describe("calendar layout", () => {
       [at(19, 30), at(19, 45), at(19, 45)].map((d) => d.toISOString()),
     );
     expect(routinePreview([], at(0))).toEqual({ total: 0, preview: [] });
+  });
+
+  test("the selected day's list keeps visible records and their permissions in forecast order", () => {
+    const late = { id: "late", canManage: true };
+    const early = { id: "early", canManage: false };
+    const schedules = [late, { id: "other-day", canManage: true }, early];
+    const slots = ["unknown", "early", "late", "early"].map((routineId, i) => ({
+      routineId,
+      name: "Report",
+      agentId: "ada",
+      at: at(9 + i).toISOString(),
+      target: { type: "dm" as const },
+    }));
+    expect(scheduledRoutines(schedules, slots, at(8))).toEqual([early, late]);
+    expect(scheduledRoutines(schedules, slots, at(11))).toEqual([late, early]);
   });
 
   test("one forecast per routine, even with the same name, out of order or repeated throughout the day", () => {
