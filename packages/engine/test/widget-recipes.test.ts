@@ -11,6 +11,7 @@ import {
   createDatabaseToolSource,
   createFakeJudge,
   createJobHandlers,
+  createLlmJudge,
   createLocalKeyWrapper,
   createWebToolSource,
   type DashboardDeps,
@@ -20,6 +21,7 @@ import {
   type McpConnect,
   queueRoutineRun,
   setAgentDatabase,
+  smallModelFor,
   type ToolSource,
   updateWidget,
 } from "../src";
@@ -50,6 +52,8 @@ async function fixture(source: ToolSource, script: Script) {
   f = await setup({
     toolSources: [source, createDashboardToolSource(deps)],
     reply(req) {
+      if (req.outputSchema && systemText(req.system).includes("Judge only this metric"))
+        return { chunks: ['{"decision":"alert"}'] };
       if (!req.tools?.some((t) => t.name === "update_widget")) return { chunks: ["OK"] };
       if (++turns > 30) return new Error("widget did not finish");
       const seen = JSON.stringify(req.messages);
@@ -93,7 +97,13 @@ async function fixture(source: ToolSource, script: Script) {
     const [update] = await f.db.select().from(updates).where(eq(updates.routineRunId, q.id));
     return { run: await routineRunRow(f, q.id), update, view: await getWidget(deps, f.owner.id, f.org.id, w.id) };
   };
-  return { w, deps, run, readings: () => f.db.select().from(samples), recipes: () => f.db.select().from(recipes) };
+  return {
+    w,
+    deps,
+    run,
+    readings: () => f.db.select().from(samples).orderBy(samples.at),
+    recipes: () => f.db.select().from(recipes),
+  };
 }
 
 async function store() {
@@ -150,14 +160,15 @@ test("a scheduled web KPI uses one GET, no model and the normal widget ledger", 
   expect(result.run.finishedAt).not.toBeNull();
   expect(result.view.spec).toMatchObject({ value: 65, prefix: "R$" });
   expect(result.update).toMatchObject({ status: "ok", tokens: 0, costNanoUsd: 0, summary: "R$ 65" });
-  expect(await s.readings()).toMatchObject([{ value: 65 }]);
+  const readings = await s.readings();
+  expect(readings.at(-1)?.value).toBe(65);
   s.state.body = "<main>Sign in</main>";
   s.script.failed = "A página pede acesso.";
   const failed = await s.run();
   expect(f.provider.calls.length).toBeGreaterThan(before);
   expect(failed.run.status).toBe("failed");
   expect(failed.view.spec).toMatchObject({ value: 65 });
-  expect(await s.readings()).toMatchObject([{ value: 65 }]);
+  expect(await s.readings()).toEqual(readings);
 });
 
 test("a verified server read leaves a sleeping computer alone even when the agent uses Claude Code", async () => {
@@ -381,4 +392,47 @@ test("a contextual alert goes to the judge, and a missing or inconclusive answer
     expect(await s.recipes()).toHaveLength(1);
     expect(await f.db.select().from(updates).where(eq(updates.routineRunId, result.run.id))).toHaveLength(1);
   }
+});
+
+test("find can prove a price far into a long page only while the exact label is unique", async () => {
+  const s = await store();
+  const long = `<p>${"Other products ".repeat(1600)}</p>`;
+  s.state.body = `${long}<p>Plano Pro mensal: R$ 100,00</p>`;
+  s.script.input = { url, find: "Plano Pro mensal" };
+  await s.run("manual");
+  expect(await s.recipes()).toHaveLength(1);
+  const before = f.provider.calls.length;
+  s.state.body = `${long}<p>Plano Pro mensal: R$ 65,00</p>`;
+  expect((await s.run()).view.spec).toMatchObject({ value: 65 });
+  expect(f.provider.calls.length).toBe(before);
+  s.state.body += "<p>Plano Pro mensal: R$ 40,00</p>";
+  s.script.failed = "Há mais de um preço.";
+  const duplicate = await s.run();
+  expect(duplicate.run.status).toBe("failed");
+  expect(duplicate.view.spec).toMatchObject({ value: 65 });
+});
+
+test("the small model's one typed judgment is charged to this widget through the Model Gateway", async () => {
+  const s = await store();
+  await s.run("manual");
+  await updateWidget(s.deps, f.owner.id, f.org.id, s.w.id, {
+    alert: { enabled: true, condition: "Quando cair abaixo de 80 reais." },
+  });
+  const before = f.provider.calls.length;
+  const model = await smallModelFor(f, f.org.id);
+  f.context.judge = createLlmJudge({ gateway: f.gateway, resolveModel: async () => model });
+  s.state.body = "<p>Plano Pro mensal: R$ 60,00</p>";
+  const { run, update } = await s.run();
+  const calls = f.provider.calls.slice(before);
+  expect(calls).toHaveLength(1);
+  expect(calls[0]?.request).toMatchObject({ model, effort: "none" });
+  expect(calls[0]?.request.tools?.length ?? 0).toBe(0);
+  const [used] = await f.db
+    .select()
+    .from(schema.usageRecords)
+    .where(eq(schema.usageRecords.runId, run.agentRunId ?? ""));
+  expect(used).toMatchObject({ agentId: f.agent.id, orgId: f.org.id, kind: "router", model });
+  expect(update?.tokens).toBeGreaterThan(0);
+  expect(update?.costNanoUsd).toBe(used?.costNanoUsd);
+  expect(update?.alert).toContain("R$ 60");
 });

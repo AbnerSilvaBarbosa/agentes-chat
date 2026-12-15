@@ -1,5 +1,6 @@
 import { and, eq, isNull, schema } from "@agenteschat/db";
 import { validateWidgetSpec } from "@agenteschat/ui/widgets/spec";
+import { cutText } from "../format";
 import type { Judge } from "../judge";
 import type { RoutineBrief } from "../routine-brief";
 import { addRunStep } from "../runs";
@@ -101,7 +102,7 @@ export async function tryWidgetRead(ctx: ToolContext, tools: ToolGateway, brief:
   const change = value === spec.value ? summary : `${format(spec.value)} → ${summary}`;
   const alert =
     alerting && recipe.activeAlert !== alertKey(widget)
-      ? [change, widget.alertCondition.trim()].filter(Boolean).join(" · ")
+      ? cutText([change, widget.alertCondition.trim()].filter(Boolean).join(" · "), 280)
       : undefined;
   const saved = await tools.invoke(
     {

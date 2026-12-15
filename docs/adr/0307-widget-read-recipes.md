@@ -32,6 +32,29 @@ sleeping machine. Many of these updates repeat the same read and put one field i
    takes an action still needs its instructions, the run policy and any approvals. Neither inherits a replay
    right from having used the same read before. Simple reminders already have their own delivery path.
 
+## Eligibility and review
+
+Only a plain KPI with an optional prefix and suffix qualifies. A PostgreSQL read must return a single named
+cell. A JSON read follows object keys, avoiding positions that can move in a list. For a long public HTTPS page
+the agent can ask `web_fetch` to find a literal label such as `Pro monthly` and include this field in
+`update_widget`.
+
+```json
+{ "recipe": { "tool": "web_fetch", "line": "Pro monthly: R$ {value}", "decimal": "," } }
+```
+
+The label must be unique in the full page. The entire line must still match, including the unit, with one
+slot for the whole number. A redirect, incomplete response or ambiguous match needs the agent. The agent
+reviews the source after seven days for hourly and half-hourly widgets, fourteen days for daily widgets and
+twenty-eight days for weekly widgets.
+
+For alerts, a rule such as `< 80` is evaluated on every reading. Free text goes to the small judge on each
+reading. With no condition, a change of at least 20% from the previous reading or a comparable median is a
+candidate for judgment. The median check also requires a deviation greater than three median absolute
+deviations. Prefer at least three readings at the same local time on the same weekday, then recent readings.
+The judge can see yesterday, up to eight comparable weeks and six recent readings. The run records the read
+kind and decision method. Judge use is billed to the same run through the Model Gateway.
+
 ## Consequences
 
 A successful routine read can avoid a model turn and a computer wake. A check that needs the judge can still

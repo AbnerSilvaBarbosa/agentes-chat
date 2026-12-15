@@ -12,7 +12,8 @@ const { agentRunSteps: steps, dashboardWidgetRecipes: recipes, dashboardWidgetSa
 type Recipe = typeof recipes.$inferSelect;
 type Replay = NonNullable<ToolContext["widgetReplay"]>;
 export const HALF_HOUR = 30 * 60 * 1000;
-export const SAMPLE_WINDOW = 8 * 7 * 24 * 60 * 60 * 1000;
+// Keep the extra hour for the same clock time eight weeks before a fall-back.
+export const SAMPLE_WINDOW = (8 * 7 * 24 + 1) * 60 * 60 * 1000;
 
 interface ReadCall {
   name: string;

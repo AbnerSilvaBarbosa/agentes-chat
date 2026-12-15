@@ -13,7 +13,7 @@ export interface WidgetRecipeRequest {
 export const recipeSchema = {
   type: "object",
   description:
-    'For a repeatable plain kpi only. Name ONE read you made once this run. Postgres one cell: tool alone. JSON from MCP or web_fetch: add path (object keys). Web text: add the whole unique line with {value} in place of the number and decimal "." or ",".',
+    'For a repeatable plain kpi only. Name ONE read you made once this run. Postgres one cell: tool alone. JSON from MCP or web_fetch: add path (object keys). Web text: use web_fetch with find set to an exact stable label and add the whole unique line with {value} in place of the number and decimal "." or ",".',
   properties: {
     tool: { type: "string", minLength: 1, maxLength: 64 },
     path: { type: "array", maxItems: 8, items: { type: "string", minLength: 1, maxLength: 100 } },
@@ -60,6 +60,8 @@ function lineNumber(text: string, field: Extract<Field, { kind: "text" }>): numb
   const parts = spaces(field.line).split("{value}");
   const [left, right] = parts;
   if (parts.length !== 2 || !left || right === undefined || !/\p{L}/u.test(left + right)) return null;
+  // The slot must include the whole number. A literal digit or sign could make a different price look valid.
+  if (/[\d.,+−-]$/.test(left) || /^[\d.,+−-]/.test(right)) return null;
   const lines = text
     .split("\n")
     .map(spaces)
@@ -89,7 +91,7 @@ export function readNumber(
   }
   let text = output.content;
   if (kind === "web") {
-    if (typeof input.url !== "string" || !input.url.startsWith("https://") || input.offset || input.find) return null;
+    if (typeof input.url !== "string" || !input.url.startsWith("https://") || input.offset) return null;
     // The URL guard follows redirects on ordinary reads. Never follow a change of source silently on a recipe.
     if (
       !URL.canParse(input.url) ||
@@ -100,6 +102,12 @@ export function readNumber(
       return null;
     const header = `Page: ${output.data.url}\n`;
     if (!text.startsWith(header)) return null;
+    if (input.find) {
+      const line = output.data.widgetLine;
+      return field.kind === "text" && typeof line === "string" && text.includes(spaces(line))
+        ? lineNumber(line, field)
+        : null;
+    }
     text = text.slice(header.length);
     if (field.kind === "text") return lineNumber(text, field);
   }

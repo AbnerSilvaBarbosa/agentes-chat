@@ -224,6 +224,19 @@ function pageExcerpt(text: string, offset: number, find: string): string {
   return `${from}${shown}${rest}`;
 }
 
+/**
+ * A search excerpt can be fuzzy, cut off, or show the same line twice. For a widget, keep the one short line
+ * containing the literal label, if it is unique in the entire source. The normal text still goes to the agent.
+ */
+function uniquePageLine(text: string, label: string): string | null {
+  const at = text.indexOf(label);
+  if (at < 0 || text.indexOf(label, at + 1) >= 0 || label.includes("\n")) return null;
+  const start = text.lastIndexOf("\n", at) + 1;
+  const end = text.indexOf("\n", at);
+  const line = text.slice(start, end < 0 ? text.length : end).trim();
+  return line.length <= 240 ? line : null;
+}
+
 const LETTER_BEFORE = "(?<![\\p{L}\\p{N}])";
 const LETTER_AFTER = "(?![\\p{L}\\p{N}])";
 /** `words` one after the other, as whole words: "pro" never matches inside "process". */
@@ -518,13 +531,15 @@ export function createWebToolSource(deps: WebToolDeps = {}): ToolSource {
         // ponytail: bounded by count, not size (8 pages of at most 2 MB of text); weigh by length if memory matters.
         for (const old of recentPages.keys()) if (recentPages.size > RECENT_PAGES) recentPages.delete(old);
       }
+      const line = ctx.background && find && !offset && !page.partial ? uniquePageLine(page.text, find) : null;
       return {
         content: `Page: ${page.url}\n${pageExcerpt(page.text, offset, find)}`,
         data: {
           url: page.url,
           status: page.status,
           urls: [asked, page.url],
-          ...(page.partial ? { partial: true } : {}),
+          ...(page.partial || (!find && page.text.length > MAX_PAGE_CHARS) ? { partial: true } : {}),
+          ...(line ? { widgetLine: line } : {}),
         },
       };
     },
@@ -583,7 +598,7 @@ export function createWebToolSource(deps: WebToolDeps = {}): ToolSource {
         status: res.status,
         url: at.toString(),
         text: text.trim() || "(the page is empty)",
-        partial: text.length > MAX_PAGE_CHARS || Buffer.byteLength(body) >= MAX_BYTES,
+        partial: Buffer.byteLength(body) >= MAX_BYTES,
       };
     }
   }

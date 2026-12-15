@@ -70,6 +70,13 @@ describe("one repeatable field of a widget read", () => {
       expect(readNumber("web", { url }, { ...page(body), data: { ...page(body).data, ...change } }, price)).toBeNull();
     }
     expect(readNumber("web", { url, find: "Pro" }, page(body), price)).toBeNull();
+    for (const [line, amount, partial] of [
+      ["R$ 1{value}", "123", 23],
+      ["R$ {value},50", "123,50", 123],
+      ["R$ -{value}", "-30", 30],
+    ] as const) {
+      expect(verifiedField("web", { url }, page(`R$ ${amount}`), { ...web, line }, partial)).toBeNull();
+    }
     expect(
       readNumber("web", { url }, page("Pro (monthly): USD 1,250.99 per month"), {
         kind: "text",
