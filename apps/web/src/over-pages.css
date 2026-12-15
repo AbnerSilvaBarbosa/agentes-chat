@@ -16,7 +16,7 @@
  * zoomed-in one). `.shell__main` in each selector: it outranks the pages' own rules for these boxes.
  */
 @media (min-width: 941px) and (min-height: 560px) {
-  .shell__main:has(.page-split) {
+  .shell__main[data-has-split] {
     display: flex;
     flex-direction: column;
     overflow: hidden auto;
@@ -24,22 +24,22 @@
        measures the work area. */
     container-type: size;
   }
-  .shell__main > :is(:has(.page-split), .page-split) {
+  .shell__main > :is([data-has-split], .page-split) {
     flex: 1 1 auto;
     width: 100%;
     min-height: 0;
     padding-bottom: 0;
   }
-  .shell__main :has(.page-split) {
+  .shell__main [data-has-split] {
     display: flex;
     flex-direction: column;
     align-items: stretch;
     min-height: 0;
   }
-  .shell__main :has(.page-split) > * {
+  .shell__main [data-has-split] > * {
     flex-shrink: 0;
   }
-  .shell__main :has(.page-split) > :is(:has(.page-split), .page-split) {
+  .shell__main [data-has-split] > :is([data-has-split], .page-split) {
     flex: 1 1 auto;
   }
   /* The columns reach the work area's foot; a list under the split (Aprovações' missions) keeps the page's room

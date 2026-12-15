@@ -34,3 +34,21 @@ export function watchSheets(pages: HTMLDivElement | null) {
   sync();
   return () => watch.disconnect();
 }
+
+/**
+ * Each split ends its page. Pass the work area's height down just that chain (over-pages.css).
+ * A descendant :has(.page-split) would check every wrapper in every page, including message lists.
+ */
+export function fitSplit(split: HTMLDivElement | null) {
+  const main = split?.closest(".shell__main");
+  if (!split || !main) return;
+  const chain: HTMLElement[] = [];
+  for (let node = split.parentElement; node; node = node.parentElement) {
+    node.dataset.hasSplit = "";
+    chain.push(node);
+    if (node === main) break;
+  }
+  return () => {
+    for (const node of chain) delete node.dataset.hasSplit;
+  };
+}
