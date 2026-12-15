@@ -58,6 +58,7 @@ import { notePlace } from "@/lib/return-to";
 import { rememberPlace, showWorkspace } from "@/lib/start";
 import { STORAGE_KEYS, storage } from "@/lib/storage";
 import { useWorkspaceAccent } from "@/lib/theme";
+import { watchSheets } from "@/lib/work-area";
 import { RealtimeProvider } from "@/realtime/context";
 
 /** A live file's own page (`org.$orgId.drive_.$fileId`): `/org/<org>/drive/<file>`. */
@@ -218,7 +219,7 @@ function OrgLayout() {
                                     <OutageNotices />
                                   </MorphRoom>
                                 )}
-                                <div className="shell__pages">
+                                <div ref={watchSheets} className="shell__pages">
                                   <ComputerDialogProvider>
                                     <DetailsHost>
                                       {/* An agent's "Who thinks" over a page with no conversation's panel (a no-AI notice). */}

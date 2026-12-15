@@ -4,3 +4,33 @@
  * short list.
  */
 export const workArea = () => document.querySelector(".shell__work");
+
+/**
+ * The docked column, its exit copy and the Code page change the sheet around them. Only watch the
+ * sheet's immediate children and Activity's visibility on these surfaces. A :has() on the sheet
+ * can make the engine reconsider the entire conversation on every new message.
+ */
+export function watchSheets(pages: HTMLDivElement | null) {
+  if (!pages) return;
+  const watch = new MutationObserver(sync);
+  function sync() {
+    if (!pages) return;
+    watch.disconnect();
+    watch.observe(pages, { childList: true });
+    let column = false;
+    let code = false;
+    for (const child of pages.children) {
+      if (!(child instanceof HTMLElement)) continue;
+      const side = child.classList.contains("members-side");
+      if (!side && !child.classList.contains("code-page")) continue;
+      watch.observe(child, { attributes: true, attributeFilter: ["style"] });
+      if (child.style.display === "none") continue;
+      if (side) column = true;
+      else code = true;
+    }
+    pages.toggleAttribute("data-side-column", column);
+    pages.toggleAttribute("data-code-page", code);
+  }
+  sync();
+  return () => watch.disconnect();
+}

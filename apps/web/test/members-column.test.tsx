@@ -62,11 +62,14 @@ describe("the members column", () => {
     widthIs(DESKTOP_QUERY);
     await open();
     expect(column()).toBeTruthy();
+    const pages = screen().getByRole("main").parentElement;
+    expect(pages?.hasAttribute("data-side-column")).toBe(true);
     expect(toggle().getAttribute("aria-pressed")).toBe("true");
     expect(toggle().getAttribute("title")).toBe("Esconder detalhes");
     expect(toggle().querySelectorAll(".ac-avatar")).toHaveLength(0);
     await act(async () => fireEvent.click(toggle()));
     expect(column()).toBeNull();
+    expect(pages?.hasAttribute("data-side-column")).toBe(false);
     expect(localStorage.getItem(COLUMN_KEY)).toBe("0");
     cleanup();
     await open();
@@ -115,6 +118,7 @@ describe("the members column", () => {
     await act(async () => fireEvent.click(toggle()));
     await act(async () => fireEvent.click(toggle()));
     expect(column()?.hasAttribute("data-entering")).toBe(true);
+    expect(column()?.nextElementSibling?.classList.contains("side-col-grip")).toBe(true);
   });
 
   test("a personal workspace starts it closed on a desktop; opening it is remembered (ADR 0159)", async () => {
