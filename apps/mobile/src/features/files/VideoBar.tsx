@@ -317,7 +317,12 @@ export function ControlsFade({
   }, [visible, shown]);
   const fade = useAnimatedStyle(() => ({ opacity: shown.value }));
   return (
-    <Animated.View pointerEvents={visible ? "box-none" : "none"} style={[style, fade]}>
+    <Animated.View
+      pointerEvents={visible ? "box-none" : "none"}
+      accessibilityElementsHidden={!visible}
+      importantForAccessibility={visible ? "auto" : "no-hide-descendants"}
+      style={[style, fade]}
+    >
       {children}
     </Animated.View>
   );

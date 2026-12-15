@@ -22,7 +22,7 @@ export interface VideoMoment {
 }
 
 /** What a tap on the picture does. */
-export type VideoTap = "show" | "play" | "pause" | "replay";
+export type VideoTap = "show" | "hide" | "play" | "pause" | "replay";
 
 /** The controls rest out of sight this long after the last touch, while it plays. */
 export const BAR_REST_MS = 3000;
@@ -40,10 +40,11 @@ export const END_SLACK_S = 0.5;
 export const SCRUB_TELL_MS = 120;
 
 /**
- * A tap on the picture. A touch can't hover, so on a playing video whose controls rest out of sight it brings them
- * back, and the next one pauses; a new or paused video plays, an ended one plays again from the start.
+ * The viewer's whole page toggles the bars just as a photo does. Playback has its own button, so a tap to clear
+ * the picture never pauses it or restarts a stopped video. A message's tile still plays in place on a tap.
  */
-export function videoTap(phase: VideoPhase, shown: boolean): VideoTap {
+export function videoTap(variant: VideoVariant, phase: VideoPhase, shown: boolean, reader: boolean): VideoTap {
+  if (variant === "viewer") return shown && !reader ? "hide" : "show";
   if (phase === "playing") return shown ? "pause" : "show";
   return phase === "ended" ? "replay" : "play";
 }

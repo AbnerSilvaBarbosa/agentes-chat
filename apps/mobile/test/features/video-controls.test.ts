@@ -29,13 +29,21 @@ import { playableNow, TILE_LINK_MS } from "../../src/features/lightbox/link";
 const src = (path: string) => readFileSync(join(import.meta.dir, "../../src", path), "utf8");
 
 describe("our video player's rules, the web's on a touch screen", () => {
-  test("a tap on a playing video brings its controls back first, the next one pauses", () => {
-    expect(videoTap("playing", false)).toBe("show");
-    expect(videoTap("playing", true)).toBe("pause");
+  test("a tap in the viewer toggles the bars without changing playback, even at the end", () => {
+    for (const phase of ["idle", "playing", "paused", "ended"] as const) {
+      expect(videoTap("viewer", phase, true, false)).toBe("hide");
+      expect(videoTap("viewer", phase, false, false)).toBe("show");
+      expect(videoTap("viewer", phase, true, true)).toBe("show");
+    }
+  });
+
+  test("a tap on a playing tile brings its controls back first, the next one pauses", () => {
+    expect(videoTap("tile", "playing", false, false)).toBe("show");
+    expect(videoTap("tile", "playing", true, false)).toBe("pause");
     // A new or paused video plays at once; an ended one plays again from the start.
-    expect(videoTap("idle", false)).toBe("play");
-    expect(videoTap("paused", true)).toBe("play");
-    expect(videoTap("ended", true)).toBe("replay");
+    expect(videoTap("tile", "idle", false, false)).toBe("play");
+    expect(videoTap("tile", "paused", true, false)).toBe("play");
+    expect(videoTap("tile", "ended", true, false)).toBe("replay");
   });
 
   test("the controls rest out of sight only while it plays, never under a finger or with a screen reader on", () => {
@@ -190,7 +198,7 @@ describe("our video player in the app", () => {
     expect(bar).toContain('accessibilityRole="adjustable"');
   });
 
-  test("the controls come only with a tap, and a video playing on its own is known to play", () => {
+  test("a video playing on its own is known to play", () => {
     const player = src("features/files/VideoPlayer.tsx");
     // A play from the player's setup reported before the listeners were on: the phase stayed new while it played, so
     // its controls never rested and a tap never paused it. It starts in an effect after them.
@@ -199,10 +207,6 @@ describe("our video player in the app", () => {
     const started = player.indexOf("    if (!first.play) return;");
     expect(listened).toBeGreaterThan(0);
     expect(started).toBeGreaterThan(listened);
-    expect(player).toContain("const [ownShown, setOwnShown] = useState(false);");
-    // Nothing brings them by itself but a screen reader: paused or ended, they stay only if a tap had brought them.
-    expect(player).toContain("if (reader) setShowing(true);");
-    expect(player).not.toContain('if (phase !== "playing" || reader) setShowing(true);');
   });
 
   test("the first page and the next page both offer controls, even after a video rested", () => {

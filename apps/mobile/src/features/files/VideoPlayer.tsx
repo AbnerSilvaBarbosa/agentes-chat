@@ -596,8 +596,8 @@ function LiveVideo({
   // Playing once (its sound running): the cover goes a moment later at the latest.
   const [played, setPlayed] = useState(false);
   const [holding, setHolding] = useState(false);
-  // Out of sight until a tap asks for them: a video starts with the picture alone.
-  const [ownShown, setOwnShown] = useState(false);
+  // Show the controls on entry. Only a playing video can put them to rest automatically.
+  const [ownShown, setOwnShown] = useState(true);
   const showing = shown ?? ownShown;
   const showingNow = useRef(showing);
   showingNow.current = showing;
@@ -708,12 +708,10 @@ function LiveVideo({
     if (status === "error") onFailed();
   });
   // It starts once the listeners above are on: a play from the player's setup reported before they were, and the
-  // video played while its phase stayed new (its controls never resting, a tap never pausing it). Starting on its own,
-  // the picture shows alone (the viewer's bars too); a tap brings the controls.
+  // video played while its phase stayed new and the controls never rested.
   // biome-ignore lint/correctness/useExhaustiveDependencies: once, for the player it made
   useEffect(() => {
     if (!first.play) return;
-    if (!reader) setShowing(false);
     try {
       player.play();
     } catch {
@@ -731,10 +729,11 @@ function LiveVideo({
     const timer = setTimeout(() => setShowing(false), BAR_REST_MS);
     return () => clearTimeout(timer);
   }, [rests, showing, setShowing, touches, restTick]);
-  // Read aloud, they stay wherever they are. Otherwise only a tap brings them (paused or ended, they stay once there).
+  // An interruption or the end may arrive with the bars hidden. Show how to resume or replay, then let a tap
+  // clear the picture again. Screen readers keep the controls throughout.
   useEffect(() => {
-    if (reader) setShowing(true);
-  }, [reader, setShowing]);
+    if (reader || phase === "paused" || phase === "ended") setShowing(true);
+  }, [phase, reader, setShowing]);
   // Gone (another page, the viewer closing), the viewer's bars come back, and its pages move again.
   useEffect(
     () => () => {
@@ -812,8 +811,9 @@ function LiveVideo({
     if (!now) wake();
   };
   const onPicture = () => {
-    const what = videoTap(phaseNow.current, showingNow.current);
+    const what = videoTap(variant, phaseNow.current, showingNow.current, reader);
     if (what === "show") wake();
+    else if (what === "hide") setShowing(false);
     else if (what === "pause") pause();
     else if (what === "replay") replay();
     else play();
