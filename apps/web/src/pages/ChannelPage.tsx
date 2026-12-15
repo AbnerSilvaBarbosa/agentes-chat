@@ -700,6 +700,14 @@ function highlightMessage(scroller: HTMLElement | null, messageId: string) {
 }
 
 /**
+ * With requests over the composer, the box the dock pulls up over the tray's last corner (request-dock.css). A data
+ * attribute, no class of its own: the composer keeps being named by the conversation's own box.
+ */
+function DockedField({ on, children }: { on: boolean; children: ReactNode }) {
+  return on ? <div data-docked-field="">{children}</div> : children;
+}
+
+/**
  * The composer with its text (`DraftStore`): a key typed draws this box and what depends on the text (the hint to
  * finish a handed task, the too-long notice, the send button's hold), never the conversation around it.
  */
@@ -3621,135 +3629,136 @@ function ChannelView({
                                   onQuote={(text, messageId) => actions.quote?.(text, { kind: "message", messageId })}
                                 />
                               )}
-                              <DraftComposer
-                                className="channel__field"
-                                draft={draft}
-                                handed={handed}
-                                uploading={uploading}
-                                finishingHint={
-                                  <div className="composer-quote" role="note">
-                                    <Icon name="edit" size={16} />
-                                    <span className="composer-quote__who">{t("teamPlan.firstTask.finish")}</span>
-                                  </div>
-                                }
-                                longNotice={(text) => (
-                                  <LongDraftNotice
-                                    length={text.trim().length}
-                                    onAsFile={
-                                      chrome?.locked || files.length >= MAX_ATTACHMENTS ? undefined : draftAsFile
-                                    }
-                                  />
-                                )}
-                                onTyped={(v) => {
-                                  if (v.trim()) sendTyping(v);
-                                }}
-                                onFocus={() => sendIntent("focus")}
-                                header={
-                                  quote ? (
-                                    <>
-                                      <QuoteBar
-                                        name={dir.authorName(quote.author, quote.meta)}
-                                        onCancel={() => {
-                                          setQuote(null);
-                                          composer.current?.focus();
-                                        }}
-                                      />
-                                      {aboutBar}
-                                    </>
-                                  ) : (
-                                    aboutBar
-                                  )
-                                }
-                                attachments={
-                                  files.length > 0
-                                    ? files.map((f) => (
-                                        <ComposerFile
-                                          key={f.key}
-                                          name={f.name}
-                                          icon={f.icon}
-                                          preview={f.preview}
-                                          detail={formatBytes(i18n.language, f.size)}
-                                          status={f.status}
-                                          progress={f.progress}
-                                          statusLabel={
-                                            f.status === "uploading"
-                                              ? t("channel.uploading")
-                                              : f.status === "failed"
-                                                ? t("channel.uploadFailed")
-                                                : undefined
-                                          }
-                                          removeLabel={t("channel.removeFile", { name: f.name })}
-                                          onRemove={() => dropFiles((x) => x.key !== f.key)}
+                              <DockedField on={dockOn}>
+                                <DraftComposer
+                                  draft={draft}
+                                  handed={handed}
+                                  uploading={uploading}
+                                  finishingHint={
+                                    <div className="composer-quote" role="note">
+                                      <Icon name="edit" size={16} />
+                                      <span className="composer-quote__who">{t("teamPlan.firstTask.finish")}</span>
+                                    </div>
+                                  }
+                                  longNotice={(text) => (
+                                    <LongDraftNotice
+                                      length={text.trim().length}
+                                      onAsFile={
+                                        chrome?.locked || files.length >= MAX_ATTACHMENTS ? undefined : draftAsFile
+                                      }
+                                    />
+                                  )}
+                                  onTyped={(v) => {
+                                    if (v.trim()) sendTyping(v);
+                                  }}
+                                  onFocus={() => sendIntent("focus")}
+                                  header={
+                                    quote ? (
+                                      <>
+                                        <QuoteBar
+                                          name={dir.authorName(quote.author, quote.meta)}
+                                          onCancel={() => {
+                                            setQuote(null);
+                                            composer.current?.focus();
+                                          }}
                                         />
-                                      ))
-                                    : undefined
-                                }
-                                onFiles={canAttach ? addFiles : undefined}
-                                canSendEmpty={attached.length > 0}
-                                format={formatLabels}
-                                emoji={mediaTabs ? { ...emojiLabels, button: mediaTabs.button } : emojiLabels}
-                                pickerTabs={mediaTabs?.tabs}
-                                pickerLabels={mediaTabs?.labels}
-                                id={`composer-${thread?.id ?? channel.id}`}
-                                textareaRef={composer}
-                                keepsEsc={Boolean(stopTarget) && !chrome?.panel}
-                                onSend={onSend}
-                                working={chrome?.locked ? null : working}
-                                agentBusy={Boolean(busyTarget)}
-                                voice={voice}
-                                disabled={Boolean(chrome?.locked)}
-                                label={
-                                  chrome?.composerLabel ??
-                                  (composerTarget
-                                    ? t("channel.composerDm", { name: composerTarget })
-                                    : t("channel.composerLabel", { channel: channel.name }))
-                                }
-                                placeholder={
-                                  // Who or where, alone: the @ menu teaches itself when the person types @.
-                                  chrome?.composerLabel ??
-                                  (composerTarget
-                                    ? t("channel.composerDm", { name: composerTarget })
-                                    : t("channel.composerLabel", { channel: channel.name }))
-                                }
-                                sendLabel={t("channel.send")}
-                                sendText={t("channel.send")}
-                                attachLabel={t("channel.attach")}
-                                add={{
-                                  button: t("composer.add.button"),
-                                  tip: addTip,
-                                  mention: t("composer.add.mention"),
-                                }}
-                                pills={composerPills}
-                                links={{
-                                  listLabel: t("wiki.editor.suggest"),
-                                  search: (q) =>
-                                    (wikiPages.data ?? [])
-                                      .filter((p) => p.title.toLowerCase().includes(q.trim().toLowerCase()))
-                                      .slice(0, 8)
-                                      .map((p) => ({
-                                        key: `wiki:${p.slug}`,
-                                        insert: p.title,
-                                        label: p.title,
-                                        description: p.folder || undefined,
-                                        leading: <Icon name="book" size={16} />,
-                                      })),
-                                }}
-                                commands={
-                                  commands.length > 0
-                                    ? { listLabel: t("composer.commands"), list: commands }
-                                    : undefined
-                                }
-                                channels={{ search: channelSearch, listLabel: t("channelRefs.list") }}
-                                mentions={{
-                                  search: mentionSearch,
-                                  listLabel: t("mentions.list"),
-                                  onPick: (item) => {
-                                    if (item.key.startsWith("agent:")) sendIntent("mention", item.key.slice(6));
-                                    // Only a channel's list carries the note (a DM takes no new member).
-                                    if (item.note && item.key.startsWith("agent:")) setOffer(item.key.slice(6));
-                                  },
-                                }}
-                              />
+                                        {aboutBar}
+                                      </>
+                                    ) : (
+                                      aboutBar
+                                    )
+                                  }
+                                  attachments={
+                                    files.length > 0
+                                      ? files.map((f) => (
+                                          <ComposerFile
+                                            key={f.key}
+                                            name={f.name}
+                                            icon={f.icon}
+                                            preview={f.preview}
+                                            detail={formatBytes(i18n.language, f.size)}
+                                            status={f.status}
+                                            progress={f.progress}
+                                            statusLabel={
+                                              f.status === "uploading"
+                                                ? t("channel.uploading")
+                                                : f.status === "failed"
+                                                  ? t("channel.uploadFailed")
+                                                  : undefined
+                                            }
+                                            removeLabel={t("channel.removeFile", { name: f.name })}
+                                            onRemove={() => dropFiles((x) => x.key !== f.key)}
+                                          />
+                                        ))
+                                      : undefined
+                                  }
+                                  onFiles={canAttach ? addFiles : undefined}
+                                  canSendEmpty={attached.length > 0}
+                                  format={formatLabels}
+                                  emoji={mediaTabs ? { ...emojiLabels, button: mediaTabs.button } : emojiLabels}
+                                  pickerTabs={mediaTabs?.tabs}
+                                  pickerLabels={mediaTabs?.labels}
+                                  id={`composer-${thread?.id ?? channel.id}`}
+                                  textareaRef={composer}
+                                  keepsEsc={Boolean(stopTarget) && !chrome?.panel}
+                                  onSend={onSend}
+                                  working={chrome?.locked ? null : working}
+                                  agentBusy={Boolean(busyTarget)}
+                                  voice={voice}
+                                  disabled={Boolean(chrome?.locked)}
+                                  label={
+                                    chrome?.composerLabel ??
+                                    (composerTarget
+                                      ? t("channel.composerDm", { name: composerTarget })
+                                      : t("channel.composerLabel", { channel: channel.name }))
+                                  }
+                                  placeholder={
+                                    // Who or where, alone: the @ menu teaches itself when the person types @.
+                                    chrome?.composerLabel ??
+                                    (composerTarget
+                                      ? t("channel.composerDm", { name: composerTarget })
+                                      : t("channel.composerLabel", { channel: channel.name }))
+                                  }
+                                  sendLabel={t("channel.send")}
+                                  sendText={t("channel.send")}
+                                  attachLabel={t("channel.attach")}
+                                  add={{
+                                    button: t("composer.add.button"),
+                                    tip: addTip,
+                                    mention: t("composer.add.mention"),
+                                  }}
+                                  pills={composerPills}
+                                  links={{
+                                    listLabel: t("wiki.editor.suggest"),
+                                    search: (q) =>
+                                      (wikiPages.data ?? [])
+                                        .filter((p) => p.title.toLowerCase().includes(q.trim().toLowerCase()))
+                                        .slice(0, 8)
+                                        .map((p) => ({
+                                          key: `wiki:${p.slug}`,
+                                          insert: p.title,
+                                          label: p.title,
+                                          description: p.folder || undefined,
+                                          leading: <Icon name="book" size={16} />,
+                                        })),
+                                  }}
+                                  commands={
+                                    commands.length > 0
+                                      ? { listLabel: t("composer.commands"), list: commands }
+                                      : undefined
+                                  }
+                                  channels={{ search: channelSearch, listLabel: t("channelRefs.list") }}
+                                  mentions={{
+                                    search: mentionSearch,
+                                    listLabel: t("mentions.list"),
+                                    onPick: (item) => {
+                                      if (item.key.startsWith("agent:")) sendIntent("mention", item.key.slice(6));
+                                      // Only a channel's list carries the note (a DM takes no new member).
+                                      if (item.note && item.key.startsWith("agent:")) setOffer(item.key.slice(6));
+                                    },
+                                  }}
+                                />
+                              </DockedField>
                               {offer && (
                                 <AddToChannelOffer
                                   channelId={channel.id}
