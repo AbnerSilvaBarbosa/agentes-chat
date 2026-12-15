@@ -293,21 +293,20 @@ html:not([data-pointer]) .side-row--press:focus-visible {
     background: none;
     box-shadow: none;
   }
-  .shell__work > .shell__pages[data-side-column] > .shell__main,
-  .shell__work > .shell__pages > .members-side {
-    border-radius: var(--radius-section) var(--radius-section) var(--radius-section) 4px;
+  /* Give both sheets their outer edge together, once their parent has stopped clipping it. */
+  .shell__work > .shell__pages[data-side-column] > :is(.shell__main, .members-side) {
     box-shadow: 0 0 0 1px var(--line);
   }
   .shell__work > .shell__pages[data-side-column] > .shell__main {
     border-radius: var(--radius-section) var(--radius-section) 4px var(--radius-section);
   }
-  [data-theme="light"] .shell__work > .shell__pages[data-side-column] > .shell__main,
-  [data-theme="light"] .shell__work > .shell__pages > .members-side {
+  [data-theme="light"] .shell__work > .shell__pages[data-side-column] > :is(.shell__main, .members-side) {
     box-shadow:
       0 0 0 1px var(--line),
       0 1px 3px rgba(9, 20, 34, 0.05);
   }
   .shell__work > .shell__pages > .members-side {
+    border-radius: var(--radius-section) var(--radius-section) var(--radius-section) 4px;
     margin-left: var(--space-2);
     --bg: var(--pane);
     --surface: var(--pane);
