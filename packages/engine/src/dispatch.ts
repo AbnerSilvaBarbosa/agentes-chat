@@ -224,7 +224,7 @@ export async function startOrJoinRun(
         // An agent's message keeps its depth: the run's replies carry its hop, so the hop limit still holds.
         await tx
           .update(agentRuns)
-          .set({ hop: sql`greatest(${agentRuns.hop}, ${message.hop + 1})` })
+          .set({ hop: sql`greatest(${agentRuns.hop}, ${wakeHop(message, agentId)})` })
           .where(eq(agentRuns.id, run.id));
       }
       // A person's message the router or a hand-on brought here (no steering after it): a person waits on it now.
@@ -272,8 +272,7 @@ export async function startOrJoinRun(
       triggerMessageId: message.id,
       replyInThread: place?.replyInThread ?? repliesInThreadSql(message.channelId, message.threadId, message.meta),
       trigger,
-      // A timer the agent set for itself goes on at the depth of the run that set it: no other agent woke it.
-      hop: options.granted ? 1 : isSelfWake(message, agentId) ? Math.max(1, message.hop) : message.hop + 1,
+      hop: options.granted ? 1 : wakeHop(message, agentId),
       stretchId: options.granted ?? stretchOf(message),
       ...(options.background ? { background: true } : {}),
     })
@@ -524,6 +523,14 @@ export async function reportMentionReplies(
   if (!last) return null;
   return dispatchMentions(db, { orgId, messageId: last.id }, { ...options, onlyAgentIds: [input.agentId] });
 }
+
+/**
+ * The depth of a run `message` starts for `agentId`: one deeper, but a timer the agent set for itself (its follow-up)
+ * goes on at the depth of the run that set it, since no other agent woke it. Never hop 1: the executor reads hop 1 as
+ * a person waiting on the turn (their reserved computer slot, ahead of other turns), and nobody waits on a timer.
+ */
+const wakeHop = (message: Parameters<typeof isSelfWake>[0] & { hop: number }, agentId: string) =>
+  isSelfWake(message, agentId) ? Math.max(2, message.hop) : message.hop + 1;
 
 const byPerson = async (tx: Executor, message: Pick<Message, "id" | "orgId">) => {
   const [row] = await tx

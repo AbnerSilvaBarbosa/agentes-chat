@@ -404,8 +404,8 @@ test("follow-up wakes in a row all run, and the last one still acts for Ana 30 l
   expect(runs.every((r) => r.status === "done")).toBe(true);
   const last = runs.at(-1);
   if (!last) throw new Error("no run");
-  // Each wake goes on at the depth of the run that set it: no other agent woke it.
-  expect(runs.every((r) => r.hop === 1)).toBe(true);
+  // Each wake goes on one past the person's turn and no deeper: no other agent woke it, and no person waits on it.
+  expect(runs.map((r) => r.hop)).toEqual([1, ...Array(30).fill(2)]);
   expect(await runAuthority(f.db, last)).toEqual({ kind: "person", personId: f.owner.id });
   expect(await cardsOf(f)).toEqual([]);
   await expectStretched(f);

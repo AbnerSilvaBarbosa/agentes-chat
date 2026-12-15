@@ -592,8 +592,9 @@ export async function continueStretch(
     });
     return { row, runs, started };
   });
-  if (!done) return { runs: [] };
+  // Already continued (from the card, or another inbox): the row still open is done too.
   await resolveNotifications(deps, message.orgId, { groupKey: stretchPausedGroup(card.stretchId) }).catch(() => 0);
+  if (!done) return { runs: [] };
   if (deps.pubsub) await publishMessageCreated(deps.pubsub, messageView(done.row));
   for (const run of done.runs) {
     await publishChannelEvent(deps.pubsub, {

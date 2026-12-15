@@ -126,7 +126,7 @@ export const SELF_REPORT_NOTICES: readonly NoticeKind[] = [
 
 /**
  * Notices that wake an agent on a timer it set itself (its follow-up). No other agent is in that loop: the run one
- * starts goes on at the depth of the run that set it (`startOrJoinRun`) and is no run agents started on their own in
+ * starts goes on at the depth of the run that set it, hop 2 at least (`wakeHop`) and is no run agents started on their own in
  * its stretch (`stretchStop`), whose run limit is there to stop agents waking each other. Its spend still counts.
  */
 export const SELF_WAKE_NOTICES: readonly NoticeKind[] = ["follow_up"];
