@@ -67,8 +67,7 @@
 
 /* A single line, including for long titles. The full words stay in the description and in the expanded view. */
 .ni__bar,
-.ni__pill,
-.ni__summary {
+.ni__pill {
   display: flex;
   align-items: center;
 }
@@ -102,27 +101,22 @@ html:not([data-pointer]) .ni:has(section:focus-visible) {
   background: var(--tray, var(--sunken));
   border-radius: 30%;
 }
+/* Let the sender and message share one ellipsis. On narrow screens the sender gets the available line first. */
 .ni__summary {
   flex: 1;
   min-width: 0;
-  gap: var(--space-2);
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  text-align: start;
   font-size: var(--text-md);
   line-height: 20px;
-}
-.ni__head,
-.ni__line {
-  display: block;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.ni__summary:has(.ni__line) .ni__head {
-  max-width: 70%;
-}
-.ni__line {
-  min-width: 0;
-  flex: 1;
   color: var(--ink2);
+}
+.ni__line::before {
+  content: "·";
+  margin-inline: var(--space-1);
+  color: var(--muted);
 }
 .ni__head,
 .ni__title {
