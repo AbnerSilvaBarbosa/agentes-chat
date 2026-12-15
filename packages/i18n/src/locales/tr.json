@@ -11045,6 +11045,13 @@
   },
   "calendar": {
     "title": "Takvim",
+    "create": "Oluştur",
+    "dayRoutines": "Günün rutinleri",
+    "todayRoutines": "Bugünün rutinleri",
+    "allRoutines": "Tüm rutinleri gör",
+    "seeDayRoutines": "Günün {{total}} rutinini gör",
+    "next30": "Önümüzdeki 30 gün",
+    "emptyDay": "Bu gün için plan yok.",
     "prev": {
       "day": "Önceki gün",
       "week": "Önceki hafta",

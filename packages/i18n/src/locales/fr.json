@@ -11516,6 +11516,13 @@
   },
   "calendar": {
     "title": "Agenda",
+    "create": "Créer",
+    "dayRoutines": "Routines du jour",
+    "todayRoutines": "Routines d’aujourd’hui",
+    "allRoutines": "Voir toutes les routines",
+    "seeDayRoutines": "Voir les {{total}} routines du jour",
+    "next30": "30 prochains jours",
+    "emptyDay": "Rien de prévu ce jour-là.",
     "prev": {
       "day": "Jour précédent",
       "week": "Semaine précédente",

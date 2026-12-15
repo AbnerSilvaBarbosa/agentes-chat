@@ -26879,6 +26879,27 @@
   "calendar.title": {
     "value": "Calendar"
   },
+  "calendar.create": {
+    "value": "Create"
+  },
+  "calendar.dayRoutines": {
+    "value": "Routines for the day"
+  },
+  "calendar.todayRoutines": {
+    "value": "Today’s routines"
+  },
+  "calendar.allRoutines": {
+    "value": "View all routines"
+  },
+  "calendar.seeDayRoutines": {
+    "value": "View all {{total}} for the day"
+  },
+  "calendar.next30": {
+    "value": "Next 30 days"
+  },
+  "calendar.emptyDay": {
+    "value": "Nothing scheduled for this day."
+  },
   "calendar.prev.day": {
     "value": "Previous day"
   },

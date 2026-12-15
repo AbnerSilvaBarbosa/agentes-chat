@@ -11544,6 +11544,13 @@
   },
   "calendar": {
     "title": "Calendario",
+    "create": "Crea",
+    "dayRoutines": "Routine del giorno",
+    "todayRoutines": "Routine di oggi",
+    "allRoutines": "Vedi tutte le routine",
+    "seeDayRoutines": "Vedi tutte le {{total}} routine del giorno",
+    "next30": "Prossimi 30 giorni",
+    "emptyDay": "Nessun impegno per questo giorno.",
     "prev": {
       "day": "Giorno precedente",
       "week": "Settimana precedente",

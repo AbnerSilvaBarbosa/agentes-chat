@@ -14,6 +14,7 @@ import {
   layoutDay,
   onDay,
   rangeLabel,
+  routinePreview,
   toItems,
   upcomingItems,
   viewDays,
@@ -40,6 +41,24 @@ const reminder = (key: string, start: Date): CalItem => ({
 });
 
 describe("calendar layout", () => {
+  test("a busy day shows three upcoming routines, with the full count, even when one runs every 15 minutes", () => {
+    const slots = Array.from({ length: 80 }, (_, i) => ({
+      routineId: String(i),
+      name: "Report",
+      agentId: "ada",
+      at: at(0, i * 15).toISOString(),
+      target: { type: "dm" as const },
+    }));
+    const repeated = slots.map((slot) => ({ ...slot, routineId: "0" }));
+    const result = (hour: number) => routinePreview([...slots, ...repeated], at(hour));
+    expect(result(12).total).toBe(80);
+    expect(result(12).preview.map((slot) => slot.at)).toEqual([at(12), at(12), at(12, 15)].map((d) => d.toISOString()));
+    expect(result(23).preview.map((slot) => slot.at)).toEqual(
+      [at(19, 30), at(19, 45), at(19, 45)].map((d) => d.toISOString()),
+    );
+    expect(routinePreview([], at(0))).toEqual({ total: 0, preview: [] });
+  });
+
   test("one forecast per routine, even with the same name, out of order or repeated throughout the day", () => {
     const slot = (routineId: string, hour: number) => ({
       routineId,

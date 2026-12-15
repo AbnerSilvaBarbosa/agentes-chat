@@ -134,13 +134,24 @@ export function rangeLabel(locale: string, view: CalendarView, days: Date[], foc
 export function dayRoutines(slots: CalendarRange["routines"], now: Date) {
   const instant = now.toISOString();
   const byId = new Map<string, (typeof slots)[number]>();
-  for (const slot of [...slots].sort((a, b) => a.at.localeCompare(b.at))) {
+  for (const slot of slots) {
     const { target, routineId } = slot;
     if (target.type === "widget" || (target.type === "conversation" && target.reminder)) continue;
     const previous = byId.get(routineId);
-    if (!previous || previous.at < instant) byId.set(routineId, slot);
+    if (!previous || (previous.at < instant ? slot.at > previous.at : slot.at >= instant && slot.at < previous.at)) {
+      byId.set(routineId, slot);
+    }
   }
   return [...byId.values()].sort((a, b) => a.at.localeCompare(b.at));
+}
+
+/** Keep the next three in sight. Towards the end of the day, fill the remaining places with the most recent. */
+export function routinePreview(slots: CalendarRange["routines"], now: Date) {
+  const sorted = dayRoutines(slots, now);
+  const instant = now.toISOString();
+  const next = sorted.findIndex((slot) => slot.at >= instant);
+  const start = Math.max(0, Math.min(next < 0 ? sorted.length : next, sorted.length - 3));
+  return { total: sorted.length, preview: sorted.slice(start, start + 3) };
 }
 
 /** Only events, reminders and due dates occupy the calendar. Routine forecasts stay separate (ADR 0053). */

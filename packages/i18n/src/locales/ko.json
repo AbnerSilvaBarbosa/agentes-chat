@@ -10645,6 +10645,13 @@
   },
   "calendar": {
     "title": "캘린더",
+    "create": "만들기",
+    "dayRoutines": "선택한 날의 루틴",
+    "todayRoutines": "오늘의 루틴",
+    "allRoutines": "모든 루틴 보기",
+    "seeDayRoutines": "이날의 루틴 {{total}}개 모두 보기",
+    "next30": "향후 30일",
+    "emptyDay": "이날은 일정이 없습니다.",
     "prev": {
       "day": "이전 날",
       "week": "이전 주",
