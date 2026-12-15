@@ -281,6 +281,7 @@ export {
   MessageVia,
 } from "./components/Message";
 export { stopPlayback } from "./components/media-playback";
+export { NightGround } from "./components/NightGround";
 export {
   type OptionLinkItem,
   OptionLinks,
