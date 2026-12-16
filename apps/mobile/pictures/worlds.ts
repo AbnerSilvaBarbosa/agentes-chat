@@ -1712,7 +1712,7 @@ export const WORLDS: Record<string, World> = {
   },
   "day-greeting": dayGreetingWorld,
   calls: callsWorld,
-  // On the stage, held while it reconnects: the room's members stay, and the header shows no clock that ticks.
+  // On the stage, connected: the clock reads six minutes from the start, drawn once for the picture.
   "call-stage": {
     ...callsWorld,
     state: (state) => {
@@ -1757,7 +1757,8 @@ export const WORLDS: Record<string, World> = {
         channelId: ENG_ID,
         me: "u:u-walter",
         startedAt: now - 6 * 60_000,
-        status: "reconnecting",
+        status: "connected",
+        droppedAt: null,
         end: null,
         members: [
           { identity: "u:u-walter", speaking: false, mic: true, camera: false, attributes: {} },

@@ -87,7 +87,7 @@ async function applyOne(deps: BridgeDeps, call: CallRow, event: VoiceEvent): Pro
           .from(callParticipants)
           .where(and(eq(callParticipants.callId, call.id), eq(callParticipants.userId, who.id)));
         if (!row || row.updatedAt > stamp) return false;
-        await personLeft(deps, call, who.id);
+        await personLeft(deps, call, who.id, "dropped");
         return false;
       }
       const joined = await db

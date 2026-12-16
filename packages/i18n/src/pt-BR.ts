@@ -27506,6 +27506,12 @@ export const ptBR = {
     stage: "A chamada",
     connecting: "Conectando",
     reconnecting: "Reconectando",
+    drop: {
+      title: "Reconectando…",
+      body: "Você volta para onde estava.",
+      lost: "Não foi possível reconectar",
+      lostBody: "A conexão não voltou em 2 minutos.",
+    },
     chip: {
       thinking: "Pensando",
     },

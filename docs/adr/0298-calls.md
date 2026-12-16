@@ -68,8 +68,10 @@ At the limit an agent stops speaking but keeps listening, taking notes and answe
 a call the right hand says so once in that conversation (`chat.body.call_voice_capped`, with the day voice comes
 back). Nothing shows usage before that.
 
-**Idle end.** A call ends at once with nobody in it, and with one person who said nothing for five minutes (their app
-asks "Still here?" a minute before). Two or more people stay connected in silence. The apps' activity pings
+**Idle end.** A call ends at once when its last person presses Leave, and with one person who said nothing for five
+minutes (their app asks "Still here?" a minute before). When the last person only dropped (the service reports them
+gone, they never pressed Leave), the call stays live for two minutes (`REJOIN_GRACE_MS`, the apps' own reconnect
+limit) so their app can rejoin it with a fresh token; the sweep ends it after that. Two or more people stay connected in silence. The apps' activity pings
 (`POST /calls/{id}/activity`, 4 a minute), the service's `activity` events and joins move `last_activity_at`. One
 `call.sweep` job a minute looks at every live call in one query; a call silent for 30 minutes whose room the service
 no longer has (`GET /v1/calls/{id}` answers 404) also ends.

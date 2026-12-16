@@ -26067,6 +26067,12 @@
     "stage": "Arama",
     "connecting": "Bağlanıyor",
     "reconnecting": "Yeniden bağlanıyor",
+    "drop": {
+      "title": "Yeniden bağlanılıyor…",
+      "body": "Kaldığınız yerden devam edeceksiniz.",
+      "lost": "Yeniden bağlanılamadı",
+      "lostBody": "Bağlantı 2 dakika içinde geri gelmedi."
+    },
     "chip": {
       "thinking": "Düşünüyor"
     },

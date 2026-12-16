@@ -25475,6 +25475,12 @@
     "stage": "Panggilan",
     "connecting": "Menghubungkan",
     "reconnecting": "Menghubungkan ulang",
+    "drop": {
+      "title": "Menyambungkan ulang…",
+      "body": "Anda akan kembali ke posisi semula.",
+      "lost": "Tidak bisa tersambung ulang",
+      "lostBody": "Koneksi tidak kembali dalam 2 menit."
+    },
     "chip": {
       "thinking": "Berpikir"
     },

@@ -26979,6 +26979,12 @@
     "stage": "L'appel",
     "connecting": "Connexion",
     "reconnecting": "Reconnexion",
+    "drop": {
+      "title": "Reconnexion…",
+      "body": "Vous reprendrez là où vous en étiez.",
+      "lost": "Impossible de se reconnecter",
+      "lostBody": "La connexion n'est pas revenue en 2 minutes."
+    },
     "chip": {
       "thinking": "Réfléchit"
     },

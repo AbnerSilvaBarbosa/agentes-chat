@@ -28163,6 +28163,13 @@ export const en = {
     stage: "The call",
     connecting: "Connecting",
     reconnecting: "Reconnecting",
+    /** This device's connection to the call dropped: it comes back by itself, then asks after 2 minutes. */
+    drop: {
+      title: "Reconnecting…",
+      body: "You'll rejoin where you left off.",
+      lost: "Couldn't reconnect",
+      lostBody: "The connection didn't come back in 2 minutes.",
+    },
     /** An agent's state on its tile. */
     chip: {
       thinking: "Thinking",

@@ -26829,6 +26829,12 @@
     "stage": "La llamada",
     "connecting": "Conectando",
     "reconnecting": "Reconectando",
+    "drop": {
+      "title": "Reconectando…",
+      "body": "Volverás a donde estabas.",
+      "lost": "No se pudo reconectar",
+      "lostBody": "La conexión no volvió en 2 minutos."
+    },
     "chip": {
       "thinking": "Pensando"
     },

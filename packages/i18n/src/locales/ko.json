@@ -25363,6 +25363,12 @@
     "stage": "통화",
     "connecting": "연결 중",
     "reconnecting": "다시 연결 중",
+    "drop": {
+      "title": "다시 연결하는 중…",
+      "body": "있던 곳으로 다시 돌아갑니다.",
+      "lost": "다시 연결하지 못했습니다",
+      "lostBody": "2분 안에 연결이 돌아오지 않았습니다."
+    },
     "chip": {
       "thinking": "생각 중"
     },

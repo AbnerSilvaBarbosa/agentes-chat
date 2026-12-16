@@ -26329,6 +26329,12 @@
     "stage": "Het gesprek",
     "connecting": "Verbinden",
     "reconnecting": "Opnieuw verbinden",
+    "drop": {
+      "title": "Opnieuw verbinden…",
+      "body": "Je komt terug waar je was.",
+      "lost": "Opnieuw verbinden is mislukt",
+      "lostBody": "De verbinding kwam niet terug binnen 2 minuten."
+    },
     "chip": {
       "thinking": "Denkt na"
     },

@@ -27702,6 +27702,12 @@
     "stage": "Rozmowa",
     "connecting": "Łączenie",
     "reconnecting": "Ponowne łączenie",
+    "drop": {
+      "title": "Ponowne łączenie…",
+      "body": "Wrócisz tam, gdzie skończyłeś.",
+      "lost": "Nie udało się połączyć ponownie",
+      "lostBody": "Połączenie nie wróciło w ciągu 2 minut."
+    },
     "chip": {
       "thinking": "Myśli"
     },
