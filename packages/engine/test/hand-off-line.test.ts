@@ -20,6 +20,7 @@ import {
   type MachineStatus,
   onConsultedRunFinished,
   openDm,
+  openTaskConversation,
   postPersonMessage,
   type ToolContext,
 } from "../src";
@@ -387,6 +388,29 @@ describe("where the trace goes, and what it carries", () => {
     const work = (await f.db.select().from(schema.agentWorks)).find((w) => w.agentId === a.id);
     expect(work).toMatchObject({ how: "handed", channelId: dm.id });
     expect(await traces()).toEqual([]);
+  });
+
+  test("handed off from a task's conversation the person wrote in: its trace opens the exchange", async () => {
+    f = await setup({ askAgent: true });
+    const deps = { db: f.db, pubsub: f.pubsub };
+    const a = await ada();
+    const dm = await openDm(f.db, f.owner.id, f.org.id, { agentId: a.id });
+    const made = await createIssue(deps, { type: "person", userId: f.owner.id }, f.org.id, {
+      title: "Relatório de vendas",
+      audience: { mode: "people", userIds: [f.owner.id] },
+    });
+    const task = await openTaskConversation(f.db, { type: "person", userId: f.owner.id }, f.org.id, made.id);
+    const dev = await devRun(task.channelId, "@dev pede pra Ada o relatório de vendas de outubro");
+    await tell(dev, "@ada", "Faz o relatório de vendas de outubro.");
+    const [row] = await traces();
+    expect(row?.message.channelId).toBe(dm.id);
+    const id = row?.refs.consultationId ?? "";
+    const opened = await handedConversation(f.db, f.org.id, dm.id, id, f.owner.id);
+    expect(opened?.consultation).toMatchObject({ id, consultedAgentId: a.id });
+    expect(opened?.messages.map((m) => m.body)).toContain("Faz o relatório de vendas de outubro.");
+    // Someone the task isn't shared with.
+    const bia = await addMember(f.db, f.org.id, "member", "bia");
+    expect(await handedConversation(f.db, f.org.id, dm.id, id, bia.id)).toBeNull();
   });
 
   test("a note relaying what its run read outside: its trace is marked", async () => {

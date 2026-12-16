@@ -20879,6 +20879,7 @@
       "talk": "Praat met {{name}}",
       "talk_female": "Praat met {{name}}",
       "missing": "Dit gesprek is er niet meer.",
+      "missingWhy": "Het is verwijderd, of je ziet niet meer waar het gevraagd is.",
       "helping": "helpt {{name}}",
       "helping_female": "helpt {{name}}",
       "see": "Gesprek bekijken",

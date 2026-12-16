@@ -3642,7 +3642,8 @@ const TRACE_FOLD_MS = 24 * 60 * 60_000;
 
 /**
  * Where the person behind a hand-off asked: the asking run's conversation, or up its chain from where a run answers
- * hand-offs (`answersHandOffs`), as handed work reports there (`consultationOrigin`).
+ * hand-offs (`answersHandOffs`), as handed work reports there (`consultationOrigin`). A task's conversation with
+ * nothing up its chain (a person wrote there, a follow-up woke its agent) is itself where they asked.
  */
 async function handOffAskedIn(db: Executor, orgId: string, askerRunId: string) {
   const [asker] = await db
@@ -3651,9 +3652,9 @@ async function handOffAskedIn(db: Executor, orgId: string, askerRunId: string) {
     .innerJoin(channels, eq(channels.id, agentRuns.channelId))
     .where(and(eq(agentRuns.orgId, orgId), eq(agentRuns.id, askerRunId)));
   if (!asker) return null;
-  return answersHandOffs(asker)
-    ? ((await consultationOrigin(db, orgId, askerRunId))?.channelId ?? null)
-    : asker.channelId;
+  if (!answersHandOffs(asker)) return asker.channelId;
+  const origin = (await consultationOrigin(db, orgId, askerRunId))?.channelId;
+  return origin ?? (asker.kind === "task" ? asker.channelId : null);
 }
 
 /**

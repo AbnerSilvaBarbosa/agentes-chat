@@ -22288,6 +22288,8 @@ export const en = {
       steer: "To change course, talk to {{name}}.",
       talk: "Talk to {{name}}",
       missing: "This conversation is no longer here.",
+      /** Under it: why (the server answers the same for both, so neither is told apart). */
+      missingWhy: "It was deleted, or you no longer see where it was asked.",
       /** On a card the consulted agent posted where the person asked. */
       helping: "helping {{name}}",
       see: "See conversation",

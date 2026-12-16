@@ -21774,6 +21774,8 @@ export const ptBR = {
       talk: "Falar com o {{name}}",
       talk_female: "Falar com a {{name}}",
       missing: "Essa conversa não está mais aqui.",
+      /** Under it: why (the server answers the same for both, so neither is told apart). */
+      missingWhy: "Foi apagada, ou você não vê mais onde ela foi pedida.",
       /** On a card the consulted agent posted where the person asked. */
       helping: "ajudando o {{name}}",
       helping_female: "ajudando a {{name}}",

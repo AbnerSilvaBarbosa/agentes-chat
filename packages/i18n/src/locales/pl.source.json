@@ -50848,6 +50848,9 @@
   "chat.consultPanel.missing": {
     "value": "This conversation is no longer here."
   },
+  "chat.consultPanel.missingWhy": {
+    "value": "It was deleted, or you no longer see where it was asked."
+  },
   "chat.consultPanel.helping": {
     "value": "helping {{name}}"
   },

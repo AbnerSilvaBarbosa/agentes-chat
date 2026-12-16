@@ -21366,6 +21366,7 @@
       "steer": "Para cambiar el rumbo, habla con {{name}}.",
       "talk": "Hablar con {{name}}",
       "missing": "Esta conversación ya no está aquí.",
+      "missingWhy": "Se eliminó, o ya no ves dónde se pidió.",
       "helping": "ayudando a {{name}}",
       "see": "Ver conversación",
       "whole": "Ver la conversación completa",

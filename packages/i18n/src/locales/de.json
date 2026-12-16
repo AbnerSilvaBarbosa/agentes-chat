@@ -20808,6 +20808,7 @@
       "steer": "Um die Richtung zu ändern, sprich mit {{name}}.",
       "talk": "Mit {{name}} sprechen",
       "missing": "Diese Unterhaltung ist nicht mehr da.",
+      "missingWhy": "Sie wurde gelöscht, oder du siehst nicht mehr, wo sie angefragt wurde.",
       "helping": "hilft {{name}}",
       "see": "Unterhaltung ansehen",
       "whole": "Ganze Unterhaltung ansehen",

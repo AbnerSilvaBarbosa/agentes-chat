@@ -20189,6 +20189,7 @@
       "talk": "和 {{name}} 对话",
       "talk_female": "和 {{name}} 对话",
       "missing": "这段对话已不在这里。",
+      "missingWhy": "它已被删除，或者你已无法查看它被提出的地方。",
       "helping": "正在协助 {{name}}",
       "helping_female": "正在协助 {{name}}",
       "see": "查看对话",

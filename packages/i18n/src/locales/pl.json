@@ -22118,6 +22118,7 @@
       "talk": "Porozmawiaj z {{name}}",
       "talk_female": "Porozmawiaj z {{name}}",
       "missing": "Tej rozmowy już tu nie ma.",
+      "missingWhy": "Została usunięta albo nie widzisz już miejsca, w którym o nią poproszono.",
       "helping": "pomaga agentowi {{name}}",
       "helping_female": "pomaga agentce {{name}}",
       "see": "Zobacz rozmowę",

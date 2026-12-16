@@ -20726,6 +20726,7 @@
       "steer": "Yönü değiştirmek için {{name}} ile konuşun.",
       "talk": "{{name}} ile konuş",
       "missing": "Bu konuşma artık burada değil.",
+      "missingWhy": "Silindi ya da istendiği yeri artık göremiyorsun.",
       "helping": "{{name}} ajanına yardım ediyor",
       "see": "Konuşmayı gör",
       "whole": "Konuşmanın tamamını gör",

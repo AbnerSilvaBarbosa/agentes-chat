@@ -20170,6 +20170,7 @@
       "steer": "Untuk mengubah arah, bicaralah dengan {{name}}.",
       "talk": "Bicara dengan {{name}}",
       "missing": "Percakapan ini sudah tidak ada di sini.",
+      "missingWhy": "Percakapan ini dihapus, atau kamu tidak bisa lagi melihat tempat percakapan ini diminta.",
       "helping": "membantu {{name}}",
       "see": "Lihat percakapan",
       "whole": "Lihat seluruh percakapan",
