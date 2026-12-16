@@ -11,6 +11,7 @@ import {
   previewType,
 } from "@agenteschat/client/lib/files";
 import { filePath } from "@agenteschat/client/lib/message-links";
+import { cutRoom, type NameShape, splitName } from "@agenteschat/ui/file-name";
 import { type LiveScreen, liveRoute, opensLive, type PhoneLiveKind } from "../live-files/routes";
 import { albumHeight } from "./mosaic";
 
@@ -155,6 +156,34 @@ export { extensionOf, isCodeName, stillAt, videoClock } from "@agenteschat/clien
 
 /** The tile's label: "MD", "PDF", "JPEG" (4 letters at most); "" → the caller shows an icon. */
 export const extLabel = (ext: string) => ext.slice(0, 4).toUpperCase();
+
+/** A break the eye doesn't see: where a name without spaces may part (`nameText`). */
+const BREAK = "\u200b";
+
+/**
+ * A name's shape (the kit's `nameShape`, `cutShape`, as the web's card draws it) as one string for a `Text`: its head
+ * may wrap where the web's does (after a space or a "-", and after a "_" or a "." too), with one more break before its
+ * tail, and the tail never parts (its spaces and hyphens the kinds that don't break), so the extension stays with the
+ * last word, or with a cut name's end.
+ */
+export function nameText(shape: NameShape): string {
+  const head = shape.head.replace(/([_.])/gu, `$1${BREAK}`);
+  const tail = shape.tail.replace(/ /g, "\u00a0").replace(/-/g, "\u2011");
+  return head && !head.endsWith(BREAK) ? `${head}${BREAK}${tail}` : `${head}${tail}`;
+}
+
+/** The letters a line of `nameText` holds, its unseen breaks left out. */
+export const nameLetters = (line: string) => Array.from(line.replace(/\u200b/g, "")).length;
+
+/**
+ * How many of a name's letters (before its extension) a cut can keep, from the letters its whole name held in the lines
+ * it has (`fitted`): room for the "…" and the extension, and one letter less, since a cut breaks its lines elsewhere.
+ * What still doesn't fit is cut shorter again (`FileNameText`).
+ */
+export function cutGuess(name: string, fitted: number): number {
+  const ext = Array.from(splitName(name).ext).length;
+  return Math.max(0, Math.min(cutRoom(name), fitted - ext - 2));
+}
 
 /** UTF-8 bytes of a text (the size of a document artifact, which has no stored size here). */
 export function utf8Bytes(text: string): number {
