@@ -1221,9 +1221,8 @@ const styles = StyleSheet.create({
   inputBox: { width: 0, flexGrow: 1, minWidth: 0 },
   wideInput: { width: "100%", paddingHorizontal: FIELD_GAP },
   spacer: { flex: 1 },
-  // The field's whole width; its thumbnails sit as far from the field's rounded corner as their own corner is round
-  // (12, the field's own padding over them included).
-  attachRow: { width: "100%", paddingTop: 12 - INSET },
+  // The field's whole width, its cards as far from its top as from its side (`COMPOSER_FILE_RADIUS`).
+  attachRow: { width: "100%" },
   inputFill: { flex: 0, width: "100%" },
   // Over the empty field's one line, centered on it.
   placeholder: { ...StyleSheet.absoluteFill, justifyContent: "center" },
