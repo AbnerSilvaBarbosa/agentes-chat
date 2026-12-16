@@ -80,7 +80,7 @@ const isVideo = (f: PendingFile) => f.type.startsWith("video/");
  * length), and its × in a column of its own. Sending (with a voice take), the picture dims and "Sending…" takes the
  * facts' place; one that didn't go says so in red and stays (send tries it again; the toast said why). While a picker
  * still hands files over (iOS converts a video after its picker closes), a card with a spinner holds their place. A
- * card that leaves fades and the others close the gap. More come from the "+".
+ * card that leaves fades and the others close the gap. More come from the "+", and the row slides to them.
  */
 export function AttachmentStrip({
   files,
@@ -104,7 +104,12 @@ export function AttachmentStrip({
   if (files.length === 0 && !preparing) return null;
   const motion = reducedMotion ? {} : { entering: CARD_IN, exiting: CARD_OUT, layout: CARD_MOVE };
   return (
-    <SideScroll fade={c.raised} keyboardShouldPersistTaps="handled" contentContainerStyle={styles.row}>
+    <SideScroll
+      endOnGrow={files.length > 0}
+      fade={c.raised}
+      keyboardShouldPersistTaps="handled"
+      contentContainerStyle={styles.row}
+    >
       {files.map((f) => {
         const flying = waiting.has(f.id);
         return (
@@ -142,7 +147,7 @@ const NO_LISTENING = () => () => {};
 
 /**
  * Where a card's picture sits in the window, for the copy flying to it: measured as it is laid out, and again as the
- * field grows to its new row and the dock settles under it.
+ * field grows to its new row, the dock settles under it and the row slides to its new cards.
  */
 function LandingSpot({ id, onFrame }: { id: string; onFrame: (id: string, frame: Frame) => void }) {
   const spot = useRef<ComponentRef<typeof View>>(null);
@@ -152,7 +157,7 @@ function LandingSpot({ id, onFrame }: { id: string; onFrame: (id: string, frame:
     });
   }, [id, onFrame]);
   useEffect(() => {
-    const again = [setTimeout(measure, 120), setTimeout(measure, 260)];
+    const again = [setTimeout(measure, 120), setTimeout(measure, 260), setTimeout(measure, 420)];
     return () => {
       for (const timer of again) clearTimeout(timer);
     };
