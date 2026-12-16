@@ -27,7 +27,7 @@ export function FilePaper({ type, page, ground }: { type: string; page?: ReactNo
         <Path d={SHEET} fill={face} />
       </Svg>
       {type ? (
-        <Text variant="caption" tone="ink2" style={styles.type} numberOfLines={1}>
+        <Text variant="caption" tone="ink2" style={styles.type} numberOfLines={1} maxFontSizeMultiplier={1}>
           {type.slice(0, 4)}
         </Text>
       ) : null}
