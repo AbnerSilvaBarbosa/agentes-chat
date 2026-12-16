@@ -15,6 +15,7 @@ import {
   grantScopes,
   listArtifacts,
   listRoles,
+  oncePerContent,
   openDm,
   postPersonMessage,
   receiveMachineUpload,
@@ -510,7 +511,7 @@ describe("a routine's own files", () => {
     const sent = results.map((s) => /artifact ([0-9a-f-]{36})/.exec(JSON.stringify(s.data))?.[1]);
     expect(sent).toHaveLength(2);
     const reply = (await messagesIn(f, f.general.id)).find((m) => m.authorAgentId === f.agent.id);
-    const cards = (reply?.meta as { artifacts?: { id: string; name?: string }[] }).artifacts ?? [];
+    const cards = (reply?.meta.artifacts ?? []) as { id: string; name?: string }[];
     expect(cards.map((c) => c.name)).toEqual(["relatorio.pdf"]);
     expect(cards[0]?.id).toBe(sent[0]);
   });
@@ -570,6 +571,27 @@ describe("share_artifact", () => {
     const out = await call(asked, "share_artifact", { artifact_id: id });
     expect(out.isError).toBeFalsy();
     expect(out.content).toContain("a copy was saved here");
+  });
+
+  test("a file brought here twice shows once on the reply", async () => {
+    // Each share_artifact from a DM copies the file here: the same bytes twice, one card.
+    let original = "";
+    await world((req) => {
+      const said = JSON.stringify(req.messages);
+      if (!said.includes("manda aqui")) return { chunks: ["ok"] };
+      if (said.split("a copy was saved here").length - 1 >= 2) return { chunks: ["Aqui está."] };
+      return { chunks: [], toolUses: [{ name: "share_artifact", input: { artifact_id: original } }] };
+    });
+    const dm = await openDm(f.db, f.owner.id, f.org.id, { agentId: f.agent.id });
+    const saved = await call(ctxOf(await runAfter(f.agent.id, dm.id, "salva")), "upload_file", {
+      path: "relatorio.pdf",
+    });
+    original = (saved.data as { artifact: { id: string } }).artifact.id;
+    await runAfter(f.agent.id, f.general.id, "@dev manda aqui o relatório");
+    const reply = (await messagesIn(f, f.general.id)).find((m) => m.authorAgentId === f.agent.id);
+    const cards = (reply?.meta.artifacts ?? []) as { id: string }[];
+    expect(cards).toHaveLength(1);
+    expect(cards[0]?.id).not.toBe(original);
   });
 
   test("what it made for someone else stays refused", async () => {
@@ -739,6 +761,27 @@ const madeBy = (userId: string, channelId: string, title = "Meu") =>
     content: { kind: "document", markdown: "privado" },
     channelId,
   });
+
+describe("oncePerContent", () => {
+  test("one card per uploaded file's bytes, the first; an empty file and any other card stay", async () => {
+    await world();
+    const ana = { type: "person" as const, userId: f.owner.id };
+    const file = (name: string, bytes: Uint8Array) =>
+      createFileArtifact(f.artifactDeps, ana, f.org.id, { title: name, name, bytes, channelId: f.general.id });
+    const empty = new Uint8Array(0);
+    const cards = [
+      await file("a.pdf", PDF),
+      await file("b.pdf", PDF),
+      await file("c.pdf", new TextEncoder().encode("outro")),
+      await file("vazio.txt", empty),
+      await file("vazio-2.txt", empty),
+      await madeBy(f.owner.id, f.general.id, "Nota"),
+      await madeBy(f.owner.id, f.general.id, "Nota"),
+    ].map((a) => ({ id: a.id, version: 1, title: a.title }));
+    const kept = await oncePerContent(f.db, f.org.id, cards);
+    expect(kept.map((c) => c.title)).toEqual(["a.pdf", "c.pdf", "vazio.txt", "vazio-2.txt", "Nota", "Nota"]);
+  });
+});
 
 describe("who may widen a file to the whole workspace", () => {
   test("nobody behind the run: a private channel's file stays there, a new one and one that exists", async () => {
