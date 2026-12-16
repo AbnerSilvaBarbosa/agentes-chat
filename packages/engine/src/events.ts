@@ -152,6 +152,11 @@ export type ChannelEvent =
       agentRunId?: string | null;
       /** With `message` left out: the person who wrote it (null for an agent), so their typing line ends with it. */
       authorUserId?: string | null;
+      /**
+       * Its run posted it and goes on working (ADR 0112): not that run's end, so the apps keep its working row. Only on
+       * a run the conversation shows working, never a routine's in the background.
+       */
+      goesOn?: true;
     }
   /** An agent run changed state (`running` = typing indicator). */
   | {
@@ -887,11 +892,18 @@ export function activityLine(message: MessageView): ActivityLine | null {
   return Buffer.byteLength(JSON.stringify(line)) <= ACTIVITY_LINE_LIMIT ? line : null;
 }
 
-/** `activity: false`: a message changed in place, which the conversation lists don't hear (nothing new to count). */
-export async function publishMessageCreated(pubsub: PubSub, posted: MessageView, options: { activity?: boolean } = {}) {
+/**
+ * `activity: false`: a message changed in place, which the conversation lists don't hear (nothing new to count).
+ * `goesOn`: its run posted it and works on (ADR 0112), said on every part of it.
+ */
+export async function publishMessageCreated(
+  pubsub: PubSub,
+  posted: MessageView,
+  options: { activity?: boolean; goesOn?: boolean } = {},
+) {
   // The parts of a long agent text written ahead of this one go out first, each as the message it is.
   const { before, ...message } = posted;
-  for (const part of before ?? []) await publishMessageCreated(pubsub, part);
+  for (const part of before ?? []) await publishMessageCreated(pubsub, part, { goesOn: options.goesOn });
   const inline = Buffer.byteLength(JSON.stringify(message)) <= INLINE_LIMIT;
   const authorUserId = message.author.type === "person" ? message.author.id : null;
   await publishChannelEvent(pubsub, {
@@ -899,6 +911,7 @@ export async function publishMessageCreated(pubsub: PubSub, posted: MessageView,
     channelId: message.channelId,
     messageId: message.id,
     ...(inline ? { message } : { threadId: message.threadId, agentRunId: message.agentRunId, authorUserId }),
+    ...(options.goesOn ? { goesOn: true as const } : {}),
   });
   if (options.activity === false) return;
   try {

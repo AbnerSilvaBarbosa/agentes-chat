@@ -4226,7 +4226,8 @@ async function executeRunInner(
     // It is out: nothing failing from here on makes it go out again.
     try {
       const [view] = await withWikiLinks(db, run.orgId, [messageView(posted)]);
-      if (view) await publishMessageCreated(deps.pubsub, view);
+      // The brain goes on from it: the apps keep its working row (ADR 0112).
+      if (view) await publishMessageCreated(deps.pubsub, view, { goesOn: !bg.background });
       // Nothing of a confidential thread is copied onto its task (ADR 0190).
       if (typeof issueId === "string" && !isConfidential(posted.meta))
         await mirrorReplyToIssue({ db, pubsub: deps.pubsub }, run, issueId, posted.body);
@@ -7930,7 +7931,8 @@ async function executeRunInner(
         if (addsTo) t.addsTo = true;
         if (posted) {
           const [view] = await withWikiLinks(db, run.orgId, [messageView(posted)]);
-          if (view) await publishMessageCreated(deps.pubsub, view);
+          // Not its end: the apps keep its working row while it reads on.
+          if (view) await publishMessageCreated(deps.pubsub, view, { goesOn: !bg.background });
           // Work handed to it shows moving where it was handed from (its line's `progress`, ADR 0097).
           if (betweenAgents) await announceConsultationChange({ db, pubsub: deps.pubsub }, run).catch(() => {});
           // Nothing of a confidential thread is copied onto its task (ADR 0190).
