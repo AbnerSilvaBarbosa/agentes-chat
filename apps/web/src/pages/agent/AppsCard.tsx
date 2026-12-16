@@ -36,6 +36,7 @@ import { useOrg } from "@/components/org-context";
 import { lookOf } from "@/lib/look";
 import { useToast } from "@/lib/toast";
 import { CardHead, useAgentEdit } from "./context";
+import { useRepoWords } from "./Repos";
 
 type Quick = ReturnType<typeof useQuickLevels>;
 
@@ -43,7 +44,8 @@ type Quick = ReturnType<typeof useQuickLevels>;
  * Overview › Aplicativos: the apps the agent uses, each at its level, changed right there. A level saves at once,
  * outside the page's save bar, and its toast takes it back ("Desfazer"). "Adicionar app" gives it one more of the
  * workspace's (or opens the store), and its built-in tools come last, in a dialog of their own. An app taken off stays
- * in the list at "Sem acesso" until the page is left, so a slip is one press away. Who may not change levels reads them.
+ * in the list at "Sem acesso" until the page is left, so a slip is one press away. Each row says what of it asks for
+ * approval, and GitHub which repositories it reaches. Who may not change levels reads them.
  */
 export function AppsCard() {
   const { t } = useTranslation();
@@ -51,6 +53,7 @@ export function AppsCard() {
   const { agent, g, saved, can, resources, accessState, changeOf, revert } = useAgentEdit();
   const items = useConnectedById();
   const quick = useQuickLevels(agent.id);
+  const repos = useRepoWords();
   const [kept, setKept] = useState<string[]>([]);
   const [natives, setNatives] = useState(false);
   // Who may not read its access sees no card, never an empty one.
@@ -105,7 +108,13 @@ export function AppsCard() {
         levels={r.levels}
         value={now}
         onChange={editable ? (l) => setLevel(r, l) : undefined}
-        meta={personalOf(r) ? <PersonalTag /> : undefined}
+        meta={
+          personalOf(r) ? (
+            <PersonalTag />
+          ) : r.connector === "github" && now !== "none" && repos ? (
+            <span>{repos}</span>
+          ) : undefined
+        }
       />
     );
   };

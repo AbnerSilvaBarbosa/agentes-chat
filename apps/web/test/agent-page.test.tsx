@@ -445,6 +445,19 @@ describe("agent page: quick edits on the overview", () => {
     expect(chosen(github())).toBe("Ler e escrever");
   });
 
+  test("GitHub says under its name which repositories it reaches, and nothing once taken off", async () => {
+    const state = seedState();
+    state.agentRepos = { [ADA_ID]: ["acme/web", "acme/api"] };
+    await withGitHub(state);
+    const apps = screen().getByRole("region", { name: "Aplicativos" });
+    const github = () => within(apps).getByRole("radiogroup", { name: "Nível em GitHub" });
+    const facts = () => github().closest(".level-row")?.querySelector(".ac-mediarow__meta")?.textContent ?? null;
+    expect(facts()).toBe("2 repositórios");
+    await click(within(github()).getByRole("radio", { name: "Sem acesso" }));
+    await settle(6);
+    expect(facts()).toBeNull();
+  });
+
   test("an app taken off stays in the list at Sem acesso until the page is left", async () => {
     await withGitHub();
     const apps = screen().getByRole("region", { name: "Aplicativos" });
