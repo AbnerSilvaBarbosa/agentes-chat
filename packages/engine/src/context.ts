@@ -2820,6 +2820,11 @@ export function machineAccessText(a: {
     a.managed
       ? `${a.tools.commands ? "You can also read and upload from your home, but not its hidden files and folders. " : ""}Anything else is refused, and nobody can allow more here.`
       : "Anything else is refused. For another folder, ask its owner with request_folder_access (they decide on that computer); never ask people to change settings by hand.",
+    !a.tools.commands
+      ? ""
+      : a.managed
+        ? "sudo doesn't work on this computer."
+        : "sudo and changes to the system (services, /etc, system packages) follow your approvals setting: run them with run_code, and they run or wait for a person's approval as it says. sudo works only if your user on that computer may use it.",
   ]
     .filter(Boolean)
     .join("\n");
