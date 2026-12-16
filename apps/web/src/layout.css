@@ -10437,43 +10437,6 @@ html:not([data-pointer]) .newag__addrow:focus-visible {
   flex-direction: column;
   gap: 12px;
 }
-/* "N ações pedem sua aprovação antes · Ver": one line, the lock on the first line of text. */
-.agp-asks {
-  gap: 6px;
-  margin: 0;
-  line-height: 20px;
-}
-.agp-asks__t {
-  min-width: 0;
-}
-.agp-asks__see {
-  all: unset;
-  cursor: pointer;
-  font-weight: 600;
-  color: var(--ink2);
-  border-radius: 6px;
-}
-.agp-asks__see:hover {
-  color: var(--ink);
-  text-decoration: underline;
-}
-html:not([data-pointer]) .agp-asks__see:focus-visible {
-  box-shadow: var(--focus-ring);
-}
-.agp-tools {
-  display: flex;
-  flex-direction: column;
-  gap: 24px;
-}
-.agp-tools .ac-grouphead .connector-icon {
-  width: 20px;
-  height: 20px;
-  font-size: 10px;
-  line-height: 1;
-}
-.agp-tools .tr {
-  gap: 0;
-}
 
 .agp-row {
   display: flex;
