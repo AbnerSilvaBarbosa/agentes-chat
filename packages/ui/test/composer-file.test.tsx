@@ -5,12 +5,12 @@ setupDom();
 
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { ComposerFile, ComposerFiles } from "../src/components/ComposerFile";
-import { cutRoom, cutShape, fileType, headParts, nameShape, splitName } from "../src/file-name";
+import { cutRoom, cutShape, factsLine, fileType, headParts, nameShape, splitName } from "../src/file-name";
 
 afterEach(() => cleanup());
 
 /** The words a card shows, its no-break spaces read as spaces. */
-const shown = (el: Element | null) => (el?.textContent ?? "").replace(/ /g, " ");
+const shown = (el: Element | null) => (el?.textContent ?? "").replace(/\u00a0/g, " ");
 
 describe("a file's name", () => {
   test("its extension is the short tail after its last dot, never a hidden file's dot nor words", () => {
@@ -67,6 +67,12 @@ describe("a file's name", () => {
     expect(headParts("Proposta comer")).toEqual(["Proposta comer", null]);
     expect(headParts("v1.2 final ")).toEqual(["v1.", null, "2 final ", null]);
     expect(headParts("")).toEqual([]);
+  });
+
+  test("what it is reads as one line of the facts it has, each in one piece, parting only before a ·", () => {
+    expect(factsLine(["MP4", "11 MB", "1:24"])).toBe("MP4 ·\u00a011\u00a0MB ·\u00a01:24");
+    expect(factsLine(["", null, "48 kB", undefined])).toBe("48\u00a0kB");
+    expect(factsLine([])).toBe("");
   });
 });
 

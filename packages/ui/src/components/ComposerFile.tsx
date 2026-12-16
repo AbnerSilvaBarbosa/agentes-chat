@@ -1,6 +1,6 @@
 import { Children, Fragment, type ReactNode, useId, useLayoutEffect, useRef, useState } from "react";
 import { cx } from "../cx";
-import { cutRoom, cutShape, fileType, headParts, type NameShape, nameShape } from "../file-name";
+import { cutRoom, cutShape, factsLine, fileType, headParts, type NameShape, nameShape } from "../file-name";
 import { useScrollEdges } from "../hooks/useScrollEdges";
 import { Icon } from "../icons/Icon";
 import { stillMoment, videoClock } from "../video-time";
@@ -264,11 +264,7 @@ export function ComposerFile({
   const type = typeLabel ?? fileType(name);
   const pct =
     status === "uploading" && progress !== undefined ? Math.round(Math.min(1, Math.max(0, progress)) * 100) : null;
-  // Each fact in one piece, the line free to break before a "·" only.
-  const facts = [type, detail, length ?? (film && seconds > 0 ? videoClock(seconds) : undefined)]
-    .filter((fact): fact is string => Boolean(fact))
-    .map((fact) => fact.replace(/ /g, "\u00a0"))
-    .join(" ·\u00a0");
+  const facts = factsLine([type, detail, length ?? (film && seconds > 0 ? videoClock(seconds) : undefined)]);
   let meta: ReactNode = null;
   if (pct !== null) {
     meta = (

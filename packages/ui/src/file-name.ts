@@ -64,6 +64,16 @@ export function cutShape(name: string, keep: number): NameShape {
   return { head, tail: `…${end}${ext}`, cut: true };
 }
 
+/**
+ * What a file is, in one line ("MP4 · 11 MB · 1:24"): the facts it has, each in one piece, the line free to break only
+ * before a "·".
+ */
+export const factsLine = (facts: readonly (string | null | undefined)[]) =>
+  facts
+    .filter((fact): fact is string => Boolean(fact))
+    .map((fact) => fact.replace(/ /g, "\u00a0"))
+    .join(" ·\u00a0");
+
 /** How many letters before the extension a cut can keep at most: one fewer than the name has. */
 export const cutRoom = (name: string) => Math.max(0, Array.from(splitName(name).base).length - 1);
 
