@@ -515,6 +515,31 @@ describe("a routine's own files", () => {
     expect(cards[0]?.id).toBe(sent[0]);
   });
 
+  test("hand_off carries a file the run sent twice once, and again the same day once", async () => {
+    // Each run uploads the same report twice, then hands it off.
+    await world((req) => {
+      const said = JSON.stringify(req.messages);
+      if (lastText(req).includes("Posted") || lastText(req).includes("Added")) return { chunks: ["registrado"] };
+      if (said.split("Uploaded relatorio.pdf").length - 1 >= 2)
+        return { chunks: [], toolUses: [{ name: "hand_off", input: { message: "Relatório pronto." } }] };
+      return { chunks: [], toolUses: [{ name: "upload_file", input: { path: "relatorio.pdf" } }] };
+    });
+    const cards = async () =>
+      (await messagesIn(f, f.general.id))
+        .filter((m) => m.authorAgentId === f.agent.id)
+        .map((m) => ((m.meta.artifacts ?? []) as { title: string }[]).map((a) => a.title));
+    const routine = await channelRoutine(f);
+    await runRoutineNow(routineDeps(f), f.owner.id, f.org.id, routine.id);
+    await drainOutbox(f.db, f.handlers);
+    expect(await cards()).toEqual([["relatorio.pdf"]]);
+    // The same routine later that day: added to its post of today, still one card for the same bytes.
+    await runRoutineNow(routineDeps(f), f.owner.id, f.org.id, routine.id);
+    await drainOutbox(f.db, f.handlers);
+    const [posted] = (await messagesIn(f, f.general.id)).filter((m) => m.authorAgentId === f.agent.id);
+    expect(posted?.body).toContain("Relatório pronto.\n\nRelatório pronto.");
+    expect(await cards()).toEqual([["relatorio.pdf"]]);
+  });
+
   test("share_artifact in a routine says the files already go where it reports", async () => {
     await world();
     const out = await call(ctxOf(await routineRun()), "share_artifact", { artifact_id: crypto.randomUUID() });
