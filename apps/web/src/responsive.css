@@ -387,14 +387,6 @@
     align-self: stretch;
     padding-top: 0;
   }
-  .agp-cell + .agp-cell::before {
-    top: -1px;
-    right: 12px;
-    bottom: auto;
-    left: 12px;
-    width: auto;
-    height: 1px;
-  }
   .agp-tabs .ac-tab {
     height: 44px;
     padding: 0 10px;
@@ -488,14 +480,6 @@
   .agp-ident {
     align-self: stretch;
     padding-top: 0;
-  }
-  .agp-cell + .agp-cell::before {
-    top: -1px;
-    right: 12px;
-    bottom: auto;
-    left: 12px;
-    width: auto;
-    height: 1px;
   }
   .agp-tabs .ac-tab {
     height: 44px;
