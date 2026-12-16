@@ -2293,6 +2293,11 @@ export type ChannelEvent =
        * server from before it, whose apps took every message of a run for its end.
        */
       goesOn?: true;
+      /**
+       * Not a new message: one already there changed in place (a run's line that its provider or its internet is back).
+       * No answer and no end of its run: only the message redraws.
+       */
+      changed?: true;
     }
   /** Someone joined or left, or an agent's way of replying changed (agents carry `autoReply`). */
   | {

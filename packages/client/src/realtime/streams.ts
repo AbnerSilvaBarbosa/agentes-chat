@@ -774,6 +774,8 @@ function applyEvent(state: StreamsState, event: StreamEvent): StreamsState {
       return { ...state, runs: { ...state.runs, [event.runId]: { ...current, output, work } } };
     }
     case "message.created": {
+      // A message changed in place (its run's provider or internet is back) answers and ends nothing.
+      if (event.changed) return state;
       const m = event.message;
       // Lodi reads a package without a model run. The card itself is the reply, so no run will clear the guess.
       if (
