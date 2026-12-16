@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, setSystemTime, test } from "bun:test";
 import type { ChannelEvent, Message } from "../src/api/types";
 import { barStep } from "../src/lib/work";
+import { applyReceiptEvent, receiptView, seedReceipt } from "../src/realtime/receipts";
 import {
   agentStateIn,
   agentWorkingIn,
@@ -135,6 +136,56 @@ describe("an answer its run posts and goes on from", () => {
     } as ChannelEvent);
     expect(runsInChannel(s, "dm1")[0]?.status).toBe("thinking");
     expect(s.landing?.r1).toBeUndefined();
+  });
+
+  test("in a thread, the person's messages it works on still read as being answered until its last reply", () => {
+    // Asked in a channel, answered in that message's thread, with a second request steered into the same run.
+    const asked = {
+      id: "p1",
+      channelId: "c1",
+      threadId: null,
+      author: { type: "person", id: "u1" },
+      body: "@lia abre o grupo?",
+      mentionedAgentIds: ["lia"],
+      agentRunId: null,
+      meta: {},
+      createdAt: "2026-12-15T23:00:00.000Z",
+    } as unknown as Message;
+    const ev = (e: Record<string, unknown> & { type: string }) =>
+      ({ channelId: "c1", ...e }) as unknown as ChannelEvent;
+    const answer = (id: string, goesOn?: true) =>
+      ev({
+        type: "message.created",
+        messageId: id,
+        message: { ...asked, id, threadId: "p1", author: { type: "agent", id: "lia" }, agentRunId: "r1" },
+        ...(goesOn ? { goesOn } : {}),
+      });
+    let s = seedReceipt({}, asked);
+    s = seedReceipt(s, { ...asked, id: "p2", threadId: "p1", body: "e os e-mails programados?" } as Message);
+    s = applyReceiptEvent(
+      s,
+      ev({
+        type: "message.routed",
+        messageId: "p1",
+        seenBy: ["lia"],
+        pickedBy: ["lia"],
+        runs: [{ agentId: "lia", runId: "r1" }],
+      }),
+    );
+    s = applyReceiptEvent(s, ev({ type: "agent.run", threadId: "p1", runId: "r1", agentId: "lia", status: "running" }));
+    s = applyReceiptEvent(s, {
+      type: "agent.run.steered",
+      channelId: "c1",
+      runId: "r1",
+      agentId: "lia",
+      messageId: "p2",
+    });
+    expect(receiptView(s.p2).status).toEqual({ kind: "claimed", agents: ["lia"] });
+    // Its answer to the first: it still works on the second, as the server's receipts say until the run ends.
+    expect(applyReceiptEvent(s, answer("m2", true))).toBe(s);
+    s = applyReceiptEvent(s, answer("m3"));
+    expect(receiptView(s.p1).status).toEqual({ kind: "handled", agents: ["lia"] });
+    expect(receiptView(s.p2).status).toEqual({ kind: "handled", agents: ["lia"] });
   });
 
   test("a routine's run in the background never gets a row from it", () => {
