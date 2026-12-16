@@ -84,7 +84,7 @@ test("the move to the icon's look: one still in the look it was made with takes 
   await setLook(rightHandIn(f.org.id), made);
   await setLook(rightHandIn(theirs.id), chosen);
   await setLook(eq(schema.agents.id, f.agent.id), made);
-  const migration = new URL("../../db/migrations/0405_lodi_brand_look.sql", import.meta.url);
+  const migration = new URL("../../db/migrations/0417_lodi_brand_look.sql", import.meta.url);
   await f.db.execute(sql.raw(readFileSync(migration, "utf8")));
   expect((await rightHandOf(f.org.id))[0]?.appearance).toEqual(RIGHT_HAND_DEFAULTS.appearance);
   expect((await rightHandOf(theirs.id))[0]?.appearance).toEqual(chosen);

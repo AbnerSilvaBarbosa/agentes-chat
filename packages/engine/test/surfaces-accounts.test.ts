@@ -554,7 +554,7 @@ test("the migration keeps every link as it was, the current one of its sender, a
   await f.db.execute(row(bea.id, beta.id, "active", "sender-bea"));
   expect(await errorOf(f.db.execute(row(bea.id, beta.id, "active")))).not.toBe("ok");
 
-  const migration = readFileSync(new URL("../../db/migrations/0409_surface_accounts.sql", import.meta.url), "utf8");
+  const migration = readFileSync(new URL("../../db/migrations/0421_surface_accounts.sql", import.meta.url), "utf8");
   for (const statement of migration.split("--> statement-breakpoint")) await f.db.execute(sql.raw(statement));
 
   const kept = await f.db.select().from(surfaceLinks);

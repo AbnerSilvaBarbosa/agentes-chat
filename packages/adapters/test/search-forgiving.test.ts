@@ -125,7 +125,7 @@ test("rows from before the stored words are found the same, before and after the
 test("without unaccent the migration still folds Latin accents", async () => {
   const bare = new PGlite();
   try {
-    const migration = readFileSync(new URL("../../db/migrations/0421_search_fold.sql", import.meta.url), "utf8");
+    const migration = readFileSync(new URL("../../db/migrations/0433_search_fold.sql", import.meta.url), "utf8");
     // Its first statement: the rest builds the index of a table a bare database doesn't have.
     await bare.exec(migration.split("--> statement-breakpoint")[0] ?? "");
     const { rows } = await bare.query<{ folded: string; extensions: string[] }>(

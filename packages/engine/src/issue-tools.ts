@@ -486,6 +486,8 @@ async function issueChange(
   i: IssueView,
 ): Promise<ActionRecord | null> {
   const diff = issueDiff(before, issueSnapshot(i));
+  // A change of stage already says where it went. Keep both column ids for undo and conflict detection.
+  if (diff.fields.includes("status")) diff.fields = diff.fields.filter((f) => f !== "column");
   if (diff.fields.length === 0) return null;
   const names = await assigneeNames(deps, ctx, [i]);
   const nameOf = (a: WorkActor) => names.get(a.id)?.replace(" (you)", "") ?? "";

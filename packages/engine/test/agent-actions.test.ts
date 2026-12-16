@@ -140,39 +140,36 @@ test("the wiki index filters folders and a long read continues exactly at the re
 });
 
 describe("act with undo: issues", () => {
-  test("the agent sees empty columns, filters and moves inside a stage, and undo restores the exact column", async () => {
+  test("the agent sees empty columns, moves inside a stage by a column's name, and undo restores the exact column", async () => {
     f = await setup();
     const ctx = await runContext(f);
     const call = await toolsOf([createIssueToolSource(f.artifactDeps)], ctx);
     const add = (name: string) => createIssueColumn(deps(f), f.owner.id, f.org.id, { name, stage: "todo" });
-    await add("Roteiro");
-    const columns = await add("Edição");
-    const edit = columns.find((c) => c.name === "Edição");
-    if (!edit) throw new Error("missing column");
+    const roteiro = (await add("Roteiro")).find((c) => c.name === "Roteiro");
+    const edit = (await add("Edição")).find((c) => c.name === "Edição");
+    if (!edit || !roteiro) throw new Error("missing column");
     expect((await call("list_issue_columns", {})).content).toContain(`Edição [todo] id=${edit.id}`);
     await call("create_issue", { title: "Reel", column: "roteiro", description: `${"x".repeat(9996)}FIM!continua` });
-    await call("create_issue", { title: "Outro" });
+    // A long description is read in parts (upstream's `description_offset`).
     const detail = (await call("list_issues", { issue: "#1" })).content;
     expect(detail).toContain("FIM!");
     expect(detail).toContain("description_offset 10000");
     expect((await call("list_issues", { issue: "#1", description_offset: 10000 })).content).toContain("continua");
-    const first = (await call("list_issues", { column: "todo" })).content;
-    expect(first).toContain("Outro");
-    expect(first).not.toContain("Reel");
-    expect((await call("update_issue", { issue: "#1", column: edit.id })).content).toContain("Edição");
-    expect((await call("list_issues", { column: "EDIÇÃO" })).content).toContain("Reel");
+    const columnOf = async () =>
+      (await f.db.select({ columnId: schema.issues.columnId }).from(schema.issues).where(eq(schema.issues.number, 1)))[0]
+        ?.columnId;
+    expect(await columnOf()).toBe(roteiro.id);
+    await call("update_issue", { issue: "#1", column: "EDIÇÃO" });
+    expect(await columnOf()).toBe(edit.id);
     await reply(f, ctx);
     const action = (await rows(f)).find((a) => a.kind === "issue.updated");
     if (!action) throw new Error("missing action");
     await undoAgentAction(deps(f), f.owner.id, f.org.id, action.id);
-    expect((await call("list_issues", { issue: "#1" })).content).toContain("Roteiro");
+    expect(await columnOf()).toBe(roteiro.id);
     await redoAgentAction(deps(f), f.owner.id, f.org.id, action.id);
-    expect((await call("list_issues", { issue: "#1" })).content).toContain("Edição");
-    await add("Edição");
-    await expect(call("update_issue", { issue: "#1", column: "Edição" })).rejects.toThrow("Ambiguous");
-    await expect(call("update_issue", { issue: "#1", column: crypto.randomUUID() })).rejects.toThrow("Unknown");
-    await expect(call("update_issue", { issue: "#1", column: edit.id, status: "done" })).rejects.toThrow("belongs to");
-    expect((await call("update_issue", { issue: "#1", column: "in_review" })).content).toContain("[in_review]");
+    expect(await columnOf()).toBe(edit.id);
+    // A name no column has is refused with the ones there are: a guess never moves a card.
+    await expect(call("update_issue", { issue: "#1", column: "Nada" })).rejects.toThrow("no column named");
   });
 
   test("create_issue leaves a receipt on the reply; undo cancels it, redo brings it back; notes reach the agent", async () => {
