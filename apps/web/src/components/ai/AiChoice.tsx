@@ -302,6 +302,8 @@ export function useAiChoicePick(
   const effort = row ? effortChoiceOf(row.brain, autoModel, levels, shown?.effort) : state.loading ? null : AUTO;
   const effortName = (c: EffortChoice) => t(`agentPage.work.brain.efforts.${c || "none"}`);
   const effortOptions: SelectOption<string>[] = choices.map((c) => ({ value: c, label: effortName(c) }));
+  // No level saved where the model keeps its own default (a computer's AI): Esforço says that default, never blank.
+  const effortPlaceholder = state.loading ? t("common.loading") : t("agentPage.work.brain.efforts.none");
   const pickEffort = (v: string) => {
     if (!row || !shown || v === effort) return;
     commit({ ...shown, effort: effortToSave(v as EffortChoice) }, row);
@@ -321,6 +323,8 @@ export function useAiChoicePick(
     choices,
     effort,
     effortOptions,
+    /** What Esforço reads with no level of its list saved: the model's default (or that it is loading). */
+    effortPlaceholder,
     pickEffort,
   };
 }
@@ -385,6 +389,7 @@ export function AiChoiceFields({
     choices,
     effort,
     effortOptions,
+    effortPlaceholder,
     pickEffort,
   } = useAiChoicePick(state, { value, onChange, onSaved, disabled });
 
@@ -555,7 +560,7 @@ export function AiChoiceFields({
                 value={effort ?? undefined}
                 onValueChange={pickEffort}
                 options={effortOptions}
-                placeholder={state.loading ? t("common.loading") : t("agentPage.work.brain.efforts.none")}
+                placeholder={effortPlaceholder}
                 disabled={locked || choices.length < 2}
               />
             </Field>

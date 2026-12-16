@@ -393,6 +393,11 @@ describe("Quem pensa: Automático", () => {
     // Automático picks the effort too, so no effort row follows it.
     expect(brainRows()).toMatchObject({ label: "Pensa com Claude", model: "Automático", effort: undefined });
   });
+
+  test("with no effort saved, Esforço reads the model's default, as Quem pensa does", async () => {
+    await onClaude();
+    expect(brainRows()).toMatchObject({ label: "Pensa com Claude", effort: "Padrão do modelo" });
+  });
 });
 
 describe("Velocidade (ADR 0149)", () => {

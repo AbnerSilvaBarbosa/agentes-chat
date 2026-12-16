@@ -229,6 +229,7 @@ function BrainChoiceRows() {
             value={pick.effort ?? undefined}
             onValueChange={pick.pickEffort}
             options={pick.effortOptions}
+            placeholder={pick.effortPlaceholder}
             disabled={pick.locked}
           />
         </SettingRow>
