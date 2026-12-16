@@ -2,6 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { join } from "node:path";
 import { HELP } from "@agenteschat/i18n/help";
 import { PackageProblem, readAgentPackage } from "../src/agent-package-format";
+import { PLUGIN_IDS } from "../src/plugins/catalog";
 import { importSkillZip, parseSkillMarkdown } from "../src/skills";
 import { zip } from "../src/zip";
 import { setup } from "./fixtures";
@@ -48,6 +49,12 @@ describe("the .agentes archive", () => {
       expect(readAgentPackage(archive({ ...minimal, ...JSON.parse(code("mcps")) })).summary.mcps?.[0]?.label).toBe(
         "Notion",
       );
+      expect(readAgentPackage(archive({ ...minimal, ...JSON.parse(code("plugins")) })).summary.plugins).toEqual([
+        { plugin: "heygen", agent: "luma", why: expect.any(String) },
+      ]);
+      // The skill names every plugin a package may ask for: a new one is taught in every language.
+      for (const id of PLUGIN_IDS)
+        expect({ locale, id, taught: skill.includes(id) }).toEqual({ locale, id, taught: true });
       const example = parsed.body.match(/```json\n([\s\S]*?)\n```[\s\S]*?```markdown\n([\s\S]*?)\n```/);
       if (!example?.[1] || !example[2]) throw new Error(`Missing ${locale} skill example`);
       const full = readAgentPackage(
@@ -59,6 +66,7 @@ describe("the .agentes archive", () => {
       );
       expect(full.summary.totals).toMatchObject({ pages: 1, columns: 1, tasks: 1, routines: 1, skills: 1 });
       expect(full.details.mcps?.[0]?.agents).toEqual(["luma"]);
+      expect(full.details.plugins?.map((p) => [p.plugin, p.agent])).toEqual([["heygen", "luma"]]);
     }
     const f = await setup();
     try {
