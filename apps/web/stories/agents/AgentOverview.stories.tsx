@@ -1,0 +1,131 @@
+import type { ApiClient } from "@agenteschat/client";
+import type { Meta, StoryObj } from "@storybook/react-vite";
+import { expect, userEvent, within } from "storybook/test";
+import type { FakeState } from "../../test/fake-api";
+import { ADA_ID, NOW, ORG_ID, screen } from "../app";
+import { openMenu, pressRow } from "../plays";
+
+const meta = {
+  title: "Web/Agents/Agent overview",
+  parameters: {
+    covers: {
+      route: "/org/$orgId/agents/$agentId/",
+      files: [
+        "pages/agent/OverviewTab.tsx",
+        "pages/agent/AppsCard.tsx",
+        "pages/agent/HowItWorks.tsx",
+        "pages/agent/WithWho.tsx",
+        "pages/agent/EditDialog.tsx",
+      ],
+    },
+  },
+} satisfies Meta;
+export default meta;
+
+const page = `/org/${ORG_ID}/agents/${ADA_ID}`;
+const body = () => within(document.body);
+const region = (name: string) => body().findByRole("region", { name }, { timeout: 5000 });
+
+/** Ada at Read and write in GitHub, on two of its repositories, and in Sentry, Walter's own. */
+const withApps = (personal: boolean) => async (api: ApiClient) => {
+  await api.access.set(ORG_ID, ADA_ID, {
+    all: false,
+    connectors: { "conn-gh": true, ...(personal ? { "conn-sentry-mine": true } : {}) },
+    scopes: [{ connectionId: null, scope: "memory:write" }],
+    tools: { allow: [], deny: [] },
+  });
+};
+const repos = (state: FakeState) => {
+  state.agentRepos = { [ADA_ID]: ["acme/web", "acme/api"] };
+  return state;
+};
+const sentry = (state: FakeState) => {
+  state.connections.push({
+    id: "conn-sentry-mine",
+    connector: "sentry",
+    label: "Sentry",
+    serverUrl: "https://mcp.sentry.dev/mcp",
+    authType: "api_key",
+    accountLabel: null,
+    tokenExpiresAt: null,
+    createdAt: NOW.toISOString(),
+    revokedAt: null,
+    ownerUserId: "u-walter",
+  });
+  return repos(state);
+};
+
+/** Walter as a plain member: the agent is João's, so he reads every row and changes none. */
+const asMember = (state: FakeState) => {
+  const org = state.me?.organizations[0];
+  if (org) org.role = "member";
+  const walter = state.members.find((m) => m.userId === "u-walter");
+  if (walter) walter.role = "member";
+  return repos(state);
+};
+
+/** Her apps, each at its level with what asks for approval, GitHub's repositories and her built-in tools. */
+export const WithApps: StoryObj = { ...screen(page, { state: repos, prepare: withApps(false) }), tags: ["narrow"] };
+
+/** A personal app (Walter's Sentry) after the team's, marked as his. */
+export const PersonalApp: StoryObj = screen(page, { state: sentry, prepare: withApps(true) });
+
+/** "Add an app": the workspace's apps she doesn't use yet, then the store. */
+export const AddAppMenu: StoryObj = screen(page, {
+  state: repos,
+  prepare: withApps(false),
+  play: async () => {
+    await openMenu("Add an app");
+  },
+});
+
+/** GitHub down to Read, saved at once: the toast says it, with Undo. */
+export const LevelChanged: StoryObj = screen(page, {
+  state: repos,
+  prepare: withApps(false),
+  play: async () => {
+    const apps = await region("Apps");
+    const github = await within(apps).findByRole("radiogroup", { name: "Level in GitHub" }, { timeout: 5000 });
+    await userEvent.click(within(github).getByRole("radio", { name: "Read" }));
+    await expect(await body().findByText("Ada now only reads GitHub.", {}, { timeout: 5000 })).toBeVisible();
+  },
+});
+
+/** Her built-in tools, one level each, saved together. */
+export const BuiltInTools: StoryObj = screen(page, {
+  play: async () => {
+    const apps = await region("Apps");
+    await userEvent.click(await within(apps).findByRole("button", { name: "Change" }, { timeout: 5000 }));
+    await body().findByRole("dialog", { name: "Built into agentes" }, { timeout: 5000 });
+  },
+});
+
+/** What she does, edited right there, with the way to the whole tab. */
+export const EditWhatSheDoes: StoryObj = screen(page, {
+  play: async () => {
+    const does = await region("What Ada does");
+    await userEvent.click(await within(does).findByRole("button", { name: "Edit" }, { timeout: 5000 }));
+    await within(does).findByRole("textbox", { name: "Instructions" }, { timeout: 5000 });
+  },
+});
+
+/** "Never" chosen: its first sentence under the row, the exception behind its ⓘ. */
+export const NeverAsks: StoryObj = screen(page, {
+  play: async () => {
+    const asks = await body().findByRole("radiogroup", { name: "Ask before acting" }, { timeout: 5000 });
+    await userEvent.click(within(asks).getByRole("radio", { name: "Never" }));
+    await userEvent.click(await body().findByRole("button", { name: "About Ask before acting" }, { timeout: 5000 }));
+    await body().findByRole("tooltip", undefined, { timeout: 5000 });
+  },
+});
+
+/** Her budget's row opens it in place. */
+export const BudgetDialog: StoryObj = screen(page, {
+  play: async () => {
+    await pressRow("Budget");
+    await body().findByRole("dialog", { name: "Budget" }, { timeout: 5000 });
+  },
+});
+
+/** Who neither owns nor manages her reads every level and choice, with nothing to change. */
+export const ReadOnly: StoryObj = screen(page, { state: asMember, prepare: withApps(false) });
