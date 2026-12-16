@@ -1355,6 +1355,22 @@ export const SHOTS: Shot[] = [
   },
   {
     area: "Chat",
+    screen: "Agent package",
+    state: "Plugin request before installation",
+    world: "package-plugin",
+    route: "(app)/(main,sheet)/chat/[channelId].tsx",
+    path: `/chat/${DM_LODI_ID}`,
+  },
+  {
+    area: "Chat",
+    screen: "Agent package",
+    state: "Install a plugin after installation",
+    world: "package-plugin-installed",
+    route: "(app)/(main,sheet)/chat/[channelId].tsx",
+    path: `/chat/${DM_LODI_ID}`,
+  },
+  {
+    area: "Chat",
     screen: "Open page offer",
     state: "With a reason",
     world: "offers",

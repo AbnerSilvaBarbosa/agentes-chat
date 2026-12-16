@@ -25543,6 +25543,12 @@ export const en = {
     showApps: "Show all {{total}} apps",
     fewer: "Show fewer",
     unavailable: "Unavailable",
+    /** A plugin row its reader may not install (who manages the agent and the workspace's connectors does). */
+    pluginAsk: "An admin installs it",
+    /** A plugin the package asked for, on the card once the package is in: installs it on its agent. */
+    installPlugin: "Install",
+    /** Under the card's plugins: what installing one also does for its agent, which a package's agents start without. */
+    pluginsRunCode: "Installing a plugin turns on Run code for its agent.",
     title: "Agent package",
     install: "Install package",
     review: "Review contents",
