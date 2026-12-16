@@ -2667,7 +2667,8 @@ export async function fireRoutineEvent(
   for (const r of rows) {
     if (options.exceptRoutineId && r.id === options.exceptRoutineId) continue;
     if (options.skip?.(r)) continue;
-    if (!eventFilterAllows(r.eventFilter as Record<string, string>, options.match)) continue;
+    // A GitHub event's filters are its poller's and webhook's (`github-routines.ts`); this one narrows a card's move.
+    if (!isGitHubPrEvent(event) && !eventFilterAllows(r.eventFilter as Record<string, string>, options.match)) continue;
     if (options.visibleTo && !(r.createdByUserId && (await options.visibleTo(r.createdByUserId)))) continue;
     const { outcome } = await queueEventRun(deps, r, {
       event: { ...payload, type: event },
