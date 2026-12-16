@@ -8,7 +8,7 @@ import {
   type ComposerProps,
   ComposerStart,
 } from "../src/components/Composer";
-import { ComposerFile } from "../src/components/ComposerFile";
+import { ComposerFile, ComposerFiles } from "../src/components/ComposerFile";
 
 const FORMAT: ComposerFormatLabels = {
   toolbar: "Formatting",
@@ -96,7 +96,7 @@ function Box(props: ComposerProps) {
 const meta = {
   title: "Kit/Chat/Composer",
   component: Composer,
-  subcomponents: { ComposerFile, ComposerStart },
+  subcomponents: { ComposerFile, ComposerFiles, ComposerStart },
   parameters: { layout: "padded" },
   render: (args) => <Box {...args} />,
   args: {
