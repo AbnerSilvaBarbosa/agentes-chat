@@ -132,3 +132,31 @@ export const BudgetDialog: StoryObj = screen(page, {
 
 /** Who neither owns nor manages her reads every level and choice, with nothing to change. */
 export const ReadOnly: StoryObj = screen(page, { state: asMember, prepare: withApps(false) });
+
+/** The worst case: long names for her, her role, who answers for her and her apps, and four apps (one Walter's own). */
+const longest = (state: FakeState) => {
+  const ada = state.agents.find((a) => a.id === ADA_ID);
+  if (ada) {
+    ada.name = "Ada Beatriz Albuquerque Nogueira";
+    ada.role = "Platform, reliability and information security engineer";
+    ada.instructions =
+      "Reviews every pull request the platform team opens, runs the checks again when they fail for no reason, writes down in #eng what is blocked and why, and asks the person who answers for the service before any deploy outside office hours.";
+  }
+  const joao = state.members.find((m) => m.userId === "u-joao");
+  if (joao) joao.name = "João Pedro de Alcântara Figueiredo";
+  return repos(state);
+};
+const manyApps = async (api: ApiClient) => {
+  const base = await server(api, "Customer Success Knowledge Base for Enterprise Accounts", false);
+  const runbooks = await server(api, "Internal operations handbooks and on-call runbooks", false);
+  await server(api, "Payments", false);
+  const journal = await server(api, "Walter's long-running personal research journal", true);
+  const given = [base, runbooks, journal].filter((id): id is string => id !== null);
+  await api.access.set(ORG_ID, ADA_ID, {
+    all: false,
+    connectors: { "conn-gh": true, ...Object.fromEntries(given.map((id) => [id, true])) },
+    scopes: [{ connectionId: null, scope: "memory:write" }],
+    tools: { allow: [], deny: [] },
+  });
+};
+export const LongNames: StoryObj = { ...screen(page, { state: longest, prepare: manyApps }), tags: ["narrow"] };
