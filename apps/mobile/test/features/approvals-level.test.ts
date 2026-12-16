@@ -15,7 +15,10 @@ test("Aprovações on the agent's profile: one row with the level, a sheet only 
   expect(read("features/shared/PickerSheet.tsx")).toContain("{ subLines: o.subLines }");
   // The level changes in its row through the picker: the value's up-down mark, never a chevron to a screen. Only who
   // manages the agent (the server's `canManage`): the "Edit agents" key alone doesn't reach every agent.
-  expect(row).toMatch(/managesAgent\(agent\)\s*\? \{ menu: true, disabled: update\.isPending, onPress:/);
+  expect(row).toMatch(/managesAgent\(agent\)\s*\? \{ menu: true, disabled: busy, onPress:/);
+  // Its toast says the new choice, with Undo (the web overview's), off while either is on its way.
+  expect(row).toContain("const busy = change.isPending || undo.isPending;");
+  expect(row).toContain('label: t("approvalsLevel.undo")');
   expect(row).not.toContain('can(org, "manage_agents")');
   expect(row).not.toContain("chevron");
   // A failed save says so.
