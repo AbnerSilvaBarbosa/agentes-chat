@@ -1,4 +1,5 @@
 import {
+  type Agent,
   currentOf,
   keys,
   useAgentBrain,
@@ -30,7 +31,7 @@ import { useTranslation } from "react-i18next";
 import { ScrollView, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useOrg } from "@/providers/org";
-import { AgentAvatar, Button, GroupedFooter, GroupedList, GroupedRow, SkeletonList, useToast } from "@/ui";
+import { AgentAvatar, Button, GroupedHeader, GroupedList, GroupedRow, rowFace, SkeletonList, useToast } from "@/ui";
 import { router } from "@/ui/navigation";
 import { useBulkToast } from "../agents/bulk-toast";
 import { confirmQuestion } from "../chat/ReachLines";
@@ -136,6 +137,15 @@ export function AgentSetupScreen({
     : view
       ? setupWords(t, i18n.language, view, { now: advancedOf(view) })
       : (accountPlan(login)?.label ?? "");
+  const stays = results.filter((r) => !changes(r));
+  /** What an agent thinks with now and whose it is, for its line under the setup. */
+  const nowOf = (a: Agent) => {
+    const ownerName = a.ownerUserId ? dir.memberById.get(a.ownerUserId)?.name : undefined;
+    const api = isAuto(a.model)
+      ? t("brain.auto.label")
+      : (models.data?.models.find((m) => m.id === a.model)?.label ?? a.model);
+    return { now: brainLine(t, a.brain, api).text, owner: ownerName ? firstName(ownerName) : undefined };
+  };
   const toggle = (id: string) => {
     const next = new Set(chosenSet);
     if (next.has(id)) next.delete(id);
@@ -198,7 +208,7 @@ export function AgentSetupScreen({
   return (
     <View style={[styles.screen, { backgroundColor: c.grouped }]}>
       <PushedHeader
-        title={agentIds ? t("team.list.bulk.ai") : t("agentPage.work.brain.copy.title")}
+        title={agentIds ? t("agentsBulk.aiFor", { count: others.length }) : t("agentPage.work.brain.copy.title")}
         solid={false}
         grouped
       />
@@ -216,8 +226,6 @@ export function AgentSetupScreen({
           />
         ) : (
           <>
-            {/* What goes, said once over the lists, on their headers' edge; another AI picked here instead. */}
-            <GroupedFooter>{t("agentPage.work.brain.copy.sub", { setup: setupText })}</GroupedFooter>
             <AiChoiceFields
               target={target}
               value={
@@ -250,6 +258,29 @@ export function AgentSetupScreen({
             ) : null}
             {preview.isPending ? (
               <SkeletonList rows={4} />
+            ) : agentIds ? (
+              // The agents picked in Agentes: no list to pick from again, only who stays as it is and why.
+              stays.length > 0 ? (
+                <>
+                  <GroupedHeader>{t("agentsBulk.stays")}</GroupedHeader>
+                  <GroupedList>
+                    {stays.map((r) => {
+                      const a = dir.agentById.get(r.agentId);
+                      return a ? (
+                        <GroupedRow
+                          key={a.id}
+                          leading={
+                            <AgentAvatar agent={{ ...agentLook(a), id: a.id }} size={rowFace(32)} live={false} />
+                          }
+                          label={a.name}
+                          sub={setupResultLine(t, r, nowOf(a))}
+                          subLines={2}
+                        />
+                      ) : null;
+                    })}
+                  </GroupedList>
+                </>
+              ) : null
             ) : (
               <>
                 <Gap />
@@ -263,28 +294,21 @@ export function AgentSetupScreen({
                         : t("agentPage.work.brain.copy.allLine", { count: can.length })
                     }
                     checked={can.length > 0 && chosen.length === can.length}
+                    many
                     disabled={busy || can.length === 0}
                     onPress={() => setPicked(new Set(chosen.length === can.length ? [] : can))}
                   />
-                </GroupedList>
-                <Gap />
-                <GroupedList>
                   {results.map((r) => {
                     const a = dir.agentById.get(r.agentId);
                     if (!a) return null;
-                    const ownerName = a.ownerUserId ? dir.memberById.get(a.ownerUserId)?.name : undefined;
-                    const owner = ownerName ? firstName(ownerName) : undefined;
-                    const api = isAuto(a.model)
-                      ? t("brain.auto.label")
-                      : (models.data?.models.find((m) => m.id === a.model)?.label ?? a.model);
-                    const now = brainLine(t, a.brain, api).text;
                     return (
                       <GroupedRow
                         key={a.id}
-                        leading={<AgentAvatar agent={{ ...agentLook(a), id: a.id }} size={32} live={false} />}
+                        leading={<AgentAvatar agent={{ ...agentLook(a), id: a.id }} size={rowFace(32)} live={false} />}
                         label={a.name}
-                        sub={setupResultLine(t, r, { now, owner })}
+                        sub={setupResultLine(t, r, nowOf(a))}
                         checked={changes(r) && chosenSet.has(a.id)}
+                        many
                         disabled={busy || !changes(r)}
                         onPress={() => toggle(a.id)}
                       />
@@ -301,12 +325,16 @@ export function AgentSetupScreen({
           variant="primary"
           wide
           label={
-            chosen.length === 0
-              ? t("agentPage.work.brain.copy.pick")
-              : t("agentPage.work.brain.copy.use", { count: chosen.length })
+            agentIds
+              ? chosen.length > 0
+                ? t("team.list.bulk.apply", { count: chosen.length })
+                : t("team.sectors.apply")
+              : chosen.length === 0
+                ? t("agentPage.work.brain.copy.pick")
+                : t("agentPage.work.brain.copy.use", { count: chosen.length })
           }
           loading={busy}
-          disabled={chosen.length === 0}
+          disabled={chosen.length === 0 || preview.isPlaceholderData}
           onPress={() => void use()}
         />
       </BottomBar>

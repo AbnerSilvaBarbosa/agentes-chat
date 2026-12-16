@@ -118,7 +118,7 @@ export function WifiIphoneOffer({ host, card = false }: { host: ComputerDevice; 
   );
   return card ? (
     <Card aria-labelledby="dv-pc-wifi">
-      <CardHeader id="dv-pc-wifi" icon="phone" title={t("devices.phonesHere")} />
+      <CardHeader id="dv-pc-wifi" title={t("devices.phonesHere")} />
       {list}
     </Card>
   ) : (
@@ -347,10 +347,11 @@ function WifiSteps({ pair, host, mac }: { pair: WifiPair; host: ComputerDevice; 
   const code = pair.way === "code";
   return (
     <ol className="dv-steps">
+      {/* Done, a step's how-to goes, as a USB setup's folded steps do: its title says what was done. */}
       <Step
         state={found ? "done" : "waiting"}
         title={t("devices.android.devOptions")}
-        text={t("devices.android.devOptionsText")}
+        text={found ? undefined : t("devices.android.devOptionsText")}
       >
         <SettingRowDrawing
           title={t("devices.android.buildNumber")}
@@ -361,7 +362,7 @@ function WifiSteps({ pair, host, mac }: { pair: WifiPair; host: ComputerDevice; 
       <Step
         state={found ? "done" : "waiting"}
         title={t("devices.wifiPair.wireless")}
-        text={t("devices.wifiPair.wirelessText")}
+        text={found ? undefined : t("devices.wifiPair.wirelessText")}
       >
         <UsbPrompt wifi />
       </Step>
@@ -809,7 +810,7 @@ function XcodeFixActs({
   return (
     <span className="dv-step__acts">
       {fixButton(t(stage === "offer" ? "devices.iphone.xcodeFix.fix" : "common.retry"))}
-      <Button size="sm" onClick={onTerminal}>
+      <Button size="sm" variant="link" onClick={onTerminal}>
         {t("devices.iphone.xcodeFix.terminal")}
       </Button>
     </span>

@@ -2,7 +2,17 @@ import type { SearchHit } from "@agenteschat/client";
 import { relativeTime } from "@agenteschat/client/lib/format";
 import { hitText } from "@agenteschat/client/lib/media";
 import { formatSearch, groupByChannel, SEARCH_SORTS } from "@agenteschat/client/lib/search-filters";
-import { Button, EmptyState, List, PageHeader, Refreshing, Select, TabPanel, Tabs } from "@agenteschat/ui";
+import {
+  Button,
+  EmptyState,
+  GroupHeading,
+  List,
+  PageHeader,
+  Refreshing,
+  Select,
+  TabPanel,
+  Tabs,
+} from "@agenteschat/ui";
 import { Link } from "@tanstack/react-router";
 import { useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
@@ -10,7 +20,8 @@ import { ActorAvatar } from "@/components/AgentAvatar";
 import { ErrorState, LoadingList } from "@/components/Loading";
 import { useOrg } from "@/components/org-context";
 import { SearchBox } from "@/components/search/SearchBox";
-import { groupHits, type HitDm, hitLink, SEARCH_PAGE, useWorkspaceSearch } from "@/hooks/useWorkspaceSearch";
+import { groupHits, hitLink, SEARCH_PAGE, useWorkspaceSearch } from "@/hooks/useWorkspaceSearch";
+import { usePageTitle } from "@/lib/page-title";
 
 /**
  * "Buscar no workspace" (`GET …/search`, ADR 0123): words and filter chips (`from:`, `in:`, `has:`, `mentions:`,
@@ -21,6 +32,7 @@ import { groupHits, type HitDm, hitLink, SEARCH_PAGE, useWorkspaceSearch } from 
 export function SearchPage({ scope }: { scope?: string }) {
   const { t } = useTranslation();
   const { org } = useOrg();
+  usePageTitle([t("searchPage.title")]);
   const ws = useWorkspaceSearch();
   const { chips, setChips, q, filter, setFilter, search, hits, active, filtered, placeOf, dmWith, remember } = ws;
   const { places } = ws;
@@ -78,9 +90,7 @@ export function SearchPage({ scope }: { scope?: string }) {
             const heading = place ? (place.dm ? t("searchPage.dm", { name: place.name }) : `#${place.name}`) : "";
             return (
               <section key={`message-${channelId}`} className="section section--tight" aria-label={heading}>
-                <h2 className="ac-eyebrow" style={{ margin: 0 }}>
-                  {heading}
-                </h2>
+                <GroupHeading title={heading} />
                 <List>
                   {inChannel.map((h) => (
                     <HitRow
@@ -102,9 +112,7 @@ export function SearchPage({ scope }: { scope?: string }) {
             className="section section--tight"
             aria-label={t(`searchPage.kinds.${kind as "message"}`)}
           >
-            <h2 className="ac-eyebrow" style={{ margin: 0 }}>
-              {t(`searchPage.kinds.${kind as "message"}`)}
-            </h2>
+            <GroupHeading title={t(`searchPage.kinds.${kind as "message"}`)} />
             <List>
               {list.map((h) => {
                 const c = placeOf(h.channelIds[0]);
@@ -179,7 +187,7 @@ function HitRow({
   hit: SearchHit;
   channelId?: string;
   /** Who the DM is with, when the hit's place is a DM. */
-  dm?: HitDm;
+  dm?: { type: "person" | "agent"; id: string };
   /** Shown in the line (hits not grouped by channel). */
   channel?: string;
   onOpen: () => void;

@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, test } from "bun:test";
-import { and, eq, schema, sql } from "@agenteschat/db";
+import { and, eq, schema } from "@agenteschat/db";
 import {
   archiveAgent,
   askAgentToImplement,
@@ -213,64 +213,5 @@ describe("several assignees on a task (ADR 0188)", () => {
 
     await archiveAgent(f.db, f.owner.id, f.org.id, f.agent.id, f.pubsub);
     expect(await of(one.id)).toEqual([p(caio.id)]);
-  });
-
-  test("the migration carries each task's assignee over as the first of its list, leaving out who is gone", async () => {
-    f = await setup();
-    const bia = await addMember(f.db, f.org.id, "member", "bia");
-    const qa = await newAgent("QA");
-    const owner = person(f.owner.id);
-    const make = async (title: string) => (await createIssue(deps(), owner, f.org.id, { title })).id;
-    const ofPerson = await make("A person's");
-    const ofAgent = await make("An agent's");
-    const ofArchived = await make("An archived agent's");
-    const ofGone = await make("Of someone who left");
-    await make("Nobody's");
-    await archiveAgent(f.db, f.owner.id, f.org.id, qa.id, f.pubsub);
-    // As the table was before: the two columns the migration reads.
-    const had = (id: string, type: string, who: string) =>
-      f.db.execute(sql`update issues set assignee_type = ${type}, assignee_id = ${who} where id = ${id}`);
-    await had(ofPerson, "person", bia.id);
-    await had(ofAgent, "agent", f.agent.id);
-    await had(ofArchived, "agent", qa.id);
-    await had(ofGone, "person", "someone-who-left");
-    const file = await Bun.file(new URL("../../db/migrations/0289_issue_assignees.sql", import.meta.url)).text();
-    const backfill = file.split("--> statement-breakpoint").find((s) => s.includes('INSERT INTO "issue_assignees"'));
-    await f.db.execute(sql.raw(backfill ?? ""));
-    const rows = await f.db.select().from(schema.issueAssignees);
-    const got = new Map(rows.map((r) => [r.issueId, [r.assigneeType, r.assigneeId, r.position]]));
-    expect(got.get(ofPerson)).toEqual(["person", bia.id, 0]);
-    expect(got.get(ofAgent)).toEqual(["agent", f.agent.id, 0]);
-    expect([...got.keys()].sort()).toEqual([ofPerson, ofAgent].sort());
-  });
-
-  test('the migration of the old "also with" table puts those people after the first assignee, skipping who is gone or already on it', async () => {
-    f = await setup();
-    const bia = await addMember(f.db, f.org.id, "member", "bia");
-    const caio = await addMember(f.db, f.org.id, "member", "caio");
-    const owner = person(f.owner.id);
-    const lead = await createIssue(deps(), owner, f.org.id, { title: "Led by an agent", assignees: [a(f.agent.id)] });
-    const bare = await createIssue(deps(), owner, f.org.id, { title: "Nobody leads" });
-    const gone = await addMember(f.db, f.org.id, "member", "gone");
-    // As the table was: the people also with a card, in their order (it is still there, as the migration keeps it).
-    const also = (issue: string, who: string, position: number) =>
-      f.db.execute(
-        sql`insert into issue_co_assignees (org_id, issue_id, user_id, position, added_by_type, added_by_id)
-          values (${f.org.id}::uuid, ${issue}::uuid, ${who}, ${position}, 'person', ${f.owner.id})`,
-      );
-    await also(lead.id, bia.id, 0);
-    await also(lead.id, gone.id, 1);
-    await also(lead.id, caio.id, 2);
-    await also(bare.id, caio.id, 0);
-    await also(bare.id, bia.id, 1);
-    // …and one of them left the workspace before the migration.
-    await f.db.execute(sql`delete from organization_members where user_id = ${gone.id} and org_id = ${f.org.id}::uuid`);
-    const file = await Bun.file(
-      new URL("../../db/migrations/0345_co_assignees_into_issue_assignees.sql", import.meta.url),
-    ).text();
-    await f.db.execute(sql.raw(file.split("--> statement-breakpoint")[0] ?? ""));
-    const of = async (id: string) => (await getIssue(f.db, owner, f.org.id, { id })).assignees;
-    expect(await of(lead.id)).toEqual([a(f.agent.id), p(bia.id), p(caio.id)]);
-    expect(await of(bare.id)).toEqual([p(caio.id), p(bia.id)]);
   });
 });

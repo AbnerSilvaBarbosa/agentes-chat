@@ -17,6 +17,7 @@ import {
   changedByText,
   changesSinceLink,
   SKILL_UPDATE_TOAST,
+  skillBodyToRead,
   skillChangedMeanwhile,
   skillPendingViews,
   skillRefusalText,
@@ -38,10 +39,10 @@ import {
   Icon,
   Input,
   Locked,
-  Menu,
   MenuCheckboxItem,
   MenuItem,
   MenuSeparator,
+  MoreMenu,
   Segmented,
 } from "@agenteschat/ui";
 import { Link, useBlocker, useNavigate } from "@tanstack/react-router";
@@ -55,6 +56,7 @@ import { ProseDiff } from "@/components/ProseDiff";
 import { PendingDiff } from "@/components/Skills";
 import { useDirectory } from "@/hooks/useDirectory";
 import { Markdown } from "@/lib/markdown";
+import { usePageTitle } from "@/lib/page-title";
 import { useToast } from "@/lib/toast";
 import { SkillFaces, SkillMark, skillLine, skillTitle } from "./common";
 import { SkillProposalCard, SkillSaveBar, type SkillText, SkillTextEditor } from "./SkillEditor";
@@ -96,7 +98,7 @@ function SkillAbout({ s, title }: { s: SkillDetail; title: string }) {
           </Button>
         )}
       </div>
-      <Dialog open={open} onOpenChange={setOpen} title={title} closeLabel={t("common.close")} width={560}>
+      <Dialog open={open} onOpenChange={setOpen} title={title} closeLabel={t("common.close")}>
         <DialogBody>
           <p className="sk-one__about">{s.description}</p>
         </DialogBody>
@@ -142,6 +144,7 @@ export function SkillPage({ id }: { id: string }) {
   const [askError, setAskError] = useState<string | null>(null);
   const [open, setOpen] = useState<string | null>(null);
   const s = skill.data;
+  usePageTitle([s?.name, t("skills.title")]);
   const dirty = Boolean(s && draft && (draft.description !== s.description || draft.body !== s.body));
   const dirtyRef = useRef(dirty);
   dirtyRef.current = dirty;
@@ -344,16 +347,20 @@ export function SkillPage({ id }: { id: string }) {
         ? messagePath(org.id, { id: u.messageId, channelId: u.channelId, threadId: u.threadId })
         : null;
     return (
-      <li key={`${u.at}-${i}`} className="sk-line ac-iconline">
-        <AgentAvatar agentId={u.agentId} name={agent} size="sm" />
-        <span className="sk-line__text">
+      <li key={`${u.at}-${i}`} className="sk-line ac-mediarow ac-mediarow--row">
+        <span className="ac-mediarow__face">
+          <AgentAvatar agentId={u.agentId} name={agent} size="sm" />
+        </span>
+        <span className="ac-mediarow__head">
           {to ? (
             <button type="button" className="sk-line__open" onClick={() => void navigate({ href: to })}>
               {u.excerpt ? t("skills.one.quoted", { words: u.excerpt }) : t("skills.one.openConversation")}
             </button>
           ) : (
-            <b>{t("skills.one.usedPrivately")}</b>
+            <b className="sk-line__title">{t("skills.one.usedPrivately")}</b>
           )}
+        </span>
+        <span className="ac-mediarow__body">
           <small>
             {place} · {when(u.at)}
           </small>
@@ -420,11 +427,7 @@ export function SkillPage({ id }: { id: string }) {
             {(manages || can(org, "manage_agents")) && (
               <Button onClick={() => setWho(agentIds)}>{t("skills.one.teachOther")}</Button>
             )}
-            <Menu
-              align="end"
-              label={t("agent.moreActions")}
-              trigger={<Button iconOnly icon="more" aria-label={t("agent.moreActions")} />}
-            >
+            <MoreMenu label={t("agent.moreActions")}>
               {manages && (
                 <>
                   <MenuItem icon="edit" onSelect={() => edit()}>
@@ -487,7 +490,7 @@ export function SkillPage({ id }: { id: string }) {
                   </MenuItem>
                 </>
               )}
-            </Menu>
+            </MoreMenu>
           </div>
         </div>
       </header>
@@ -634,7 +637,7 @@ export function SkillPage({ id }: { id: string }) {
             />
           ) : (
             <div className="sk-one__body">
-              <Markdown source={s.body} />
+              <Markdown source={skillBodyToRead(s.body, title)} />
             </div>
           )}
           {mode === "read" && files.length > 0 && (
@@ -678,7 +681,7 @@ export function SkillPage({ id }: { id: string }) {
                   {t("skills.one.askSend")}
                 </Button>
               </span>
-              {askError ? <Alert>{askError}</Alert> : <small className="muted">{t("skills.one.askHelp")}</small>}
+              {askError && <Alert>{askError}</Alert>}
             </form>
           )}
         </div>
@@ -697,10 +700,12 @@ export function SkillPage({ id }: { id: string }) {
               {history.length > 0 ? (
                 <ul className="sk-lines">
                   {history.map((e) => (
-                    <li key={e.id} className="sk-line ac-iconline" data-undone={e.undone || undefined}>
-                      {byFace(e)}
-                      <span className="sk-line__text">
-                        <b>{eventText(e)}</b>
+                    <li key={e.id} className="sk-line ac-mediarow ac-mediarow--row" data-undone={e.undone || undefined}>
+                      <span className="ac-mediarow__face">{byFace(e)}</span>
+                      <span className="ac-mediarow__head">
+                        <b className="sk-line__title">{eventText(e)}</b>
+                      </span>
+                      <span className="ac-mediarow__body">
                         <small>
                           {when(e.at)}
                           {e.undone && <> · {t("skills.history.undone")}</>}
@@ -750,7 +755,7 @@ export function SkillPage({ id }: { id: string }) {
         onOpenChange={(o) => !o && blocker.reset?.()}
         title={t("edit.unsaved")}
         closeLabel={t("common.close")}
-        width={440}
+        size="sm"
       >
         <DialogFooter>
           <Button onClick={() => blocker.reset?.()}>{t("edit.keepEditing")}</Button>
@@ -767,7 +772,7 @@ export function SkillPage({ id }: { id: string }) {
           title={t("skills.agents.dialogTitle", { name: title })}
           description={t("skills.agents.dialogText")}
           closeLabel={t("common.close")}
-          width={480}
+          size="sm"
         >
           <Locked when={savingWho}>
             <DialogBody>
@@ -790,7 +795,7 @@ export function SkillPage({ id }: { id: string }) {
           onOpenChange={(o) => !o && setNaming(null)}
           title={t("skills.one.rename")}
           closeLabel={t("common.close")}
-          width={440}
+          size="sm"
         >
           <form
             style={{ display: "contents" }}
@@ -832,7 +837,7 @@ export function SkillPage({ id }: { id: string }) {
           agentIds.map((a) => ({ name: nameOf(a) })),
         )}
         closeLabel={t("common.close")}
-        width={440}
+        size="sm"
       >
         <DialogFooter>
           <Button onClick={() => setRemoving(false)}>{t("common.cancel")}</Button>

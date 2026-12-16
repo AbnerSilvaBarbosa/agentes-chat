@@ -26,6 +26,7 @@ import {
   cacheReceipts,
   cacheResolved,
   cacheTeamCard,
+  callRecapUpdateOf,
   catchUpChannel,
   consultSeeds,
   consultsIn,
@@ -61,6 +62,7 @@ import {
   seedReceipts,
   staleProvisional,
   startThreadCache,
+  TYPING_LINGER_MS,
   type TypingKind,
   type TypingState,
   typingThrottle,
@@ -303,6 +305,9 @@ function refreshMessageLists(qc: QueryClient, orgId: string, channelId: string, 
 function applyToCache(qc: QueryClient, orgId: string, channelId: string, event: ChannelEvent, meId: string | null) {
   // Who is in one of the conversation's live files changed: its cards ask again (ADR 0196 §5).
   if (applyLiveEvent(qc, orgId, event)) return;
+  // A call's recap card was written, gave up, or its items became tasks: the card in place.
+  const recap = callRecapUpdateOf(event);
+  if (recap) cacheMessageMeta(qc, orgId, recap.channelId, recap.messageId, () => ({ callRecap: recap.recap }));
   switch (event.type) {
     // A question to another agent went out, came back or waits on a person: the reply that asked redraws it, and its
     // thread's link says how the work stands.
@@ -545,15 +550,18 @@ export interface LiveTyping {
 
 /**
  * Who is typing in the conversation, for the line that says it: it redraws alone when someone starts or stops, and
- * someone who stops typing without sending leaves the line when their last frame runs out.
+ * someone who stops typing without sending leaves the line `TYPING_LINGER_MS` after their last frame runs out.
  */
 export function useLiveTyping(typing: LiveTyping): TypingState {
   const state = useSyncExternalStore(typing.subscribe, typing.get, typing.get);
-  const typingEnds = Math.min(...Object.values(state[typing.channelId] ?? {}).map((x) => x.until));
+  const typingEnds = Math.min(...Object.values(state[typing.channelId] ?? {}).map((x) => x.until)) + TYPING_LINGER_MS;
   useEffect(() => {
     if (!Number.isFinite(typingEnds)) return;
     // A beat past the end, so the sweep never runs a hair early and finds it still on.
-    const timer = setTimeout(() => typing.expire(Date.now()), Math.max(0, typingEnds - Date.now()) + 50);
+    const timer = setTimeout(
+      () => typing.expire(Date.now() - TYPING_LINGER_MS),
+      Math.max(0, typingEnds - Date.now()) + 50,
+    );
     return () => clearTimeout(timer);
   }, [typingEnds, typing]);
   return state;

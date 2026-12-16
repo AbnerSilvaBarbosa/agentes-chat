@@ -6,6 +6,7 @@ import { rightHandOf } from "@agenteschat/client/lib/right-hand";
 import {
   Button,
   Chip,
+  CloseButton,
   Dialog,
   DialogBody,
   DialogFooter,
@@ -42,6 +43,7 @@ import { useToast } from "@/lib/toast";
 import { useConnectionStatus } from "@/realtime/context";
 import { TeamScene } from "./TeamScene";
 import "./arrival.css";
+import { RowLabel } from "@/components/SidebarLines";
 
 /** As the server takes it (`FEEDBACK_MAX`). */
 const MAX = 4000;
@@ -262,7 +264,7 @@ export function FeedbackDialog({ reported, onClose }: { reported: Reported | nul
       onOpenChange={(open) => !open && onClose()}
       title={title}
       closeLabel={t("common.close")}
-      width={480}
+      size="sm"
       bare
       initialFocus={box}
       // What was typed or added stays until it is sent or given up with a button.
@@ -278,15 +280,7 @@ export function FeedbackDialog({ reported, onClose }: { reported: Reported | nul
         >
           <Envelope sent={sent} />
         </TeamScene>
-        <Button
-          variant="ghost"
-          size="sm"
-          iconOnly
-          icon="close"
-          className="arrival-hero__close"
-          aria-label={t("common.close")}
-          onClick={onClose}
-        />
+        <CloseButton glass className="arrival-hero__close" onClick={onClose} />
       </div>
       <div className="arrival-lede" aria-live="polite">
         <p className="arrival-lede__title" aria-hidden="true">
@@ -386,13 +380,9 @@ export function FeedbackDialog({ reported, onClose }: { reported: Reported | nul
                         formatBytes(i18n.language, f.size)
                       )}
                     </span>
-                    <Button
+                    <CloseButton
+                      label={t("feedback.removeFile", { name: f.name })}
                       type="button"
-                      variant="ghost"
-                      size="sm"
-                      iconOnly
-                      icon="close"
-                      aria-label={t("feedback.removeFile", { name: f.name })}
                       onClick={() => remove(f)}
                     />
                   </li>
@@ -498,7 +488,7 @@ export function FeedbackMark({ lead }: { lead?: ReactNode }) {
       {on && (
         <button type="button" className="sidebar__item" aria-label={t("feedback.open")} onClick={() => openFeedback()}>
           <Icon name="message" />
-          <span className="sidebar__item-label">{t("feedback.open")}</span>
+          <RowLabel>{t("feedback.open")}</RowLabel>
           <Chip>{t("feedback.mark")}</Chip>
         </button>
       )}

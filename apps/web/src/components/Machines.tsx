@@ -13,7 +13,7 @@ import {
 } from "@agenteschat/client";
 import { maintenanceOf } from "@agenteschat/client/lib/computer-maintenance";
 import { errorText } from "@agenteschat/client/lib/errors";
-import { clockAt, joinNames, relativeTime } from "@agenteschat/client/lib/format";
+import { clockAt, joinNames, newName, relativeTime } from "@agenteschat/client/lib/format";
 import { agentGrammar } from "@agenteschat/client/lib/grammar";
 import {
   allowedFolders,
@@ -51,9 +51,9 @@ import {
   Input,
   List,
   Locked,
-  Menu,
   MenuItem,
   MenuSeparator,
+  MoreMenu,
   ProviderLogo,
 } from "@agenteschat/ui";
 import { Link, useNavigate } from "@tanstack/react-router";
@@ -65,6 +65,7 @@ import { useOpenComputer } from "@/components/computer/open";
 import { MachineToolButton, useToolOneClick } from "@/components/devices/ToolOneClick";
 import { HelpLink } from "@/components/HelpLink";
 import { ErrorState, LoadingList } from "@/components/Loading";
+import { SignedOutLines } from "@/components/NoAi";
 import { useOrg } from "@/components/org-context";
 import { OpenThisMacButton, ToolsOffHereNote, useIsThisMac } from "@/components/ThisMac";
 import { useToast } from "@/lib/toast";
@@ -115,11 +116,7 @@ function MachineMenu({
   const { t } = useTranslation();
   const label = t("machines.actions", { name: m.name });
   return (
-    <Menu
-      align="end"
-      label={label}
-      trigger={<Button size="sm" variant="ghost" iconOnly icon="more" aria-label={label} />}
-    >
+    <MoreMenu label={label}>
       <MenuItem icon="edit" onSelect={onRename}>
         {t("machines.rename")}
       </MenuItem>
@@ -132,7 +129,7 @@ function MachineMenu({
           </MenuItem>
         </>
       )}
-    </Menu>
+    </MoreMenu>
   );
 }
 
@@ -180,9 +177,7 @@ function MachineRow({
       <span className="ac-mediarow__end">
         <span className="machine-row__agents">
           {m.agents.length > 0 ? (
-            <span
-              className="row"
-              style={{ gap: 4 }}
+            <AvatarStack
               title={t("machines.usedBy", {
                 names: joinNames(
                   m.agents.map((a) => a.name),
@@ -193,7 +188,7 @@ function MachineRow({
               {m.agents.slice(0, 4).map((a) => (
                 <AgentAvatar key={a.id} agentId={a.id} size="sm" name={a.name} />
               ))}
-            </span>
+            </AvatarStack>
           ) : (
             <span className="small muted">{t("machines.noAgents")}</span>
           )}
@@ -243,7 +238,6 @@ function HostOffRow() {
 function RenameDialog({ machine, onClose }: { machine: Machine | null; onClose: () => void }) {
   const { t } = useTranslation();
   const { org } = useOrg();
-  const toast = useToast();
   const action = useMachineAction(org.id);
   const [name, setName] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -251,14 +245,14 @@ function RenameDialog({ machine, onClose }: { machine: Machine | null; onClose: 
     setName(machine?.name ?? "");
     setError(null);
   }, [machine]);
-  const clean = name.trim();
+  const clean = newName(name, machine?.name);
   return (
     <Dialog
       open={machine !== null}
       onOpenChange={(o) => !o && onClose()}
       title={t("machines.renameTitle")}
       closeLabel={t("common.close")}
-      width={440}
+      size="sm"
     >
       <form
         onSubmit={(e) => {
@@ -267,10 +261,7 @@ function RenameDialog({ machine, onClose }: { machine: Machine | null; onClose: 
           action.mutate(
             { machineId: machine.id, action: "rename", name: clean },
             {
-              onSuccess: () => {
-                toast.show(t("machines.renamed", { name: clean }));
-                onClose();
-              },
+              onSuccess: onClose,
               onError: (err) => setError(errorText(t, err)),
             },
           );
@@ -317,7 +308,7 @@ function RemoveDialog({
       title={host ? t("machines.host.stopTitle") : t("machines.removeTitle", { name: machine?.name ?? "" })}
       description={host ? t("machines.host.stopText") : t("machines.removeText")}
       closeLabel={t("common.close")}
-      width={460}
+      size="sm"
     >
       <DialogFooter>
         <Button onClick={onClose}>{t("common.cancel")}</Button>
@@ -443,7 +434,7 @@ function ReduceDialog({ machine, reduce, onClose }: { machine: Machine; reduce: 
       title={title}
       description={text}
       closeLabel={t("common.close")}
-      width={460}
+      size="sm"
     >
       <DialogFooter>
         <Button onClick={onClose}>{t("common.cancel")}</Button>
@@ -557,11 +548,7 @@ function FoldersCard({ machine: m, onReduce }: { machine: Machine; onReduce: (r:
                     <span className="small muted">{t("machines.access.nobody")}</span>
                   )}
                   {canReduceAccess(m) && (
-                    <Menu
-                      align="end"
-                      label={label}
-                      trigger={<Button size="sm" variant="ghost" iconOnly icon="more" aria-label={label} />}
-                    >
+                    <MoreMenu label={label}>
                       <MenuItem icon="trash" danger onSelect={() => onReduce({ kind: "folder", path: f.path })}>
                         {t("machines.access.removeAll")}
                       </MenuItem>
@@ -575,7 +562,7 @@ function FoldersCard({ machine: m, onReduce }: { machine: Machine; onReduce: (r:
                           {t("machines.access.removeAgent", { name: nameOf(id) })}
                         </MenuItem>
                       ))}
-                    </Menu>
+                    </MoreMenu>
                   )}
                 </span>
               </div>
@@ -613,6 +600,25 @@ function ToolsCard({ machine: m, onReduce }: { machine: Machine; onReduce: (r: R
           // Commands, on, has a line under its name: the name rises to its tile's top and its state stays on the
           // name's line. A name alone centres on the tile, its state with it.
           const warn = tool === "commands" && on;
+          // Its button says the state too ("Turn off" is on): the chip only where there's nothing to press.
+          const action =
+            !on && oneClick?.kind === "allow" ? (
+              <MachineToolButton
+                machine={m}
+                tool={tool}
+                variant="default"
+                label={t("machines.access.enable")}
+                ariaLabel={t("machines.access.enableLabel", { tool: name })}
+              />
+            ) : on && canReduceAccess(m) ? (
+              <Button
+                size="sm"
+                aria-label={t("machines.access.disableLabel", { tool: name })}
+                onClick={() => onReduce({ kind: "tool", tool })}
+              >
+                {t("machines.access.disable")}
+              </Button>
+            ) : null;
           return (
             <div key={tool} className="ac-list__row machine-tool ac-mediarow ac-mediarow--row" data-tool={tool}>
               <span className="ac-mediarow__face">
@@ -634,24 +640,8 @@ function ToolsCard({ machine: m, onReduce }: { machine: Machine; onReduce: (r: R
               </span>
               {warn && <span className="ac-mediarow__body small muted">{t("machines.access.commandsWarn")}</span>}
               <span className="machine-tool__tail ac-mediarow__end ac-mediarow__end--wrap">
-                <Chip icon={on ? "check" : "dash"}>{on ? t("machines.access.on") : t("machines.access.off")}</Chip>
-                {!on && oneClick?.kind === "allow" && (
-                  <MachineToolButton
-                    machine={m}
-                    tool={tool}
-                    variant="default"
-                    label={t("machines.access.enable")}
-                    ariaLabel={t("machines.access.enableLabel", { tool: name })}
-                  />
-                )}
-                {on && canReduceAccess(m) && (
-                  <Button
-                    size="sm"
-                    aria-label={t("machines.access.disableLabel", { tool: name })}
-                    onClick={() => onReduce({ kind: "tool", tool })}
-                  >
-                    {t("machines.access.disable")}
-                  </Button>
+                {action ?? (
+                  <Chip icon={on ? "check" : "dash"}>{on ? t("machines.access.on") : t("machines.access.off")}</Chip>
                 )}
               </span>
             </div>
@@ -939,6 +929,8 @@ export function MachinePage({ machineId }: { machineId: string }) {
   const title = machineTitle(m, t("machines.host.label"));
   // What most people never need, behind "Detalhes": the host's description, the version, the way out to the internet,
   // where agents work and who connected it.
+  // The workspace computer's agents have no internet now (lent "only" and that computer carries nothing, or ours).
+  const cutOff = Boolean(managed && (m.egressOffline || (m.online && m.egressWaiting) || m.noInternet === "ours"));
   const details = [
     m.kind === "host" && (
       <span key="host" className="small">
@@ -950,9 +942,9 @@ export function MachinePage({ machineId }: { machineId: string }) {
         {t("machines.versionShort", { version: m.runnerVersion })}
       </span>
     ),
-    // Egress draws nothing without an observation, a wait or a move: only then does it count as a detail.
-    ((m.online && m.egressVia) ||
-      (managed && (m.egressOffline || m.networkTransition || (m.online && (m.egressWaiting || m.egress?.ip))))) && (
+    // Egress draws nothing without an observation, a wait or a move: only then does it count as a detail. Its agents
+    // with no internet is never a detail: it shows under the status (`cutOff`).
+    !cutOff && ((m.online && m.egressVia) || (managed && (m.networkTransition || (m.online && m.egress?.ip)))) && (
       <Egress key="egress" machine={m} />
     ),
     // System mode: each agent works in its own home, never in the folder the computer was connected from.
@@ -1013,6 +1005,7 @@ export function MachinePage({ machineId }: { machineId: string }) {
             </span>
           )}
           {paused && <span className="small muted">{t("machines.pausedHint")}</span>}
+          {cutOff && <Egress machine={m} />}
         </div>
         {details.length > 0 && (
           <Disclosure summary={t("common.details")} className="machine-page__more">
@@ -1020,6 +1013,7 @@ export function MachinePage({ machineId }: { machineId: string }) {
           </Disclosure>
         )}
         <MachineAgents machine={m} />
+        <SignedOutLines agentIds={m.agents.map((a) => a.id)} />
       </Card>
       {/* Nobody in the workspace changes what its own computer allows, admins included. */}
       {!m.canManage && !managed && (

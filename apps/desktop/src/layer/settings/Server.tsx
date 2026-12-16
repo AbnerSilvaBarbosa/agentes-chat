@@ -4,10 +4,11 @@
  * person's own address, ADR 0265 §4, changed with the picker inline), the phone's QR code (a one-time sign-in made
  * with the window's own session, asked again while it shows) and inviting someone from the team; while something keeps
  * reach from working, only that with its one fix (the phone and the invite would lead nowhere); off, one row with Turn
- * on, which opens the same picker; its backups (every night, with Back up now, Restore… and Show in Finder under it; a
- * copy elsewhere). What is done rarely and stops it (Stop, Stop running here…, Erase and start over…) is in the menu
+ * on, which opens the same picker; its backups (every night, with Back up now, Restore and Show in Finder under it; a
+ * copy elsewhere). What is done rarely and stops it (Stop, Stop running it here, Erase and start over) is in the menu
  * beside Restart, each asking first. Its versions and Jev's key live in App settings › About.
  */
+
 import { heldWhole } from "@agenteschat/client/lib/format";
 import {
   Alert,
@@ -15,22 +16,25 @@ import {
   Dialog,
   DialogBody,
   DialogFooter,
-  Menu,
   MenuItem,
+  MoreMenu,
   QrCode,
+  Section,
   Select,
+  SettingRow,
   Switch,
 } from "@agenteschat/ui";
 import { type ReactNode, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useHost } from "../../app";
 import type { LocalServerStatus, PhoneLink } from "../../control/local-server";
-import { useLocalServer, usePending } from "../../hooks";
+import { visibleInterval } from "../../control/visible-interval";
+import { useLocalServer, useNoPassword, usePending } from "../../hooks";
 import { CopyDetails } from "../../ui/here";
-import { CardTitle, hintFor, PrefCard, PrefHead, PrefRow } from "../../ui/settings";
+import { hintFor, PageHead } from "../../ui/settings";
 import { useToast } from "../../ui/Toast";
 import { backupsFolder, clock, folderLabel, nightAt, shortPath } from "../../ui/time";
-import { Lead, ReachLead, ServerLead } from "./AlwaysOn";
+import { ReachLead, ServerLead } from "./AlwaysOn";
 import { essentialLine, FixButton, type FixContext, ReachChooser, ReachRows, useReach } from "./fixes";
 import type { SettingsContext } from "./Settings";
 
@@ -64,9 +68,8 @@ function Running({ local, ctx }: { local: LocalServerStatus; ctx: SettingsContex
   const [busy, run] = usePending<"restart" | "stop" | "start" | "backup" | "restore">();
   const [stopAsk, setStopAsk] = useState(false);
   const [stopping, setStopping] = useState(false);
-  // The backup "Restore…" goes back to, while its dialog is open.
+  // The backup "Restore" goes back to, while its dialog is open.
   const [restoring, setRestoring] = useState<string | null>(null);
-  const [noPassword, setNoPassword] = useState(false);
   const erase = useEraseHere(local, busy !== null);
   const address = local.publicUrl ?? local.url ?? "";
   const running = local.phase === "running";
@@ -91,21 +94,7 @@ function Running({ local, ctx }: { local: LocalServerStatus; ctx: SettingsContex
     if (ctx.focus === "reach" && !local.reach) setChoosing(true);
   }, [ctx.focus]);
 
-  // The owner signs in on this computer without one (the app's one-time sign-in): elsewhere they need a password.
-  useEffect(() => {
-    if (!running || !address) return;
-    let live = true;
-    void host
-      .siteFetch(address, "GET", "/api/app/me")
-      .then((a) => {
-        const me = a.status === 200 ? (JSON.parse(a.body) as { user?: { hasPassword?: boolean } }) : null;
-        if (live) setNoPassword(me?.user?.hasPassword === false);
-      })
-      .catch(() => {});
-    return () => {
-      live = false;
-    };
-  }, [host, address, running]);
+  const noPassword = useNoPassword(address, running);
 
   const act = (what: NonNullable<typeof busy>, action: () => Promise<unknown>) =>
     run(what, () => action().catch(() => toast(t("desktop.common.error"), "alert")));
@@ -127,6 +116,11 @@ function Running({ local, ctx }: { local: LocalServerStatus; ctx: SettingsContex
         setRestoring(null);
       }
     });
+  const backupNow = () =>
+    void act("backup", async () => {
+      const file = await host.backupLocalServer();
+      toast(t("desktop.server.backedUp", { file: shortPath(file) }), "check");
+    });
   const copyAddress = async () => {
     try {
       await navigator.clipboard.writeText(address);
@@ -136,7 +130,6 @@ function Running({ local, ctx }: { local: LocalServerStatus; ctx: SettingsContex
     }
   };
 
-  const sub = !running ? null : local.reach ? (reachItem?.state === "on" ? "anywhere" : null) : "onlyHere";
   // Reach on, but what keeps people from it now (HTTPS waiting, Tailscale off here, the address down) is said instead.
   const trouble = local.reach && reachItem?.state === "off" ? reachItem : null;
   // While reach is on but kept from people, the phone's code and inviting lead nowhere: only the row with its fix stays.
@@ -161,26 +154,11 @@ function Running({ local, ctx }: { local: LocalServerStatus; ctx: SettingsContex
 
   return (
     <>
-      <PrefHead
-        title={t("desktop.server.title")}
-        lead={
-          <>
-            <StateWord local={local} />
-            {sub && ` · ${t(`desktop.settings.server.${sub}`)}`}
-          </>
-        }
+      <PageHead
+        lead={<StateWord local={local} />}
         action={
           <>
-            {up ? (
-              <Button
-                size="sm"
-                loading={busy === "restart"}
-                disabled={busy !== null}
-                onClick={() => void act("restart", () => host.restartLocalServer())}
-              >
-                {t("desktop.server.restart")}
-              </Button>
-            ) : (
+            {!up && (
               <Button
                 size="sm"
                 variant="primary"
@@ -193,10 +171,26 @@ function Running({ local, ctx }: { local: LocalServerStatus; ctx: SettingsContex
             )}
             <MoreMenu>
               {up && (
+                <MenuItem
+                  icon="refresh"
+                  disabled={busy !== null}
+                  onSelect={() => void act("restart", () => host.restartLocalServer())}
+                >
+                  {t("desktop.server.restart")}
+                </MenuItem>
+              )}
+              {up && (
                 <MenuItem icon="stop" disabled={busy !== null} onSelect={() => setStopAsk(true)}>
                   {t("desktop.server.stop")}
                 </MenuItem>
               )}
+              {/* Not starting: why is in the details and the logs. */}
+              {local.phase === "failing" && (
+                <MenuItem icon="drive" onSelect={() => void host.revealFolder(logsFolder(local.dir)).catch(() => {})}>
+                  {t("desktop.server.showLogs")}
+                </MenuItem>
+              )}
+              <CopyDetails as="item" />
               <MenuItem icon="power" danger onSelect={() => setStopping(true)}>
                 {t("desktop.server.stopHere")}
               </MenuItem>
@@ -206,80 +200,53 @@ function Running({ local, ctx }: { local: LocalServerStatus; ctx: SettingsContex
         }
       />
 
-      {local.phase === "failing" && (
-        <PrefCard>
-          <PrefRow
-            lead={<Lead icon="alert" />}
-            desc={t("desktop.server.failingWhy")}
-            end={
-              <>
-                <CopyDetails />
-                <Button size="sm" onClick={() => void host.revealFolder(logsFolder(local.dir)).catch(() => {})}>
-                  {t("desktop.server.showLogs")}
-                </Button>
-              </>
-            }
-          />
-        </PrefCard>
-      )}
-
-      <section data-focus="reach">
-        <CardTitle>{t("desktop.settings.essentials.reach")}</CardTitle>
-        <PrefCard>
-          {local.reach ? (
-            <PrefRow
-              lead={<ReachLead way={local.way} />}
-              title={peopleUrl ? hostOf(peopleUrl) : t("desktop.reach.tailscale")}
-              desc={
-                trouble ? (
-                  <span className="dk-sx__warn">{essentialLine(t, i18n.language, trouble, local)}</span>
-                ) : (
-                  t(throughAddress ? "desktop.settings.server.wayAddress" : "desktop.settings.server.wayTailscale")
-                )
-              }
-              end={
-                trouble ? (
+      {/* Stopped with reach off, the section would hold only a Turn on that can't be pressed. */}
+      {(running || local.reach) && (
+        <div className="dk-group" data-focus="reach">
+          <Section title={t("desktop.settings.essentials.reach")}>
+            {local.reach ? (
+              <SettingRow
+                lead={<ReachLead way={local.way} />}
+                title={peopleUrl ? hostOf(peopleUrl) : t("desktop.reach.tailscale")}
+                status={trouble && <span className="dk-sx__warn">{essentialLine(t, trouble, local)}</span>}
+                under={chooser || undefined}
+              >
+                {trouble ? (
                   trouble.fix && <FixButton fix={trouble.fix} ctx={fixCtx} primary={running} />
                 ) : peopleUrl ? (
                   <Button size="sm" icon="copy" onClick={() => void copyAddress()}>
                     {t("desktop.common.copy")}
                   </Button>
-                ) : undefined
-              }
-              under={
-                chooser || (
-                  <span className="dk-sx__rowlinks">
-                    <button
-                      type="button"
-                      className="ac-link dk-link"
-                      disabled={!running || reach.reaching}
-                      onClick={() => {
-                        reach.clear();
-                        setChoosing(true);
-                      }}
-                    >
-                      {t("desktop.settings.server.changeWay")}
-                    </button>
-                    <button type="button" className="ac-link dk-link" disabled={reach.reaching} onClick={reach.askOff}>
-                      {t("desktop.settings.server.reachOff")}
-                    </button>
-                  </span>
-                )
-              }
-            />
-          ) : (
-            <PrefRow
-              lead={<ServerLead kind="here" />}
-              title={t("desktop.settings.app.onlyHere")}
-              desc={t("desktop.settings.server.onlyHereDesc")}
-              end={
-                !choosing && (
+                ) : undefined}
+                {/* Choosing the way again or turning access off: rare, behind its ⋯. */}
+                <MoreMenu label={t("desktop.common.moreFor", { name: t("desktop.settings.essentials.reach") })}>
+                  <MenuItem
+                    icon="edit"
+                    disabled={!running || reach.reaching}
+                    onSelect={() => {
+                      reach.clear();
+                      setChoosing(true);
+                    }}
+                  >
+                    {t("desktop.settings.server.changeWay")}
+                  </MenuItem>
+                  <MenuItem icon="power" danger disabled={reach.reaching} onSelect={reach.askOff}>
+                    {t("desktop.settings.server.reachOff")}
+                  </MenuItem>
+                </MoreMenu>
+              </SettingRow>
+            ) : (
+              <SettingRow
+                lead={<ServerLead kind="here" />}
+                title={t("desktop.settings.app.onlyHere")}
+                under={chooser || undefined}
+              >
+                {!choosing && (
                   <Button
                     size="sm"
-                    // The screen's one filled button while it runs; stopped, Start above is.
-                    variant={running ? "primary" : "default"}
+                    // Shown only while it runs: the screen's one filled button.
+                    variant="primary"
                     loading={reach.reaching}
-                    disabled={!running}
                     onClick={() => {
                       reach.clear();
                       setChoosing(true);
@@ -287,150 +254,134 @@ function Running({ local, ctx }: { local: LocalServerStatus; ctx: SettingsContex
                   >
                     {t("desktop.settings.essentials.turnOn")}
                   </Button>
-                )
-              }
-              under={chooser || undefined}
-            />
-          )}
-          <ReachRows control={reach} port={local.port} choosing={choosing} />
-          {local.reach && running && !reachStuck && <PhoneRow address={throughAddress} />}
-          {local.reach && !reachStuck && (
-            <PrefRow
-              lead={<Lead icon="personAdd" />}
-              title={t("desktop.settings.server.invite")}
-              desc={t(
-                throughAddress ? "desktop.settings.server.inviteDescAddress" : "desktop.settings.server.inviteDesc",
-              )}
-              under={
-                !throughAddress && (
-                  <span className="dk-sx__rowlinks">
-                    <button
-                      type="button"
-                      className="ac-link dk-link"
-                      onClick={() => void host.openTailscale("admin").catch(() => {})}
-                    >
-                      {t("desktop.settings.server.share")}
-                    </button>
-                  </span>
-                )
-              }
-              end={
-                ctx.org && (
+                )}
+              </SettingRow>
+            )}
+            <ReachRows control={reach} port={local.port} choosing={choosing} />
+            {local.reach && running && !reachStuck && <PhoneRow address={throughAddress} />}
+            {local.reach && !reachStuck && (
+              <SettingRow
+                title={t("desktop.settings.server.invite")}
+                status={t(
+                  throughAddress ? "desktop.settings.server.inviteDescAddress" : "desktop.settings.server.inviteDesc",
+                )}
+                under={
+                  !throughAddress && (
+                    <span className="dk-sx__rowlinks">
+                      <button
+                        type="button"
+                        className="ac-link dk-link"
+                        onClick={() => void host.openTailscale("admin").catch(() => {})}
+                      >
+                        {t("desktop.settings.server.share")}
+                      </button>
+                    </span>
+                  )
+                }
+              >
+                {ctx.org && (
                   <Button
                     size="sm"
                     onClick={() => ctx.org && ctx.siteGo(`/org/${encodeURIComponent(ctx.org)}/settings/invites`)}
                   >
                     {t("desktop.settings.server.inviteButton")}
                   </Button>
-                )
-              }
-            />
-          )}
-          {noPassword && (
-            <PrefRow
-              lead={<Lead icon="key" />}
-              desc={<span className="dk-sx__warn">{t("desktop.server.noPassword")}</span>}
-              end={
-                <Button size="sm" onClick={() => void host.openExternal(`${address}/?open=password`).catch(() => {})}>
+                )}
+              </SettingRow>
+            )}
+            {noPassword && (
+              <SettingRow title={<span className="dk-sx__warn">{t("desktop.server.noPassword")}</span>}>
+                {/* In this window, where the owner is signed in: another browser has no session to add it to. */}
+                <Button size="sm" onClick={() => ctx.siteGo("/?open=password")}>
                   {t("desktop.server.addPassword")}
                 </Button>
-              }
-            />
-          )}
-        </PrefCard>
-      </section>
+              </SettingRow>
+            )}
+          </Section>
+        </div>
+      )}
 
-      <section data-focus="backups">
-        <CardTitle>{t("desktop.server.backups")}</CardTitle>
-        <PrefCard>
-          <PrefRow
-            lead={<Lead icon="archiveBox" />}
+      <div className="dk-group" data-focus="backups">
+        <Section title={t("desktop.server.backups")}>
+          <SettingRow
             title={
               backups.nightly
                 ? t("desktop.settings.server.everyNight", { at: nightlyAt })
                 : t("desktop.settings.server.backupsOff")
             }
             htmlFor="here-nightly"
-            desc={
+            status={
               backups.problem === "backup" ? (
                 <span className="dk-sx__warn">{t("desktop.server.backupFailed")}</span>
-              ) : lastBackup ? (
-                t("desktop.server.lastBackup", { time: backupTime(lastBackup.at) })
-              ) : (
+              ) : lastBackup ? undefined : (
                 t("desktop.server.noBackup")
               )
             }
-            end={
-              <Switch
-                id="here-nightly"
-                aria-label={t("desktop.server.nightly")}
-                checked={backups.nightly}
-                onCheckedChange={(on) => setBackups(on, backups.copyTo)}
-              />
-            }
-            under={
-              <span className="dk-sx__rowlinks">
-                <button
-                  type="button"
-                  className="ac-link dk-link"
-                  disabled={!up || busy !== null}
-                  onClick={() =>
-                    void act("backup", async () => {
-                      const file = await host.backupLocalServer();
-                      toast(t("desktop.server.backedUp", { file: shortPath(file) }), "check");
-                    })
-                  }
-                >
+          >
+            {/* The last one failed: backing up again is the row's button; otherwise it waits in the ⋯. */}
+            {backups.problem === "backup" && (
+              <Button
+                size="sm"
+                variant="primary"
+                icon="refresh"
+                loading={busy === "backup"}
+                disabled={!up || busy !== null}
+                onClick={backupNow}
+              >
+                {t("desktop.server.backup")}
+              </Button>
+            )}
+            <MoreMenu label={t("desktop.common.moreFor", { name: t("desktop.server.backups") })}>
+              {backups.problem !== "backup" && (
+                <MenuItem icon="archiveBox" disabled={!up || busy !== null} onSelect={backupNow}>
                   {t("desktop.server.backup")}
-                </button>
-                <button
-                  type="button"
-                  className="ac-link dk-link"
-                  disabled={!lastBackup || busy !== null}
-                  onClick={() => setRestoring(lastBackup?.path ?? null)}
-                >
-                  {t("desktop.server.restore")}
-                </button>
-                <button
-                  type="button"
-                  className="ac-link dk-link"
-                  onClick={() =>
-                    void host.revealFolder(lastBackup ? backupsFolder(local.dir) : local.dir).catch(() => {})
-                  }
-                >
-                  {host.platform === "mac" ? t("desktop.server.reveal") : t("desktop.server.revealFiles")}
-                </button>
-              </span>
-            }
-          />
-          <PrefRow
-            lead={<Lead icon="cloud" />}
+                </MenuItem>
+              )}
+              <MenuItem
+                icon="undo"
+                disabled={!lastBackup || busy !== null}
+                onSelect={() => setRestoring(lastBackup?.path ?? null)}
+              >
+                {t("desktop.server.restore")}
+              </MenuItem>
+              <MenuItem
+                icon="drive"
+                onSelect={() =>
+                  void host.revealFolder(lastBackup ? backupsFolder(local.dir) : local.dir).catch(() => {})
+                }
+              >
+                {host.platform === "mac" ? t("desktop.server.reveal") : t("desktop.server.revealFiles")}
+              </MenuItem>
+            </MoreMenu>
+            <Switch
+              id="here-nightly"
+              aria-label={t("desktop.server.nightly")}
+              checked={backups.nightly}
+              onCheckedChange={(on) => setBackups(on, backups.copyTo)}
+            />
+          </SettingRow>
+          <SettingRow
             title={t("desktop.settings.server.copyAlso")}
             hint={hintFor(t, t("desktop.settings.server.copyAlso"), t("desktop.server.copyToText"))}
-            desc={
+            status={
               backups.problem === "copy" ? (
                 <span className="dk-sx__warn">{t("desktop.server.copyFailed")}</span>
-              ) : backups.copyTo ? (
-                <span className="dk-path">{folderLabel(backups.copyTo)}</span>
               ) : (
-                t("desktop.server.copyToNone")
+                backups.copyTo && <span className="dk-path">{folderLabel(backups.copyTo)}</span>
               )
             }
-            end={
-              <>
-                {backups.copyTo && (
-                  <Button size="sm" onClick={() => setBackups(backups.nightly, null)}>
-                    {t("desktop.server.copyToStop")}
-                  </Button>
-                )}
-                <Button size="sm" onClick={() => void chooseCopyTo()}>
-                  {t(backups.copyTo ? "desktop.server.change" : "desktop.server.choose")}
-                </Button>
-              </>
-            }
-          />
-        </PrefCard>
-      </section>
+          >
+            {backups.copyTo && (
+              <Button size="sm" onClick={() => setBackups(backups.nightly, null)}>
+                {t("desktop.server.copyToStop")}
+              </Button>
+            )}
+            <Button size="sm" onClick={() => void chooseCopyTo()}>
+              {t(backups.copyTo ? "desktop.server.change" : "desktop.server.choose")}
+            </Button>
+          </SettingRow>
+        </Section>
+      </div>
 
       {reach.dialog}
       {erase.dialog}
@@ -439,8 +390,7 @@ function Running({ local, ctx }: { local: LocalServerStatus; ctx: SettingsContex
         onOpenChange={(o) => !o && busy !== "restore" && setRestoring(null)}
         title={t("desktop.server.restoreTitle")}
         description={t("desktop.server.restoreBody")}
-        closeLabel={t("desktop.common.close")}
-        width={440}
+        size="sm"
       >
         <DialogBody>
           <Select
@@ -468,8 +418,7 @@ function Running({ local, ctx }: { local: LocalServerStatus; ctx: SettingsContex
         onOpenChange={(o) => !o && busy !== "stop" && setStopAsk(false)}
         title={t("desktop.server.stopTitle")}
         description={t("desktop.server.stopBody")}
-        closeLabel={t("desktop.common.close")}
-        width={440}
+        size="sm"
       >
         <DialogFooter bar>
           <Button onClick={() => setStopAsk(false)} disabled={busy === "stop"}>
@@ -505,8 +454,7 @@ function Running({ local, ctx }: { local: LocalServerStatus; ctx: SettingsContex
         onOpenChange={(o) => !o && busy !== "stop" && setStopping(false)}
         title={t("desktop.server.stopHereTitle")}
         description={t("desktop.server.stopHereBody", { path: shortPath(local.dir) })}
-        closeLabel={t("desktop.common.close")}
-        width={440}
+        size="sm"
       >
         <DialogFooter bar>
           <Button onClick={() => setStopping(false)} disabled={busy === "stop"}>
@@ -556,37 +504,33 @@ function PhoneRow({ address }: { address: boolean }) {
           setWhy(e === "signed_out" ? "signed_out" : "not_served");
         });
     ask();
-    const timer = setInterval(() => {
-      if (!document.hidden) ask();
-    }, PHONE_LINK_EVERY_MS);
+    const stop = visibleInterval(ask, PHONE_LINK_EVERY_MS);
     return () => {
       live = false;
-      clearInterval(timer);
+      stop();
     };
   }, [host]);
   return (
-    <PrefRow
-      lead={<Lead icon="phone" />}
+    <SettingRow
       title={t("desktop.server.phone")}
-      desc={
+      status={
         why === "signed_out"
           ? t("desktop.settings.server.phoneSignedOut")
           : why === "not_served"
             ? t("desktop.server.phoneOff")
             : t(address ? "desktop.settings.server.phoneDescAddress" : "desktop.settings.server.phoneDesc")
       }
-      end={
-        link && (
-          <span className="dk-sx__qr">
-            <QrCode text={link.link} label={t("desktop.settings.server.qrLabel")} />
-          </span>
-        )
-      }
-    />
+    >
+      {link && (
+        <span className="dk-sx__qr">
+          <QrCode text={link.link} label={t("desktop.settings.server.qrLabel")} />
+        </span>
+      )}
+    </SettingRow>
   );
 }
 
-/** agentes.chat on this computer, stopped running here ("Stop running it here…"): its data stays, Start brings it. */
+/** agentes.chat on this computer, stopped running here ("Stop running it here"): its data stays, Start brings it. */
 function StoppedHere({ local }: { local: LocalServerStatus }) {
   const { t } = useTranslation();
   const host = useHost();
@@ -595,8 +539,7 @@ function StoppedHere({ local }: { local: LocalServerStatus }) {
   const erase = useEraseHere(local, busy);
   return (
     <>
-      <PrefHead
-        title={t("desktop.server.title")}
+      <PageHead
         lead={t("desktop.server.notHere", { path: shortPath(local.dir) })}
         action={
           <>
@@ -628,7 +571,7 @@ function StoppedHere({ local }: { local: LocalServerStatus }) {
 const MOVING: ReadonlySet<LocalServerStatus["phase"]> = new Set(["starting", "updating", "restarting"]);
 
 /**
- * "Erase and start over…", an item of the server's menu: one question, then the server here stops, its folder moves
+ * "Erase and start over", an item of the server's menu: one question, then the server here stops, its folder moves
  * whole to `eraseTo` (its data kept there) and the first run offers a new setup. A folder that couldn't move leaves it
  * stopped, data in place. The dialog renders beside the menu, which closes as it opens.
  */
@@ -677,8 +620,7 @@ function useEraseHere(local: LocalServerStatus, disabled: boolean): { item: Reac
       title={t("desktop.server.eraseTitle")}
       // The date in the folder's name stays on one line.
       description={t("desktop.server.eraseBody", { path: heldWhole(shortPath(local.eraseTo ?? "")) })}
-      closeLabel={t("desktop.common.close")}
-      width={440}
+      size="sm"
     >
       {failed && (
         <DialogBody>
@@ -696,20 +638,6 @@ function useEraseHere(local: LocalServerStatus, disabled: boolean): { item: Reac
     </Dialog>
   );
   return { item, dialog };
-}
-
-/** What is done rarely to the server here, in a menu beside its first button (a ghost ⋯ reaching the page's edge). */
-function MoreMenu({ children }: { children: ReactNode }) {
-  const { t } = useTranslation();
-  return (
-    <Menu
-      align="end"
-      label={t("desktop.common.more")}
-      trigger={<Button size="sm" variant="ghost" iconOnly icon="more" aria-label={t("desktop.common.more")} />}
-    >
-      {children}
-    </Menu>
-  );
 }
 
 /** An address's host for its row ("agentes.tail1234.ts.net"); the address itself when it doesn't parse. */

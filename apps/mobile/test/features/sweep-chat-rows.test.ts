@@ -37,7 +37,8 @@ describe("two agents' conversation", () => {
     expect(screen.split("<SheetSurface>").length - 1).toBe(1);
     expect(screen).not.toContain("ActivityIndicator");
     expect(screen).toContain("<ChatSkeleton look={look} top={0} bottom={0} />");
-    expect(screen).toContain('<EmptyState size="inline" title={t("chat.consultPanel.missing")} />');
+    expect(screen).toContain('title={t("chat.consultPanel.missing")}');
+    expect(screen).toContain('subtitle={t("chat.consultPanel.missingWhy")}');
     // At the sides every screen and sheet keeps.
     expect(screen).toContain("pad: { paddingHorizontal: SCREEN_X },");
     expect(screen).toMatch(/foot: \{[^}]*paddingHorizontal: SCREEN_X,/);
@@ -86,20 +87,24 @@ describe("buttons in the rows show what they do", () => {
     expect(line).toContain('blocked: { fontWeight: "600" },');
   });
 
-  test("a hand-off still out or failed has Ver on its line under the reply, opening the two agents' talk", () => {
+  test("a hand-off under the reply is its talk card, opening the two agents' talk", () => {
     const line = src("features/chat/WorkLine.tsx");
     const handed = between(line, "export function HandedWorkLines(", "export function IssueWorkLine(");
-    expect(handed).toContain('const out = !workIsOver(w) || w.status === "failed";');
-    expect(handed).toContain("talk && out ? () => router.push(consultationHref(talk, message.channelId))");
-    // Two or more that failed for one reason are one card (`handedRows`), its tap lists them.
+    expect(handed).toContain("<AgentTalkCard");
+    expect(handed).toContain("const state = talkStateOfWork(w, meId);");
+    expect(handed).toContain("foot={talkCardWorkFoot(t, state)}");
+    // Its screen offers each exchange the card stands for, the ones right above included (`ConsultPlaces.earlier`).
+    expect(handed).toContain("onOpen={talk ? () => openConsultLine(talk, message.channelId, group) : undefined}");
+    expect(handed).toContain("one(row.work, row.earlier, i === 0 ? before : [])");
+    // Two or more that failed for one reason are one line (`handedRows`), its tap lists them.
     expect(handed).toContain("handedRows(t, works)");
-    expect(line).toContain('if (onSee) all.push({ key: "see", rank: 1, label: t("run.strip.see"), onPress: onSee });');
   });
 
   test("letting someone talk to an agent can't be tapped twice while it saves", () => {
     const reach = src("features/chat/ReachLines.tsx");
     const allow = between(reach, "export function AllowTalkAction(", "export function LetMeTalkButton(");
-    expect(allow).toContain("disabled={save.busy || save.done}");
+    expect(allow).toContain("const disabled = save.busy || save.done;");
+    expect(allow).toContain("if (save.busy || save.done) return;");
   });
 });
 

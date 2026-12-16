@@ -3,7 +3,6 @@ import {
   audienceWords,
   iosOf,
   iphoneOverWifi,
-  portraitOf,
   powerChoice,
   reasonText,
   sameAudience,
@@ -16,20 +15,21 @@ import {
   Avatar,
   Button,
   Checkbox,
-  ComputerPortrait,
   Dialog,
   DialogBody,
   DialogFooter,
   Icon,
   type IconName,
   Input,
-  Menu,
   MenuItem,
+  MoreMenu,
   PixelSpinner,
+  Section,
   Select,
+  SettingRow,
   Switch,
 } from "@agenteschat/ui";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useHost, useStore } from "../../app";
 import { androidStepsUrl, deviceServer, isSignedOut, siteApi, thisComputer } from "../../control/devices";
@@ -37,10 +37,11 @@ import { serverPlace } from "../../control/local-server";
 import { type PairTarget, pairWithSession, targetKey } from "../../control/pair";
 import { homeServer, serverName } from "../../control/server";
 import { type Home, orgName } from "../../control/store";
+import { visibleInterval } from "../../control/visible-interval";
 import { agentOf, useLocalServer, usePending, useWifiIphones } from "../../hooks";
 import type { Host } from "../../host/types";
 import { AgentFace, OrgTile } from "../../ui/bits";
-import { CardTitle, hintFor, PrefCard, PrefRow } from "../../ui/settings";
+import { hintFor } from "../../ui/settings";
 import { useToast } from "../../ui/Toast";
 import { InternetRow } from "../../windows/InternetRow";
 
@@ -90,14 +91,13 @@ function useDevices(homes: readonly Home[]) {
   }, [host, key]);
   useEffect(() => {
     void load();
-    const timer = setInterval(() => {
-      if (!document.hidden) void load();
-    }, POLL_MS);
-    return () => clearInterval(timer);
+    return visibleInterval(load, POLL_MS);
   }, [load]);
-  // The runner saw a phone come, go or change state: its server heard it at the same moment.
-  // biome-ignore lint/correctness/useExhaustiveDependencies: `phones` is the trigger itself
+  // The runner saw a phone come, go or change state: its server heard it at the same moment (skip initial mount duplicate).
+  const prevPhones = useRef(phones);
   useEffect(() => {
+    if (prevPhones.current === phones) return;
+    prevPhones.current = phones;
     const timer = setTimeout(() => void load(), 800);
     return () => clearTimeout(timer);
   }, [phones, load]);
@@ -133,8 +133,7 @@ function connectionWords(t: (key: string) => string, home: Home): { text: string
  * The Overview's "Who uses this computer": one row per workspace the person is signed in to. A paired one pauses and
  * resumes with its switch, and its ⋯ opens it, says who can use this computer there (a dialog) and disconnects it; one
  * this computer doesn't work for yet shows Allow, which pairs it after the system's dialog (filled on the first one
- * when `primary`: nothing above needs the person). Add a workspace closes the card. Who can use it is the server's, as
- * the web sets it.
+ * when `primary`: nothing above needs the person). Who can use it is the server's, as the web sets it.
  */
 export function WhoUses({
   homes,
@@ -206,7 +205,7 @@ export function WhoUses({
 
   return (
     <>
-      <PrefCard>
+      <Section>
         {homes.map((h, i) => {
           const org = orgName(h);
           const id = `mac-agents-${h.homeId}`;
@@ -216,28 +215,16 @@ export function WhoUses({
           const here = serverPlace(local, server) === "here";
           const state = connectionWords(t, h);
           return (
-            <PrefRow
+            <SettingRow
               key={h.homeId}
-              lead={<OrgTile logo={h.logo} size="lg" />}
+              lead={<OrgTile logo={h.logo} size="md" />}
               htmlFor={id}
               title={org}
               hint={hint(org)}
-              desc={
+              status={
                 <>
-                  {agents.length > 0 && (
-                    <span className="dk-avs">
-                      {agents.slice(0, 5).map((a) => (
-                        <AgentFace key={a.id} agent={a} size="xs" />
-                      ))}
-                    </span>
-                  )}
                   <span>
-                    {[
-                      place(server),
-                      agents.length
-                        ? t("desktop.prefs.general.agents", { count: agents.length })
-                        : t("desktop.prefs.general.noAgents"),
-                    ]
+                    {[place(server), agents.length ? null : t("desktop.prefs.general.noAgents")]
                       .filter(Boolean)
                       .join(" · ")}
                     {state && (
@@ -247,104 +234,81 @@ export function WhoUses({
                       </span>
                     )}
                   </span>
+                  {/* After the words: a face's hat reaches up past its tile, into the title's line, not its tile. */}
+                  {/* How many can use it, on the faces' hover. */}
+                  {agents.length > 0 && (
+                    <span className="dk-avs" title={t("desktop.prefs.general.agents", { count: agents.length })}>
+                      {agents.slice(0, 5).map((a) => (
+                        <AgentFace key={a.id} agent={a} size="xs" />
+                      ))}
+                    </span>
+                  )}
                 </>
               }
-              end={
-                <>
-                  <Switch
-                    id={id}
-                    aria-describedby={`${id}-hint`}
-                    checked={h.status?.paused?.paused !== true}
-                    disabled={pending !== null}
-                    onCheckedChange={(on) => void setAgents(h, on)}
-                  />
-                  <Menu
-                    align="end"
-                    label={t("desktop.prefs.thisMac.more", { org })}
-                    trigger={
-                      <Button
-                        size="sm"
-                        variant="ghost"
-                        iconOnly
-                        icon="more"
-                        aria-label={t("desktop.prefs.thisMac.more", { org })}
-                      />
-                    }
+            >
+              <Switch
+                id={id}
+                checked={h.status?.paused?.paused !== true}
+                disabled={pending !== null}
+                onCheckedChange={(on) => void setAgents(h, on)}
+              />
+              <MoreMenu label={t("desktop.prefs.thisMac.more", { org })}>
+                {server && orgId && (
+                  <MenuItem
+                    icon="external"
+                    onSelect={() => void host.openExternal(`${server}/org/${encodeURIComponent(orgId)}`)}
                   >
-                    {server && orgId && (
-                      <MenuItem
-                        icon="external"
-                        onSelect={() => void host.openExternal(`${server}/org/${encodeURIComponent(orgId)}`)}
-                      >
-                        {t("desktop.common.open")}
-                      </MenuItem>
-                    )}
-                    {targets[i]?.server && targets[i]?.orgId && (
-                      <MenuItem icon="audienceEveryone" onSelect={() => setWho(h.homeId)}>
-                        {t("desktop.prefs.thisMac.who")}
-                      </MenuItem>
-                    )}
-                    {/* The server here's own organizations work here by its rule (its computer, ADR 0060). */}
-                    {!here && (
-                      <MenuItem icon="arrowRight" danger onSelect={() => setLeaving(h)}>
-                        {t("desktop.prefs.general.leave")}
-                      </MenuItem>
-                    )}
-                  </Menu>
-                </>
-              }
-            />
+                    {t("desktop.common.open")}
+                  </MenuItem>
+                )}
+                {targets[i]?.server && targets[i]?.orgId && (
+                  <MenuItem icon="audienceEveryone" onSelect={() => setWho(h.homeId)}>
+                    {t("desktop.prefs.thisMac.who")}
+                  </MenuItem>
+                )}
+                {/* The server here's own organizations work here by its rule (its computer, ADR 0060). */}
+                {!here && (
+                  <MenuItem icon="arrowRight" danger onSelect={() => setLeaving(h)}>
+                    {t("desktop.prefs.general.leave")}
+                  </MenuItem>
+                )}
+              </MoreMenu>
+            </SettingRow>
           );
         })}
         {offers.map((o, i) => {
           const key = targetKey(o);
           return (
-            <PrefRow
+            <SettingRow
               key={key}
-              lead={<OrgTile logo={o.logo} size="lg" />}
+              lead={<OrgTile logo={o.logo} size="md" />}
               title={o.name}
               hint={hint(o.name)}
-              desc={[place(o.server), t("desktop.pair.notUsing")].filter(Boolean).join(" · ")}
-              end={
-                <Button
-                  size="sm"
-                  variant={primary && i === 0 ? "primary" : "default"}
-                  loading={pending === key}
-                  disabled={pending !== null && pending !== key}
-                  onClick={() => void pair(o)}
-                >
-                  {t("desktop.pair.allow")}
-                </Button>
-              }
-            />
+              status={place(o.server)}
+            >
+              <Button
+                size="sm"
+                variant={primary && i === 0 ? "primary" : "default"}
+                loading={pending === key}
+                disabled={pending !== null && pending !== key}
+                onClick={() => void pair(o)}
+              >
+                {t("desktop.pair.allow")}
+              </Button>
+            </SettingRow>
           );
         })}
-        <PrefRow
-          lead={
-            <span className="dk-logo dk-logo--soft">
-              <Icon name="plus" size={20} />
-            </span>
-          }
-          title={t("desktop.prefs.thisMac.otherWorkspace")}
-          hint={hintFor(t, t("desktop.prefs.thisMac.otherWorkspace"), t("desktop.prefs.thisMac.otherWorkspaceDesc"))}
-          end={
-            <Button size="sm" onClick={() => void host.showLayer({ screen: "firstRun", mode: "add" }).catch(() => {})}>
-              {t("desktop.prefs.thisMac.addWorkspace")}
-            </Button>
-          }
-        />
-      </PrefCard>
+      </Section>
 
       {whoHome && whoTarget?.server && whoTarget.orgId && (
         <Dialog
           open
           onOpenChange={(open) => !open && setWho(null)}
           title={t("desktop.prefs.thisMac.pickTitle")}
-          closeLabel={t("desktop.common.close")}
-          width={440}
+          size="sm"
         >
           <DialogBody>
-            <PrefCard>
+            <Section>
               <WhoRow
                 home={whoHome}
                 server={whoTarget.server}
@@ -362,7 +326,7 @@ export function WhoUses({
                   onChanged={load}
                 />
               )}
-            </PrefCard>
+            </Section>
           </DialogBody>
         </Dialog>
       )}
@@ -372,8 +336,7 @@ export function WhoUses({
         onOpenChange={(open) => !open && !busy && setLeaving(null)}
         title={t("desktop.prefs.general.leaveTitle", { org: leaving ? orgName(leaving) : "" })}
         description={t("desktop.prefs.general.leaveBody", { org: leaving ? orgName(leaving) : "" })}
-        closeLabel={t("desktop.common.close")}
-        width={440}
+        size="sm"
       >
         <DialogFooter bar>
           <Button onClick={() => setLeaving(null)} disabled={busy}>
@@ -409,9 +372,8 @@ export function Phones({ homes }: { homes: Home[] }) {
   const phonesShown = homes.some((h, i) => targets[i]?.server && targets[i]?.orgId && !answers[h.homeId]?.error);
   if (!phonesShown) return null;
   return (
-    <section data-focus="phone">
-      <CardTitle>{t("desktop.prefs.thisMac.phones")}</CardTitle>
-      <PrefCard>
+    <div className="dk-group" data-focus="phone">
+      <Section title={t("desktop.prefs.thisMac.phones")}>
         {phoneHomes.flatMap(({ home, server, orgId, computer }) =>
           computer.phones.map((p) => (
             <PhoneRow
@@ -437,34 +399,30 @@ export function Phones({ homes }: { homes: Home[] }) {
               onChanged={load}
             />
           ))}
-        <PrefRow
-          desc={
-            <span>
-              {t("desktop.prefs.thisMac.plug")}{" "}
-              {stepsAt && (
-                <button
-                  type="button"
-                  className="ac-link dk-link"
-                  onClick={() =>
-                    void host.openExternal(androidStepsUrl(stepsAt.server, stepsAt.orgId, stepsAt.computer.id))
-                  }
-                >
-                  {t("desktop.prefs.thisMac.androidSteps")}
-                </button>
-              )}
-              {host.platform === "mac" && (
-                <>
-                  {stepsAt && " · "}
-                  <button type="button" className="ac-link dk-link" onClick={() => openIphoneSetup(host)}>
-                    {t("desktop.prefs.thisMac.iphoneSteps")}
-                  </button>
-                </>
-              )}
-            </span>
-          }
-        />
-      </PrefCard>
-    </section>
+        <p className="dk-help">
+          {t("desktop.prefs.thisMac.plug")}{" "}
+          {stepsAt && (
+            <button
+              type="button"
+              className="ac-link dk-link"
+              onClick={() =>
+                void host.openExternal(androidStepsUrl(stepsAt.server, stepsAt.orgId, stepsAt.computer.id))
+              }
+            >
+              {t("desktop.prefs.thisMac.androidSteps")}
+            </button>
+          )}
+          {host.platform === "mac" && (
+            <>
+              {stepsAt && " · "}
+              <button type="button" className="ac-link dk-link" onClick={() => openIphoneSetup(host)}>
+                {t("desktop.prefs.thisMac.iphoneSteps")}
+              </button>
+            </>
+          )}
+        </p>
+      </Section>
+    </div>
   );
 }
 
@@ -499,30 +457,33 @@ function WhoRow({
   if (error) {
     const signedOut = isSignedOut(error);
     return (
-      <PrefRow
+      <SettingRow
         lead={lead}
         title={title}
-        desc={
+        status={
           signedOut
             ? t("desktop.prefs.thisMac.signedOut", { server: serverName(server) })
             : t("desktop.prefs.thisMac.unreachable", { server: serverName(server) })
         }
-        end={
-          signedOut ? (
-            <Button size="sm" onClick={() => void host.openExternal(`${server}/org/${encodeURIComponent(orgId)}`)}>
-              {t("desktop.common.open")}
-            </Button>
-          ) : (
-            <Button size="sm" icon="refresh" onClick={() => void onChanged()}>
-              {t("desktop.common.retry")}
-            </Button>
-          )
-        }
-      />
+      >
+        {signedOut ? (
+          <Button size="sm" onClick={() => void host.openExternal(`${server}/org/${encodeURIComponent(orgId)}`)}>
+            {t("desktop.common.open")}
+          </Button>
+        ) : (
+          <Button size="sm" icon="refresh" onClick={() => void onChanged()}>
+            {t("desktop.common.retry")}
+          </Button>
+        )}
+      </SettingRow>
     );
   }
   if (!computer) {
-    return <PrefRow lead={lead} title={title} end={<PixelSpinner size={16} />} />;
+    return (
+      <SettingRow lead={lead} title={title}>
+        <PixelSpinner size={16} />
+      </SettingRow>
+    );
   }
 
   const audience = computer.audience;
@@ -546,7 +507,7 @@ function WhoRow({
 
   return (
     <>
-      <PrefRow
+      <SettingRow
         lead={lead}
         htmlFor={id}
         title={title}
@@ -555,7 +516,7 @@ function WhoRow({
           title,
           wider ? t("desktop.prefs.thisMac.wider", { user }) : t("desktop.prefs.thisMac.whoDesc"),
         )}
-        desc={
+        status={
           audience.mode === "people" ? (
             <>
               {audienceWords(t, { audience, ownerName: null }).text}
@@ -570,27 +531,25 @@ function WhoRow({
             </>
           ) : undefined
         }
-        end={
-          <Select
-            id={id}
-            size="sm"
-            align="end"
-            aria-describedby={`${id}-hint`}
-            value={audience.mode}
-            disabled={!computer.mayManage || saving}
-            onValueChange={(mode) => {
-              if (mode === "people") setPicking(true);
-              else void save({ mode, userIds: [], roleIds: [] });
-            }}
-            options={(["owner", "everyone", "people"] as const).map((mode) => ({
-              value: mode,
-              label:
-                mode === "everyone" ? t("desktop.prefs.thisMac.everyone", { org }) : t(`desktop.prefs.thisMac.${mode}`),
-              leading: <Icon name={AUDIENCE_ICON[mode]} size={16} />,
-            }))}
-          />
-        }
-      />
+      >
+        <Select
+          id={id}
+          size="sm"
+          align="end"
+          value={audience.mode}
+          disabled={!computer.mayManage || saving}
+          onValueChange={(mode) => {
+            if (mode === "people") setPicking(true);
+            else void save({ mode, userIds: [], roleIds: [] });
+          }}
+          options={(["owner", "everyone", "people"] as const).map((mode) => ({
+            value: mode,
+            label:
+              mode === "everyone" ? t("desktop.prefs.thisMac.everyone", { org }) : t(`desktop.prefs.thisMac.${mode}`),
+            leading: <Icon name={AUDIENCE_ICON[mode]} size={16} />,
+          }))}
+        />
+      </SettingRow>
       {picking && (
         <PeoplePicker
           server={server}
@@ -668,8 +627,7 @@ export function PeoplePicker({
       onOpenChange={(open) => !open && !saving && onCancel()}
       title={t("desktop.prefs.thisMac.pickTitle")}
       description={t("desktop.prefs.thisMac.ownerAlways")}
-      closeLabel={t("desktop.common.close")}
-      width={440}
+      size="sm"
     >
       <DialogBody className="dk-pick">
         {failed ? (
@@ -764,27 +722,21 @@ function WifiIphones({
     }
   };
   return near.available.map((p) => (
-    <PrefRow
+    <SettingRow
       key={p.serial}
-      lead={
-        <span className="dk-crow__pic">
-          <ComputerPortrait kind="iphone" state="paused" size={48} />
-        </span>
-      }
       title={t("devices.iphone.wifi.also", { name: p.name ?? p.model })}
-      desc={org}
+      status={org}
       hint={hintFor(t, t("devices.iphone.wifi.use"), t("devices.iphone.wifi.hint"))}
-      end={
-        <Button
-          size="sm"
-          loading={near.using === p.serial}
-          disabled={near.using !== null}
-          onClick={() => void pickIt(p.serial)}
-        >
-          {t("devices.iphone.wifi.use")}
-        </Button>
-      }
-    />
+    >
+      <Button
+        size="sm"
+        loading={near.using === p.serial}
+        disabled={near.using !== null}
+        onClick={() => void pickIt(p.serial)}
+      >
+        {t("devices.iphone.wifi.use")}
+      </Button>
+    </SettingRow>
   ));
 }
 
@@ -811,7 +763,6 @@ function PhoneRow({
   const host = useHost();
   const toast = useToast();
   const [stopping, setStopping] = useState(false);
-  const { kind, state } = portraitOf(phone);
   const s = phone.status;
   const look = statusLook(s);
   const holder = s.kind === "in_use" && s.agentId ? agentOf(home, { id: s.agentId, name: s.agentName ?? "" }) : null;
@@ -889,57 +840,53 @@ function PhoneRow({
   };
 
   return (
-    <PrefRow
-      lead={
-        <span className="dk-crow__pic">
-          <ComputerPortrait kind={kind} state={state} size={48} />
-        </span>
-      }
+    <SettingRow
       title={phone.name}
-      chip={
-        // Its state in words, in the waiting colour when it needs someone (never a pill).
-        <span className="dk-sx__state" data-tone={look === "needs" ? "warn" : undefined}>
-          {lead ?? (icon && <Icon name={icon} size={14} />)}
-          {statusPill(t, s)}
-        </span>
-      }
       hint={
         phone.platform === "android"
           ? hintFor(t, t("devices.who.title"), t("devices.who.phoneHint", { host: computer.name }))
           : undefined
       }
-      desc={line}
-      end={
-        s.kind === "in_use" ? (
-          <Button size="sm" icon="stop" loading={stopping} onClick={() => void stop()}>
-            {t("devices.stop")}
-          </Button>
-        ) : powers ? (
-          <Button
-            size="sm"
-            icon={powers === "start" ? "play" : "power"}
-            loading={stopping}
-            onClick={() => void power(powers === "start")}
-          >
-            {t(powers === "start" ? "devices.power.start" : "devices.power.stop")}
-          </Button>
-        ) : howTo ? (
-          <Button
-            size="sm"
-            onClick={() =>
-              phone.platform === "ios"
-                ? openIphoneSetup(host)
-                : void host.openExternal(androidStepsUrl(server, orgId, computer.id))
-            }
-          >
-            {t("devices.showMe")}
-          </Button>
-        ) : iphoneOverWifi(phone) && computer.mayManage ? (
-          <Button size="sm" loading={stopping} onClick={() => void letGo()}>
-            {t("devices.iphone.wifi.stop")}
-          </Button>
-        ) : undefined
+      status={
+        <>
+          {/* Its state in words first, in the waiting colour when it needs someone (never a pill). */}
+          <span className="dk-sx__state" data-tone={look === "needs" ? "warn" : undefined}>
+            {lead ?? (icon && <Icon name={icon} size={14} />)}
+            {statusPill(t, s)}
+          </span>
+          {line && <> · {line}</>}
+        </>
       }
-    />
+    >
+      {s.kind === "in_use" ? (
+        <Button size="sm" icon="stop" loading={stopping} onClick={() => void stop()}>
+          {t("devices.stop")}
+        </Button>
+      ) : powers ? (
+        <Button
+          size="sm"
+          icon={powers === "start" ? "play" : "power"}
+          loading={stopping}
+          onClick={() => void power(powers === "start")}
+        >
+          {t(powers === "start" ? "devices.power.start" : "devices.power.stop")}
+        </Button>
+      ) : howTo ? (
+        <Button
+          size="sm"
+          onClick={() =>
+            phone.platform === "ios"
+              ? openIphoneSetup(host)
+              : void host.openExternal(androidStepsUrl(server, orgId, computer.id))
+          }
+        >
+          {t("devices.showMe")}
+        </Button>
+      ) : iphoneOverWifi(phone) && computer.mayManage ? (
+        <Button size="sm" loading={stopping} onClick={() => void letGo()}>
+          {t("devices.iphone.wifi.stop")}
+        </Button>
+      ) : undefined}
+    </SettingRow>
   );
 }

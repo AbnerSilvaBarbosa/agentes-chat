@@ -57,7 +57,13 @@ describe("listIssues waitingForPerson", () => {
     f = await setup();
     const { waiting, task, owner } = await scene();
     const member = await addMember(f.db, f.org.id, "member", "Bia");
-    const assignedToAgent = await waiting({ assigneeType: "agent", assigneeId: crypto.randomUUID() });
+    const assignedToAgent = await waiting();
+    await f.db.insert(schema.issueAssignees).values({
+      orgId: f.org.id,
+      issueId: assignedToAgent.id,
+      assigneeType: "agent",
+      assigneeId: crypto.randomUUID(),
+    });
     const unassigned = await waiting();
     const hidden = await waiting({ restricted: true, audienceUserIds: [f.owner.id] });
     await task({ status: "in_progress" });

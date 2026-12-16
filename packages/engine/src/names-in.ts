@@ -1,5 +1,6 @@
 /**
- * Who a message names, by @ or by name, the way the router reads it (ADR 0074): a whole first name or handle, any
+ * Who a message names, by @ or by name, the way the router reads it (ADR 0074) and the triage of a message sent while
+ * an agent works (ADR 0112 addendum of 2026-12-13): a whole first name or handle, any
  * case and accent. A name that is also an everyday word ("Uma", "Will", "Max") counts only where it reads as a name.
  */
 

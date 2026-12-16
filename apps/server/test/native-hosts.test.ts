@@ -60,6 +60,40 @@ describe("the host guard", () => {
     expect(guard(request(`http://localhost:${PORT}/`, { method: "POST", accept: page }))).toBeNull();
   });
 
+  test("PUBLIC_URL's own name on another port (a Tailscale share it moved from) points at PUBLIC_URL", async () => {
+    const old = `${PEOPLE_HOST}:8443`;
+    const moved = guard(request(`https://${old}/org/x?tab=1`, { host: old, accept: page }));
+    expect(moved?.status).toBe(308);
+    expect(moved?.headers.get("location")).toBe(`${PUBLIC}/org/x?tab=1`);
+    expect(moved?.headers.get("cache-control")).toBe("no-store");
+    for (const init of [{}, { method: "POST", accept: page }]) {
+      const api = guard(request(`https://${old}/api/instance`, { host: old, ...init }));
+      expect(api?.status).toBe(421);
+      expect(api?.headers.get("access-control-allow-origin")).toBe("*");
+      expect(await api?.json()).toEqual({ code: "server.moved", url: PUBLIC });
+    }
+    // And back: PUBLIC_URL on 8443, a device that saved the 443 address.
+    const back = nativeHostGuard({ port: PORT, publicUrl: `${PUBLIC}:8443` });
+    expect(back(request(`${PUBLIC}/api/app/me`, { host: PEOPLE_HOST }))?.status).toBe(421);
+    for (const host of [PEOPLE_HOST, `${PEOPLE_HOST}:443`]) {
+      expect(back(request(`${PUBLIC}/`, { host, accept: page }))?.headers.get("location")).toBe(`${PUBLIC}:8443/`);
+    }
+    expect(back(request(`${PUBLIC}:8443/`, { host: `${PEOPLE_HOST}:8443`, accept: page }))).toBeNull();
+  });
+
+  test("only PUBLIC_URL's exact name is followed, never another one or a loopback PUBLIC_URL's port", () => {
+    for (const host of ["evil.example:8443", `x.${PEOPLE_HOST}:8443`, `${PEOPLE_HOST}.evil.example:8443`]) {
+      const res = guard(request(`https://${host}/`, { host, accept: page }));
+      expect(res?.status).toBe(421);
+      expect(res?.headers.get("location")).toBeNull();
+      expect(res?.headers.get("content-type")).toStartWith("text/plain");
+    }
+    const only = nativeHostGuard({ port: PORT, publicUrl: LOOPBACK });
+    const other = only(request("http://127.0.0.1:4311/", { host: "127.0.0.1:4311", accept: page }));
+    expect(other?.status).toBe(421);
+    expect(other?.headers.get("content-type")).toStartWith("text/plain");
+  });
+
   test("with PUBLIC_URL at the loopback origin itself (only this computer), that origin is served", () => {
     const only = nativeHostGuard({ port: PORT, publicUrl: LOOPBACK });
     expect(only(request(`${LOOPBACK}/`, { accept: page }))).toBeNull();
@@ -201,7 +235,7 @@ describe("loopback cookies", () => {
       "__Secure-better-auth.session_token=a.b; Max-Age=604800; Path=/; HttpOnly; Secure; SameSite=Lax",
       "__Secure-better-auth.session_token_multi-abc=a.b; Path=/; HttpOnly; Secure; SameSite=Lax",
       "better-auth.dont_remember=; Path=/; Max-Age=0",
-      "page-x=1; Path=/api/app/surface-page; HttpOnly; Secure; SameSite=Strict",
+      "other-x=1; Path=/api/app/files; HttpOnly; Secure; SameSite=Strict",
     ])
       headers.append("set-cookie", line);
     const res = cookies.response(new Response("ok", { status: 200, headers }));
@@ -209,7 +243,7 @@ describe("loopback cookies", () => {
       "agentes-4310.session_token=a.b; Max-Age=604800; Path=/; HttpOnly; SameSite=Lax",
       "agentes-4310.session_token_multi-abc=a.b; Path=/; HttpOnly; SameSite=Lax",
       "agentes-4310.dont_remember=; Path=/; Max-Age=0",
-      "page-x=1; Path=/api/app/surface-page; HttpOnly; SameSite=Strict",
+      "other-x=1; Path=/api/app/files; HttpOnly; SameSite=Strict",
     ]);
   });
 

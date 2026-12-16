@@ -23,12 +23,13 @@ import type { useSheet } from "../../shared/SheetHost";
 import { usePresenceWord } from "../../status/hooks";
 import { PersonStatusCard } from "../../status/StatusCard";
 import { ConversationSwitcher } from "../ConversationSwitcher";
+import { ReactionPicker } from "../hold/ReactionPicker";
 import { pinTarget } from "../logic";
 import { channelMembersHrefs } from "../members";
 import { PinsSheet } from "../PinsSheet";
 import { ReturnsSheet } from "../Returns";
-import { ChannelOptions, MessageActions, ThreadOptions } from "../sheets";
-import { NATIVE_MENU } from "./constants";
+import type { SelectingStore } from "../selecting";
+import { ChannelOptions, type ChannelOptionsOf, ThreadOptions, type ThreadOptionsOf } from "../sheets";
 import { useLatest } from "./hooks";
 import type { Row } from "./rows";
 import type { ChatData } from "./useChatData";
@@ -60,7 +61,7 @@ export function useConversationActions({
   subtitle,
   personDm,
   leavePlace,
-  onReply,
+  selecting,
   openNewMission,
   openRemind,
   follow,
@@ -86,10 +87,11 @@ export function useConversationActions({
   subtitle: string | undefined;
   personDm: string | null;
   leavePlace: () => void;
-  onReply: (m: Message) => void;
+  /** The message whose words are open to select, in place ("Select text"). */
+  selecting: SelectingStore;
   openNewMission: (goal?: string, homeThreadId?: string | null) => void;
   openRemind: (input?: { text?: string; message?: Message }) => void;
-  follow: Pick<FollowEnd, "aimAt" | "letGo" | "listRef" | "shownRows" | "toEnd">;
+  follow: Pick<FollowEnd, "aimAt" | "letGo" | "listRef" | "movement" | "shownRows" | "toEnd">;
   data: Pick<
     ChatData,
     | "channel"
@@ -97,7 +99,7 @@ export function useConversationActions({
     | "dmAgent"
     | "dmAgentId"
     | "isThread"
-    | "linkThreads"
+    | "keepShown"
     | "member"
     | "mission"
     | "org"
@@ -108,14 +110,14 @@ export function useConversationActions({
   >;
 }) {
   const qc = useQueryClient();
-  const { aimAt, letGo, listRef, shownRows, toEnd } = follow;
+  const { aimAt, letGo, listRef, movement, shownRows, toEnd } = follow;
   const {
     channel,
     dm,
     dmAgent,
     dmAgentId,
     isThread,
-    linkThreads,
+    keepShown,
     member,
     mission,
     org,
@@ -134,25 +136,15 @@ export function useConversationActions({
     (!isThread || thread.data?.state !== "archived") &&
     channel?.can?.post !== false &&
     (!dmAgent || canTalk(dmAgent));
-  // What a message's menu works with: the system's menu (iOS, built by each row, `ChatMessage`) and the app's sheet
-  // (Android) list the same actions. What it calls keeps its identity, reading the screen as it is when called.
+  // What a held message's menu works with (`HoldMenu`, built once a row is held, ADR 0310). What it calls keeps its
+  // identity, reading the screen as it is when called.
   const onMission = useLatest((goal: string, rootId: string) => openNewMission(goal, rootId));
   const onRemind = useLatest((message: Message) => openRemind({ message }));
-  // The app's own sheet only where the platform has no menu of its own: on iOS a hold is the system's.
-  const openActions = useLatest((m: Message) =>
-    sheet.open(
-      <MessageActions
-        message={m}
-        canMission={canMission}
-        inThread={isThread}
-        thread={linkThreads.get(m.threadId ?? m.id)}
-        onMission={onMission}
-        onRemind={onRemind}
-        onReply={canReply ? onReply : undefined}
-      />,
-    ),
-  );
-  const onLongPress = NATIVE_MENU ? undefined : openActions;
+  // "Select text": its words open in place to select, and the bar over the field copies or quotes the passage
+  // (`SelectingWords`, `SelectingBar`).
+  const onSelectText = useLatest((m: Message) => selecting.start(m.id));
+  // "+" beside the quick reactions: every other emoji, in a sheet over the conversation.
+  const onMoreReactions = useLatest((m: Message) => sheet.open(<ReactionPicker message={m} />));
 
   // ── Pins ──
   const rowsRef = useRef<Row[]>([]);
@@ -171,13 +163,15 @@ export function useConversationActions({
     if (index >= 0) {
       if (!listUp) return;
       setSeek(null);
+      // Found in a saved copy being read again: its rows stay, or the message would leave with them.
+      if (!isThread && seekRefreshing) keepShown();
       letGo();
       if (quietSeek.current === seek) {
         quietSeek.current = null;
         void listRef.current?.scrollToIndex({ index, animated: false, ...aimAt(index, 0, "start") });
         return;
       }
-      void listRef.current?.scrollToIndex({ index, animated: true, ...aimAt(index, 0.4, "start") });
+      void listRef.current?.scrollToIndex({ index, ...movement, ...aimAt(index, 0.4, "start") });
       setFlashId(seek);
       return;
     }
@@ -185,6 +179,8 @@ export function useConversationActions({
       setSeek(null);
       if (quietSeek.current === seek) {
         quietSeek.current = null;
+        // The app's own landing: back at the end, out of the page read around its target.
+        toEnd();
         return;
       }
       // A page that didn't come says so: the message may well be there.
@@ -235,11 +231,14 @@ export function useConversationActions({
     orgId,
     channelId,
     showAround,
+    keepShown,
     letGo,
+    movement,
     aimAt,
     t,
     toast,
     listRef,
+    toEnd,
   ]);
   useEffect(() => {
     if (!flashId) return;
@@ -272,6 +271,13 @@ export function useConversationActions({
   const openPins = () => sheet.push(<PinsSheet channelId={channelId} threadId={threadId} onPick={goToPin} />);
   // The returns agents set here (ADR 0037 addendum): the dock's line at rest (`HereReturns`, which reads them), the
   // sheet behind it; a row goes to the reply that said it.
+  // The app's own landing (an unread thread's root): its target may be a row the conversation never draws (an
+  // agent-only notice roots the thread its answer goes to), so not finding it is no news to the person.
+  const seekQuietly = useCallback((messageId: string) => {
+    quietSeek.current = messageId;
+    setAround(null);
+    setSeek(messageId);
+  }, []);
   const goToReturn = (messageId: string) => {
     sheet.close();
     setAround(null);
@@ -314,10 +320,11 @@ export function useConversationActions({
       const key = rowsRef.current.find((r) => r.kind === "message" && r.message.id === messageId)?.key;
       const index = key === undefined ? undefined : listRef.current?.getState().indexByKey(key);
       if (index === undefined) return false;
-      void listRef.current?.scrollToIndex({ index, animated: true, ...aimAt(index, 0.4, "start") });
+      letGo();
+      void listRef.current?.scrollToIndex({ index, ...movement, ...aimAt(index, 0.4, "start") });
       return true;
     },
-    [aimAt, listRef],
+    [aimAt, letGo, listRef, movement],
   );
   // Who is in the channel: managing it is a screen pushed over the conversation (its place kept for the way back).
   const openMembers = () => {
@@ -326,14 +333,34 @@ export function useConversationActions({
     router.push(channelMembersHrefs.list(channelId));
   };
 
-  const openOptions = () =>
+  // What the conversation's options are about: its sheet ("…" on Android and in a pane, the pill of a thread or of a
+  // person's DM) and the system's menu "…" opens from iOS's bar (`ChatHeader`) list the same rows from it
+  // (`useThreadOptionRows`, `useChannelOptionRows`).
+  const options: ConversationOptionsOf =
     info && isThread
+      ? { kind: "thread", thread: info, mission, onMission: () => openNewMission("", info.id), onPins: openPins }
+      : {
+          kind: "conversation",
+          channelId,
+          agentId: dmAgentId,
+          onPins: openPins,
+          onMembers:
+            channel && !dm
+              ? () => {
+                  sheet.close();
+                  openMembers();
+                }
+              : undefined,
+          onSearch: dm && searchPlace ? openSearch : undefined,
+        };
+  const openOptions = () =>
+    options.kind === "thread"
       ? sheet.open(
           <ThreadOptions
-            thread={info}
-            mission={mission}
-            onMission={() => openNewMission("", info.id)}
-            onPins={openPins}
+            thread={options.thread}
+            mission={options.mission}
+            onMission={options.onMission}
+            onPins={options.onPins}
           />,
         )
       : sheet.open(
@@ -354,15 +381,8 @@ export function useConversationActions({
             agentId={dmAgentId}
             about={personDm ? <PersonStatusCard userId={personDm} /> : undefined}
             onPins={openPins}
-            onMembers={
-              channel && !dm
-                ? () => {
-                    sheet.close();
-                    openMembers();
-                  }
-                : undefined
-            }
-            onSearch={dm && searchPlace ? openSearch : undefined}
+            onMembers={options.onMembers}
+            onSearch={options.onSearch}
           />,
         );
   const opener = useChatOpener();
@@ -391,26 +411,34 @@ export function useConversationActions({
     goToPin,
     jumpToMessage,
     onHoldPill,
-    onLongPress,
     onMission,
+    onMoreReactions,
     onQuote,
     onRemind,
+    onSelectText,
     openBrowserLine,
     openMembers,
     openOptions,
     openPins,
     openReturns,
     openSearch,
+    options,
     returnLine,
     rowsRef,
     searchPlace,
     seeConsult,
+    seekQuietly,
     setAround,
     setSeek,
   };
 }
 
 export type ConversationActions = ReturnType<typeof useConversationActions>;
+
+/** A conversation's options (`openOptions`, iOS's "…" menu): a thread's or a mission's, else its channel's or DM's. */
+export type ConversationOptionsOf =
+  | ({ kind: "thread" } & ThreadOptionsOf)
+  | ({ kind: "conversation" } & ChannelOptionsOf);
 
 /**
  * The conversation's options (`ChannelOptions`), with how the person of a DM appears under its name (`person`), read

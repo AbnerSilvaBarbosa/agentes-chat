@@ -11,9 +11,11 @@ import {
   type BrainSpeed,
   type BrainTurnTimings,
   type CodexSandbox,
+  freshPromptOf,
   isAccountId,
   isBrainEffort,
   isContextTokens,
+  type ProviderFailureCause,
 } from "@agenteschat/adapters/machine-protocol";
 import {
   ACCOUNT_MISSING_MESSAGE,
@@ -100,8 +102,10 @@ export type CodexBrainEvent =
   | { type: "text_delta"; text: string }
   /** Its reasoning summary: what it is working on, the work's narration (never the reply). */
   | { type: "note"; text: string }
-  /** Grok Build, read with Claude Code's parser: a call of its own as it starts. */
-  | { type: "tool_started"; id: string; name: string }
+  /** A call of its own as it starts: Grok Build's (read with Claude Code's parser), the app-server's commands. */
+  | { type: "tool_started"; id: string; name: string; input?: unknown }
+  /** App-server only: what a command prints while it runs, by its call (`item/commandExecution/outputDelta`). */
+  | { type: "tool_output"; id: string; stream: "stdout" | "stderr"; text: string }
   | {
       type: "tool_call";
       id: string;
@@ -131,6 +135,9 @@ export type CodexBrainEvent =
       message: string;
       retryable?: boolean;
       worked?: boolean;
+      /** Protocol 50: why the provider refused it, and its HTTP status (`MachineEvent`'s). */
+      cause?: ProviderFailureCause;
+      httpStatus?: number;
       timings?: BrainTurnTimings;
     }
   /** Protocol 15 (app-server only): messages handed with `brain.steer` that the turn read. */
@@ -138,6 +145,7 @@ export type CodexBrainEvent =
   /** App-server only: the answer of a Codex turn an urgent message ended, posted as it comes (`answers: "each"`). */
   | { type: "answer"; text: string }
   | { type: "speed_fallback"; message: string }
+  | { type: "session_fresh" }
   /** A file a tool of Codex's own made (an image), kept in the agent's folder: the server shows it with the reply. */
   | { type: "file"; path: string };
 
@@ -153,6 +161,8 @@ export interface CodexBrainTurnRequest {
   model?: string;
   system: string;
   prompt: string;
+  /** `FRESH_PROMPT_PROTOCOL`: the turn as a new session reads it (`freshPromptOf`). */
+  promptFresh?: string;
   mcp: { token: string; url?: string; tools?: string };
   agent?: AgentScope;
   /** Protocol 13: the account folder to run in (`accounts/codex/<id>`); absent: the machine's own sign-in. */
@@ -849,6 +859,8 @@ export interface CodexTurnInput {
   model?: string;
   system: string;
   prompt: string;
+  /** The whole conversation (`freshPromptOf`): what a new session reads instead of `prompt`, when resume was asked. */
+  promptFresh?: string;
   /** `tools`: the run's tool names, space-separated (`BrainTurnRequest.mcp.tools`). */
   mcp: { token: string; url?: string; tools?: string };
   /** Protocol 10: folders allowed for the agent besides its own. */
@@ -1043,8 +1055,11 @@ async function runCodexExec(input: CodexTurnInput, opts: CodexTurnOptions, versi
     if (mapper.thread) opts.threads.set(threadKey, mapper.thread);
   });
   child.stdin?.on("error", () => {});
+  const fresh = thread ? undefined : input.promptFresh;
+  if (fresh) opts.emit({ type: "session_fresh" });
+  const prompt = fresh ?? input.prompt;
   // Windows: a new thread's instructions lead its first prompt (`codexTurnArgs` leaves them off the command line).
-  child.stdin?.end(windows && !thread ? codexStdinPrompt(input.system, input.prompt) : input.prompt);
+  child.stdin?.end(windows && !thread ? codexStdinPrompt(input.system, prompt) : prompt);
 
   let killTimer: ReturnType<typeof setTimeout> | undefined;
   const abort = () => {
@@ -1205,6 +1220,7 @@ export async function handleCodexBrainTurn(
         ...(typeof req.model === "string" && req.model ? { model: req.model } : {}),
         system: typeof req.system === "string" ? req.system : "",
         prompt: typeof req.prompt === "string" ? req.prompt : "",
+        promptFresh: freshPromptOf(req),
         mcp: {
           token: req.mcp.token,
           ...(typeof req.mcp.url === "string" && req.mcp.url ? { url: req.mcp.url } : {}),

@@ -82,7 +82,6 @@ function Cards({ data }: { data: CompanyNumbers }) {
         color="sky"
         size={{ w: 1, h: 1 }}
         locale={locale}
-        footer={null}
       />
     </Cell>
   );
@@ -109,7 +108,6 @@ function Cards({ data }: { data: CompanyNumbers }) {
           size={{ w: 2, h: 1 }}
           locale={locale}
           maxBars={WEEKS_MAX}
-          footer={null}
         />
       </Cell>
       <SpanBlock title={t("issues.dashboard.leadTime")} stats={data.leadTime} />

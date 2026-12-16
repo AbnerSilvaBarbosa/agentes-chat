@@ -8,7 +8,6 @@ import {
   createIssueProject,
   createRoutine,
   deleteIssueColumn,
-  ForbiddenError,
   listIssueColumns,
   NotFoundError,
   removeBoardAlert,

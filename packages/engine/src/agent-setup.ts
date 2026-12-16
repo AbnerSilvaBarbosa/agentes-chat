@@ -1,7 +1,7 @@
 import { type BrainSpeed, isBrainSpeed } from "@agenteschat/adapters";
 import { and, type Database, eq, inArray, isNull, schema, sql } from "@agenteschat/db";
 import { AUTO_MODEL, type ContextLimit, isAutoModel, isContextLimit } from "@agenteschat/providers";
-import { type CodingPlan, planOf } from "@agenteschat/providers/plans";
+import { type CodingPlan, isClaudeListedName, planOf } from "@agenteschat/providers/plans";
 import {
   type Agent,
   type AgentInput,
@@ -28,7 +28,14 @@ import { planIsOwners } from "./brains/select";
 import { type BrainKind, isComputerBrain } from "./brains/types";
 import { caches } from "./cache";
 import { ValidationError } from "./errors";
-import { defaultAccountLabel, listMachineAccounts, type MachineAccountView } from "./machine-accounts";
+import {
+  type AccountNameRow,
+  accountDisplayName,
+  accountNameColumns,
+  defaultAccountLabel,
+  listMachineAccounts,
+  type MachineAccountView,
+} from "./machine-accounts";
 import { getMachine } from "./machines";
 import { setAgentMissionApproval } from "./mission-settings";
 import {
@@ -168,11 +175,14 @@ function readSetup(input: AgentSetupInput): Setup {
   };
 }
 
-/** Whether a model runs on an account: a coding plan runs its own models (and its aliases), Claude's sign-in Claude's. */
-function modelFits(kind: BrainKind, model: string | null, plan: CodingPlan | undefined) {
+/**
+ * Whether a model runs on an account: a coding plan runs its own models (and its aliases), Claude's sign-in Claude's,
+ * a one-word name its CLI lists before our aliases know it included.
+ */
+export function modelFits(kind: BrainKind, model: string | null, plan: CodingPlan | undefined) {
   if (kind !== "claude_code" || model === null || isAutoModel(model)) return true;
   if (plan) return plan.claudeCode.models.some((m) => m.id === model || m.alias === model);
-  return CLAUDE_CODE_MODELS.some((o) => o.value === model) || model.startsWith("claude-");
+  return CLAUDE_CODE_MODELS.some((o) => o.value === model) || model.startsWith("claude-") || isClaudeListedName(model);
 }
 
 const sameModel = (kind: BrainKind, a: string | null, b: string | null) =>
@@ -258,11 +268,7 @@ export async function applyAgentSetup(
   const [owns, computers] = await Promise.all([
     ownIds.length
       ? deps.db
-          .select({
-            id: schema.machineAccounts.id,
-            label: schema.machineAccounts.label,
-            provider: schema.machineAccounts.provider,
-          })
+          .select({ id: schema.machineAccounts.id, ...accountNameColumns })
           .from(schema.machineAccounts)
           .where(and(eq(schema.machineAccounts.orgId, orgId), inArray(schema.machineAccounts.id, ownIds)))
       : Promise.resolve([]),
@@ -436,7 +442,7 @@ function planFor(
     userId: string;
     machine: Awaited<ReturnType<typeof getMachine>>;
     account: MachineAccountView | undefined;
-    ownById: Map<string, { label: string; provider: string | null }>;
+    ownById: Map<string, AccountNameRow>;
     computerName: Map<string, string>;
     sourcePlan: string | null;
     /** Whoever connected the setup's computer, when not the caller. */
@@ -503,7 +509,7 @@ function planFor(
       });
     }
     if (thinksSo(t.brainAccountId)) return { status: "same", ownAccount: true };
-    return { status: "applied", brain: how, keeps: { account: own?.label ?? null } };
+    return { status: "applied", brain: how, keeps: { account: own ? accountDisplayName(own, c.userId) : null } };
   }
   return takes;
 }

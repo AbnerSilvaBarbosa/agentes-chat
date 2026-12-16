@@ -15,6 +15,7 @@ import { parsePairLink } from "../../control/pair";
 import { serverName } from "../../control/server";
 import { devFirstStart } from "../../dev/first-run-start";
 import { SheetFrame } from "../sheets/SheetFrame";
+import { useWindowBar } from "../window-bar";
 import { Connect, Install, LinkSheet } from "./Company";
 import { type ServerWays, useDiscovery } from "./discovery";
 import { FirstSky } from "./Flow";
@@ -46,6 +47,7 @@ export function FirstRun({
   linkOnly?: boolean;
 } = {}) {
   const host = useHost();
+  const bar = useWindowBar();
   // Development only (`?first=`): the state to open on.
   const [dev] = useState(() => devFirstStart(host.fake));
   const [screen, setScreen] = useState<FirstScreen>(() =>
@@ -64,6 +66,8 @@ export function FirstRun({
   const [adding, setAdding] = useState(mode === "add");
   // Adding a workspace with agentes.chat already signed in here: making one is the button, not signing in.
   const [cloudSignedIn, setCloudSignedIn] = useState(false);
+  // A server is open under the layer: the first screen offers Back to it, as Esc does.
+  const [serverOpen, setServerOpen] = useState(false);
   const [link, setLink] = useState<LinkOnScreen | null>(null);
   // This build carries the server: "Run free on this computer" is offered.
   const [canRunHere, setCanRunHere] = useState(false);
@@ -159,6 +163,10 @@ export function FirstRun({
       .workspaces()
       .then((list) => setCloudSignedIn(list.some((s) => s.server === CLOUD_SERVER && s.signedIn)))
       .catch(() => setCloudSignedIn(false));
+    void host
+      .servers()
+      .then(({ current }) => setServerOpen(!!current))
+      .catch(() => setServerOpen(false));
   }, [host, mode]);
   useEffect(takeMode, [takeMode]);
 
@@ -225,6 +233,15 @@ export function FirstRun({
     again.current();
   }, [shownAt]);
 
+  /** Steps aside to the server open under the layer, if there is one. */
+  const leave = useCallback(
+    () =>
+      void host.servers().then(({ current }) => {
+        if (current) void host.hideLayer().catch(() => {});
+      }),
+    [host],
+  );
+
   // Esc goes back a screen, or steps aside when a server is open already. Run here has its own (a step back).
   useEffect(() => {
     if (screen === "here") return;
@@ -232,14 +249,11 @@ export function FirstRun({
       if (e.key !== "Escape" || e.defaultPrevented) return;
       const action = escapeAction(trail.length, busy.current);
       if (action === "back") back();
-      else if (action === "close")
-        void host.servers().then(({ current }) => {
-          if (current) void host.hideLayer().catch(() => {});
-        });
+      else if (action === "close") leave();
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [host, screen, trail, back]);
+  }, [screen, trail, back, leave]);
 
   const cancelLink = () => {
     const typed = link?.typed;
@@ -268,7 +282,7 @@ export function FirstRun({
         />
       );
     case "install":
-      return <Install onBack={back} onConnect={() => go("company")} />;
+      return <Install onBack={back} />;
     case "here":
       return (
         <RunHere start={dev} onBack={back} onUse={finish} onConfirm={confirm} onLink={openLink} onBusy={setBusy} />
@@ -293,7 +307,7 @@ export function FirstRun({
       ) : (
         <div className="dk-first">
           <FirstSky />
-          <SheetFrame mode="full" mac={host.platform === "mac"}>
+          <SheetFrame mode="full" bar={bar}>
             {sheet}
           </SheetFrame>
         </div>
@@ -310,7 +324,7 @@ export function FirstRun({
           onCloud={(page) => void finish(CLOUD_SERVER, page)}
           onHere={() => go("here")}
           onCompany={() => go("company")}
-          onInstall={() => go("install")}
+          onLeave={serverOpen && trail.length === 0 ? leave : undefined}
         />
       );
   }

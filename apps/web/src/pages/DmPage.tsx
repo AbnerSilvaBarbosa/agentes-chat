@@ -1,15 +1,24 @@
 import type { DmTarget } from "@agenteschat/client";
 import { addDm } from "@agenteschat/client";
-import { audienceNotice, canTalk, othersPrivateAgent, seesDetails } from "@agenteschat/client/lib/audience";
+import {
+  audienceNotice,
+  canTalk,
+  othersPrivateAgent,
+  planKeepsOut,
+  seesDetails,
+  writesDm,
+} from "@agenteschat/client/lib/audience";
 import { greetingSuggestions } from "@agenteschat/client/lib/chat";
-import { isGone } from "@agenteschat/client/lib/errors";
+import { errorCode, isGone } from "@agenteschat/client/lib/errors";
 import { agentGrammar } from "@agenteschat/client/lib/grammar";
 import { isRightHand } from "@agenteschat/client/lib/right-hand";
 import { Avatar, Button, EmptyState } from "@agenteschat/ui";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { Link } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { useApi } from "@/api/context";
+import { CallButton } from "@/calls/CallButton";
 import { AgentAvatar } from "@/components/AgentAvatar";
 import { AgentSetupIntro, useSetupSettled, useSetupSteps } from "@/components/AgentSetup";
 import { useAgentPanelShown, useOpenAgentPanel } from "@/components/agent-panel-context";
@@ -19,12 +28,16 @@ import { ComputerButton } from "@/components/computer/ComputerDialog";
 import { ErrorState } from "@/components/Loading";
 import { NavToggle } from "@/components/NavDrawer";
 import { useOrg } from "@/components/org-context";
+import { PlanOwnerOnlyNote } from "@/components/PlanOwnerOnly";
 import { ProfileTrigger } from "@/components/ProfileCard";
-import { LetMeTalkButton, WorksForNote } from "@/components/ReachLines";
+import { LetMeTalkButton, NoDmNote, WorksForNote } from "@/components/ReachLines";
 import { RightHandIntro } from "@/components/RightHandIntro";
+import { RightHandMinePicker } from "@/components/RightHandSettings";
 import { HeaderSearch } from "@/components/search/HeaderSearch";
 import { AgentTasksPill } from "@/components/tasks/AgentTasksPanel";
 import { useDirectory } from "@/hooks/useDirectory";
+import { useAgentPresence } from "@/hooks/usePresence";
+import { usePageTitle } from "@/lib/page-title";
 import { ChannelPage, ChannelSkeleton, type DmSideControl } from "./ChannelPage";
 
 /**
@@ -52,7 +65,11 @@ export function DmPage({ target, focusMessageId }: { target: DmTarget; focusMess
   const agent = "agentId" in target ? dir.agentById.get(target.agentId) : undefined;
   const person = "userId" in target ? dir.memberById.get(target.userId) : undefined;
   const name = agent?.name ?? person?.name ?? "";
+  // "Lodi · Acme": who it is with names the tab.
+  usePageTitle([name]);
   const rightHand = isRightHand(agent);
+  // At work anywhere, its face here wears its aura (ADR 0084 §26).
+  const working = useAgentPresence(agent?.id)?.presence === "working";
   // A new agent's setup checklist (ADR 0155 §2) for whoever sets it up: its greeting and the checklist on top.
   const setup = useSetupSteps(agent).length > 0;
   const setupSettled = useSetupSettled(agent);
@@ -66,8 +83,19 @@ export function DmPage({ target, focusMessageId }: { target: DmTarget; focusMess
     return (
       <main className="shell__main">
         <div className="page page--mid">
-          {isGone(dm.error) ? (
-            <EmptyState icon={toAgent ? "agent" : "person"}>
+          {/* A new DM my roles don't write in (`audience.no_dm`): why, and the agent's channel. */}
+          {agent && errorCode(dm.error) === "audience.no_dm" ? (
+            <NoDmNote agent={agent} />
+          ) : isGone(dm.error) ? (
+            <EmptyState
+              icon={toAgent ? "agent" : "person"}
+              size="page"
+              actions={
+                <Button asChild>
+                  <Link to="/">{t("empty.goHome")}</Link>
+                </Button>
+              }
+            >
               {toAgent ? t("agent.notFound") : t("errors.said.notInWorkspace")}
             </EmptyState>
           ) : (
@@ -87,15 +115,21 @@ export function DmPage({ target, focusMessageId }: { target: DmTarget; focusMess
       ? dir.memberById.get(agent.ownerUserId)
       : undefined;
   const role = agent ? agent.role || `@${agent.handle}` : "";
-  // The right hand (ADR 0137) says what it is and whose permissions it acts with, never an owner, nor a model: each
-  // person's DM with it thinks with their own AI, shown with its maker's logo in the side panel's Como pensa.
+  // My roles don't write to agents in DMs (ADR 0085 addendum of 2026-12-02): the history stays, the composer gives way.
+  const noDm = Boolean(agent) && !writesDm(org, agent);
+  // The right hand (ADR 0137) says what it is in place of an owner.
   const agentLine = agent
     ? rightHand
-      ? `${t("rightHand.label")} · ${t("rightHand.actsAsYou")}`
+      ? t("rightHand.label")
       : owner
         ? t("dm.subtitle", { role, owner })
         : t("dm.subtitleNoOwner", { role })
     : undefined;
+  // A phone's line says only what it is, as the phone app's bar does (`.channel__topic-tail` goes there): whose stays
+  // in the tip and on its page. Every language starts the line with what it is; one that doesn't shows it whole.
+  const lineHead = rightHand ? t("rightHand.label") : role;
+  const lineTail =
+    agentLine?.startsWith(lineHead) && agentLine !== lineHead ? agentLine.slice(lineHead.length) : undefined;
   const header = ({
     onSearch,
     side,
@@ -112,7 +146,7 @@ export function DmPage({ target, focusMessageId }: { target: DmTarget; focusMess
         <DmWho agentId={agent?.id} userId={person?.userId} label={t("profile.of", { name })} tip={agentLine}>
           <div className="dm-who__text">
             {agent ? (
-              <AgentAvatar agentId={agent.id} name={agent.name} />
+              <AgentAvatar agentId={agent.id} name={agent.name} running={working} />
             ) : (
               <Avatar name={name} imageUrl={person?.image} />
             )}
@@ -121,7 +155,14 @@ export function DmPage({ target, focusMessageId }: { target: DmTarget; focusMess
             </h1>
             {agent && (
               <span className="channel__topic channel__topic--line" data-right-hand={rightHand || undefined}>
-                {agentLine}
+                {lineTail === undefined ? (
+                  agentLine
+                ) : (
+                  <>
+                    {lineHead}
+                    <span className="channel__topic-tail">{lineTail}</span>
+                  </>
+                )}
               </span>
             )}
             {person && <span className="channel__topic">{person.email}</span>}
@@ -130,11 +171,16 @@ export function DmPage({ target, focusMessageId }: { target: DmTarget; focusMess
         <div className="channel__acts">
           {/* Its tasks (ADR 0128), while it has any: they open in the side panel. */}
           {agent && <AgentTasksPill />}
+          {agent &&
+            (rightHand ? (
+              <RightHandMinePicker agent={agent} header />
+            ) : (
+              <ModelPickerButton agent={agent} className="channel__brain" saysNoAi />
+            ))}
           {/* The sidebar has the computer: only a line of turns waiting for it still shows here. A viewer of its public
-              card gets the sidebar's head alone, so the way in stays for one who may still watch the computer. The
-              right hand's AI is each person's own ("Sua IA" in the sidebar), so its header has no model button. */}
-          {agent && !rightHand && <ModelPickerButton agent={agent} className="channel__brain" />}
+              card gets the sidebar's head alone, so the way in stays for one who may still watch the computer. */}
           {agent && <ComputerButton agent={agent} queueOnly={side?.docked && seesDetails(agent)} />}
+          {!noDm && <CallButton channelId={dm.data.channelId} name={name} />}
           {/* The same field as a channel's, held to this DM. */}
           <HeaderSearch channelId={dm.data.channelId} onOpen={onSearch} searching={searching} dm />
           {/* Its own list, as its right click elsewhere, with this conversation's background. */}
@@ -173,7 +219,7 @@ export function DmPage({ target, focusMessageId }: { target: DmTarget; focusMess
         composerTarget: name,
         ...(rightHand && agent
           ? {
-              composerLabel: `${t("channel.composerDm", { name })} · ${t("rightHand.composerHint")}`,
+              composerLabel: t("channel.composerDm", { name }),
               intro: <RightHandIntro agent={agent} channelId={dm.data.channelId} />,
             }
           : setup && agent
@@ -187,10 +233,18 @@ export function DmPage({ target, focusMessageId }: { target: DmTarget; focusMess
             ? audienceNotice(t, agent, (uid) => dir.memberById.get(uid)?.name, dir.roleName)
             : undefined,
         lockedAction: agent ? <LetMeTalkButton agent={agent} /> : undefined,
-        composerReplacement: agent && ownerToReach ? <WorksForNote agent={agent} owner={ownerToReach} /> : undefined,
+        composerReplacement:
+          agent && ownerToReach ? (
+            <WorksForNote agent={agent} owner={ownerToReach} />
+          ) : agent && noDm ? (
+            <NoDmNote agent={agent} />
+          ) : agent && planKeepsOut(agent) ? (
+            // Its audience takes me, but its plan answers only its owner: why, and the way out, before I write.
+            <PlanOwnerOnlyNote agent={agent} />
+          ) : undefined,
         emptyText: agent ? t("dm.emptyAgent", agentGrammar(agent.name)) : undefined,
         emptyTitle: agent ? t("chat.sayHiAgent", agentGrammar(agent.name)) : t("chat.sayHiPerson", { name }),
-        suggestions: agent ? greetingSuggestions(t, agent.role) : [],
+        suggestions: agent && !noDm ? greetingSuggestions(t, agent.role) : [],
       }}
     />
   );

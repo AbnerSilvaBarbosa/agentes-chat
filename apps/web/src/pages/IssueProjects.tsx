@@ -119,7 +119,7 @@ export function SpaceDialog({
       title={t(space ? "issues.spaces.edit" : "issues.spaces.new")}
       description={space ? undefined : t("issues.spaces.newHint")}
       closeLabel={t("common.close")}
-      width={440}
+      size="sm"
     >
       <form
         style={{ display: "contents" }}
@@ -233,7 +233,7 @@ export function DeleteSpaceDialog({
       title={t("issues.spaces.deleteTitle", { name: space.name })}
       description={t("issues.spaces.deleteBody")}
       closeLabel={t("common.close")}
-      width={440}
+      size="sm"
     >
       <DialogFooter>
         <Button type="button" onClick={onClose} disabled={action.isPending}>
@@ -323,7 +323,7 @@ export function ProjectDialog({
       onOpenChange={(open) => !open && onClose()}
       title={t(project ? "issues.projects.edit" : "issues.projects.new")}
       closeLabel={t("common.close")}
-      width={440}
+      size="sm"
     >
       <form
         style={{ display: "contents" }}
@@ -430,7 +430,7 @@ export function DeleteProjectDialog({
       title={t("issues.projects.deleteTitle", { name: project.name })}
       description={t("issues.projects.deleteBody")}
       closeLabel={t("common.close")}
-      width={440}
+      size="sm"
     >
       <DialogFooter>
         <Button type="button" onClick={onClose} disabled={action.isPending}>

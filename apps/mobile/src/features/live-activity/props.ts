@@ -67,3 +67,12 @@ export function liveActivityTargetOf(url: string): LiveActivityTarget | null {
 
 /** Where an agent's face is in the widgets directory: the path the server puts in `face` (ADR 0210). */
 export const facePath = (dir: string, agentId: string) => `${dir.replace(/\/+$/, "")}/faces/${agentId}.png`;
+
+/**
+ * Whether this iPhone takes its Live Activity's start on a broadcast channel (iOS 18 or later, ADR 0210 addendum of
+ * 2026-12-01), from `Platform.Version` ("18.1"): the server then updates and ends it with nothing back from the app.
+ */
+export function takesBroadcast(version: string | number): boolean {
+  const major = Number.parseInt(String(version), 10);
+  return Number.isFinite(major) && major >= 18;
+}

@@ -8,7 +8,7 @@ import { useTranslation } from "react-i18next";
 import { renderIdRef } from "@/chat/IdRef";
 import { EditInPlace, useFocusAtEnd, useSent } from "@/components/EditInPlace";
 import { useOrg } from "@/components/org-context";
-import { useWikiLinkRenderer } from "@/components/WikiLinks";
+import { renderWikiLink } from "@/components/WikiLinks";
 import { useTextLimit } from "@/hooks/useTextLimit";
 import { Markdown } from "@/lib/markdown";
 
@@ -22,7 +22,6 @@ export function IssueSpec({ issue: i, onSaved }: { issue: Issue; onSaved: () => 
   const { t } = useTranslation();
   const { org } = useOrg();
   const action = useIssueAction(org.id);
-  const wikiLink = useWikiLinkRenderer();
   const stored = useIssueSpec(org.id, i.number, i.updatedAt, i.hasSpec === true);
   const sent = useSent<string>(stored.data ?? "");
   const text = sent.pending ?? stored.data ?? "";
@@ -89,7 +88,7 @@ export function IssueSpec({ issue: i, onSaved }: { issue: Issue; onSaved: () => 
           )}
           {parts.intro && (
             <div className="issue-description">
-              <Markdown source={parts.intro} variant="message" wikiLink={wikiLink} idRef={renderIdRef} />
+              <Markdown source={parts.intro} variant="message" wikiLink={renderWikiLink} idRef={renderIdRef} />
             </div>
           )}
           {parts.sections.map((s) => (
@@ -97,7 +96,7 @@ export function IssueSpec({ issue: i, onSaved }: { issue: Issue; onSaved: () => 
               <h3 className="issue-spec__title">{s.title}</h3>
               {s.body && (
                 <div className="issue-description">
-                  <Markdown source={s.body} variant="message" wikiLink={wikiLink} idRef={renderIdRef} />
+                  <Markdown source={s.body} variant="message" wikiLink={renderWikiLink} idRef={renderIdRef} />
                 </div>
               )}
             </section>

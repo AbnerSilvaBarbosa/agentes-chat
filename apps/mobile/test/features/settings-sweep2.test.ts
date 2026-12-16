@@ -12,7 +12,9 @@ describe("the settings and Você page frames", () => {
     expect(page).toContain("keyboardDismissMode={DRAG_DISMISS}");
     // The docked action sits over the keyboard (over the system's ‹ › bar too) and a focused field stays clear of it.
     expect(page).toContain("<KeyboardStickyView");
-    expect(page).toContain("offset={{ opened: insets.bottom - toolbarRoom }}");
+    // With the keyboard up, the home indicator's room drops behind it (less the ‹ › bar the action stands on).
+    expect(page).toContain("const behind = insets.bottom - toolbarRoom;");
+    expect(page).toContain("offset={{ opened: behind }}");
     expect(page).toContain("const bar = toolbarRoom + docked;");
     expect(page).toContain("bottomOffset={bar + FIELD_CLEARANCE}");
     // The home indicator's room is the docked bar's, never added twice under the content.
@@ -68,7 +70,7 @@ describe("requests to join", () => {
   test("a pushed screen with the system's bar, so each card's choices push over it", () => {
     // Out of the sheets: a choice pushed from a sheet would land under it, or close it with the card's draft.
     expect(route("_layout.tsx")).not.toContain('name="join-requests"');
-    expect(route("(main)/join-requests.tsx")).toContain("<JoinRequestsScreen focus={request} />");
+    expect(route("(main,sheet)/join-requests.tsx")).toContain("<JoinRequestsScreen focus={request} />");
     expect(ownOptionsOf("join-requests")).toBeNull();
     const screen = src("features/members/JoinRequestsScreen.tsx");
     expect(screen).toContain("<SettingsPage");
@@ -87,22 +89,23 @@ describe("requests to join", () => {
 
 describe("a connection's screen", () => {
   test("its name is said once: the bar's title comes in as the name under the mark scrolls away", () => {
-    const screen = src("features/connectors/ConnectionScreen.tsx");
+    // Its head is the connection's cover, which "Who uses it" shares: the title under the mark, the bar's coming in.
+    const screen = src("features/connectors/ConnectionCover.tsx");
     expect(screen).toMatch(/<PushedHeader\s+title=\{\s*<FadingHeaderTitle/);
-    expect(screen).toContain("from={nameBox.top - headerHeight}");
-    expect(screen).not.toContain("<PushedHeader title={name}");
+    expect(screen).toContain("from={titleBox.top - headerHeight}");
+    expect(screen).not.toContain("<PushedHeader title={title}");
   });
 
   test("renaming is a pushed screen with Save in the bar, and its field waits for a tap", () => {
     const screen = src("features/connectors/ConnectionScreen.tsx");
-    expect(screen).toContain('router.push({ pathname: "/connectors/rename", params: { id } })');
+    expect(screen).toContain('router.push(connectorsHref("/rename", { id }) as never)');
     expect(screen).not.toContain("RenameSheet");
     const rename = screen.slice(screen.indexOf("export function RenameConnectionScreen"));
     expect(rename).toContain('action={{ label: t("common.save"), disabled: !ready, onPress: save }}');
     expect(rename).toContain("useUnsavedGuard(");
     expect(rename).not.toContain("autoFocus");
     const route = readFileSync(
-      join(import.meta.dir, "..", "..", "app", "(app)", "(main)", "connectors", "rename.tsx"),
+      join(import.meta.dir, "..", "..", "app", "(app)", "(main,sheet)", "connectors", "rename.tsx"),
       "utf8",
     );
     expect(route).toContain('<RenameConnectionScreen id={id ?? ""} />');
@@ -123,7 +126,7 @@ describe("lists read again on a pull, and searches make room for the keyboard", 
 
   test("a list with a search under a large title makes room for the keyboard, and a drag takes it away", () => {
     expect(src("features/settings/SkillsScreen.tsx")).toContain("keyboard={searchable}");
-    expect(src("features/connectors/ConnectorsScreen.tsx")).toMatch(/\/\/ The search's results[^\n]*\n\s+keyboard\n/);
+    expect(src("features/connectors/AppStoreScreen.tsx")).toMatch(/\/\/ The search's results[^\n]*\n\s+keyboard\n/);
     const zones = src("features/me/AccountPage.tsx");
     expect(zones).toContain('keyboardDismissMode="on-drag"');
     for (const file of [
@@ -137,11 +140,16 @@ describe("lists read again on a pull, and searches make room for the keyboard", 
       });
   });
 
-  test("Ferramentas is the settings page, its Save docked over the keyboard", () => {
+  test("what agents can do is a settings page pushed over the connection, each pick saved: no Save to dock", () => {
     const tools = src("features/connectors/ToolsScreen.tsx");
-    expect(tools).toContain("<SettingsPage");
-    expect(tools).not.toContain("<BottomBar");
-    expect(tools).not.toContain("<PushedHeader");
+    const screen = tools.slice(
+      tools.indexOf("export function ToolsScreen"),
+      tools.indexOf("export function InstructionsScreen"),
+    );
+    expect(screen).toContain("<SettingsPage");
+    expect(screen).not.toContain("bottom=");
+    expect(screen).not.toContain("<BottomBar");
+    expect(screen).not.toContain("<Button");
   });
 
   test("a profile's live view and a channel's sector show their shape while they load", () => {
@@ -191,7 +199,7 @@ describe("forms", () => {
   test("a workspace computer's address never renders as bare text: ternaries, not `&&`", () => {
     const machine = src("features/settings/MachineScreen.tsx");
     expect(machine).not.toMatch(/\{managed && [^\n]*&& \(/);
-    expect(machine).toContain("{moreOpen && egressIp ? (");
+    expect(machine).toContain("{egressIp ? (");
   });
 });
 
@@ -202,5 +210,14 @@ describe("connecting a device", () => {
     expect(connect).not.toContain("onPress={() => openComputer(");
     // Both of the flow's Done buttons (a computer by the app, a server by its line).
     expect(connect.match(/onPress=\{\(\) => [^\n]*finishOn\(/g)?.length).toBe(2);
+  });
+});
+
+describe("a computer's folders", () => {
+  test("the line on allowing more names the kind of computer, never a bare {{device}}", () => {
+    expect(src("features/settings/MachineScreen.tsx")).toContain(
+      // biome-ignore lint/suspicious/noTemplateCurlyInString: the screen's source
+      't("machines.access.grantText", { device: t(`machines.thisMac.device.${computerKind(m.os)}`) })',
+    );
   });
 });

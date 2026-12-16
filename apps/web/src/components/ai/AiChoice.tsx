@@ -11,7 +11,13 @@ import {
   keyChosen,
   reasonText,
 } from "@agenteschat/client/lib/ai-choice";
-import { type EffortLevel, effortOf } from "@agenteschat/client/lib/brain-advanced";
+import {
+  type EffortChoice,
+  effortChoiceOf,
+  effortChoices,
+  effortToSave,
+  effortWithModel,
+} from "@agenteschat/client/lib/brain-advanced";
 import { errorText } from "@agenteschat/client/lib/errors";
 import { firstName } from "@agenteschat/client/lib/format";
 import { planMeterText } from "@agenteschat/client/lib/plan-usage";
@@ -23,7 +29,6 @@ import {
   Icon,
   matchesWords,
   ProviderLogo,
-  planLevel,
   planLine,
   SearchSelect,
   Select,
@@ -114,9 +119,8 @@ function Room({ usage }: { usage: PlanUsage | null | undefined }) {
       </span>
     );
   if (!line.top) return null;
-  const level = planLevel(line.top.used, false);
   return (
-    <span className="aa-room" data-level={level} title={line.title}>
+    <span className="aa-room" data-level={line.level} title={line.title}>
       <span className="aa-room__bar" aria-hidden="true">
         <i style={{ width: `${Math.max(line.top.used, 4)}%` }} />
       </span>
@@ -167,8 +171,9 @@ function AccountOption({ row, chosen, again }: { row: AiChoiceRow; chosen: boole
       </span>
       <span className="aa-row__end">
         {again ? (
-          // The whole row signs in again (an option holds no button of its own): drawn as the button it acts as.
-          <span className="ac-btn ac-btn--sm aa-row__again">{t("aiAccounts.page.signInAgain")}</span>
+          // The whole row signs in again (an option holds no button of its own): its words in the link's look, so the
+          // row stays one line tall like every other option.
+          <span className="ac-link aa-row__again">{t("aiAccounts.page.signInAgain")}</span>
         ) : (
           <RowEnd row={row} />
         )}
@@ -223,6 +228,108 @@ type RowOption = SelectOption & { row?: AiChoiceRow; extra?: AiChoiceExtra };
 const EXTRA = "x:";
 
 /**
+ * A choice as its selects draw it: what shows (what was just picked, until the server has it), its row, and Modelo and
+ * Esforço with their options and picks. A pick saves at once (or goes to `onChange`, which keeps it); a refusal puts it
+ * back and says why. `AiChoiceFields` draws it as fields; an agent's overview as the selects of its rows.
+ */
+export function useAiChoicePick(
+  state: AiChoiceState,
+  {
+    value,
+    onChange,
+    onSaved,
+    disabled = false,
+  }: {
+    value?: AiChoice | null | undefined;
+    onChange?: ((choice: AiChoice, row: AiChoiceRow) => void) | undefined;
+    onSaved?: ((choice: AiChoice) => void) | undefined;
+    disabled?: boolean | undefined;
+  } = {},
+) {
+  const { t } = useTranslation();
+  const toast = useToast();
+  const [pending, setPending] = useState<AiChoice | null>(null);
+  const currentKey = JSON.stringify(state.current);
+  // What the server says now replaces what was just picked, once it has it.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: only when what is saved changes
+  useEffect(() => setPending(null), [currentKey]);
+  const shown = value ?? pending ?? state.current;
+  const row = rowOfChoice(state.rows, shown) ?? (shown ? undefined : state.selected) ?? undefined;
+  const locked = disabled || !state.canEdit || state.saving;
+
+  const commit = (next: AiChoice, at: AiChoiceRow) => {
+    if (onChange) return onChange(next, at);
+    setPending(next);
+    state.save(next).then(
+      () => onSaved?.(next),
+      (e: unknown) => {
+        setPending(null);
+        toast.show(errorText(t, e), "error");
+      },
+    );
+  };
+
+  const models = row ? state.models(row, t) : [];
+  const checked = models.find((m) => m.checked)?.value;
+  // What was just picked while it is a choice of this list; else the one the list checks (a model kept by its id reads
+  // as the list's own value).
+  const known = (v: string | null | undefined) => !!v && models.some((m) => m.value === v);
+  // The model in use stays a choice when the list doesn't have it (a typed one, one the list dropped), by its name.
+  const kept =
+    shown?.model && !known(shown.model) && !isAuto(shown.model) && (!known(checked) || planModelById(shown.model))
+      ? shown.model
+      : null;
+  const model = known(shown?.model) ? (shown?.model as string) : (kept ?? checked ?? AUTO);
+  // One line each, by maker where a plan has several; what each is for stays out of the list.
+  const modelOptions: SelectOption[] = [
+    ...(kept ? [{ value: kept, label: planModelById(kept)?.label ?? kept }] : []),
+    ...models.map((m) => ({
+      value: m.value,
+      // A plan's model kept by its id reads by its name.
+      label: m.label === m.value ? (planModelById(m.value)?.label ?? m.label) : m.label,
+      ...(m.maker ? { group: providerLabel(m.maker) } : {}),
+    })),
+  ];
+  const pickModel = (v: string) => {
+    if (!row || !shown || v === model) return;
+    const effort = effortWithModel(v, shown.effort);
+    commit({ ...shown, model: v, ...(effort !== undefined ? { effort } : {}) }, row);
+  };
+
+  const autoModel = isAuto(model);
+  const levels = row ? state.efforts(row, autoModel ? null : (shown?.model ?? null)) : [];
+  const choices = effortChoices(row?.brain, autoModel, levels);
+  const effort = row ? effortChoiceOf(row.brain, autoModel, levels, shown?.effort) : state.loading ? null : AUTO;
+  const effortName = (c: EffortChoice) => t(`agentPage.work.brain.efforts.${c || "none"}`);
+  const effortOptions: SelectOption<string>[] = choices.map((c) => ({ value: c, label: effortName(c) }));
+  // No level saved where the model keeps its own default (a computer's AI): Esforço says that default, never blank.
+  const effortPlaceholder = state.loading ? t("common.loading") : t("agentPage.work.brain.efforts.none");
+  const pickEffort = (v: string) => {
+    if (!row || !shown || v === effort) return;
+    commit({ ...shown, effort: effortToSave(v as EffortChoice) }, row);
+  };
+  return {
+    shown,
+    row,
+    locked,
+    commit,
+    /** Modelo's list as the row gives it (empty: a model of its own on a plan without a list, or nothing picked). */
+    models,
+    model,
+    modelOptions,
+    pickModel,
+    /** The levels the model takes (empty: none to pick). */
+    levels,
+    choices,
+    effort,
+    effortOptions,
+    /** What Esforço reads with no level of its list saved: the model's default (or that it is loading). */
+    effortPlaceholder,
+    pickEffort,
+  };
+}
+
+/**
  * The selects of a choice, drawn from its state. `value`/`onChange`: the caller keeps the choice (a new agent, several
  * agents) and nothing saves here; else each change saves at once. `onAccount`: an account picked, for a caller with its
  * own way to switch (an agent's "Quem pensa": who else moves with it, signing in, undoing). `onAdd`, `onManage`: the
@@ -268,28 +375,23 @@ export function AiChoiceFields({
   className?: string;
 }) {
   const { t } = useTranslation();
-  const toast = useToast();
   const id = useId();
-  const [pending, setPending] = useState<AiChoice | null>(null);
-  const currentKey = JSON.stringify(state.current);
-  // What the server says now replaces what was just picked, once it has it.
-  // biome-ignore lint/correctness/useExhaustiveDependencies: only when what is saved changes
-  useEffect(() => setPending(null), [currentKey]);
-  const shown = value ?? pending ?? state.current;
-  const row = rowOfChoice(state.rows, shown) ?? (shown ? undefined : state.selected) ?? undefined;
-  const locked = disabled || !state.canEdit || state.saving;
-
-  const commit = (next: AiChoice, at: AiChoiceRow) => {
-    if (onChange) return onChange(next, at);
-    setPending(next);
-    state.save(next).then(
-      () => onSaved?.(next),
-      (e: unknown) => {
-        setPending(null);
-        toast.show(errorText(t, e), "error");
-      },
-    );
-  };
+  const {
+    shown,
+    row,
+    locked,
+    commit,
+    models,
+    model,
+    modelOptions,
+    pickModel,
+    levels,
+    choices,
+    effort,
+    effortOptions,
+    effortPlaceholder,
+    pickEffort,
+  } = useAiChoicePick(state, { value, onChange, onSaved, disabled });
 
   // The viewer's own account that signed out: picking it signs in again, where the caller offers that.
   const again = (r: AiChoiceRow) => !!onAgain && r.reason === "signed_out" && r.account?.mine === true;
@@ -326,52 +428,12 @@ export function AiChoiceFields({
     commit(aiChoiceOf(next, shown ?? null), next);
   };
 
-  const models = row ? state.models(row, t) : [];
-  const checked = models.find((m) => m.checked)?.value;
-  // What was just picked while it is a choice of this list; else the one the list checks (a model kept by its id reads
-  // as the list's own value).
-  const known = (v: string | null | undefined) => !!v && models.some((m) => m.value === v);
-  // The model in use stays a choice when the list doesn't have it (a typed one, one the list dropped), by its name.
-  const kept =
-    shown?.model && !known(shown.model) && !isAuto(shown.model) && (!known(checked) || planModelById(shown.model))
-      ? shown.model
-      : null;
-  const model = known(shown?.model) ? (shown?.model as string) : (kept ?? checked ?? AUTO);
-  // One line each, by maker where a plan has several; what each is for stays out of the list.
-  const modelOptions: SelectOption[] = [
-    ...(kept ? [{ value: kept, label: planModelById(kept)?.label ?? kept }] : []),
-    ...models.map((m) => ({
-      value: m.value,
-      // A plan's model kept by its id reads by its name.
-      label: m.label === m.value ? (planModelById(m.value)?.label ?? m.label) : m.label,
-      ...(m.maker ? { group: providerLabel(m.maker) } : {}),
-    })),
-  ];
-  const pickModel = (v: string) => {
-    if (!row || !shown || v === model) return;
-    // Automático picks the effort too; a fixed model after it starts on Médio.
-    const effort = isAuto(v) ? AUTO : isAuto(shown.effort) ? "medium" : shown.effort;
-    commit({ ...shown, model: v, ...(effort !== undefined ? { effort } : {}) }, row);
-  };
-
-  const levels = row ? state.efforts(row, isAuto(model) ? null : (shown?.model ?? null)) : [];
-  const autoModel = isAuto(model);
-  const effort = row ? effortOf(row.brain, shown?.effort) : null;
-  const effortOptions: SelectOption<string>[] = autoModel
-    ? [{ value: AUTO, label: t("brain.auto.label") }]
-    : [
-        // On a key no level is the model's own default: a choice of its own, never an empty field.
-        ...(row?.brain === "model" ? [{ value: "", label: t("agentPage.work.brain.efforts.none") }] : []),
-        ...levels.map((e) => ({ value: e, label: t(`agentPage.work.brain.efforts.${e}`) })),
-      ];
-  const pickEffort = (v: string) => {
-    if (!row || !shown || autoModel || v === (effort ?? "")) return;
-    commit({ ...shown, effort: v ? (v as EffortLevel) : AUTO }, row);
-  };
-
   const showAccount = parts.includes("account");
-  const showModel = parts.includes("model") && models.length > 0;
-  const showEffort = parts.includes("effort") && levels.length > 0;
+  // While the accounts load or before one is picked, Modelo and Esforço hold their place (read-only), so the dialog never
+  // grows under the pointer.
+  const showModel = parts.includes("model") && (models.length > 0 || !row);
+  // Esforço stays beside Modelo whatever the model takes, so switching models never moves the fields.
+  const showEffort = parts.includes("effort") && (showModel || levels.length > 0);
   // Nothing to show (a model of its own on a plan without a list, no levels): no empty block in the dialog's rhythm.
   if (!showAccount && !showModel && !showEffort) return null;
   // Codex on a Windows computer without MXC: what its own sandbox holds there, behind Conta's ⓘ.
@@ -481,7 +543,8 @@ export function AiChoiceFields({
                 value={model}
                 onValueChange={pickModel}
                 options={modelOptions}
-                disabled={locked}
+                disabled={locked || models.length === 0}
+                placeholder={state.loading ? t("common.loading") : t("brain.auto.label")}
                 labels={{
                   search: t("models.search"),
                   searchPlaceholder: t("models.search"),
@@ -494,11 +557,11 @@ export function AiChoiceFields({
           {showEffort && (
             <Field label={t("agentPage.work.brain.effort")} id={`${id}-effort`}>
               <Select
-                value={autoModel ? AUTO : (effort ?? (row?.brain === "model" ? "" : undefined))}
+                value={effort ?? undefined}
                 onValueChange={pickEffort}
                 options={effortOptions}
-                placeholder={t("agentPage.work.brain.efforts.none")}
-                disabled={locked || autoModel}
+                placeholder={effortPlaceholder}
+                disabled={locked || choices.length < 2}
               />
             </Field>
           )}

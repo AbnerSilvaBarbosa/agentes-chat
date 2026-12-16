@@ -207,7 +207,7 @@ function SetNameDialog({ set, onClose }: { set?: IssueColumnTemplate; onClose: (
       title={set ? t("settings.tasks.renameTitle", { name: set.name }) : t("settings.tasks.newTitle")}
       description={set ? undefined : t("settings.tasks.newHint")}
       closeLabel={t("common.close")}
-      width={440}
+      size="sm"
     >
       <form
         style={{ display: "contents" }}
@@ -261,7 +261,7 @@ function DeleteSetDialog({ set, onClose }: { set: IssueColumnTemplate; onClose: 
       title={t("settings.tasks.deleteTitle", { name: set.name })}
       description={t("settings.tasks.deleteBody")}
       closeLabel={t("common.close")}
-      width={440}
+      size="sm"
     >
       {action.isError && (
         <DialogBody>

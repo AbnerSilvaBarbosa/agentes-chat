@@ -383,7 +383,7 @@ export function BoardColumnsDialog({
       title={t("issues.columns.configTitle")}
       description={t("issues.columns.configBody")}
       closeLabel={t("common.close")}
-      width={760}
+      size="lg"
     >
       <DialogBody>
         <ColumnEditor
@@ -447,7 +447,7 @@ export function BoardColumnsDialog({
           onOpenChange={(next) => !next && setSavingTemplate(false)}
           title={t("issues.columns.templateName")}
           closeLabel={t("common.close")}
-          width={420}
+          size="sm"
         >
           <form
             onSubmit={(e) => {

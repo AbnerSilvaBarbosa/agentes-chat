@@ -1,6 +1,5 @@
 import type { AppNotification, Approval, Mission } from "@agenteschat/client";
 import { type AppHref, chatHref, notificationHref } from "../links/logic";
-import { minutesLeft } from "../shared/logic";
 import { missionWaitingItems } from "./logic";
 
 /**
@@ -106,11 +105,6 @@ export function waitingStack(items: WaitingItem[]) {
   return { first, count, rest, stacked: rest > 0, faces };
 }
 
-/** Minutes until a request expires ("· expira em 46 min"); null when it has no deadline. */
-export const waitingMinutes = (i: Pick<WaitingItem, "expiresAt">, now = Date.now()) =>
-  i.expiresAt ? minutesLeft(i.expiresAt, now) : null;
-
 /** The i18n keys of an item's verb ("precisa do seu ok") and its chip ("Aprovar", "Pergunta", "Missão"). */
 export const waitingVerbKey = (kind: WaitingKind) => `mobile.chats.wait.verb.${kind}` as const;
 export const waitingChipKey = (kind: WaitingKind) => `mobile.chats.wait.chip.${kind}` as const;
-export const WAITING_ICON = { approval: "shield", question: "help", mission: "target" } as const;

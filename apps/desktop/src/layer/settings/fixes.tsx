@@ -28,9 +28,8 @@ import { usePending, writePref } from "../../hooks";
 import { ReachProblem, ReachProgress } from "../../ui/here";
 import type { MacGrants } from "../../ui/permissions";
 import { ReachWayPicker } from "../../ui/reach-way";
-import { PrefRow } from "../../ui/settings";
 import { useToast } from "../../ui/Toast";
-import { clock, nightAt, shortPath } from "../../ui/time";
+import { shortPath } from "../../ui/time";
 
 /**
  * Installing updates at night, on or off. The essentials follow the preference through `storage` events, which a
@@ -97,8 +96,7 @@ export function useReach(): ReachControl {
         a: t("desktop.server.reachOffBody"),
         b: t("desktop.server.reachRestart"),
       })}
-      closeLabel={t("desktop.common.close")}
-      width={440}
+      size="sm"
     >
       <DialogFooter bar>
         <Button onClick={() => setAsking(false)}>{t("desktop.common.cancel")}</Button>
@@ -143,8 +141,16 @@ export function ReachRows({
   const shown = problem && !(choosing && problem.reason === "address") ? problem : null;
   return (
     <>
-      {reaching && stage && stage.stage !== "done" && <PrefRow desc={<ReachProgress stage={stage} />} />}
-      {shown && <PrefRow desc={<ReachProblem problem={shown} text="prefs" port={port} />} />}
+      {reaching && stage && stage.stage !== "done" && (
+        <div className="dk-help">
+          <ReachProgress stage={stage} />
+        </div>
+      )}
+      {shown && (
+        <div className="dk-help">
+          <ReachProblem problem={shown} text="prefs" port={port} />
+        </div>
+      )}
     </>
   );
 }
@@ -339,10 +345,10 @@ export function FixButton({ fix, ctx, primary = false }: { fix: EssentialFix; ct
 }
 
 /**
- * The line under an essential's title: what it does while on, what holds it while off (null: nothing to add). Reach,
- * backups and updates say their state; the macOS-only ones say only its settings change them.
+ * The line under an essential's title, only for what went wrong (null: its title and its On or fix say it all), and
+ * reach's address while it is on.
  */
-export function essentialLine(t: TFunction, lang: string, e: Essential, local: LocalServerStatus): string | null {
+export function essentialLine(t: TFunction, e: Essential, local: LocalServerStatus): string | null {
   const off = e.state === "off";
   switch (e.id) {
     case "reach": {
@@ -350,27 +356,14 @@ export function essentialLine(t: TFunction, lang: string, e: Essential, local: L
       if (e.reason === "approve") return t("desktop.settings.essentials.reachApprove");
       if (e.reason === "down") return t("desktop.settings.essentials.reachDown");
       if (e.reason === "address") return t("desktop.settings.essentials.reachAddress");
-      return t("desktop.settings.essentials.reachOff");
+      return null;
     }
-    case "backup": {
-      if (off) {
-        if (e.reason === "backup") return t("desktop.server.backupFailed");
-        if (e.reason === "copy") return t("desktop.server.copyFailed");
-        return t("desktop.settings.essentials.backupOff");
-      }
-      const last = local.backups.files[0];
-      return last
-        ? t("desktop.server.lastBackup", { time: clock(new Date(last.at).toISOString(), lang) })
-        : t("desktop.server.nightlyNone", { at: clock(nightAt().toISOString(), lang, nightAt()) });
-    }
+    case "backup":
+      if (off && e.reason === "backup") return t("desktop.server.backupFailed");
+      if (off && e.reason === "copy") return t("desktop.server.copyFailed");
+      return null;
     case "autoUpdate":
-      if (off) return e.reason === "required" ? t("desktop.settings.essentials.updateRequired") : null;
-      return t("desktop.settings.essentials.autoUpdateDesc");
-    case "awake":
-      return off ? t("desktop.settings.essentials.awakeOff") : null;
-    case "powerRestart":
-    case "autoLogin":
-      return off ? t("desktop.settings.essentials.systemOnly") : null;
+      return off && e.reason === "required" ? t("desktop.settings.essentials.updateRequired") : null;
     default:
       return null;
   }
