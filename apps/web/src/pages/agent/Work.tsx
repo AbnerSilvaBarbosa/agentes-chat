@@ -179,10 +179,7 @@ export function useBrainLine() {
     /** Near or at its plan's limit ("No limite até 15:00"), said beside the account; null otherwise. */
     limit,
     /** On a plan the account and its usage alone, on a key "Pela API". */
-    sub:
-      ai === "key"
-        ? t("brain.foot.api")
-        : [accountWord, limit].filter(Boolean).join(" · ") || null,
+    sub: ai === "key" ? t("brain.foot.api") : [accountWord, limit].filter(Boolean).join(" · ") || null,
   };
 }
 

@@ -439,9 +439,8 @@ describe("agent page: quick edits on the overview", () => {
     await click(screen().getByRole("button", { name: "Desfazer" }));
     await settle(6);
     expect(writes(state)).toHaveLength(2);
-    expect((writes(state)[1]?.args[2] as { connectors: Record<string, boolean> }).connectors).toEqual({
-      "conn-gh": true,
-    });
+    const undone = writes(state)[1]?.args[2] as { connectors: Record<string, boolean> } | undefined;
+    expect(undone?.connectors).toEqual({ "conn-gh": true });
     expect(chosen(github())).toBe("Ler e escrever");
   });
 
