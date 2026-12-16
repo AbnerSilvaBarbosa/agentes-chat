@@ -19,14 +19,17 @@ import { useFailed } from "../routines/hooks";
 import { useOrgId } from "../shared/hooks";
 import { pickOne } from "../shared/PickerSheet";
 
-/** The three levels as the picker sheet lists them, each a title and its line. */
+/**
+ * The three levels as the picker sheet lists them, each a title and its line, whole: "Never"'s exception is part of the
+ * choice, as the web's dialog shows it.
+ */
 const useLevelOptions = () => {
   const { t } = useTranslation();
   return APPROVALS_LEVELS.map((value) => ({
     key: value,
     label: t(`approvalsLevel.${value}.title`),
     sub: t(`approvalsLevel.${value}.text`),
-    subLines: 3,
+    subLines: 0,
   }));
 };
 
