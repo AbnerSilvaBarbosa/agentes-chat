@@ -223,3 +223,28 @@ test("ComposerFiles holds the cards in a row that scrolls past three rows", () =
   expect(box?.hasAttribute("data-scrollfade")).toBe(true);
   expect(box?.querySelectorAll(":scope > .ac-composer__files-row > .ac-composer__file").length).toBe(2);
 });
+
+test("ComposerFiles slides to its end when files are added to it, never for its first ones nor one taken out", () => {
+  const scrolled: { top?: number; left?: number }[] = [];
+  const own = Object.getOwnPropertyDescriptor(HTMLElement.prototype, "scrollTo");
+  HTMLElement.prototype.scrollTo = function scrollTo(to?: ScrollToOptions | number) {
+    if (typeof to === "object") scrolled.push({ top: to.top, left: to.left });
+  } as HTMLElement["scrollTo"];
+  try {
+    const card = (name: string) => (
+      <ComposerFile key={name} name={name} status="done" removeLabel={`Remover ${name}`} onRemove={() => {}} />
+    );
+    const { rerender } = render(<ComposerFiles>{[card("a.txt")]}</ComposerFiles>);
+    expect(scrolled).toEqual([]);
+    rerender(<ComposerFiles>{[card("a.txt"), card("b.txt"), card("c.txt")]}</ComposerFiles>);
+    // The box (its rows) and the row (its cards, sideways on a narrow touch screen), each to its end.
+    expect(scrolled.length).toBe(2);
+    expect(scrolled[0]?.top).toBeDefined();
+    expect(scrolled[1]?.left).toBeDefined();
+    rerender(<ComposerFiles>{[card("a.txt"), card("c.txt")]}</ComposerFiles>);
+    expect(scrolled.length).toBe(2);
+  } finally {
+    if (own) Object.defineProperty(HTMLElement.prototype, "scrollTo", own);
+    else delete (HTMLElement.prototype as { scrollTo?: unknown }).scrollTo;
+  }
+});

@@ -376,7 +376,8 @@ export function ComposerFile({
 /**
  * The files in a composer (`ComposerFile`s): cards of one width, as many side by side as the box holds and three rows
  * in sight, the rest a scroll away under a fade. On a touch screen too narrow for two, one row that slides sideways,
- * the next card's start in sight at its end.
+ * the next card's start in sight at its end. Files added to it once it holds some come into sight: it slides to its
+ * end, where they are.
  */
 export function ComposerFiles({ children, className }: { children: ReactNode; className?: string }) {
   const box = useRef<HTMLDivElement>(null);
@@ -384,6 +385,16 @@ export function ComposerFiles({ children, className }: { children: ReactNode; cl
   const count = Children.count(children);
   useScrollEdges(box, [count]);
   useScrollEdges(row, [count], "x");
+  const held = useRef(count);
+  useLayoutEffect(() => {
+    const before = held.current;
+    held.current = count;
+    if (before === 0 || count <= before) return;
+    const reduced = typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const behavior = reduced ? "auto" : "smooth";
+    box.current?.scrollTo?.({ top: box.current.scrollHeight, behavior });
+    row.current?.scrollTo?.({ left: row.current.scrollWidth, behavior });
+  }, [count]);
   return (
     <div ref={box} className={cx("ac-composer__files", className)} data-scrollfade="">
       <div ref={row} className="ac-composer__files-row">
