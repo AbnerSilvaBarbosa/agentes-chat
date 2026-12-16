@@ -157,6 +157,11 @@ export type ChannelEvent =
        * a run the conversation shows working, never a routine's in the background.
        */
       goesOn?: true;
+      /**
+       * Not a new message: one already there changed in place (a run's line that its provider or its internet is back).
+       * No answer and no end of its run: the apps only redraw it.
+       */
+      changed?: true;
     }
   /** An agent run changed state (`running` = typing indicator). */
   | {
@@ -894,12 +899,13 @@ export function activityLine(message: MessageView): ActivityLine | null {
 
 /**
  * `activity: false`: a message changed in place, which the conversation lists don't hear (nothing new to count).
- * `goesOn`: its run posted it and works on (ADR 0112), said on every part of it.
+ * `goesOn`: its run posted it and works on (ADR 0112), said on every part of it. `changed`: a run's message changed in
+ * place while that run works, which the apps take for no answer of it and no end.
  */
 export async function publishMessageCreated(
   pubsub: PubSub,
   posted: MessageView,
-  options: { activity?: boolean; goesOn?: boolean } = {},
+  options: { activity?: boolean; goesOn?: boolean; changed?: boolean } = {},
 ) {
   // The parts of a long agent text written ahead of this one go out first, each as the message it is.
   const { before, ...message } = posted;
@@ -912,6 +918,7 @@ export async function publishMessageCreated(
     messageId: message.id,
     ...(inline ? { message } : { threadId: message.threadId, agentRunId: message.agentRunId, authorUserId }),
     ...(options.goesOn ? { goesOn: true as const } : {}),
+    ...(options.changed ? { changed: true as const } : {}),
   });
   if (options.activity === false) return;
   try {

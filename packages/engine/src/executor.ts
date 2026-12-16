@@ -3394,7 +3394,8 @@ async function executeRunInner(
       .returning();
     if (!row) return;
     const [view] = await withWikiLinks(db, run.orgId, [messageView(row)]);
-    if (view) await publishMessageCreated(deps.pubsub, view);
+    // Its run goes on from here: the apps keep its working row.
+    if (view) await publishMessageCreated(deps.pubsub, view, { changed: true });
   };
 
   /**
@@ -3417,8 +3418,9 @@ async function executeRunInner(
       )
       .returning();
     if (rows.length === 0) return;
+    // Its run goes on from here: the apps keep its working row.
     for (const view of await withWikiLinks(db, run.orgId, rows.map(messageView)))
-      await publishMessageCreated(deps.pubsub, view);
+      await publishMessageCreated(deps.pubsub, view, { changed: true });
   };
 
   /**
