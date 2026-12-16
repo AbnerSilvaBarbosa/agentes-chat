@@ -10,7 +10,6 @@ import {
   Dialog,
   DialogBody,
   DialogFooter,
-  Meter,
   PlanMeter,
   ProviderLogo,
   SearchSelect,
@@ -284,11 +283,11 @@ function UsageRow() {
         />
       ) : (
         shown.budget && (
+          // How much of it went, in words as its siblings' values: its dialog draws the meter.
           <SettingRow
             id="agent-budget"
             title={t("agentPage.settings.budget")}
-            status={budgetLine}
-            value={<Meter value={Math.min(100, used)} max={100} label={t("agent.budgetUsed")} />}
+            value={budgetLine}
             onOpen={() => setOpen("budget")}
           />
         )
