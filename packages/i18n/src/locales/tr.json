@@ -6509,10 +6509,8 @@
       },
       "offline": "{{computer}} çevrimdışı. Geri geldiğinde {{name}} yeniden yanıt verir.",
       "open": {
-        "brain": "Düşünen yapay zekayı değiştir",
         "computer": "Çalıştığı yeri değiştir",
-        "computer_female": "Çalıştığı yeri değiştir",
-        "browser": "Tarayıcıyı değiştir"
+        "computer_female": "Çalıştığı yeri değiştir"
       },
       "saved": {
         "brain": "{{name}} artık {{brain}} ile düşünüyor.",
@@ -6952,16 +6950,9 @@
       "seeApprovals": "İstekleri gör",
       "does": "{{name}} ne yapar",
       "readAll": "Tümünü oku",
-      "recent": "Son çalışmalar",
       "seeAll": "Tümünü gör",
-      "uses": "Kullanabildikleri",
       "changeAccess": "Erişimi değiştir",
-      "levelRead": "{{name}} · yalnızca bakar",
-      "levelWrite": "{{name}} · bakar ve değiştirir, hassas işlemlerden önce sorar",
-      "levelCustom": "{{name}} · bazı işlemler",
       "seeAccess": "Erişimi gör",
-      "noConnectors": "İzin verilen uygulama yok.",
-      "andMore": "ve {{count}} tane daha",
       "who": "Sorumlusu",
       "who_female": "Sorumlusu",
       "ownerRole": "Sahip · onayları ve bütçe uyarılarını alır",

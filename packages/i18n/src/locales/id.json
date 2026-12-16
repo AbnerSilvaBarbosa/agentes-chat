@@ -6290,10 +6290,8 @@
       },
       "offline": "{{computer}} sedang offline. {{name}} menjawab lagi saat komputernya kembali.",
       "open": {
-        "brain": "Ganti siapa yang berpikir",
         "computer": "Ganti tempatnya bekerja",
-        "computer_female": "Ganti tempatnya bekerja",
-        "browser": "Ganti browser"
+        "computer_female": "Ganti tempatnya bekerja"
       },
       "saved": {
         "brain": "{{name}} sekarang berpikir dengan {{brain}}.",
@@ -6716,16 +6714,9 @@
       "seeApprovals": "Lihat permintaan",
       "does": "Yang dikerjakan {{name}}",
       "readAll": "Baca semua",
-      "recent": "Pekerjaan terbaru",
       "seeAll": "Lihat semua",
-      "uses": "Bisa memakai",
       "changeAccess": "Ubah akses",
-      "levelRead": "{{name}} · hanya melihat",
-      "levelWrite": "{{name}} · melihat dan mengubah, bertanya sebelum tindakan sensitif",
-      "levelCustom": "{{name}} · beberapa tindakan",
       "seeAccess": "Lihat akses",
-      "noConnectors": "Tidak ada aplikasi yang diizinkan.",
-      "andMore": "dan {{count}} lainnya",
       "who": "Siapa penanggung jawabnya",
       "who_female": "Siapa penanggung jawabnya",
       "ownerRole": "Pemilik · menerima persetujuan dan peringatan anggaran",

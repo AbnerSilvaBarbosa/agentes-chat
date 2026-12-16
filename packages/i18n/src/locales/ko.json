@@ -6266,10 +6266,8 @@
       },
       "offline": "{{computer}}이(가) 오프라인이에요. 돌아오면 {{name}}이(가) 다시 답해요.",
       "open": {
-        "brain": "생각하는 AI 바꾸기",
         "computer": "작업 위치 바꾸기",
-        "computer_female": "작업 위치 바꾸기",
-        "browser": "브라우저 바꾸기"
+        "computer_female": "작업 위치 바꾸기"
       },
       "saved": {
         "brain": "이제 {{name}}은(는) {{brain}}(으)로 생각해요.",
@@ -6692,16 +6690,9 @@
       "seeApprovals": "요청 보기",
       "does": "{{name}}이(가) 하는 일",
       "readAll": "전체 읽기",
-      "recent": "최근 작업",
       "seeAll": "모두 보기",
-      "uses": "사용 가능 항목",
       "changeAccess": "접근 권한 변경",
-      "levelRead": "{{name}} · 보기만 해요",
-      "levelWrite": "{{name}} · 보고 변경하며, 민감한 작업 전에는 물어봐요",
-      "levelCustom": "{{name}} · 일부 작업",
       "seeAccess": "접근 권한 보기",
-      "noConnectors": "허용된 앱이 없어요.",
-      "andMore": "외 {{count}}개",
       "who": "책임자",
       "who_female": "책임자",
       "ownerRole": "소유자 · 승인 요청과 예산 알림을 받아요",

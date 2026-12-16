@@ -6766,10 +6766,8 @@
       "offline": "{{computer}} est hors ligne. {{name}} répondra de nouveau à son retour.",
       "offline_female": "{{computer}} est hors ligne. {{name}} répondra de nouveau à son retour.",
       "open": {
-        "brain": "Changer qui réfléchit",
         "computer": "Changer où il travaille",
-        "computer_female": "Changer où elle travaille",
-        "browser": "Changer le navigateur"
+        "computer_female": "Changer où elle travaille"
       },
       "saved": {
         "brain": "{{name}} réfléchit maintenant avec {{brain}}.",
@@ -7246,16 +7244,9 @@
       "does": "Ce que fait {{name}}",
       "does_female": "Ce que fait {{name}}",
       "readAll": "Tout lire",
-      "recent": "Travail récent",
       "seeAll": "Tout voir",
-      "uses": "Peut utiliser",
       "changeAccess": "Modifier l'accès",
-      "levelRead": "{{name}} · consulte seulement",
-      "levelWrite": "{{name}} · consulte et modifie, demande avant les actions sensibles",
-      "levelCustom": "{{name}} · certaines actions",
       "seeAccess": "Voir l'accès",
-      "noConnectors": "Aucune app autorisée.",
-      "andMore": "et {{count}} de plus",
       "who": "Qui répond de lui",
       "who_female": "Qui répond d'elle",
       "ownerRole": "Propriétaire · reçoit les approbations et les alertes de budget",

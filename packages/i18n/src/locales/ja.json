@@ -6268,10 +6268,8 @@
       },
       "offline": "{{computer}}はオフラインです。戻ると{{name}}はまた返信します。",
       "open": {
-        "brain": "考えるAIを変更",
         "computer": "作業場所を変更",
-        "computer_female": "作業場所を変更",
-        "browser": "ブラウザを変更"
+        "computer_female": "作業場所を変更"
       },
       "saved": {
         "brain": "{{name}}は{{brain}}で考えるようになりました。",
@@ -6694,16 +6692,9 @@
       "seeApprovals": "リクエストを見る",
       "does": "{{name}}の仕事",
       "readAll": "すべて読む",
-      "recent": "最近の作業",
       "seeAll": "すべて見る",
-      "uses": "使えるもの",
       "changeAccess": "アクセスを変更",
-      "levelRead": "{{name}} · 閲覧のみ",
-      "levelWrite": "{{name}} · 閲覧と変更、重要な操作は事前に確認",
-      "levelCustom": "{{name}} · 一部の操作",
       "seeAccess": "アクセスを見る",
-      "noConnectors": "許可されたアプリはありません。",
-      "andMore": "ほか{{count}}件",
       "who": "責任者",
       "who_female": "責任者",
       "ownerRole": "オーナー · 承認リクエストと予算アラートを受け取ります",

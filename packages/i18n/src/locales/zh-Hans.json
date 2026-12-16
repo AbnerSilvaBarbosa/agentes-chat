@@ -6279,10 +6279,8 @@
       "offline": "{{computer}} 已离线。恢复后 {{name}} 会再次回复。",
       "offline_female": "{{computer}} 已离线。恢复后 {{name}} 会再次回复。",
       "open": {
-        "brain": "更换思考方式",
         "computer": "更换他的工作位置",
-        "computer_female": "更换她的工作位置",
-        "browser": "更换浏览器设置"
+        "computer_female": "更换她的工作位置"
       },
       "saved": {
         "brain": "{{name}} 现在使用 {{brain}} 思考。",
@@ -6725,16 +6723,9 @@
       "does": "{{name}} 做什么",
       "does_female": "{{name}} 做什么",
       "readAll": "阅读全部",
-      "recent": "近期工作",
       "seeAll": "查看全部",
-      "uses": "可使用",
       "changeAccess": "更改权限",
-      "levelRead": "{{name}} · 只查看",
-      "levelWrite": "{{name}} · 查看和更改，敏感操作前会先询问",
-      "levelCustom": "{{name}} · 部分操作",
       "seeAccess": "查看权限",
-      "noConnectors": "未允许任何应用。",
-      "andMore": "以及另外 {{count}} 个",
       "who": "谁为他负责",
       "who_female": "谁为她负责",
       "ownerRole": "所有者 · 接收审批和预算提醒",

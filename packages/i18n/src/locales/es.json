@@ -6751,10 +6751,8 @@
       },
       "offline": "{{computer}} está desconectada. {{name}} vuelve a responder cuando regrese.",
       "open": {
-        "brain": "Cambiar quién piensa",
         "computer": "Cambiar dónde trabaja",
-        "computer_female": "Cambiar dónde trabaja",
-        "browser": "Cambiar el navegador"
+        "computer_female": "Cambiar dónde trabaja"
       },
       "saved": {
         "brain": "{{name}} ahora piensa con {{brain}}.",
@@ -7211,16 +7209,9 @@
       "seeApprovals": "Ver solicitudes",
       "does": "Qué hace {{name}}",
       "readAll": "Leer todo",
-      "recent": "Trabajo reciente",
       "seeAll": "Ver todo",
-      "uses": "Puede usar",
       "changeAccess": "Cambiar acceso",
-      "levelRead": "{{name}} · solo mira",
-      "levelWrite": "{{name}} · mira y cambia, pregunta antes de las acciones sensibles",
-      "levelCustom": "{{name}} · algunas acciones",
       "seeAccess": "Ver acceso",
-      "noConnectors": "Ninguna app permitida.",
-      "andMore": "y {{count}} más",
       "who": "Quién responde por él",
       "who_female": "Quién responde por ella",
       "ownerRole": "Responsable · recibe las aprobaciones y las alertas de presupuesto",

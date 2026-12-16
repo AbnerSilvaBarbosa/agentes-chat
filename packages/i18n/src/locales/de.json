@@ -6539,10 +6539,8 @@
       },
       "offline": "{{computer}} ist offline. {{name}} antwortet wieder, sobald er zurück ist.",
       "open": {
-        "brain": "Ändern, wer denkt",
         "computer": "Ändern, wo er arbeitet",
-        "computer_female": "Ändern, wo sie arbeitet",
-        "browser": "Browser ändern"
+        "computer_female": "Ändern, wo sie arbeitet"
       },
       "saved": {
         "brain": "{{name}} denkt jetzt mit {{brain}}.",
@@ -6982,16 +6980,9 @@
       "seeApprovals": "Anfragen ansehen",
       "does": "Was {{name}} macht",
       "readAll": "Alles lesen",
-      "recent": "Letzte Arbeit",
       "seeAll": "Alle ansehen",
-      "uses": "Darf nutzen",
       "changeAccess": "Zugriff ändern",
-      "levelRead": "{{name}} · schaut nur",
-      "levelWrite": "{{name}} · schaut und ändert, fragt vor sensiblen Aktionen",
-      "levelCustom": "{{name}} · einige Aktionen",
       "seeAccess": "Zugriff ansehen",
-      "noConnectors": "Keine Apps erlaubt.",
-      "andMore": "und {{count}} weitere",
       "who": "Wer für ihn verantwortlich ist",
       "who_female": "Wer für sie verantwortlich ist",
       "ownerRole": "Inhaber · erhält Freigaben und Budgetwarnungen",

@@ -16039,15 +16039,9 @@
   "agentPage.work.offline": {
     "value": "{{computer}} is offline. {{name}} answers again when it's back."
   },
-  "agentPage.work.open.brain": {
-    "value": "Change who thinks"
-  },
   "agentPage.work.open.computer": {
     "value": "Change where he works",
     "female": "Change where she works"
-  },
-  "agentPage.work.open.browser": {
-    "value": "Change the browser"
   },
   "agentPage.work.saved.brain": {
     "value": "{{name}} now thinks with {{brain}}."
@@ -17158,35 +17152,14 @@
   "agentPage.overview.readAll": {
     "value": "Read all"
   },
-  "agentPage.overview.recent": {
-    "value": "Recent work"
-  },
   "agentPage.overview.seeAll": {
     "value": "See all"
-  },
-  "agentPage.overview.uses": {
-    "value": "Can use"
   },
   "agentPage.overview.changeAccess": {
     "value": "Change access"
   },
-  "agentPage.overview.levelRead": {
-    "value": "{{name}} · only looks"
-  },
-  "agentPage.overview.levelWrite": {
-    "value": "{{name}} · looks and changes, asks before sensitive actions"
-  },
-  "agentPage.overview.levelCustom": {
-    "value": "{{name}} · some actions"
-  },
   "agentPage.overview.seeAccess": {
     "value": "See access"
-  },
-  "agentPage.overview.noConnectors": {
-    "value": "No apps allowed."
-  },
-  "agentPage.overview.andMore": {
-    "value": "and {{count}} more"
   },
   "agentPage.overview.who": {
     "value": "Who answers for him",
