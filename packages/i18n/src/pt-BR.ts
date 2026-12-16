@@ -25011,6 +25011,9 @@ export const ptBR = {
     showApps: "Ver os {{total}} apps",
     fewer: "Mostrar menos",
     unavailable: "Indisponível",
+    pluginAsk: "Um admin instala",
+    installPlugin: "Instalar",
+    pluginsRunCode: "Instalar um plugin liga Rodar código no agente.",
     title: "Pacote de agentes",
     install: "Instalar pacote",
     review: "Conferir conteúdo",
@@ -27508,6 +27511,12 @@ export const ptBR = {
     stage: "A chamada",
     connecting: "Conectando",
     reconnecting: "Reconectando",
+    drop: {
+      title: "Reconectando…",
+      body: "Você volta para onde estava.",
+      lost: "Não foi possível reconectar",
+      lostBody: "A conexão não voltou em 2 minutos.",
+    },
     chip: {
       thinking: "Pensando",
     },
