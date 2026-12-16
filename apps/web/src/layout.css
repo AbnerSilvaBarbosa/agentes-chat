@@ -10443,8 +10443,8 @@ html:not([data-pointer]) .agp-cell:focus-visible {
    edge, so it pulls 12px, not --card-pad. */
 .agp-card.ac-card {
   --agp-card-py: 12px;
+  --card-py: var(--agp-card-py);
   gap: 12px;
-  padding-block: var(--agp-card-py);
 }
 .agp-card > .ac-card__head:first-child:not(:has(.ac-card__sub)):has(.ac-card__action :is(.ac-btn, .ac-seg)) {
   margin-block: calc(var(--action-clear) - var(--agp-card-py)) calc(-1 * var(--space-1));
