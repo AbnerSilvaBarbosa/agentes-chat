@@ -236,6 +236,11 @@ const PLUS_SLIDE = 12;
  * takes a button to the capsule's height under the finger, up to its own edges.
  */
 const INSET = (FIELD - SEND) / 2;
+/**
+ * The corner of a card in the field's row of files (`attachments`): it sits `INSET` from the field's top and side, so
+ * its corner is concentric with the field's.
+ */
+export const COMPOSER_FILE_RADIUS = FIELD / 2 - INSET;
 /** Between the capsule's parts: the "+", the words, the stickers and the button at its end. */
 const FIELD_GAP = 8;
 /**
