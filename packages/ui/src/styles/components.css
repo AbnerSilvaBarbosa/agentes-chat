@@ -10569,6 +10569,9 @@ html:not([data-pointer]) .ac-formatbar__btn:focus-visible {
   padding: var(--space-2);
   border-radius: var(--file-r);
   background: var(--tray, var(--sunken));
+  /* What reaches past it stays in it: a link's touch target under its last line (Tentar de novo's on a phone) would let
+     the box of files scroll by a pixel. */
+  overflow: clip;
 }
 /* Not sent: a ring of the danger's colour, its words under the name. */
 .ac-composer__file[data-status="failed"] {
