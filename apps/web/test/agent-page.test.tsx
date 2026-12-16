@@ -551,6 +551,49 @@ describe("agent page: quick edits on the overview", () => {
     expect(does.textContent).toContain("Revisa PRs pequenos.");
   });
 
+  test("the worst case: long names and three apps, every name whole with its own levels", async () => {
+    const state = seedState();
+    const ada = state.agents.find((a) => a.id === ADA_ID);
+    if (ada) {
+      ada.name = "Ada Beatriz Albuquerque Nogueira";
+      ada.role = "Engenheira de plataforma, confiabilidade e segurança da informação";
+    }
+    const joao = state.members.find((m) => m.userId === "u-joao");
+    if (joao) joao.name = "João Pedro de Alcântara Figueiredo";
+    const api = createFakeApi(state);
+    const names = [
+      "Base de conhecimento do Customer Success para contas Enterprise",
+      "Manuais de operação e runbooks de plantão",
+    ];
+    const ids: string[] = [];
+    for (const [n, label] of names.entries()) {
+      const made = await api.customConnectors.connect(ORG_ID, {
+        serverUrl: `https://mcp-${n}.example.com/mcp`,
+        label,
+        apiKey: "key",
+        returnTo: `/org/${ORG_ID}/agents/${ADA_ID}`,
+        personal: false,
+        initialAgentIds: [],
+      });
+      if (made.status === "connected") ids.push(made.server.id);
+    }
+    await api.access.set(ORG_ID, ADA_ID, {
+      all: false,
+      connectors: { "conn-gh": true, ...Object.fromEntries(ids.map((id) => [id, true])) },
+      scopes: [{ connectionId: null, scope: "memory:write" }],
+      tools: { allow: [], deny: [] },
+    });
+    await renderApp(`/org/${ORG_ID}/agents/${ADA_ID}`, { api });
+    await settle(8);
+    const apps = screen().getByRole("region", { name: "Aplicativos" });
+    for (const name of ["GitHub", ...names])
+      expect(chosen(within(apps).getByRole("radiogroup", { name: `Nível em ${name}` }))).toBe("Ler e escrever");
+    expect(screen().getByRole("region", { name: "O que a Ada Beatriz Albuquerque Nogueira faz" })).toBeTruthy();
+    expect(screen().getByRole("region", { name: "Com quem" }).textContent).toContain(
+      "João Pedro de Alcântara Figueiredo",
+    );
+  });
+
   test("a member reads every level: no choices, no Adicionar app, no Editar", async () => {
     await withGitHub(asMember());
     const apps = screen().getByRole("region", { name: "Aplicativos" });
