@@ -10528,8 +10528,7 @@ html:not([data-pointer]) .newag__addrow:focus-visible {
 .agp-li__t b[data-wrap] {
   white-space: normal;
 }
-.agp-li__t span,
-.agp-li__when {
+.agp-li__t span {
   color: var(--ink2);
   font-size: 12.5px;
 }
@@ -10540,10 +10539,6 @@ html:not([data-pointer]) .newag__addrow:focus-visible {
   align-items: center;
   height: 22px;
   font-size: 14px;
-}
-.agp-li__when {
-  color: var(--muted);
-  white-space: nowrap;
 }
 .agp-kv {
   display: flex;
