@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { cutShape, nameShape } from "@agenteschat/ui/file-name";
-import { cutGuess, nameLetters, nameText } from "../../src/features/files/logic";
+import { cutSearch, measuredCut, nameText, nextCut } from "../../src/features/files/logic";
 
 /** The break and the join the eye doesn't see, the space and the hyphen that never part, as `nameText` writes them. */
 const BREAK = "\u200b";
@@ -30,18 +30,30 @@ describe("a waiting file's name, as the field's card draws it", () => {
     expect(nameText(cutShape("Proposta.pdf", 0))).toBe(`…${JOIN}.pdf`);
   });
 
-  test("a line's letters are counted without the breaks and joins nobody sees", () => {
-    expect(nameLetters(`começou_${BREAK}1080p_${BREAK}`)).toBe(14);
-    expect(nameLetters(`…${JOIN}al${NBSP}revisada.docx`)).toBe(17);
-    expect(nameLetters("🎬🎬.mov")).toBe(6);
-  });
-
-  test("a cut is first sized from the letters the whole name held in its lines, leaving room for … and the extension", () => {
-    const name = "A era dos agentes de IA começou_1080p_leve.mp4";
-    // 40 letters held: 40 less ".mp4" and two more (the "…", a line broken elsewhere).
-    expect(cutGuess(name, 40)).toBe(34);
-    // Never more than a cut can keep (one letter fewer than the name has before its extension).
-    expect(cutGuess(name, 100)).toBe(41);
-    expect(cutGuess("a.pdf", 3)).toBe(0);
+  test("the cut shown is the longest that fits, found by halving as the web's card does", () => {
+    const name = "Relatório trimestral de resultados da operação Brasil e América Latina - versão final revisada.docx";
+    // Measures cuts as the card does, one at a time, at a width that holds cuts of up to `most` letters.
+    const longest = (most: number) => {
+      const asked: number[] = [];
+      let search = cutSearch(name);
+      for (let keep = nextCut(search); keep !== null; keep = nextCut(search)) {
+        asked.push(keep);
+        search = measuredCut(search, keep, keep <= most);
+      }
+      return { keep: search.fit, asked };
+    };
+    const room =
+      Array.from("Relatório trimestral de resultados da operação Brasil e América Latina - versão final revisada")
+        .length - 1;
+    expect(cutSearch(name)).toEqual({ fit: 0, over: room + 1 });
+    for (const fits of [0, 1, 22, 31, room - 1, room]) {
+      const { keep, asked } = longest(fits);
+      expect(keep).toBe(fits);
+      // Never more passes than halving the name takes: seven for its 94 letters.
+      expect(asked.length).toBeLessThanOrEqual(Math.ceil(Math.log2(room + 2)));
+      expect(new Set(asked).size).toBe(asked.length);
+    }
+    // A name of one letter: the "…" and the extension, with nothing to measure.
+    expect(nextCut(cutSearch("a.pdf"))).toBeNull();
   });
 });

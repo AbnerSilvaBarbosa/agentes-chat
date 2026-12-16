@@ -11,7 +11,7 @@ import {
   previewType,
 } from "@agenteschat/client/lib/files";
 import { filePath } from "@agenteschat/client/lib/message-links";
-import { cutRoom, type NameShape, splitName } from "@agenteschat/ui/file-name";
+import { cutRoom, type NameShape } from "@agenteschat/ui/file-name";
 import { type LiveScreen, liveRoute, opensLive, type PhoneLiveKind } from "../live-files/routes";
 import { albumHeight } from "./mosaic";
 
@@ -174,18 +174,27 @@ export function nameText(shape: NameShape): string {
   return head && !head.endsWith(BREAK) ? `${head}${BREAK}${tail}` : `${head}${tail}`;
 }
 
-/** The letters a line of `nameText` holds, its unseen breaks and joins left out. */
-export const nameLetters = (line: string) => Array.from(line.replace(/[\u200b\u2060]/g, "")).length;
+/**
+ * Where the search for a name's longest cut that fits stands (`FileNameText`), in the letters a cut keeps
+ * (`cutShape`): the longest known to fit and the shortest known not to.
+ */
+export interface CutSearch {
+  fit: number;
+  over: number;
+}
 
 /**
- * How many of a name's letters (before its extension) a cut can keep, from the letters its whole name held in the lines
- * it has (`fitted`): room for the "…" and the extension, and one letter less, since a cut breaks its lines elsewhere.
- * What still doesn't fit is cut shorter again (`FileNameText`).
+ * The search once the whole name didn't fit: only the "…" and the extension known to fit (all a cut can be), the
+ * whole name known not to.
  */
-export function cutGuess(name: string, fitted: number): number {
-  const ext = Array.from(splitName(name).ext).length;
-  return Math.max(0, Math.min(cutRoom(name), fitted - ext - 2));
-}
+export const cutSearch = (name: string): CutSearch => ({ fit: 0, over: cutRoom(name) + 1 });
+
+/** The cut to measure next, halving what is left as the web's card does (`fitName`); null once `fit` is the answer. */
+export const nextCut = ({ fit, over }: CutSearch): number | null => (over - fit > 1 ? (fit + over) >> 1 : null);
+
+/** What a cut measured says. */
+export const measuredCut = (search: CutSearch, keep: number, fits: boolean): CutSearch =>
+  fits ? { ...search, fit: keep } : { ...search, over: keep };
 
 /** UTF-8 bytes of a text (the size of a document artifact, which has no stored size here). */
 export function utf8Bytes(text: string): number {

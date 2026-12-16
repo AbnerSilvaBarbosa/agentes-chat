@@ -2,7 +2,7 @@ import { cutShape, nameShape } from "@agenteschat/ui/file-name";
 import { useState } from "react";
 import { StyleSheet, type TextLayoutEvent, View } from "react-native";
 import { Text, type TextProps } from "@/ui";
-import { cutGuess, nameLetters, nameText } from "./logic";
+import { type CutSearch, cutSearch, measuredCut, nameText, nextCut } from "./logic";
 
 /** Unseen, and never read by a screen reader: the copy laid out to measure. */
 const HIDDEN = {
@@ -11,22 +11,21 @@ const HIDDEN = {
   importantForAccessibility: "no-hide-descendants",
 } as const;
 
-/** How much shorter a cut that still didn't fit is tried again: a tenth of its letters, one at least. */
-const STEP = 0.1;
-
-interface Trial {
+interface Trial extends CutSearch {
   /** The name, its lines and the width it was measured for. */
   of: string;
-  /** The letters a cut keeps (`cutShape`); null: the whole name. */
+  /** The cut measured now (the letters it keeps, `cutShape`); null: the whole name. Once done, the one shown. */
   keep: number | null;
   done: boolean;
 }
 
+const fresh = (of: string): Trial => ({ of, keep: null, fit: 0, over: 0, done: false });
+
 /**
  * A file's name in at most `lines` lines, as the web's card draws it (the kit's `FileName`): whole when it fits, else
- * cut in the middle with its end and extension kept (`cutShape`). Measured off screen at its own width: the whole name
- * first, then a cut sized from the letters its first lines held (`cutGuess`), shorter until it fits, a pass or two.
- * Until then the whole name, cut at its end by the system. A screen reader has the whole name from the card.
+ * cut in the middle with its end and extension kept (`cutShape`), the longest cut that fits. Measured off screen at its
+ * own width as the web's is: the whole name first, then cuts halving what is left (`nextCut`). Until then the whole
+ * name, cut at its end by the system. A screen reader has the whole name from the card.
  */
 export function FileNameText({
   name,
@@ -35,27 +34,25 @@ export function FileNameText({
 }: Omit<TextProps, "children" | "numberOfLines"> & { name: string; lines: number }) {
   const [width, setWidth] = useState(0);
   const of = `${lines}:${width}:${name}`;
-  const [trial, setTrial] = useState<Trial>({ of, keep: null, done: false });
+  const [trial, setTrial] = useState<Trial>(() => fresh(of));
   // The last name drawn whole or cut, shown while a new width or line count is measured.
   const [shown, setShown] = useState<{ name: string; text: string } | null>(null);
-  const now = trial.of === of ? trial : { of, keep: null, done: false };
+  const now = trial.of === of ? trial : fresh(of);
   const tried = nameText(now.keep === null ? nameShape(name) : cutShape(name, now.keep));
   const text = now.done ? tried : shown?.name === name ? shown.text : nameText(nameShape(name));
   const measured = (e: TextLayoutEvent) => {
     if (now.done || width <= 0) return;
-    const held = e.nativeEvent.lines;
-    const finish = () => {
+    const fits = e.nativeEvent.lines.length <= lines;
+    if (now.keep === null && fits) {
       setTrial({ ...now, done: true });
       setShown({ name, text: tried });
-    };
-    if (held.length <= lines) return finish();
-    if (now.keep === null) {
-      const fitted = held.slice(0, lines).reduce((sum, line) => sum + nameLetters(line.text), 0);
-      return setTrial({ ...now, keep: cutGuess(name, fitted) });
+      return;
     }
-    // The shortest cut is all it can do ("…" and the extension).
-    if (now.keep === 0) return finish();
-    setTrial({ ...now, keep: Math.max(0, now.keep - Math.max(1, Math.ceil(now.keep * STEP))) });
+    const search = now.keep === null ? cutSearch(name) : measuredCut(now, now.keep, fits);
+    const keep = nextCut(search);
+    if (keep !== null) return setTrial({ ...now, ...search, keep });
+    setTrial({ ...now, ...search, keep: search.fit, done: true });
+    setShown({ name, text: nameText(cutShape(name, search.fit)) });
   };
   return (
     <View>
@@ -71,7 +68,9 @@ export function FileNameText({
       </Text>
       {width > 0 && !now.done ? (
         <View style={styles.probe} {...HIDDEN}>
-          <Text {...props} onTextLayout={measured}>
+          {/* Laid out anew for each cut: two cuts can read the same (their ends trimmed), and a text that didn't change
+              isn't laid out again, which would leave the search waiting. */}
+          <Text key={`${now.of}|${now.keep}`} {...props} onTextLayout={measured}>
             {tried}
           </Text>
         </View>
