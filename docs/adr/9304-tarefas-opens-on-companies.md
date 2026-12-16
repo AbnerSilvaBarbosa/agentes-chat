@@ -1,8 +1,8 @@
-# 0304. Tarefas opens on the companies, boards carry their controls, and columns have a screen
+# 9304. Tarefas opens on the companies, boards carry their controls, and columns have a screen
 
 - Status: Accepted
 - Date: 2026-11-13
-- Extends: ADR 0300 (companies over boards), ADR 0302 (a board's own columns, templates)
+- Extends: ADR 9300 (companies over boards), ADR 9302 (a board's own columns, templates)
 
 ## Context
 

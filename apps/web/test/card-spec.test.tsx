@@ -22,7 +22,7 @@ async function open(card: Parameters<ReturnType<typeof createFakeApi>["issues"][
   return { api, issue };
 }
 
-describe("the card's Spec tab (ADR 0315)", () => {
+describe("the card's Spec tab (ADR 9315)", () => {
   test("a card with no spec says so", async () => {
     await open({ title: "Sem spec" });
     expect(screen().getByText("Ainda sem spec. Quem especifica o card escreve aqui.")).toBeTruthy();

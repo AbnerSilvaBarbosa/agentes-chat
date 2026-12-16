@@ -1,5 +1,5 @@
 /**
- * A card's spec as its sections (ADR 0315): the text before the first `##` heading, and one section per `##` after it.
+ * A card's spec as its sections (ADR 9315): the text before the first `##` heading, and one section per `##` after it.
  * The card's Spec tab draws an index from them. Pure, so the rule is read in one place: a `##` inside a fenced code
  * block is code, not a heading, and two sections with one title get distinct ids.
  */

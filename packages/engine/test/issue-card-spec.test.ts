@@ -12,7 +12,7 @@ const person = () => ({ type: "person" as const, userId: f.owner.id });
 const agent = () => ({ type: "agent" as const, agentId: f.agent.id, channelId: f.general.id });
 const SPEC = "## Spec\n\nO que muda.\n\n## Design\n\nLink.\n\n## Métricas\n\nTempo.\n\n## Testes\n\nUm por requisito.";
 
-describe("the card's spec (ADR 0315)", () => {
+describe("the card's spec (ADR 9315)", () => {
   test("it is kept apart from the description, and only the card itself carries its text", async () => {
     f = await setup();
     const deps = { db: f.db, pubsub: f.pubsub };

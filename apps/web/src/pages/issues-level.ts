@@ -1,6 +1,6 @@
 /**
- * Which level of Tarefas a page shows, and the chrome that belongs to it (ADR 0305): the companies' root, one
- * company's boards, one board's kanban, or every task of the workspace, or the tasks assigned to the member (ADR 0306). Pure, so the rule is read in one place and
+ * Which level of Tarefas a page shows, and the chrome that belongs to it (ADR 9305): the companies' root, one
+ * company's boards, one board's kanban, or every task of the workspace, or the tasks assigned to the member (ADR 9306). Pure, so the rule is read in one place and
  * tested without drawing the page.
  */
 export type IssuesLevel = "root" | "company" | "board" | "all" | "mine";
@@ -10,7 +10,7 @@ export interface IssuesAddress {
   project?: string;
   space?: string;
   all?: boolean;
-  /** `?columns=` beside a company (ADR 0310 addendum): its tasks in those columns, read as the whole list of tasks. */
+  /** `?columns=` beside a company (ADR 9310 addendum): its tasks in those columns, read as the whole list of tasks. */
   columns?: boolean;
   /** The page of the member's own tasks (`/my-tasks`), which no address parameter reaches. */
   mine?: boolean;
@@ -28,7 +28,7 @@ export interface IssuesChrome {
   action: "company" | "board" | "task";
   /** The toolbar's Empresa and Board selects: only where the page shows tasks of more than one place. */
   filters: { space: boolean; board: boolean };
-  /** The search, the filters and the Quadro/Lista choice (ADR 0314): only where the page lists tasks. */
+  /** The search, the filters and the Quadro/Lista choice (ADR 9314): only where the page lists tasks. */
   tools: boolean;
   /** `false`: "Filtro" offers no assignee choice, the page being that filter. Unset: it does. */
   assignee?: false;
@@ -51,7 +51,7 @@ export function chromeFor(level: IssuesLevel): IssuesChrome {
 
 /**
  * The only company a workspace has (archived ones don't count), or null when there are none or several. With one,
- * the companies' layer says nothing: Tarefas opens on its boards (ADR 0316).
+ * the companies' layer says nothing: Tarefas opens on its boards (ADR 9316).
  */
 export function soleSpaceOf<S extends { archived: boolean }>(spaces: S[] | undefined): S | null {
   const live = (spaces ?? []).filter((s) => !s.archived);

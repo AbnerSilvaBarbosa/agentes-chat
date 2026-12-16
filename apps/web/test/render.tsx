@@ -192,7 +192,7 @@ export async function renderApp(
   // browser unless the test reloads one.
   if (!options.reload) {
     forgetComposerDrafts();
-    // Where the person was last in Tarefas (ADR 0314) is the browser's too.
+    // Where the person was last in Tarefas (ADR 9314) is the browser's too.
     for (const key of Object.keys(window.localStorage))
       if (key.startsWith("tasks.place.")) window.localStorage.removeItem(key);
     sessionStore.remove(STORAGE_KEYS.flowReturn);

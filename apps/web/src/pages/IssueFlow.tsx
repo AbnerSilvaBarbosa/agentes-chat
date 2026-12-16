@@ -7,7 +7,7 @@ import { useTranslation } from "react-i18next";
 import { useOrg } from "@/components/org-context";
 import { ISSUE_TYPES, NO_TYPE, TYPE_ICON } from "@/lib/issue-type";
 
-/** The card's kind in its fields strip: one of the three, or none on a card made before they existed (ADR 0313). */
+/** The card's kind in its fields strip: one of the three, or none on a card made before they existed (ADR 9313). */
 export function TypeSelect({ issue: i }: { issue: Issue }) {
   const { t } = useTranslation();
   const { org } = useOrg();
@@ -55,7 +55,7 @@ const HTTPS = /^https:\/\/\S+$/i;
 
 /**
  * The design's link, edited in place and saved on leaving the field, and where the design stands: waiting for a link
- * (a card with a screen needs one to reach a column that asks for a design, ADR 0318) or, from an older approval, when
+ * (a card with a screen needs one to reach a column that asks for a design, ADR 9318) or, from an older approval, when
  * it was approved. Nothing asks a person to approve it any more.
  */
 export function IssueDesign({ issue: i }: { issue: Issue }) {

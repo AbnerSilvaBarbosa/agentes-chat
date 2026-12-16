@@ -51,7 +51,7 @@ export const NO_SPACE = "";
 export const NO_TEMPLATE = "";
 
 /**
- * A company's mark, drawn in one place for its card, the chip and the picker (ADR 0305): its image when it has one,
+ * A company's mark, drawn in one place for its card, the chip and the picker (ADR 9305): its image when it has one,
  * else its color as the dot a board wears. The box is the dot's, so it sits where the dot sat in every row.
  */
 export function SpaceMark({ space }: { space: Pick<IssueSpaceRef, "color" | "image"> }) {
@@ -290,7 +290,7 @@ export function ProjectDialog({
   const [name, setName] = useState(project?.name ?? "");
   const [picked, setPicked] = useState<string | null>(project?.color ?? null);
   const [spaceId, setSpaceId] = useState<string>(project?.spaceId ?? lockedSpace ?? NO_SPACE);
-  // A new board starts from a set of columns (ADR 0302); editing one keeps the columns it has.
+  // A new board starts from a set of columns (ADR 9302); editing one keeps the columns it has.
   const [template, setTemplate] = useState<string>(NO_TEMPLATE);
   const color = picked ?? freeColor(projects);
   // An archived company takes no new board; the one a board is already in stays in its own picker.
@@ -575,7 +575,7 @@ export function useProjectOptions(current: IssueProjectRef | null | undefined, m
   const { org } = useOrg();
   const data = useIssueProjects(org.id).data;
   const projects = data?.projects ?? (current ? [{ ...current, open: 0 }] : []);
-  // Two boards may share a name in different companies: the picker says which company each one is in (ADR 0303).
+  // Two boards may share a name in different companies: the picker says which company each one is in (ADR 9303).
   const label = boardLabels(projects, data?.spaces);
   return [
     ...pickableProjects(projects, current).map((p) => ({
@@ -589,10 +589,10 @@ export function useProjectOptions(current: IssueProjectRef | null | undefined, m
 }
 
 /**
- * A company's own page (ADR 0302): its boards, each with the tasks open in it, and "Novo board" beside them. Picking a
+ * A company's own page (ADR 9302): its boards, each with the tasks open in it, and "Novo board" beside them. Picking a
  * board opens its kanban; the company itself holds no task, so this is where a person chooses what to look at.
  */
-/** The numbers on a card of Tarefas (ADR 0314): only the ones that are not zero, "Nada em aberto" when none is. */
+/** The numbers on a card of Tarefas (ADR 9314): only the ones that are not zero, "Nada em aberto" when none is. */
 function EntityFacts({
   open,
   agents,
@@ -633,7 +633,7 @@ function EntityFacts({
 }
 
 /**
- * A company's or a board's card (ADR 0314): the mark and the name on one line, the numbers under them, and the "…"
+ * A company's or a board's card (ADR 9314): the mark and the name on one line, the numbers under them, and the "…"
  * at the corner when the reader may change it. The card is one button; the menu is beside it, never inside.
  */
 function EntityCard({
@@ -708,13 +708,13 @@ export function SpaceBoards({
   onArchive,
 }: {
   space: IssueSpaceRef | null;
-  /** The company is the only one and its layer is hidden (ADR 0316): the boards in no company are listed with its own. */
+  /** The company is the only one and its layer is hidden (ADR 9316): the boards in no company are listed with its own. */
   withLoose?: boolean;
   data: IssueProjects | undefined;
   mayCreate: boolean;
   onOpen: (projectId: string) => void;
   onNew?: () => void;
-  /** Who may create tasks edits, archives and deletes a board from its own card (ADR 0304). */
+  /** Who may create tasks edits, archives and deletes a board from its own card (ADR 9304). */
   onEdit?: (board: IssueProjectRef) => void;
   onDelete?: (board: IssueProjectRef) => void;
   onArchive?: (board: IssueProjectRef) => void;
@@ -784,9 +784,9 @@ export function SpaceBoards({
 }
 
 /**
- * Tarefas opens here (ADR 0304): the companies, each a card with the numbers of its boards, the boards in no company
+ * Tarefas opens here (ADR 9304): the companies, each a card with the numbers of its boards, the boards in no company
  * after them, and "todas as tarefas" for the workspace's whole board. Picking a company opens its boards; picking a
- * board opens its kanban. Who may create tasks changes a company from its card (ADR 0314).
+ * board opens its kanban. Who may create tasks changes a company from its card (ADR 9314).
  */
 export function SpaceList({
   data,

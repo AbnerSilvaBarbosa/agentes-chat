@@ -2309,7 +2309,7 @@ html:not([data-pointer]) .task-talk__summary:focus-visible {
   color: var(--muted);
 }
 
-/* Uma empresa e os boards dela (ADR 0304): cartões numa grade, cada um com o seu próprio menu. A página já dá o topo e
+/* Uma empresa e os boards dela (ADR 9304): cartões numa grade, cada um com o seu próprio menu. A página já dá o topo e
    o lado (`--page-top`, `--page-x`): a grade começa onde o título começa, sem sala própria. */
 .space-boards {
   padding: 0 0 var(--space-8);
@@ -2332,7 +2332,7 @@ html:not([data-pointer]) .task-talk__summary:focus-visible {
   position: relative;
   min-width: 0;
 }
-/* The "…" of a card is always in view (ADR 0314): a menu that shows on hover can't be found, or opened on a touch screen. */
+/* The "…" of a card is always in view (ADR 9314): a menu that shows on hover can't be found, or opened on a touch screen. */
 .space-board-wrap > .ac-btn {
   position: absolute;
   top: var(--action-clear);
@@ -2373,7 +2373,7 @@ html:not([data-pointer]) .task-talk__summary:focus-visible {
   min-width: 0;
   overflow-wrap: anywhere;
 }
-/* A company's image (ADR 0305) takes the dot's box; on a card the mark is a face's size, in a row the icon's. */
+/* A company's image (ADR 9305) takes the dot's box; on a card the mark is a face's size, in a row the icon's. */
 .space-board__name .space-mark {
   --dot-box: var(--control-icon-lg);
 }
@@ -2411,7 +2411,7 @@ html:not([data-pointer]) .task-talk__summary:focus-visible {
   color: var(--muted);
   opacity: 0.85;
 }
-/* A card of Tarefas (ADR 0314): the mark takes the 48 control's box beside the name, and the numbers wrap under it, never
+/* A card of Tarefas (ADR 9314): the mark takes the 48 control's box beside the name, and the numbers wrap under it, never
    on a row of their own that scrolls. The name leaves room for the "…" at the corner. */
 .space-board--big {
   gap: var(--space-3);
@@ -2449,7 +2449,7 @@ html:not([data-pointer]) .task-talk__summary:focus-visible {
   color: var(--danger);
 }
 
-/* Colunas do board (ADR 0304): uma seção por etapa, uma linha por coluna. */
+/* Colunas do board (ADR 9304): uma seção por etapa, uma linha por coluna. */
 .board-columns {
   display: flex;
   flex-direction: column;
@@ -2480,7 +2480,7 @@ html:not([data-pointer]) .task-talk__summary:focus-visible {
   gap: var(--space-2);
   flex: none;
 }
-/* A card's flow marks in the list's title cell (ADR 0313): icons alone before the title, only where the table has no
+/* A card's flow marks in the list's title cell (ADR 9313): icons alone before the title, only where the table has no
    column for them. Stacked, the card's own facts say them in words. */
 .issue-list__flow {
   display: none;
@@ -2498,7 +2498,7 @@ html:not([data-pointer]) .task-talk__summary:focus-visible {
   align-self: center;
   margin-block-start: 0;
 }
-/* The review bar and the design's state on an open card (ADR 0313). */
+/* The review bar and the design's state on an open card (ADR 9313). */
 .issue-review {
   display: flex;
   flex-direction: column;
@@ -2507,7 +2507,7 @@ html:not([data-pointer]) .task-talk__summary:focus-visible {
 .issue-design__state {
   margin: var(--space-2) 0 0;
 }
-/* "Espera uma pessoa" (ADR 0309): the switch and its label, as wide as its words. */
+/* "Espera uma pessoa" (ADR 9309): the switch and its label, as wide as its words. */
 .board-columns__waits {
   display: flex;
   align-items: center;
@@ -2533,7 +2533,7 @@ html:not([data-pointer]) .task-talk__summary:focus-visible {
   color: var(--muted);
 }
 
-/* Avisos do board (ADR 0301, adendo): uma linha por regra, o formulário abaixo da lista. */
+/* Avisos do board (ADR 9301, adendo): uma linha por regra, o formulário abaixo da lista. */
 .board-alerts__row {
   justify-content: space-between;
 }
@@ -2606,7 +2606,7 @@ html:not([data-pointer]) .task-talk__summary:focus-visible {
   }
 }
 
-/* A card's Spec tab (ADR 0315): an index of the sections over the sections themselves, each a heading and its text. */
+/* A card's Spec tab (ADR 9315): an index of the sections over the sections themselves, each a heading and its text. */
 .issue-spec {
   display: flex;
   flex-direction: column;

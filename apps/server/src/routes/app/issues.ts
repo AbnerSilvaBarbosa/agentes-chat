@@ -223,7 +223,7 @@ const DesignUrl = z
   .string()
   .max(1000)
   .nullable()
-  .openapi({ description: "The design's https link; `null` or an empty text removes it (ADR 0313)." });
+  .openapi({ description: "The design's https link; `null` or an empty text removes it (ADR 9313)." });
 
 const Issue = z
   .object({
@@ -236,7 +236,7 @@ const Issue = z
     boardRank: z.number().openapi({ description: "Order inside the column, lowest first." }),
     priority: Priority,
     type: IssueType.nullable().openapi({
-      description: "Feature, bug or optimization; null on a card made before the types existed (ADR 0313).",
+      description: "Feature, bug or optimization; null on a card made before the types existed (ADR 9313).",
     }),
     hasScreen: z.boolean().openapi({ description: "The work has a screen: its design needs a person's approval." }),
     designUrl: z.string().nullable(),
@@ -244,7 +244,7 @@ const Issue = z
     designApprovedBy: z.string().nullable().openapi({ description: "The person (user id) who approved it." }),
     spec: z.string().openapi({
       description:
-        "The spec's markdown (ADR 0315). The text only where one card is read; lists and events send an empty one.",
+        "The spec's markdown (ADR 9315). The text only where one card is read; lists and events send an empty one.",
     }),
     hasSpec: z.boolean().openapi({ description: "The card has a spec, whether or not its text is here." }),
     docPageId: z.uuid().nullable().openapi({ description: "The wiki page that documents the card." }),
@@ -348,7 +348,7 @@ const Column = z
       .boolean()
       .openapi({ description: "A task sitting here waits for a person to act on it: Início lists it." }),
     needsDesign: z.boolean().openapi({
-      description: "A card with a screen reaches this column only with its design approved by a person (ADR 0313).",
+      description: "A card with a screen reaches this column only with its design approved by a person (ADR 9313).",
     }),
   })
   .openapi("IssueColumn");
@@ -376,7 +376,7 @@ const TemplateColumn = z.object({
   name: z.string().max(200),
   stage: Status,
   waitsForPerson: z.boolean().optional().openapi({ description: "Only `true` is kept." }),
-  needsDesign: z.boolean().optional().openapi({ description: "Only `true` is kept (ADR 0313)." }),
+  needsDesign: z.boolean().optional().openapi({ description: "Only `true` is kept (ADR 9313)." }),
 });
 const ColumnParams = OrgParams.extend({ columnId: z.uuid() });
 const BoardAlert = z
@@ -402,7 +402,7 @@ export function issueRoutes(deps: AppDeps) {
   const issues: IssueDeps = { db, pubsub: adapters.pubsub };
   const blobDeps = { ...issues, blobs: adapters.platformBlobs };
   const person = (userId: string) => ({ type: "person" as const, userId });
-  // A board's alert rules are routines (ADR 0301 addendum): made and deleted as the routines page does.
+  // A board's alert rules are routines (ADR 9301 addendum): made and deleted as the routines page does.
   const routines: RoutineDeps = {
     db,
     pubsub: adapters.pubsub,
@@ -439,18 +439,18 @@ export function issueRoutes(deps: AppDeps) {
           waiting: z
             .literal("person")
             .optional()
-            .openapi({ description: "Only the tasks in a column that waits for a person (ADR 0309)." }),
+            .openapi({ description: "Only the tasks in a column that waits for a person (ADR 9309)." }),
           type: z
             .union([IssueType, z.literal("none")])
             .optional()
-            .openapi({ description: "Only cards of that type; `none`: the ones with no type yet (ADR 0313)." }),
+            .openapi({ description: "Only cards of that type; `none`: the ones with no type yet (ADR 9313)." }),
           docPending: z.enum(["1"]).optional().openapi({
             description:
-              "`1`: only the cards waiting for documentation: in a done column named Produção, with no documentation page (ADR 0313).",
+              "`1`: only the cards waiting for documentation: in a done column named Produção, with no documentation page (ADR 9313).",
           }),
           columns: z.string().max(2000).optional().openapi({
             description:
-              "Only the tasks sitting in these columns, as keys joined by `|`: a column's name in lower case, or `stage:<stage>` for one with no name (ADR 0310 addendum).",
+              "Only the tasks sitting in these columns, as keys joined by `|`: a column's name in lower case, or `stage:<stage>` for one with no name (ADR 9310 addendum).",
           }),
         }),
       },
@@ -470,7 +470,7 @@ export function issueRoutes(deps: AppDeps) {
         type: query.type,
         docPending: query.docPending === "1" ? true : undefined,
         columnKeys: query.columns ? query.columns.split("|").filter(Boolean) : undefined,
-        // The member's own page leaves canceled tasks out, before the cap (ADR 0306).
+        // The member's own page leaves canceled tasks out, before the cap (ADR 9306).
         notStatus: query.assignee === "me" ? "canceled" : undefined,
       });
       return c.json({ issues: list }, 200);
@@ -544,7 +544,7 @@ export function issueRoutes(deps: AppDeps) {
             type: IssueType.nullable().optional(),
             hasScreen: z.boolean().optional(),
             designUrl: DesignUrl.optional(),
-            spec: z.string().max(60_000).optional().openapi({ description: "The spec, in markdown (ADR 0315)." }),
+            spec: z.string().max(60_000).optional().openapi({ description: "The spec, in markdown (ADR 9315)." }),
             dueDate: DueDate.optional(),
             labels: z.array(z.string().max(40)).max(20).optional(),
             projectId: ProjectId.optional(),
@@ -604,7 +604,7 @@ export function issueRoutes(deps: AppDeps) {
               .string()
               .max(60_000)
               .optional()
-              .openapi({ description: "The spec, in markdown: replaces the text (ADR 0315)." }),
+              .openapi({ description: "The spec, in markdown: replaces the text (ADR 9315)." }),
             docPageId: z.uuid().nullable().optional().openapi({
               description: "The wiki page that documents the card; `null` unlinks it. A page of this workspace.",
             }),
@@ -736,7 +736,7 @@ export function issueRoutes(deps: AppDeps) {
             }),
             needsDesign: z.boolean().optional().openapi({
               description:
-                "Flags the column as one a card with a screen reaches only with its design approved, or clears it (ADR 0313).",
+                "Flags the column as one a card with a screen reaches only with its design approved, or clears it (ADR 9313).",
             }),
             projectId: z.uuid().nullable().optional().openapi({
               description:
@@ -1111,7 +1111,7 @@ export function issueRoutes(deps: AppDeps) {
       tags,
       security,
       summary:
-        "A company's Painel: its tasks' numbers over the last 7, 30 or 90 days, for the tasks you see (ADR 0307)",
+        "A company's Painel: its tasks' numbers over the last 7, 30 or 90 days, for the tasks you see (ADR 9307)",
       request: { params: SpaceParams, query: z.object({ days: z.string().optional() }) },
       responses: { 200: json(CompanyDashboardBody), ...errors },
     }),
@@ -1218,7 +1218,7 @@ export function issueRoutes(deps: AppDeps) {
       security,
       summary: "Send a card on: approve its design, set its priority and move it to the queue (a person only)",
       description:
-        "A card with a screen needs its design link first; the approval is recorded as yours. The card goes to its board's queue column: the one that needs a design, else the first after the column that waits for a person. `high` is Enviar para dev, `low` is Priorizar depois (ADR 0313).",
+        "A card with a screen needs its design link first; the approval is recorded as yours. The card goes to its board's queue column: the one that needs a design, else the first after the column that waits for a person. `high` is Enviar para dev, `low` is Priorizar depois (ADR 9313).",
       request: {
         params: IssueParams,
         body: body(z.object({ priority: z.enum(["high", "low"]) })),

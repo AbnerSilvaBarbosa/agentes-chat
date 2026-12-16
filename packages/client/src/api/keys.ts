@@ -133,7 +133,7 @@ export const keys = {
   /** A chat card's rows (under `proposals`: deciding any refreshes it too). */
   cardProposals: (orgId: string, ids: string[]) => ["org", orgId, "proposals", "card", ids.join(",")] as const,
   dms: (orgId: string) => ["org", orgId, "dms"] as const,
-  /** The workspace's PO and its companies (ADR 0310). */
+  /** The workspace's PO and its companies (ADR 9310). */
   dmReads: (orgId: string, channelId: string) => ["org", orgId, "dmReads", channelId] as const,
   storage: (orgId: string) => ["org", orgId, "storage"] as const,
   artifacts: (orgId: string) => ["org", orgId, "artifacts"] as const,
@@ -217,14 +217,14 @@ export const keys = {
   issue: (orgId: string, number: number) => ["org", orgId, "issues", "one", number] as const,
   issueActivity: (orgId: string, id: string) => ["org", orgId, "issues", "activity", id] as const,
   issueColumns: (orgId: string, projectId = "") => ["org", orgId, "issues", "columns", projectId] as const,
-  /** A board's alert rules (ADR 0301 addendum); the prefix without `projectId` is every board's. */
+  /** A board's alert rules (ADR 9301 addendum); the prefix without `projectId` is every board's. */
   boardAlerts: (orgId: string, projectId = "") =>
     ["org", orgId, "issues", "alerts", ...(projectId ? [projectId] : [])] as const,
   issueColumnTemplates: (orgId: string) => ["org", orgId, "issues", "column-templates"] as const,
-  /** The factory on Início (ADR 0309); under the issues prefix, so a task change refreshes it. */
+  /** The factory on Início (ADR 9309); under the issues prefix, so a task change refreshes it. */
   factoryHome: (orgId: string) => ["org", orgId, "issues", "factory"] as const,
   /**
-   * A company's progress panel in its PO chat (ADR 0310 addendum); under the issues prefix, so a task change reads it
+   * A company's progress panel in its PO chat (ADR 9310 addendum); under the issues prefix, so a task change reads it
    * again. Without `spaceId`: every company's (what a proposal event invalidates).
    */
   /** A company's Painel; under the issues prefix, so a task change refreshes it. */

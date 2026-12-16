@@ -51,7 +51,7 @@ export function IssueFilters({
   /** The tasks loaded: who has one is who the menu offers. */
   issues: Issue[];
   onChange: (change: IssuesViewChange) => void;
-  /** `false`: no assignee choice, on the page that is that filter (the member's own tasks, ADR 0306). */
+  /** `false`: no assignee choice, on the page that is that filter (the member's own tasks, ADR 9306). */
   assignee?: boolean;
 }) {
   const { t, i18n } = useTranslation();
@@ -169,7 +169,7 @@ export function IssueFilters({
 }
 
 /**
- * "Tipo" (ADR 0313): all the cards, or the ones of one kind (Feature, Bug, Otimização) or with none yet. The server
+ * "Tipo" (ADR 9313): all the cards, or the ones of one kind (Feature, Bug, Otimização) or with none yet. The server
  * filters: the choice goes to the list's read, not to the saved view.
  */
 export function TypeFilter({

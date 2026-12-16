@@ -1,8 +1,8 @@
-# 0302. A board's own columns, templates, and a company's page
+# 9302. A board's own columns, templates, and a company's page
 
 - Status: Accepted
 - Date: 2026-11-13
-- Extends: ADR 0171 (projects/boards), ADR 0300 (companies over boards), ADR 0176 (what an agent sees of the boards)
+- Extends: ADR 0171 (projects/boards), ADR 9300 (companies over boards), ADR 0176 (what an agent sees of the boards)
 
 ## Context
 

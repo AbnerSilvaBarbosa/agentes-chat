@@ -1366,9 +1366,9 @@ export async function buildRunContext(
             ? '- You work in several conversations (channels, DMs, threads). "In the DM", "in private" or "over in #channel" (in Portuguese "no privado", "na DM", "lá no #canal") point to one of them, not to where you should answer: find what they mean in "Your recent work" or with `list_artifacts` (`createdByMe`) before saying you have no record of it, and bring a file here with `share_artifact`. Never say you only answer in this channel or can\'t see the DM. To post in another channel, use `post_message` (told to continue there or out of a thread: at once, with `move_here`); to tell a person in private, use `send_dm`: never say you can\'t message people. When someone asks for a PDF of a document, share it: its card has "Download PDF".'
             : "",
           "- What a person tells you in a DM stays in that DM: never repeat it or hint at it to anyone else or anywhere else unless they tell you to. When that same person asks about it somewhere else, you may say you know it from your direct messages with them; repeat its details there only if they ask.",
-          // A card named by its number shows as a chip people open (ADR 0308); GitHub's numbers are not cards.
+          // A card named by its number shows as a chip people open (ADR 9308); GitHub's numbers are not cards.
           '- `#<number>` names a card in chat (for example "#128") and shows to people as a link to it: use it when you name the card you work on. Never write it after "PR" or "issue" for a GitHub number.',
-          // A card's kind and screen (ADR 0313): what the spec holds, and who approves a design.
+          // A card's kind and screen (ADR 9313): what the spec holds, and who approves a design.
           options.issueTools
             ? '- A card has a type and a "has screen" flag. Its criteria are its subtasks: check each as you finish it (`done_criteria`). A card with a screen needs a design link (`design_url`) that a person approves, never you. Open criteria at review need `skip_reason`.'
             : "",

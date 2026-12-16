@@ -19,13 +19,13 @@ export interface IssueColumnView {
   position: number;
   /** The board it belongs to; null: the workspace's own set, which a board uses until it has its own. */
   projectId: string | null;
-  /** A task sitting here waits for a person to act on it (ADR 0309). */
+  /** A task sitting here waits for a person to act on it (ADR 9309). */
   waitsForPerson: boolean;
-  /** A card with a screen reaches it only with its design approved (ADR 0313). */
+  /** A card with a screen reaches it only with its design approved (ADR 9313). */
   needsDesign: boolean;
 }
 
-/** One column of a set; `waitsForPerson` and `needsDesign` are only ever present as `true` (ADR 0309, 0313). */
+/** One column of a set; `waitsForPerson` and `needsDesign` are only ever present as `true` (ADR 9309, 9313). */
 export interface TemplateColumn {
   name: string;
   stage: IssueStatus;
@@ -33,7 +33,7 @@ export interface TemplateColumn {
   needsDesign?: boolean;
 }
 
-/** A set of columns a board can be created from (ADR 0302). */
+/** A set of columns a board can be created from (ADR 9302). */
 export interface ColumnTemplateView {
   id: string;
   name: string;
@@ -62,7 +62,7 @@ const sortColumns = (rows: ColumnRow[]) =>
 const STAGE_COLUMNS_MAX = 10;
 
 /**
- * The two templates a workspace starts with (ADR 0302): a plain kanban, and the pipeline a software team runs — the
+ * The two templates a workspace starts with (ADR 9302): a plain kanban, and the pipeline a software team runs — the
  * columns a person would otherwise build by hand on every board. Names are data, in the words of the person who set
  * the workspace up; a board created from one gets its own copy.
  */
@@ -119,7 +119,7 @@ export async function boardColumns(db: Database, orgId: string): Promise<ColumnR
 }
 
 /**
- * Every column of the workspace, the boards' and its own (ADR 0302): what a list of tasks from several boards needs to
+ * Every column of the workspace, the boards' and its own (ADR 9302): what a list of tasks from several boards needs to
  * resolve each one's column. Not a board's set: see `boardColumnsOf`.
  */
 export async function allColumns(db: Database, orgId: string): Promise<ColumnRow[]> {
@@ -139,7 +139,7 @@ export async function boardColumnsOf(db: Database, orgId: string, projectId: str
 }
 
 /**
- * The board's own columns, made from the workspace's the first time it changes them (ADR 0302): editing a board never
+ * The board's own columns, made from the workspace's the first time it changes them (ADR 9302): editing a board never
  * edits the workspace's set, so a board that never asked keeps following it.
  */
 export async function ensureBoardColumns(db: Database, orgId: string, projectId: string): Promise<ColumnRow[]> {
@@ -183,7 +183,7 @@ export function columnOf(columns: ColumnRow[], issue: { status: IssueStatus; col
 }
 
 /**
- * The column the `issues` row `alias` sits in, as a `left join lateral … col` (ADR 0309): the column `columnOf` gives
+ * The column the `issues` row `alias` sits in, as a `left join lateral … col` (ADR 9309): the column `columnOf` gives
  * over the board's columns (`boardColumnsOf`), in SQL, so a list reads one column per task in one statement. The
  * task's own column when it is in the board's set and in the task's stage; else the first column of that stage in the
  * board's own set, or in the workspace's when the board has none. Exposes `col.id`, `col.name`, `col.stage` and
@@ -204,7 +204,7 @@ export function effectiveColumnSql(alias: string): SQL {
 }
 
 /**
- * Whether the task `alias` waits for a person (ADR 0309): open, and in a flagged column. Reads the `col` of
+ * Whether the task `alias` waits for a person (ADR 9309): open, and in a flagged column. Reads the `col` of
  * `effectiveColumnSql` for the same alias, which the query must join.
  */
 export const waitingSql = (alias: string): SQL =>
@@ -283,7 +283,7 @@ export async function createIssueColumn(
 
 /**
  * Renames a column, moves it inside its stage (`index`: its place among the stage's columns), or moves it to another
- * stage (ADR 0304): its tasks follow it, each one's status becoming the new stage. Without this, changing where a
+ * stage (ADR 9304): its tasks follow it, each one's status becoming the new stage. Without this, changing where a
  * column sits meant deleting it and making another, which moved every card by hand.
  */
 export async function updateIssueColumn(
@@ -352,7 +352,7 @@ export async function updateIssueColumn(
 }
 
 /**
- * Flags a column as one whose tasks wait for a person, or clears it (ADR 0309). A board that still follows the
+ * Flags a column as one whose tasks wait for a person, or clears it (ADR 9309). A board that still follows the
  * workspace's set has no row of its own to flag: given `projectId`, it gets its own copy first (the workspace's columns
  * stay as they were) and each of its tasks is re-pointed to the copy of the column it was in, keeping its clock.
  */
@@ -369,7 +369,7 @@ export async function setColumnWaits(
 
 /**
  * Flags a column as one a card with a screen reaches only with its design approved by a person, or clears it
- * (ADR 0313). Copy-on-write for a board that follows the workspace's set, exactly like `setColumnWaits`.
+ * (ADR 9313). Copy-on-write for a board that follows the workspace's set, exactly like `setColumnWaits`.
  */
 export async function setColumnNeedsDesign(
   deps: ColumnDeps,
@@ -499,13 +499,13 @@ export async function deleteIssueColumn(
     }
     await tx.delete(issueColumns).where(eq(issueColumns.id, column.id));
   });
-  // The board's alert rules that name it could never fire again (ADR 0301 addendum).
+  // The board's alert rules that name it could never fire again (ADR 9301 addendum).
   await deleteColumnRoutines(deps, userId, orgId, column.id);
   return announce(deps, orgId);
 }
 
 /**
- * Validates a column for an issue move (ADR 0302): it must be a column of that task's board, or one of the workspace's
+ * Validates a column for an issue move (ADR 9302): it must be a column of that task's board, or one of the workspace's
  * when the board has none of its own.
  */
 export async function columnForMove(db: Database, orgId: string, columnId: string, projectId?: string | null) {
@@ -582,7 +582,7 @@ export async function templateByName(db: Database, orgId: string, name: string) 
 }
 
 /**
- * A board's columns become this template's (ADR 0302): the board gets its own copy, and the tasks of columns it no
+ * A board's columns become this template's (ADR 9302): the board gets its own copy, and the tasks of columns it no
  * longer has move to the first column of their stage.
  */
 export async function applyColumnTemplate(
@@ -723,7 +723,7 @@ function templateColumns(columns: TemplateColumn[]) {
 const takenName = (name: string) =>
   new ValidationError(`There is already a template named "${name}"`, "issue_template.name_taken", { name });
 
-/** Makes a status set from a name and its columns, in the order the board will show them (ADR 0302). */
+/** Makes a status set from a name and its columns, in the order the board will show them (ADR 9302). */
 export async function createColumnTemplate(
   deps: ColumnDeps,
   userId: string,

@@ -72,7 +72,7 @@ describe("the open card's type, screen and design", () => {
     await act(async () => fireEvent.blur(field));
     await settle(4);
     expect(calls(api, "issues.update").at(-1)?.args[2]).toEqual({ designUrl: "https://www.figma.com/file/abc" });
-    // With the link in there is nothing left to say: no person's approval is asked (ADR 0318).
+    // With the link in there is nothing left to say: no person's approval is asked (ADR 9318).
     expect(screen().queryByText(/enviar para dev/i)).toBeNull();
   });
 });
@@ -118,7 +118,7 @@ describe("Novo card: type and screen", () => {
 });
 
 describe("the review bar", () => {
-  test("is gone: a card waiting for a person offers no Enviar para dev (ADR 0318)", async () => {
+  test("is gone: a card waiting for a person offers no Enviar para dev (ADR 9318)", async () => {
     const { api, issue } = await scene();
     await moveToReview(api, issue.id);
     await open(api, issue.number);

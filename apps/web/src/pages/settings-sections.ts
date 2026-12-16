@@ -82,7 +82,7 @@ export const SETTINGS_SECTIONS: {
   { id: "access", icon: "agent", allowed: (o) => can(o, "manage_agents") },
   // Every member sees the devices and can connect one (ADR 0025): computers and the phones they reach.
   { id: "devices", icon: "computer", allowed: (o) => can(o, "read") },
-  // The status sets a board starts from (ADR 0302): every member reads them, who may create tasks changes them.
+  // The status sets a board starts from (ADR 9302): every member reads them, who may create tasks changes them.
   { id: "tasks", icon: "layers", allowed: (o) => can(o, "read") },
   { id: "storage", icon: "drive", allowed: (o) => can(o, "configure") },
   { id: "import", icon: "archiveBox", allowed: (o) => can(o, "create_agents") },

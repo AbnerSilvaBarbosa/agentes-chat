@@ -1,12 +1,12 @@
-# 0315. The card's spec: its own field and its own tab
+# 9315. The card's spec: its own field and its own tab
 
 - Status: Accepted
 - Date: 2026-12-06
-- Extends: ADR 0312 (specs live in the task), ADR 0313 (card flow)
+- Extends: ADR 9312 (specs live in the task), ADR 9313 (card flow)
 
 ## Context
 
-ADR 0312 put the spec in the card, and the card flow of ADR 0313 gave each type a short template. In use, the spec fell into
+ADR 9312 put the spec in the card, and the card flow of ADR 9313 gave each type a short template. In use, the spec fell into
 the description, mixed with a person's own short note, rewritten whole by whoever wrote last and drawn as one long block. A
 spec made with a person over many rounds (the requirements, the design, the metrics, the tests) needs a place of its own that
 is easy to find in the open card.

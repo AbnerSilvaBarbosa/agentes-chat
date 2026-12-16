@@ -21,7 +21,7 @@ export const SPACE_NAME_MAX = 80;
 /** How many companies one workspace groups its boards into. */
 export const SPACES_MAX = 100;
 
-/** A company's image holds at most this (1 MiB): a mark, smaller than a photo (ADR 0305). */
+/** A company's image holds at most this (1 MiB): a mark, smaller than a photo (ADR 9305). */
 export const SPACE_IMAGE_LIMITS = { maxBytes: 1024 * 1024 };
 
 /** A space (a company, a client) as the boards menu shows it. */
@@ -35,8 +35,8 @@ export interface IssueSpaceRef {
 }
 
 /**
- * What the cards of Tarefas say about a board or a company (ADR 0314), over the open tasks the reader sees: how many
- * have an agent among their assignees, how many wait for a person (a flagged column, ADR 0309) and how many are late.
+ * What the cards of Tarefas say about a board or a company (ADR 9314), over the open tasks the reader sees: how many
+ * have an agent among their assignees, how many wait for a person (a flagged column, ADR 9309) and how many are late.
  */
 export interface IssueFacts {
   agents: number;
@@ -346,7 +346,7 @@ const spaceByName = (orgId: string, name: string) =>
   and(eq(issueSpaces.orgId, orgId), sql`lower(${issueSpaces.name}) = lower(${name})`);
 
 /**
- * A space (ADR 0300): the company, client or product line a workspace groups boards under. Whoever may create tasks
+ * A space (ADR 9300): the company, client or product line a workspace groups boards under. Whoever may create tasks
  * creates, renames, recolours, archives and deletes one, as with a board.
  */
 export async function createIssueSpace(
@@ -547,12 +547,12 @@ export async function projectByName(
   spaceId: string | null = null,
 ) {
   const wanted = cleanName(name);
-  // Two companies may each have an "Entregas" (ADR 0303): with a company, that one; without, the only one or none.
+  // Two companies may each have an "Entregas" (ADR 9303): with a company, that one; without, the only one or none.
   const named = await deps.db
     .select()
     .from(issueProjects)
     .where(spaceId ? byName(orgId, wanted, spaceId) : byNameAnywhere(orgId, wanted));
-  // An archived board takes no task, so it never makes a bare name ambiguous while a live one has it (ADR 0316
+  // An archived board takes no task, so it never makes a bare name ambiguous while a live one has it (ADR 9316
   // amendment 2026-12-07): archiving a company left its "Desenvolvimento TI" in the way of the live company's.
   const live = named.filter((p) => !p.archivedAt);
   const candidates = live.length > 0 ? live : named;

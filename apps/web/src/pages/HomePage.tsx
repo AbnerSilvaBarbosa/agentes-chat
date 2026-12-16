@@ -140,7 +140,7 @@ export function HomePage() {
         </Link>
       )}
 
-      {/* The factory (ADR 0309): what waits for a person and a panel per company; nothing without a company. */}
+      {/* The factory (ADR 9309): what waits for a person and a panel per company; nothing without a company. */}
       <FactoryHome />
 
       {/* Being deleted, the workspace takes no message: the line on top says why. */}

@@ -527,7 +527,7 @@ function ColumnHead({
 }
 
 /** "Nova coluna": a name and one question, the stage. */
-/** The board the page shows (`?project=`), for the column dialogs: a board's columns are its own (ADR 0302). */
+/** The board the page shows (`?project=`), for the column dialogs: a board's columns are its own (ADR 9302). */
 export const BoardProject = createContext<string | null>(null);
 const useBoardProject = () => useContext(BoardProject);
 

@@ -6,7 +6,7 @@ import { SpaceMark } from "@/pages/IssueProjects";
 import "./factory.css";
 
 /**
- * One panel per company (ADR 0309): its mark and name, the open tasks of A fazer, Em andamento and Em revisão, and
+ * One panel per company (ADR 9309): its mark and name, the open tasks of A fazer, Em andamento and Em revisão, and
  * what it concluded in the last 7 days. Late and waiting show only above zero. The whole panel opens the company's
  * Painel; past the panels the server sent, a link goes to the companies' page of Tarefas.
  */

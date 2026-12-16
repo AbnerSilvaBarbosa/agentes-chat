@@ -1,13 +1,13 @@
-# 0312. Specs live in the task: the PO feature is removed
+# 9312. Specs live in the task: the PO feature is removed
 
 - Status: Accepted
 - Date: 2026-12-05
-- Supersedes: ADR 0310 (the PO chat)
-- Extends: ADR 0300 (Tarefas), ADR 0145 (task conversations), ADR 0309 (the factory on Início)
+- Supersedes: ADR 9310 (the PO chat)
+- Extends: ADR 9300 (Tarefas), ADR 0145 (task conversations), ADR 9309 (the factory on Início)
 
 ## Context
 
-ADR 0310 built a product-owner path around one designated agent: a chat per person and company with its own routes,
+ADR 9310 built a product-owner path around one designated agent: a chat per person and company with its own routes,
 sidebar tile and progress panel, a `propose_card` tool whose card a person confirmed before anything existed, up to
 three spec runs at once per company that wrote each spec in the wiki and linked it to the card (`attach_spec`,
 `issues.spec_page_id`), a `Specs/<company>` folder, a setting that named the PO, and rules that kept that agent from
@@ -38,7 +38,7 @@ Removed with it:
   sidebar tile and row, the company page's and panels' "Conversar com o PO", the Settings › Tarefas PO setting and the
   storage keys of the progress panel.
 
-Kept: the `waits_for_person` column flag and the factory on Início (ADR 0309), several assignees (ADR 0188), Minhas
+Kept: the `waits_for_person` column flag and the factory on Início (ADR 9309), several assignees (ADR 0188), Minhas
 tarefas, the company Painel, card mentions in chat and board alerts.
 
 Migration 0384 drops `po_card_proposals`, `organization_settings.po_agent_id` and `issues.spec_page_id`, and archives

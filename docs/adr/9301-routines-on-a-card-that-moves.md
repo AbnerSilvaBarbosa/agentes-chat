@@ -1,8 +1,8 @@
-# 0301. A routine on a card that moves: the board's pipeline hands work between agents
+# 9301. A routine on a card that moves: the board's pipeline hands work between agents
 
 - Status: Accepted
 - Date: 2026-11-13
-- Extends: ADR 0053 (routines, unattended work), ADR 0171 (boards), ADR 0300 (companies over boards), ADR 0173 (an agent's approvals level)
+- Extends: ADR 0053 (routines, unattended work), ADR 0171 (boards), ADR 9300 (companies over boards), ADR 0173 (an agent's approvals level)
 - Code: `packages/db/src/schema/work.ts` (`routines.event_filter`, migration `0257_add-issue-moved-routines`);
   `packages/engine/src/routines.ts` (`ROUTINE_EVENTS`, `MAX_MOVE_HOPS`, `eventFilterAllows`, `fireRoutineEvent`'s
   `exceptRoutineId` and `match`), `packages/engine/src/issues.ts` (`fireIssueMoved`), `packages/engine/src/schedule-tools.ts`
@@ -39,7 +39,7 @@ must equal the event's, so a routine on "a card that lands in *Ready for dev* of
 other. An event routine that names nothing keeps taking every event of its kind, as before.
 
 Agents name them; the server resolves the names and refuses a guess with the ones that exist, as `projectByName` does
-for boards: `board` (a board's name), `company` (a company's name, ADR 0300), `column` and `from_column` (a column's
+for boards: `board` (a board's name), `company` (a company's name, ADR 9300), `column` and `from_column` (a column's
 name, or a stage name — `todo`, `in progress`, `in review`, `done`, `canceled` — which matches any column of that
 stage). The web lists `issue.moved` among the events; the filter is set by the agent, and the routines page shows what
 the routine hears.

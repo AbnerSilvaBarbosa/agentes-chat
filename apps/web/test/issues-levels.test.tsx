@@ -16,7 +16,7 @@ const click = (el: Element) => act(async () => fireEvent.click(el));
 async function setup() {
   const api = createFakeApi(seedState());
   const clinic = await api.issues.createSpace(ORG_ID, { name: "Clínica Teo", color: "teal" });
-  // Two companies: with one the layer is hidden (ADR 0316), and these tests are about the layer.
+  // Two companies: with one the layer is hidden (ADR 9316), and these tests are about the layer.
   await api.issues.createSpace(ORG_ID, { name: "Outra empresa", color: "rose" });
   const site = await api.issues.createProject(ORG_ID, { name: "Site novo", color: "amber", spaceId: clinic.id });
   await api.issues.create(ORG_ID, { title: "Revisar a home", projectId: site.id });
@@ -33,7 +33,7 @@ const headerActions = () =>
   );
 const anywhere = (name: string) => screen().queryAllByRole("button", { name: new RegExp(`^${name}`) });
 
-describe("the sole company rule (ADR 0316)", () => {
+describe("the sole company rule (ADR 9316)", () => {
   const a = { id: "a", archived: false };
   const b = { id: "b", archived: false };
   test("a company is the only one when no other is live; archived ones don't count", () => {
@@ -73,7 +73,7 @@ describe("the level rule", () => {
     expect(chromeFor("all")).toEqual({ action: "task", tools: true, filters: { space: true, board: true } });
   });
 
-  test("the search, the filters and the display choice belong to the levels that list tasks (ADR 0314)", () => {
+  test("the search, the filters and the display choice belong to the levels that list tasks (ADR 9314)", () => {
     expect(chromeFor("root").tools).toBe(false);
     expect(chromeFor("company").tools).toBe(false);
     for (const level of ["board", "all", "mine"] as const) expect(chromeFor(level).tools).toBe(true);
@@ -108,7 +108,7 @@ describe("the header's action follows the level", () => {
   test("company page header offers Novo board and no Nova tarefa", async () => {
     const { api, clinic } = await setup();
     await visit(api, `?space=${clinic.id}`);
-    // The company's own "…" sits beside it (ADR 0314).
+    // The company's own "…" sits beside it (ADR 9314).
     expect(headerActions()).toEqual(["Novo board", "Opções da empresa Clínica Teo"]);
     expect(anywhere("Nova tarefa")).toHaveLength(0);
     await click(
@@ -252,7 +252,7 @@ describe("the filters follow the level", () => {
   });
 });
 
-describe("the toolbar belongs to the levels that list tasks (ADR 0314)", () => {
+describe("the toolbar belongs to the levels that list tasks (ADR 9314)", () => {
   const toolbar = () => document.querySelector(".ac-toolbar");
   const searchBox = () => screen().queryAllByPlaceholderText("Buscar tarefas");
 
@@ -303,7 +303,7 @@ describe("the toolbar belongs to the levels that list tasks (ADR 0314)", () => {
   });
 });
 
-describe("a workspace with one company hides the layer (ADR 0316)", () => {
+describe("a workspace with one company hides the layer (ADR 9316)", () => {
   /** One company with a board, and a board in no company. */
   async function one() {
     const api = createFakeApi(seedState());

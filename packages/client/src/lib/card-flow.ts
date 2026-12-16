@@ -3,7 +3,7 @@ import type { Issue, IssueColumn } from "../api/types";
 /** Without accents or capitals, for a column's name to be told by (Produção, producao, PRODUÇÃO). */
 const plain = (name: string | null) => (name ?? "").normalize("NFD").replace(/\p{M}/gu, "").trim().toLowerCase();
 
-/** The finished column where work is released: a done-stage column named Produção (ADR 0313). */
+/** The finished column where work is released: a done-stage column named Produção (ADR 9313). */
 export const isProductionColumn = (column: Pick<IssueColumn, "name" | "stage">) =>
   column.stage === "done" && ["producao", "production"].includes(plain(column.name));
 

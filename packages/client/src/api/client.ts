@@ -1755,8 +1755,8 @@ export interface ApiClient {
   issues: {
     /**
      * `projectId`: only that project's tasks, or `none` for the ones with no project. `assignee: "me"`: only the
-     * tasks assigned to me as a person (the page of my own tasks, ADR 0306). `waiting: "person"`: only the tasks in a
-     * column that waits for a person (ADR 0309).
+     * tasks assigned to me as a person (the page of my own tasks, ADR 9306). `waiting: "person"`: only the tasks in a
+     * column that waits for a person (ADR 9309).
      */
     list(
       orgId: string,
@@ -1766,11 +1766,11 @@ export interface ApiClient {
         spaceId?: string;
         assignee?: "me";
         waiting?: "person";
-        /** Only the tasks sitting in columns with these keys (`columnsParam`, ADR 0310 addendum). */
+        /** Only the tasks sitting in columns with these keys (`columnsParam`, ADR 9310 addendum). */
         columns?: string[];
-        /** Only cards of that type; `none`: the ones with no type yet (ADR 0313). */
+        /** Only cards of that type; `none`: the ones with no type yet (ADR 9313). */
         type?: IssueType | "none";
-        /** Only the cards waiting for documentation: in a Produção column with no documentation page (ADR 0313). */
+        /** Only the cards waiting for documentation: in a Produção column with no documentation page (ADR 9313). */
         docPending?: boolean;
       },
     ): Promise<Issue[]>;
@@ -1778,7 +1778,7 @@ export interface ApiClient {
     create(orgId: string, input: IssueInput): Promise<Issue>;
     update(orgId: string, id: string, patch: IssuePatch): Promise<Issue>;
     /**
-     * "Enviar para dev" (`high`) and "Priorizar depois" (`low`), a person's go-ahead on a card (ADR 0313): records the
+     * "Enviar para dev" (`high`) and "Priorizar depois" (`low`), a person's go-ahead on a card (ADR 9313): records the
      * approval of its design when it has a screen (400 `issue.design_required` without a design link), sets the
      * priority and moves it to its board's queue column. 403 for anyone but a person.
      */
@@ -1879,9 +1879,9 @@ export interface ApiClient {
     ): Promise<IssueSpaceRef>;
     /** Takes the image away: the color shows again. */
     clearSpaceImage(orgId: string, spaceId: string): Promise<IssueSpaceRef>;
-    /** A company's Painel (ADR 0307) over the last `days` days (7, 30 or 90). */
+    /** A company's Painel (ADR 9307) over the last `days` days (7, 30 or 90). */
     companyDashboard(orgId: string, spaceId: string, days: 7 | 30 | 90): Promise<CompanyDashboard>;
-    /** The factory on Início (ADR 0309): a panel per company and the tasks waiting for a person. */
+    /** The factory on Início (ADR 9309): a panel per company and the tasks waiting for a person. */
     factoryHome(orgId: string): Promise<FactoryHome>;
   };
   /** Threads (ADR 0029): the Threads page, a thread from a range, moving it, closing and archiving. */

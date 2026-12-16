@@ -445,7 +445,7 @@ const STAGE_WORDS: Record<string, string> = {
 };
 
 /**
- * `issue.moved`'s narrowing (ADR 0301), from names to ids: the board, the company, the column the task lands in and the
+ * `issue.moved`'s narrowing (ADR 9301), from names to ids: the board, the company, the column the task lands in and the
  * one it leaves. A name nothing has is refused with the names that exist, so a guess never makes a routine that never
  * fires.
  */

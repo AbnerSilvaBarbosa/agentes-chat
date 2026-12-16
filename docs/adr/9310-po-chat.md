@@ -1,8 +1,8 @@
-# 0310. The PO chat: one conversation per company with the workspace's PO
+# 9310. The PO chat: one conversation per company with the workspace's PO
 
-- Status: Superseded by ADR 0312 (2026-12-05). The PO chat, the card proposals, the automatic spec runs and the progress panel were removed; the agent that played the PO is an ordinary agent and specs live in the card. Kept as the history of that model.
+- Status: Superseded by ADR 9312 (2026-12-05). The PO chat, the card proposals, the automatic spec runs and the progress panel were removed; the agent that played the PO is an ordinary agent and specs live in the card. Kept as the history of that model.
 - Date: 2026-11-15
-- Extends: ADR 0300 and 0304 (companies and boards), ADR 0151 (who sees which task), ADR 0023 (the wiki), ADR 0053 (unattended runs), ADR 0309 (the factory on Início)
+- Extends: ADR 9300 and 9304 (companies and boards), ADR 0151 (who sees which task), ADR 0023 (the wiki), ADR 0053 (unattended runs), ADR 9309 (the factory on Início)
 
 ## Context
 
@@ -80,7 +80,7 @@ update, move and link refuse another company's. Pages outside `Specs/` stay work
 
 ### 7. Entries
 
-"Conversar com o PO" on a live company's page in Tarefas and on its panel in the factory on Início (ADR 0309), only when
+"Conversar com o PO" on a live company's page in Tarefas and on its panel in the factory on Início (ADR 9309), only when
 the workspace has a PO; the route `/org/$orgId/po/$spaceId` (the DM page with a company, a switcher among the companies
 in its header); search hits and notifications open the chat of their company; the card's page shows its spec.
 

@@ -35,16 +35,16 @@ export interface EditorColumn {
   id: string;
   name: string;
   stage: IssueStatus;
-  /** A task sitting here waits for a person (ADR 0309). */
+  /** A task sitting here waits for a person (ADR 9309). */
   waits?: boolean;
-  /** A card with a screen reaches it only with its design approved (ADR 0313). */
+  /** A card with a screen reaches it only with its design approved (ADR 9313). */
   needsDesign?: boolean;
 }
 
 /**
  * The columns of a board or of a status set, by stage: each renamed, moved up or down inside its stage, moved to
  * another stage, deleted, and one added at the end of any stage. It holds no data of its own: the board's dialog sends
- * each gesture to the server, the settings screen edits a set's list (ADR 0304).
+ * each gesture to the server, the settings screen edits a set's list (ADR 9304).
  */
 export function ColumnEditor({
   columns,
@@ -76,10 +76,10 @@ export function ColumnEditor({
   /** `moveTo`: another column of its stage, for the board to send its tasks to. */
   onDelete: (id: string, moveTo: string | null) => void;
   /**
-   * The switch "Espera uma pessoa" on each column (ADR 0309). Without it, or read only, the rows show no switch.
+   * The switch "Espera uma pessoa" on each column (ADR 9309). Without it, or read only, the rows show no switch.
    */
   onWaits?: (id: string, on: boolean) => void;
-  /** The switch "Precisa de design" (ADR 0313), shown like "Espera uma pessoa". */
+  /** The switch "Precisa de design" (ADR 9313), shown like "Espera uma pessoa". */
   onNeedsDesign?: (id: string, on: boolean) => void;
 }) {
   const { t } = useTranslation();
@@ -228,7 +228,7 @@ export function ColumnEditor({
 const ANY_STATUS = "any";
 
 /**
- * "Avisos" (ADR 0301 addendum): the board's rules, each "from a status to a status, alert this agent", and the form
+ * "Avisos" (ADR 9301 addendum): the board's rules, each "from a status to a status, alert this agent", and the form
  * that adds one. A rule is a routine on `issue.moved`, so the list shows the ones people and agents made elsewhere too.
  */
 function BoardAlerts({ projectId, columns }: { projectId: string; columns: IssueColumn[] }) {
@@ -350,7 +350,7 @@ function BoardAlerts({ projectId, columns }: { projectId: string; columns: Issue
 }
 
 /**
- * "Colunas do board" (ADR 0304): every column of a board, in its stage, where a column is renamed, moved up or down
+ * "Colunas do board" (ADR 9304): every column of a board, in its stage, where a column is renamed, moved up or down
  * inside its stage, moved to another stage (its tasks follow), added and deleted — and where a template is applied to
  * the board or saved from it. Before this, changing where a column sat meant deleting it and making another.
  */

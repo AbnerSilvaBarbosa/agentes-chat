@@ -15,7 +15,7 @@ import { Markdown } from "@/lib/markdown";
 const sectionId = (issueId: string, id: string) => `spec-${issueId}-${id}`;
 
 /**
- * The card's Spec tab (ADR 0315): the spec the person and the specifying agent write together, in its sections, with
+ * The card's Spec tab (ADR 9315): the spec the person and the specifying agent write together, in its sections, with
  * an index that scrolls to each one. Edited in place like the description: leaving the field, Esc or ⌘↵ saves it.
  */
 export function IssueSpec({ issue: i, onSaved }: { issue: Issue; onSaved: () => void }) {

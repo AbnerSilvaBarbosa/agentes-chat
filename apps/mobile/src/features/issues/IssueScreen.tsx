@@ -316,7 +316,7 @@ function Head({ issue: i }: { issue: Issue }) {
   const whoSees = useWhoSeesLabel();
   const pickers = useIssuePickers(i);
   const audience = i.audience ?? { mode: "everyone" as const };
-  // The card's kind and its documentation, read only here: the web screens change them (ADR 0313).
+  // The card's kind and its documentation, read only here: the web screens change them (ADR 9313).
   const flowLine = [
     i.type ? t(`issues.type.${i.type}`) : null,
     i.docPageId

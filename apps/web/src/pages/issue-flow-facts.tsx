@@ -7,7 +7,7 @@ import { useOrg } from "@/components/org-context";
 import { TYPE_ICON } from "@/lib/issue-type";
 
 /**
- * A card's flow marks (ADR 0313), as the facts of its line: its kind, "tela" with where its design stands (no design,
+ * A card's flow marks (ADR 9313), as the facts of its line: its kind, "tela" with where its design stands (no design,
  * design, approved) and, in a Produção column, "doc pendente" or "Doc" once its page exists. The columns are read
  * only for a finished card without a page, the one case that needs them.
  */

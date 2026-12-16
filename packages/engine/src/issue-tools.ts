@@ -124,7 +124,7 @@ const STAGE_WORD: Record<string, IssueStatus> = {
 
 /**
  * Where a task sits, as its line says it: its company, its board and its column, the three words a person sees on the
- * Tarefas screen (ADR 0300, 0176). A board outside every company says its board and column.
+ * Tarefas screen (ADR 9300, 0176). A board outside every company says its board and column.
  */
 async function placeOf(db: IssueDeps["db"], list: IssueView[]) {
   const spaceIds = [
@@ -167,7 +167,7 @@ async function placeOf(db: IssueDeps["db"], list: IssueView[]) {
 async function namedColumn(deps: IssueDeps, ctx: ToolContext, name: string, projectId: string | null = null) {
   const wanted = name.trim();
   const stage = STAGE_WORD[wanted.toLowerCase()];
-  // A board has its own columns (ADR 0302); the workspace's stand in for a board that never made any.
+  // A board has its own columns (ADR 9302); the workspace's stand in for a board that never made any.
   const columns = await boardColumnsOf(deps.db, ctx.orgId, projectId);
   const found = stage
     ? columns.find((c) => c.stage === stage)
@@ -316,7 +316,7 @@ async function chosenProject(deps: IssueDeps, ctx: ToolContext, input: Record<st
   const name = projectOf(input);
   if (!name) return undefined;
   if (name.toLowerCase() === "none") return null;
-  // A company says which "Entregas" is meant: two companies may each have one (ADR 0303).
+  // A company says which "Entregas" is meant: two companies may each have one (ADR 9303).
   const company = str(input.company).trim();
   const spaceId = company ? (await spaceByName(deps, ctx, company)).id : null;
   return (await projectByName(deps, ctx.orgId, name, input.new_project === true ? "new" : "task", spaceId)).id;
@@ -347,7 +347,7 @@ async function companyAloneRefusal(
   };
 }
 
-/** Names a board together with the company it is in, for the tools that take a board (ADR 0303). */
+/** Names a board together with the company it is in, for the tools that take a board (ADR 9303). */
 const companyField = {
   type: "string",
   maxLength: 80,
@@ -518,7 +518,7 @@ const PRIORITIES = ["low", "normal", "high"];
 const TYPES = ["feature", "bug", "optimization"];
 
 /**
- * What a card's description holds for each type (ADR 0313): guidance for the writer, never a check on saving.
+ * What a card's description holds for each type (ADR 9313): guidance for the writer, never a check on saving.
  */
 const SPEC_TEMPLATES =
   "Spec goes in `spec` (markdown, ## sections: Spec, Design, Metrics, Tests), the description stays one line. By type. Bug: steps to reproduce, expected result. Feature: goal, what is left out, has_screen. Optimization: goal, how to measure before and after. Criteria are the subtasks: one checkable line each.";

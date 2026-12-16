@@ -1,8 +1,8 @@
-# 0309. The factory on Início: a column that waits for a person, and a panel per company
+# 9309. The factory on Início: a column that waits for a person, and a panel per company
 
 - Status: Accepted
 - Date: 2026-11-14
-- Extends: ADR 0108 (Início), ADR 0300, 0302 and 0179 (companies, a board's own columns, status sets), ADR 0307 (the company Painel), ADR 0151 (who sees which task)
+- Extends: ADR 0108 (Início), ADR 9300, 9302 and 0179 (companies, a board's own columns, status sets), ADR 9307 (the company Painel), ADR 0151 (who sees which task)
 
 ## Context
 
@@ -57,7 +57,7 @@ query keys. A workspace that flagged no column skips the per-task column read.
 ### 5. The difference to the Painel's counts
 
 Stages, "done" and "late" are the Painel's definitions (`OPEN`, `CONCLUDED`, `workspaceTimezone`, shared, not copied),
-with "done" over the last 7 days. The one difference: the Painel counts the tasks of archived boards (ADR 0307 §3) and the
+with "done" over the last 7 days. The one difference: the Painel counts the tasks of archived boards (ADR 9307 §3) and the
 factory leaves archived boards and companies out, since they hold no live work. For a company with no archived board the
 two agree.
 

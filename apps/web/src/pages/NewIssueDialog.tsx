@@ -72,7 +72,7 @@ export function NewIssueDialog({
   onClose,
 }: {
   open: boolean;
-  /** Who the task starts with (an actor key): the member's own page makes tasks that are theirs (ADR 0306). */
+  /** Who the task starts with (an actor key): the member's own page makes tasks that are theirs (ADR 9306). */
   assignee?: string;
   /** The project whose board it was asked from: the task starts in it. */
   projectId?: string | null;
@@ -100,7 +100,7 @@ export function NewIssueDialog({
   }
   if (!open && openedWith !== undefined) setOpenedWith(undefined);
   const chosenColumn = todoColumns.find((c) => c.id === column) ?? todoColumns[0];
-  // A board belongs to a company, so the company is the first pick and narrows the boards (ADR 0302). A task is never
+  // A board belongs to a company, so the company is the first pick and narrows the boards (ADR 9302). A task is never
   // in a company of its own: it is in a board, and the board is in the company.
   const boardData = useIssueProjects(org.id).data;
   const [space, setSpace] = useState<string | null>(null);
@@ -131,7 +131,7 @@ export function NewIssueDialog({
   const [draftCriterion, setDraftCriterion] = useState("");
   const [priority, setPriority] = useState<IssuePriority>("normal");
   const [due, setDue] = useState<string | null>(null);
-  // What kind of card it is (Feature unless said otherwise) and whether it has a screen (ADR 0313).
+  // What kind of card it is (Feature unless said otherwise) and whether it has a screen (ADR 9313).
   const [type, setType] = useState<IssueType>("feature");
   const [hasScreen, setHasScreen] = useState(false);
   const [another, setAnother] = useState(false);

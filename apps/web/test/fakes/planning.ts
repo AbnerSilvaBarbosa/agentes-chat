@@ -276,7 +276,7 @@ interface Store {
   /** The companies the boards are grouped under; none until a test makes one. */
   spaces: IssueSpaceRef[];
   activity: Map<string, IssueActivity[]>;
-  /** The boards' alert rules (ADR 0301 addendum), each with its board. */
+  /** The boards' alert rules (ADR 9301 addendum), each with its board. */
   alerts: (BoardAlert & { projectId: string })[];
   routines: Routine[];
   runs: Map<string, RoutineRun[]>;
@@ -636,7 +636,7 @@ export function createMockPlanning(
             .sort((a, b) => b.number - a.number)
             // The server's own cap (`listIssues`): a list is the 200 most recent, a search too.
             .slice(0, 200)
-            // A list says a card has a spec and leaves the text to the card itself (ADR 0315).
+            // A list says a card has a spec and leaves the text to the card itself (ADR 9315).
             .map((i) => ({ ...i, spec: "" })),
         );
       },

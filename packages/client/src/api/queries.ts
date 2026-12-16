@@ -6158,7 +6158,7 @@ export const useArtifactBlob = (orgId: string, id: string, version: number, enab
 /**
  * The tasks I can see (`q` and `project` filter them). `space`, `assignee: "me"` (only the ones I am on), `waiting`
  * (only the ones in a column that waits for a person), `columns`, `type` (a card type, or `none`) and `docPending`
- * (only the cards waiting for documentation, ADR 0313) narrow them further; the server filters.
+ * (only the cards waiting for documentation, ADR 9313) narrow them further; the server filters.
  * `poll: false` for a screen that only counts them (a tab's badge): the 10 s look while an agent works is for the
  * screens that show its steps, and the list's events keep counts current.
  */
@@ -6226,7 +6226,7 @@ export const useIssue = (orgId: string, number: number, enabled = true) => {
 };
 
 /**
- * A card's spec text (ADR 0315). Lists and events carry none, so the open card reads it from the card itself; the key
+ * A card's spec text (ADR 9315). Lists and events carry none, so the open card reads it from the card itself; the key
  * names `version` (the card's `updatedAt`), so an edit, by anyone, reads it again. Off for a card with no spec.
  */
 export const useIssueSpec = (orgId: string, number: number, version: string, enabled: boolean) => {
@@ -6433,7 +6433,7 @@ export function useIssueAction(orgId: string, options: { silent?: boolean } = {}
 }
 
 /**
- * "Enviar para dev" (`high`) and "Priorizar depois" (`low`) on a card (ADR 0313): the server records the approval of
+ * "Enviar para dev" (`high`) and "Priorizar depois" (`low`) on a card (ADR 9313): the server records the approval of
  * its design, sets the priority and moves it to the queue column. A refusal (no design link yet, 400
  * `issue.design_required`) rejects, so the caller says it where the person is looking; hence silent here.
  */
@@ -6487,7 +6487,7 @@ export function useStartAgentOnTask(orgId: string) {
 }
 
 /**
- * A board's columns (ADR 0302); left out, the workspace's own. They live under the issues key, so any issue change
+ * A board's columns (ADR 9302); left out, the workspace's own. They live under the issues key, so any issue change
  * refreshes them too.
  */
 export const useIssueColumns = (orgId: string, projectId?: string | null, enabled = true) => {
@@ -6576,7 +6576,7 @@ export function useIssueColumnAction(orgId: string, projectId?: string | null) {
   });
 }
 
-/** A board's alert rules (ADR 0301 addendum); under the issues key, so a deleted column refreshes them too. */
+/** A board's alert rules (ADR 9301 addendum); under the issues key, so a deleted column refreshes them too. */
 export const useBoardAlerts = (orgId: string, projectId: string | null | undefined) => {
   const api = useApi();
   return useQuery({
@@ -6667,7 +6667,7 @@ export const useIssueProjects = (orgId: string) => {
 };
 
 /**
- * The factory on Início (ADR 0309): a panel per company and the tasks waiting for a person, in one read. It sits under
+ * The factory on Início (ADR 9309): a panel per company and the tasks waiting for a person, in one read. It sits under
  * the issues key prefix, so a task event reads it again.
  */
 export const useFactoryHome = (orgId: string) => {
@@ -6675,7 +6675,7 @@ export const useFactoryHome = (orgId: string) => {
   return useQuery({ queryKey: keys.factoryHome(orgId), queryFn: () => api.issues.factoryHome(orgId) });
 };
 
-/** A company's Painel for the last `days` days (ADR 0307), read when it opens and when the period changes. */
+/** A company's Painel for the last `days` days (ADR 9307), read when it opens and when the period changes. */
 export const useCompanyDashboard = (orgId: string, spaceId: string, days: 7 | 30 | 90) => {
   const api = useApi();
   return useQuery({

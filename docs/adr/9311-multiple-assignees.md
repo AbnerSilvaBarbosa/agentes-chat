@@ -1,10 +1,10 @@
-# 0311. Several people on a card, never two agents
+# 9311. Several people on a card, never two agents
 
 - Status: Superseded by ADR 0188 (2026-11-24). Both teams built several people on a task; this fork now uses the shared
   `issue_assignees` list (people and agents, in order), and migration 0345 carries the "also with" rows into it. Kept as
   the history of the "principal plus people" model.
 - Date: 2026-11-16
-- Extends: ADR 0300 (Tarefas), ADR 0306 (Minhas tarefas), ADR 0307 (Painel), ADR 0145 (task conversations), ADR 0151 (who sees what)
+- Extends: ADR 9300 (Tarefas), ADR 9306 (Minhas tarefas), ADR 9307 (Painel), ADR 0145 (task conversations), ADR 0151 (who sees what)
 
 ## Context
 

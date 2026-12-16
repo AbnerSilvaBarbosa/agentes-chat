@@ -6,7 +6,7 @@ import { Icon, type IconName } from "../icons/Icon";
  * `warn`: the icon in the attention color and the words in ink (a date that is close or past); `warn-icon`: only the
  * icon (high priority); `ok`: the icon in green (everything done); `bold`: the words heavier (unread); `label`: the
  * line's one pill (a label nobody presses); `feature`, `bug`, `optimization`: the icon of a card's kind in its own color
- * (ADR 0313).
+ * (ADR 9313).
  */
 export type LineFactTone = "warn" | "warn-icon" | "ok" | "bold" | "label" | "feature" | "bug" | "optimization";
 

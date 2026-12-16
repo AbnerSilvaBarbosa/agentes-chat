@@ -1,8 +1,8 @@
-# 0305. Tarefas by level: a path back up, a company's image, status sets with a screen, and the agent test
+# 9305. Tarefas by level: a path back up, a company's image, status sets with a screen, and the agent test
 
 - Status: Accepted
 - Date: 2026-11-13
-- Extends: ADR 0300 (companies over boards), ADR 0302 (a board's own columns, templates), ADR 0304 (Tarefas opens on the companies)
+- Extends: ADR 9300 (companies over boards), ADR 9302 (a board's own columns, templates), ADR 9304 (Tarefas opens on the companies)
 
 ## Context
 

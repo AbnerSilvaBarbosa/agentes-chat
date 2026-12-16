@@ -1,7 +1,7 @@
 import type { IssueType } from "@agenteschat/client";
 import type { IconName } from "@agenteschat/ui";
 
-/** The kinds of card, in the order the screens offer them (ADR 0313). */
+/** The kinds of card, in the order the screens offer them (ADR 9313). */
 export const ISSUE_TYPES: readonly IssueType[] = ["feature", "bug", "optimization"];
 
 /** Each kind's mark. */

@@ -1,8 +1,8 @@
-# 0316. A workspace with one company hides the companies' layer
+# 9316. A workspace with one company hides the companies' layer
 
 - Status: Accepted
 - Date: 2026-12-07
-- Extends: ADR 0300 (companies over boards over cards), ADR 0305 (levels), ADR 0314 (navigation)
+- Extends: ADR 9300 (companies over boards over cards), ADR 9305 (levels), ADR 9314 (navigation)
 
 ## Context
 
@@ -16,7 +16,7 @@ the path above each board and the header offering "Nova empresa" where only "Nov
    With none or several, nothing changes.
 2. **The page.** With a sole company, the root address, and the company's own address (`?space=` its id, so a saved
    place or an old link reads the same), is that company's page shown as the root (`isFlatRoot`): the title is
-   "Tarefas", its Quadros and Painel tabs stay (the Painel of ADR 0307 has no other door), the header offers "Novo
+   "Tarefas", its Quadros and Painel tabs stay (the Painel of ADR 9307 has no other door), the header offers "Novo
    board" (made in that company) and the company's "…", and the boards in no company are listed with its own
    (`SpaceBoards` `withLoose`), so none is lost from view. A board's path is Tarefas, then the board: the company is
    no step of it. A board, "all tasks", the columns' view and Minhas tarefas are as before.

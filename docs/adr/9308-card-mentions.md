@@ -1,8 +1,8 @@
-# 0308. Card mentions: `#128` in chat is the card
+# 9308. Card mentions: `#128` in chat is the card
 
 - Status: Accepted
 - Date: 2026-11-13
-- Extends: ADR 0151 (who sees what), ADR 0300 (Tarefas)
+- Extends: ADR 0151 (who sees what), ADR 9300 (Tarefas)
 
 ## Context
 

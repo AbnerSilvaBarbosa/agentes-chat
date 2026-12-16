@@ -17,7 +17,7 @@ const click = (el: Element) => act(async () => fireEvent.click(el));
 async function setup() {
   const api = createFakeApi(seedState());
   const clinic = await api.issues.createSpace(ORG_ID, { name: "Clínica Teo", color: "teal" });
-  // Two companies: with one the layer is hidden (ADR 0316), and these tests are about the layer.
+  // Two companies: with one the layer is hidden (ADR 9316), and these tests are about the layer.
   await api.issues.createSpace(ORG_ID, { name: "Outra empresa", color: "rose" });
   const site = await api.issues.createProject(ORG_ID, { name: "Site novo", color: "amber", spaceId: clinic.id });
   await api.issues.create(ORG_ID, { title: "Revisar a home", projectId: site.id });
@@ -38,7 +38,7 @@ const reopen = async (api: Awaited<ReturnType<typeof setup>>["api"]) => {
   await visit(api, "");
 };
 
-describe("Tarefas opens where the person was (ADR 0314)", () => {
+describe("Tarefas opens where the person was (ADR 9314)", () => {
   test("a board comes back after leaving, and so does a company", async () => {
     const { api, clinic, site } = await setup();
     await visit(api, `?project=${site.id}`);

@@ -1,8 +1,8 @@
-# 0306. Minhas tarefas: the member's own tasks, one click from the sidebar
+# 9306. Minhas tarefas: the member's own tasks, one click from the sidebar
 
 - Status: Accepted
 - Date: 2026-11-13
-- Extends: ADR 0159 (the sidebar's tools and their order), ADR 0304 and 0305 (Tarefas opens on the companies, by level)
+- Extends: ADR 0159 (the sidebar's tools and their order), ADR 9304 and 9305 (Tarefas opens on the companies, by level)
 
 ## Context
 

@@ -6036,7 +6036,7 @@ export const ptBR = {
       send: "Enviar",
     },
     waiting: { title: "Esperando você" },
-    /** O bloco da fábrica no Início (ADR 0309): um painel por empresa e as tarefas que esperam uma pessoa. */
+    /** O bloco da fábrica no Início (ADR 9309): um painel por empresa e as tarefas que esperam uma pessoa. */
     factory: {
       title: "Fábrica",
       waitingTitle: "Esperando seu teste",
@@ -9380,7 +9380,7 @@ export const ptBR = {
     /** The landmark of the path above a board or a company's page. */
     path: "Caminho",
     allTasks: "Todas as tarefas",
-    /** A página das tarefas da pessoa (ADR 0306): as que estão com ela, de todas as empresas e boards. */
+    /** A página das tarefas da pessoa (ADR 9306): as que estão com ela, de todas as empresas e boards. */
     mine: {
       title: "Minhas tarefas",
       summary: "{{open}} em aberto",
@@ -9422,7 +9422,7 @@ export const ptBR = {
       imageTitle: "Imagem da empresa",
       imageHelp: "Arraste para enquadrar. O quadrado é o que aparece. PNG, JPEG ou WebP, até 1 MB.",
     },
-    /** O Painel da empresa (ADR 0307): os números das tarefas dela. */
+    /** O Painel da empresa (ADR 9307): os números das tarefas dela. */
     dashboard: {
       tabsLabel: "Visão da empresa",
       boards: "Boards",

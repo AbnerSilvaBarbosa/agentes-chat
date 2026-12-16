@@ -35,7 +35,7 @@ const card = (name: string) =>
   ) as HTMLElement;
 const facts = (el: HTMLElement) => [...el.querySelectorAll(".space-board__facts li")].map((li) => li.textContent);
 
-describe("the cards of companies and boards (ADR 0314)", () => {
+describe("the cards of companies and boards (ADR 9314)", () => {
   test("a company's card says its numbers, leaves out the zeros and tells how many boards it has", async () => {
     const { api } = await setup();
     await visit(api, "");

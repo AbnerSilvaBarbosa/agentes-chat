@@ -92,7 +92,7 @@ const {
 
 export type IssueStatus = "todo" | "in_progress" | "in_review" | "done" | "canceled";
 export type IssuePriority = "low" | "normal" | "high";
-/** What kind of work a card is (ADR 0313); cards made before the kinds existed have none. */
+/** What kind of work a card is (ADR 9313); cards made before the kinds existed have none. */
 export type IssueType = "feature" | "bug" | "optimization";
 export const ISSUE_TYPES: readonly IssueType[] = ["feature", "bug", "optimization"];
 export interface WorkActor {
@@ -117,15 +117,15 @@ export interface IssueView {
   /** Order inside the column, lowest first. */
   boardRank: number;
   priority: IssuePriority;
-  /** Feature, bug or optimization; null on a card made before the kinds existed (ADR 0313). */
+  /** Feature, bug or optimization; null on a card made before the kinds existed (ADR 9313). */
   type: IssueType | null;
-  /** The work has a screen: it needs a design a person approved before it reaches a column that needs one (ADR 0313). */
+  /** The work has a screen: it needs a design a person approved before it reaches a column that needs one (ADR 9313). */
   hasScreen: boolean;
   /** The design's link, and who approved it and when (only a person approves); null while there is none. */
   designUrl: string | null;
   designApprovedAt: string | null;
   designApprovedBy: string | null;
-  /** The spec's markdown (ADR 0315): the text only where one card is read; lists and events carry `""` and `hasSpec`. */
+  /** The spec's markdown (ADR 9315): the text only where one card is read; lists and events carry `""` and `hasSpec`. */
   spec: string;
   /** The card has a spec, whether or not its text is in this view. */
   hasSpec: boolean;
@@ -223,11 +223,11 @@ export interface IssueInput {
   criteria?: string[];
   assignees?: WorkActor[];
   priority?: IssuePriority;
-  /** Feature, bug or optimization (ADR 0313). */
+  /** Feature, bug or optimization (ADR 9313). */
   type?: IssueType | null;
   hasScreen?: boolean;
   designUrl?: string | null;
-  /** The spec's markdown (ADR 0315); cut at `ISSUE_SPEC_MAX`. */
+  /** The spec's markdown (ADR 9315); cut at `ISSUE_SPEC_MAX`. */
   spec?: string;
   dueDate?: string | null;
   labels?: string[];
@@ -245,12 +245,12 @@ export type IssuePatch = Partial<{
   columnId: string;
   boardRank: number;
   priority: IssuePriority;
-  /** Null takes the kind off (ADR 0313). */
+  /** Null takes the kind off (ADR 9313). */
   type: IssueType | null;
   hasScreen: boolean;
   /** The design's link; changing it takes the approval back, as the person approved another design. Null removes it. */
   designUrl: string | null;
-  /** The spec's markdown (ADR 0315): the whole text, replaced; cut at `ISSUE_SPEC_MAX`. */
+  /** The spec's markdown (ADR 9315): the whole text, replaced; cut at `ISSUE_SPEC_MAX`. */
   spec: string;
   /** The wiki page that documents the work; null unlinks it. Only a page of the workspace. */
   docPageId: string | null;
@@ -311,7 +311,7 @@ async function checkDocPage(db: Database, orgId: string, id: string | null | und
 }
 
 /**
- * The design gate (ADR 0313, relaxed by ADR 0318): a card with a screen reaches a column that needs a design only with
+ * The design gate (ADR 9313, relaxed by ADR 9318): a card with a screen reaches a column that needs a design only with
  * its design link, whoever moves it. No person's approval is asked: whoever moves the card says it is ready.
  */
 function requireDesign(card: Pick<IssueRow, "hasScreen" | "designUrl">) {
@@ -984,7 +984,7 @@ export async function publishToTaskReaders(
   for (const userId of new Set([...admins, ...named])) await publishUserEvent(deps.pubsub, orgId, userId, event);
 }
 
-/** A spec holds at most this many characters; what is past it is cut (ADR 0315). */
+/** A spec holds at most this many characters; what is past it is cut (ADR 9315). */
 export const ISSUE_SPEC_MAX = 60_000;
 
 const announce = (deps: IssueDeps, orgId: string, issue: IssueView, type: "issue.created" | "issue.updated") =>
@@ -1203,7 +1203,7 @@ export async function getIssueDetail(
   return { ...view, subIssues };
 }
 
-/** The names (`columnKey`) of the column a card is documented from (ADR 0313). */
+/** The names (`columnKey`) of the column a card is documented from (ADR 9313). */
 const DOC_COLUMN_KEYS = new Set(["produção", "producao"]);
 
 /** Issues the actor can see, open first then by most recent update. */
@@ -1214,23 +1214,23 @@ export async function listIssues(
   filters: {
     q?: string;
     status?: IssueStatus;
-    /** Leave out the tasks in that status: before the cap, so they cannot spend it (ADR 0306). */
+    /** Leave out the tasks in that status: before the cap, so they cannot spend it (ADR 9306). */
     notStatus?: IssueStatus;
     /** Only the tasks this person or agent is on, alone or with others. */
     assignee?: WorkActor;
     parentIssueId?: string;
     /** Only that project's tasks; `none`: the ones with no project. */
     projectId?: string;
-    /** Only the tasks of that space's boards (ADR 0300): every board of a company at once. */
+    /** Only the tasks of that space's boards (ADR 9300): every board of a company at once. */
     spaceId?: string;
-    /** Only the live open tasks that sit in a column that waits for a person (ADR 0309), whoever they are assigned to. */
+    /** Only the live open tasks that sit in a column that waits for a person (ADR 9309), whoever they are assigned to. */
     waitingForPerson?: boolean;
     /** Only the tasks sitting in a column with one of these keys (`columnKey`), on any board of the workspace. */
     columnKeys?: string[];
-    /** Only cards of that kind (ADR 0313); `none`: the ones with no kind yet. */
+    /** Only cards of that kind (ADR 9313); `none`: the ones with no kind yet. */
     type?: IssueType | "none";
     /**
-     * Only the cards whose documentation is pending (ADR 0313): in a done-stage column named Produção (any case, with
+     * Only the cards whose documentation is pending (ADR 9313): in a done-stage column named Produção (any case, with
      * or without the accent) and with no documentation page linked.
      */
     docPending?: boolean;
@@ -1357,7 +1357,7 @@ export async function updateIssue(
     /** Files to unlink: Desfazer on an agent's attach. */
     removeFiles?: string[];
     /**
-     * Why criteria are still open as the card goes to review (ADR 0313): an agent that moves a card there with open
+     * Why criteria are still open as the card goes to review (ADR 9313): an agent that moves a card there with open
      * criteria is refused without it, and the reason is posted as a comment on the card.
      */
     skipReason?: string;
@@ -1531,14 +1531,14 @@ export async function updateIssue(
       data: { from: current.status, to: "in_review", auto: true },
     });
   }
-  // The design gate (ADR 0313, 0318): into a column that needs a design only with its link, whoever moves it.
+  // The design gate (ADR 9313, 9318): into a column that needs a design only with its link, whoever moves it.
   if (column?.needsDesign && column.id !== current.columnId) {
     requireDesign({
       hasScreen: set.hasScreen ?? current.hasScreen,
       designUrl: set.designUrl === undefined ? current.designUrl : set.designUrl,
     });
   }
-  // Criteria before review (ADR 0313): an agent hands a card to QA with its criteria checked, or says why not. A
+  // Criteria before review (ADR 9313): an agent hands a card to QA with its criteria checked, or says why not. A
   // person is never stopped.
   const toReview =
     status === "in_review" && (status !== current.status || (!!column && column.id !== current.columnId));
@@ -1608,7 +1608,7 @@ export async function updateIssue(
   }
   const view = await one(db, (await reload(db, row)) ?? row);
   await announce(deps, orgId, view, "issue.updated");
-  // A card that changed column or stage: the routines on `issue.moved` hear it (ADR 0301).
+  // A card that changed column or stage: the routines on `issue.moved` hear it (ADR 9301).
   if (view.status !== current.status || (view.columnId ?? null) !== (current.columnId ?? null)) {
     await fireIssueMoved(deps, orgId, { view, from: current, actor }).catch(() => 0);
   }
@@ -1622,7 +1622,7 @@ export async function updateIssue(
 }
 
 /**
- * The person's go-ahead on a card (ADR 0313): records the approval of its design when it has a screen (a design link
+ * The person's go-ahead on a card (ADR 9313): records the approval of its design when it has a screen (a design link
  * is needed), sets its priority and moves it to the queue column of its board: the column that needs a design, else
  * the first one after the column that waits for a person. A person only: an agent never approves a design.
  */
@@ -1673,7 +1673,7 @@ export async function releaseIssue(
 const reload = async (db: Database, row: IssueRow) => (await db.select().from(issues).where(eq(issues.id, row.id)))[0];
 
 /**
- * Routines on `issue.moved` (ADR 0301): the card, the column it landed in and the one it left, the board and company it
+ * Routines on `issue.moved` (ADR 9301): the card, the column it landed in and the one it left, the board and company it
  * belongs to, who moved it and how deep in a chain of automations the move already is. A move a routine's own run made
  * never fires that routine, and a chain stops at `MAX_MOVE_HOPS`.
  */
@@ -1701,7 +1701,7 @@ async function fireIssueMoved(
         .from(schema.issueProjects)
         .where(eq(schema.issueProjects.id, view.project.id))
     : [];
-  // An archived board's rules stay listed and never fire (ADR 0301 addendum).
+  // An archived board's rules stay listed and never fire (ADR 9301 addendum).
   const archivedBoard = board?.archivedAt && view.project ? view.project.id : null;
   const archivedColumns = new Set(
     archivedBoard ? (await boardColumnsOf(db, orgId, archivedBoard)).map((c) => c.id) : [],

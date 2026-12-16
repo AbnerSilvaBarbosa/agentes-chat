@@ -1,8 +1,8 @@
-# 0307. The Painel of a company: its tasks' numbers, read when the tab opens
+# 9307. The Painel of a company: its tasks' numbers, read when the tab opens
 
 - Status: Accepted
 - Date: 2026-11-13
-- Extends: ADR 0300 and 0305 (companies over boards over cards, Tarefas by level), ADR 0151 (who sees which task), ADR 0135 (the Painéis' cards)
+- Extends: ADR 9300 and 9305 (companies over boards over cards, Tarefas by level), ADR 0151 (who sees which task), ADR 0135 (the Painéis' cards)
 
 ## Context
 

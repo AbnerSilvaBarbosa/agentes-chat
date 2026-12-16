@@ -1,8 +1,8 @@
-# 0313. Card flow: type, screen and design, review, and documentation
+# 9313. Card flow: type, screen and design, review, and documentation
 
 - Status: Accepted
 - Date: 2026-12-05
-- Extends: ADR 0300 (Tarefas), ADR 0301 (board alerts), ADR 0309 (the factory on Início), ADR 0312 (specs live in the task)
+- Extends: ADR 9300 (Tarefas), ADR 9301 (board alerts), ADR 9309 (the factory on Início), ADR 9312 (specs live in the task)
 
 ## Context
 
@@ -30,7 +30,7 @@ its criteria still open, and nothing tied a finished card to its documentation.
 - **Documentation.** `issues.doc_page_id` links the wiki page that documents the card. A card in the done-stage column
   named Produção with no page is "doc pending" (`list_issues` `doc_pending`, a mark on the card). It is a reminder, never a
   gate. Which agent documents, and when, is configuration: a board alert on that column and a routine, not code.
-- **Who wakes whom.** The designer and the documenter are woken by board alerts (ADR 0301) on the Design and Produção
+- **Who wakes whom.** The designer and the documenter are woken by board alerts (ADR 9301) on the Design and Produção
   columns, not by new engine code.
 - **Migration 0385** is additive: the `issue_type` enum, the six `issues` columns and `issue_columns.needs_design`.
 

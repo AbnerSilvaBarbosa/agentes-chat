@@ -167,7 +167,7 @@ export const ROUTINE_EVENTS = [
   "github.pr_opened",
   "issue.created",
   /**
-   * A task changed column or stage (ADR 0301), which is how a board's pipeline hands work from one agent to the next.
+   * A task changed column or stage (ADR 9301), which is how a board's pipeline hands work from one agent to the next.
    * Narrowed by `event_filter`: the board, the company, the column it landed in and the one it left.
    */
   "issue.moved",
@@ -182,7 +182,7 @@ export const ROUTINE_EVENTS = [
 export type RoutineEvent = (typeof ROUTINE_EVENTS)[number];
 
 /**
- * How many automations one move may set off in a row (ADR 0301 §3): a card a routine moves fires the next routine, and
+ * How many automations one move may set off in a row (ADR 9301 §3): a card a routine moves fires the next routine, and
  * the chain stops here. Without it, two agents moving a card for each other would never stop.
  */
 export const MAX_MOVE_HOPS = 3;
@@ -253,7 +253,7 @@ export type RoutineTrigger =
   | {
       type: "event";
       event: RoutineEvent;
-      /** Narrows it (ADR 0301): the board, the company, the column it landed in, the one it left. */
+      /** Narrows it (ADR 9301): the board, the company, the column it landed in, the one it left. */
       filter?: Record<string, string>;
     }
   /** A one-off (reminders): fires once at `at`, then the routine is done (inactive). */
@@ -440,7 +440,7 @@ export type RoutineTriggerInput =
   | {
       type: "event";
       event: RoutineEvent;
-      /** Narrows it (ADR 0301): the board, the company, the column it landed in, the one it left. */
+      /** Narrows it (ADR 9301): the board, the company, the column it landed in, the one it left. */
       filter?: Record<string, string>;
     }
   /** Once, at this moment (ISO 8601). */
@@ -2024,7 +2024,7 @@ export async function deleteChannelRoutines(deps: RoutineDeps, actorId: string, 
 }
 
 /**
- * A deleted board column's routines on `issue.moved` go with it (ADR 0301 addendum): one that names it, as the column a
+ * A deleted board column's routines on `issue.moved` go with it (ADR 9301 addendum): one that names it, as the column a
  * card lands in or the one it leaves, could never fire again.
  */
 export async function deleteColumnRoutines(
@@ -2415,9 +2415,9 @@ export async function fireRoutineEvent(
   options: {
     dedupeKey?: string | null;
     visibleTo?: (userId: string) => Promise<boolean>;
-    /** The routine whose own run caused the event (a move it made): it never fires itself (ADR 0301 §3). */
+    /** The routine whose own run caused the event (a move it made): it never fires itself (ADR 9301 §3). */
     exceptRoutineId?: string | null;
-    /** A routine the caller keeps from firing (an archived board's rules, ADR 0301 addendum). */
+    /** A routine the caller keeps from firing (an archived board's rules, ADR 9301 addendum). */
     skip?: (routine: RoutineRow) => boolean;
     /** What the event says about a routine's `event_filter`: the board, the company, the column it landed in. */
     match?: Record<string, string | null>;

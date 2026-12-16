@@ -2,7 +2,7 @@ import type { IssueProjects } from "../api/types";
 import { NO_PROJECT } from "./issue-projects";
 
 /**
- * Where a person was in Tarefas (ADR 0314): a company, a board, "all the tasks" or the companies' list, kept by person
+ * Where a person was in Tarefas (ADR 9314): a company, a board, "all the tasks" or the companies' list, kept by person
  * and workspace so the next visit opens there. The store is the browser's; it can be empty, full or blocked, and
  * Tarefas works the same without it (a read says "nowhere", a write does nothing).
  */

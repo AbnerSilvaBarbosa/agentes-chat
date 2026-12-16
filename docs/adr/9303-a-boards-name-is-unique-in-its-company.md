@@ -1,12 +1,12 @@
-# 0303. A board's name is unique in its company, not in the workspace
+# 9303. A board's name is unique in its company, not in the workspace
 
 - Status: Accepted
 - Date: 2026-11-13
-- Amends: ADR 0171 §1 (names unique per workspace), ADR 0300 §1 (which kept that rule and listed the cost)
+- Amends: ADR 0171 §1 (names unique per workspace), ADR 9300 §1 (which kept that rule and listed the cost)
 
 ## Context
 
-ADR 0300 gave companies their boards and kept boards' names unique in the whole workspace, because agents name a
+ADR 9300 gave companies their boards and kept boards' names unique in the whole workspace, because agents name a
 board by its name (`create_issue`, `update_issue`, `list_issues`) and a name that meant two boards would make those
 tools guess. It listed the cost in its own consequences: two companies could not each have an "Entregas".
 

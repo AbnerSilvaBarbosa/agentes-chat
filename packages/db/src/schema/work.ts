@@ -22,7 +22,7 @@ import { organizations } from "./tenancy";
 
 export const issueStatusEnum = pgEnum("issue_status", ["todo", "in_progress", "in_review", "done", "canceled"]);
 export const issuePriorityEnum = pgEnum("issue_priority", ["low", "normal", "high"]);
-/** What kind of work a card is; null on cards made before the kinds existed (ADR 0313). */
+/** What kind of work a card is; null on cards made before the kinds existed (ADR 9313). */
 export const issueTypeEnum = pgEnum("issue_type", ["feature", "bug", "optimization"]);
 
 /** Next issue number per organization (#1, #2…), taken atomically. */
@@ -52,15 +52,15 @@ export const issueColumns = pgTable(
     stage: issueStatusEnum().notNull(),
     name: text(),
     /**
-     * The board these columns belong to (ADR 0302); null: the workspace's own set, which a board uses until it
+     * The board these columns belong to (ADR 9302); null: the workspace's own set, which a board uses until it
      * personalizes them. A board's columns go with the board.
      */
     projectId: uuid().references((): AnyPgColumn => issueProjects.id, { onDelete: "cascade" }),
     /** Order inside its stage. */
     position: doublePrecision().notNull(),
-    /** A task sitting here waits for a person to act on it; Início lists it (ADR 0309). */
+    /** A task sitting here waits for a person to act on it; Início lists it (ADR 9309). */
     waitsForPerson: boolean().notNull().default(false),
-    /** A card with a screen reaches this column only with its design approved by a person (ADR 0313). */
+    /** A card with a screen reaches this column only with its design approved by a person (ADR 9313). */
     needsDesign: boolean().notNull().default(false),
     createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
   },
@@ -68,7 +68,7 @@ export const issueColumns = pgTable(
 );
 
 /**
- * A set of columns a board can be created from (ADR 0302): a name and the columns, in order. A workspace starts with
+ * A set of columns a board can be created from (ADR 9302): a name and the columns, in order. A workspace starts with
  * two of them (a simple kanban and a development pipeline) and saves its own from a board.
  */
 export const issueColumnTemplates = pgTable(
@@ -92,7 +92,7 @@ export const issueColumnTemplates = pgTable(
 );
 
 /**
- * A space (ADR 0300): a company, a client, a product line — a group of boards. It holds no task of its own: the tasks
+ * A space (ADR 9300): a company, a client, a product line — a group of boards. It holds no task of its own: the tasks
  * of a space are its boards', so there is never a task whose board and space disagree. Archived: out of every picker,
  * its boards and their tasks stay.
  */
@@ -119,7 +119,7 @@ export const issueSpaces = pgTable(
 
 /**
  * A task's project (ADR 0171): a name and a colour. A task has at most one, and a project's board is the org's board
- * showing only its tasks. Archived: offered nowhere new, its tasks keep it. Its `spaceId` (ADR 0300) is the company it
+ * showing only its tasks. Archived: offered nowhere new, its tasks keep it. Its `spaceId` (ADR 9300) is the company it
  * belongs to: a board sits in one space or in none, and never decides who sees its tasks.
  */
 export const issueProjects = pgTable(
@@ -139,7 +139,7 @@ export const issueProjects = pgTable(
     archivedAt: timestamp({ withTimezone: true }),
     createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
   },
-  // Two boards of one company can't differ only by case; two companies can each have their own "Entregas" (ADR 0303).
+  // Two boards of one company can't differ only by case; two companies can each have their own "Entregas" (ADR 9303).
   // `coalesce`: a board in no company is a group of its own, and a plain `space_id` in the index wouldn't tell two
   // of those apart (NULLs are distinct in a unique index).
   (t) => [
@@ -174,26 +174,26 @@ export const issues = pgTable(
     /** Order inside its column, lowest first; a move by the system puts it on top (minus the time). */
     boardRank: doublePrecision().notNull().default(0),
     /**
-     * Since when it sits in its column (ADR 0309). Kept by the `issues_column_since` trigger, which resets it when the
+     * Since when it sits in its column (ADR 9309). Kept by the `issues_column_since` trigger, which resets it when the
      * status, the column or the board changes, so no writer has to remember.
      */
     columnSince: timestamp({ withTimezone: true }).notNull().defaultNow(),
     priority: issuePriorityEnum().notNull().default("normal"),
-    /** Feature, bug or optimization; null for a card made before the kinds existed (ADR 0313). */
+    /** Feature, bug or optimization; null for a card made before the kinds existed (ADR 9313). */
     type: issueTypeEnum(),
-    /** The work has a screen: it needs a design a person approved before it reaches a column that needs one (ADR 0313). */
+    /** The work has a screen: it needs a design a person approved before it reaches a column that needs one (ADR 9313). */
     hasScreen: boolean().notNull().default(false),
     /** The design's link, and who approved it and when; only a person approves (`releaseIssue`). */
     designUrl: text(),
     designApprovedAt: timestamp({ withTimezone: true }),
     designApprovedBy: text(),
     /**
-     * The card's spec, in markdown (ADR 0315): the long text the specifying agent and the person write together, apart
+     * The card's spec, in markdown (ADR 9315): the long text the specifying agent and the person write together, apart
      * from the short description. Lists and events carry `hasSpec` only; the card itself carries the text.
      */
     spec: text().notNull().default(""),
     /**
-     * The wiki page that documents the work (ADR 0313). No foreign key: a page that goes away leaves the card as
+     * The wiki page that documents the work (ADR 9313). No foreign key: a page that goes away leaves the card as
      * "documentation pending" again.
      */
     docPageId: uuid(),
@@ -332,7 +332,7 @@ export const routines = pgTable(
     description: text(),
     event: text(),
     /**
-     * Narrows an event routine to some of its events (ADR 0301): `{ projectId, spaceId, columnId, fromColumnId }` for
+     * Narrows an event routine to some of its events (ADR 9301): `{ projectId, spaceId, columnId, fromColumnId }` for
      * `issue.moved`, each one set only when the routine cares. Empty: every event of that kind.
      */
     eventFilter: jsonb().$type<Record<string, string>>().notNull().default({}),

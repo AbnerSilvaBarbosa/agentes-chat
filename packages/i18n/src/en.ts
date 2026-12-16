@@ -5325,7 +5325,7 @@ export const en = {
     extra: "Went on with the <to/> account because the <from/> account would go into paid extra usage",
     busy: "Went on with the <to/> account because the <from/> account was already answering as many conversations as it can at once",
   },
-  /** `#128` in a message: a card's chip and its place in the "#" list (ADR 0308). */
+  /** `#128` in a message: a card's chip and its place in the "#" list (ADR 9308). */
   cardRefs: {
     label: "Task #{{number}}: {{title}} ({{status}})",
   },
@@ -6179,7 +6179,7 @@ export const en = {
       send: "Send",
     },
     waiting: { title: "Waiting on you" },
-    /** The factory block on Home (ADR 0309): one panel per company and the tasks waiting for a person. */
+    /** The factory block on Home (ADR 9309): one panel per company and the tasks waiting for a person. */
     factory: {
       title: "Factory",
       waitingTitle: "Waiting for your test",
@@ -9435,7 +9435,7 @@ export const en = {
     /** The landmark of the path above a board or a company's page. */
     path: "Path",
     allTasks: "All tasks",
-    /** The page of the person's own tasks (ADR 0306): the ones with them, from every company and board. */
+    /** The page of the person's own tasks (ADR 9306): the ones with them, from every company and board. */
     mine: {
       title: "My tasks",
       summary: "{{open}} open",
@@ -9477,7 +9477,7 @@ export const en = {
       imageTitle: "Company image",
       imageHelp: "Drag to frame it. The square is what shows. PNG, JPEG or WebP, up to 1 MB.",
     },
-    /** A company's Painel (ADR 0307): the numbers of its tasks. */
+    /** A company's Painel (ADR 9307): the numbers of its tasks. */
     dashboard: {
       tabsLabel: "Company view",
       boards: "Boards",

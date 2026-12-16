@@ -124,7 +124,7 @@ describe("the design gate", () => {
     }
   });
 
-  test("with the link, an agent moves it and no person's approval is asked (ADR 0318)", async () => {
+  test("with the link, an agent moves it and no person's approval is asked (ADR 9318)", async () => {
     f = await setup();
     const { deps, project, col } = await board();
     const c = await card(deps, project.id, { hasScreen: true, designUrl: URL_OK });

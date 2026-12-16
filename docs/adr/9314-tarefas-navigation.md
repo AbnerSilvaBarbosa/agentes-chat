@@ -1,8 +1,8 @@
-# 0314. Tarefas navigation: cards with their numbers, tools by level, and the last place
+# 9314. Tarefas navigation: cards with their numbers, tools by level, and the last place
 
 - Status: Accepted
 - Date: 2026-12-05
-- Extends: ADR 0304 (companies over boards), ADR 0305 (the path and levels), ADR 0309 (waiting for a person)
+- Extends: ADR 9304 (companies over boards), ADR 9305 (the path and levels), ADR 9309 (waiting for a person)
 
 ## Context
 
@@ -22,7 +22,7 @@ deep the person had been the time before.
   numbers under it: open tasks, with an agent, waiting for a person and late, each left out at zero ("Nada em aberto" when
   none), and for a company how many boards it has. The numbers come with the boards' list
   (`listIssueProjects`: `agents`, `waiting`, `late` on a board, summed on a company with its `boards`), in one grouped read
-  that follows who sees each task and reuses the column and timezone rules of ADR 0309.
+  that follows who sees each task and reuses the column and timezone rules of ADR 9309.
 - **The last place is the browser's.** `packages/client/src/lib/last-place.ts` keeps `{ space | project | all, tab }` in
   `localStorage` under `tasks.place.<org>.<user>`, guarded for a blocked store. Opening Tarefas with no place in the address
   goes to the kept place once, with `replace`; an address with a place, an open task or a filter is left alone. Every later

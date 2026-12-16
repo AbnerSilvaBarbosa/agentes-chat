@@ -4686,7 +4686,7 @@ export interface IssueWork {
   reason?: "failed" | "canceled" | "budget";
 }
 
-/** What kind of work a card is (ADR 0313). */
+/** What kind of work a card is (ADR 9313). */
 export type IssueType = "feature" | "bug" | "optimization";
 
 export interface Issue {
@@ -4701,7 +4701,7 @@ export interface Issue {
   /** Order inside the column, lowest first. */
   boardRank: number;
   priority: IssuePriority;
-  /** Feature, bug or optimization; null on a card made before the types existed, absent on an older server (ADR 0313). */
+  /** Feature, bug or optimization; null on a card made before the types existed, absent on an older server (ADR 9313). */
   type?: IssueType | null;
   /** The work has a screen: its design needs a person's approval before it reaches a column that needs one. */
   hasScreen?: boolean;
@@ -4710,7 +4710,7 @@ export interface Issue {
   /** When a person approved the design (ISO), and who (a user id); only `release` records it. */
   designApprovedAt?: string | null;
   designApprovedBy?: string | null;
-  /** The spec's markdown (ADR 0315): the text only when one card is read; lists and events carry `""`. */
+  /** The spec's markdown (ADR 9315): the text only when one card is read; lists and events carry `""`. */
   spec?: string;
   /** The card has a spec, whether or not its text is here. */
   hasSpec?: boolean;
@@ -4801,7 +4801,7 @@ export interface IssueInput {
   type?: IssueType | null;
   hasScreen?: boolean;
   designUrl?: string | null;
-  /** The spec's markdown (ADR 0315). */
+  /** The spec's markdown (ADR 9315). */
   spec?: string;
   dueDate?: string | null;
   labels?: string[];
@@ -4850,7 +4850,7 @@ export interface IssueSpaceRef {
   id: string;
   name: string;
   color: string;
-  /** The company's image (served to the workspace's members); null: its color shows (ADR 0305). */
+  /** The company's image (served to the workspace's members); null: its color shows (ADR 9305). */
   image: string | null;
   archived: boolean;
 }
@@ -4862,7 +4862,7 @@ export interface IssueSpace extends IssueSpaceRef, IssueFacts {
   boards: number;
 }
 
-/** What the cards of Tarefas say over the open tasks you see (ADR 0314). */
+/** What the cards of Tarefas say over the open tasks you see (ADR 9314). */
 export interface IssueFacts {
   /** With an agent among their assignees. */
   agents: number;
@@ -4872,7 +4872,7 @@ export interface IssueFacts {
   late: number;
 }
 
-/** One company's panel on Início (ADR 0309), for the tasks you see. */
+/** One company's panel on Início (ADR 9309), for the tasks you see. */
 export interface FactoryCompany {
   id: string;
   name: string;
@@ -4884,7 +4884,7 @@ export interface FactoryCompany {
   waiting: number;
 }
 
-/** A task that waits for a person (ADR 0309): it sits in a column flagged as one. */
+/** A task that waits for a person (ADR 9309): it sits in a column flagged as one. */
 export interface WaitingTask {
   id: string;
   number: number;
@@ -4900,7 +4900,7 @@ export interface WaitingTask {
   since: string;
 }
 
-/** The factory on Início (ADR 0309): a panel per company and the tasks waiting for a person, in one read. */
+/** The factory on Início (ADR 9309): a panel per company and the tasks waiting for a person, in one read. */
 export interface FactoryHome {
   /** At most 20, most waiting first, then by name. */
   companies: FactoryCompany[];
@@ -4910,7 +4910,7 @@ export interface FactoryHome {
   waiting: { total: number; items: WaitingTask[] };
 }
 
-/** A company's Painel (ADR 0307): the numbers of the tasks you see on its boards over the last `days` days. */
+/** A company's Painel (ADR 9307): the numbers of the tasks you see on its boards over the last `days` days. */
 export interface CompanyDashboard {
   days: 7 | 30 | 90;
   /** The company's tasks you see, canceled left out, whatever the period: 0 is an empty company. */
@@ -4960,9 +4960,9 @@ export interface IssueColumn {
   position: number;
   /** The board it belongs to; null: the workspace's own set, which a board uses until it has its own. */
   projectId: string | null;
-  /** A task sitting here waits for a person to act on it: Início lists it (ADR 0309). */
+  /** A task sitting here waits for a person to act on it: Início lists it (ADR 9309). */
   waitsForPerson: boolean;
-  /** A card with a screen reaches it only with its design approved by a person (ADR 0313). Absent on an older server. */
+  /** A card with a screen reaches it only with its design approved by a person (ADR 9313). Absent on an older server. */
   needsDesign?: boolean;
 }
 
@@ -4976,7 +4976,7 @@ export interface IssueColumnTemplate {
 }
 
 /**
- * A board's alert rule (ADR 0301 addendum): when a card goes to `columnId` (from `fromColumnId`, when set) the agent is
+ * A board's alert rule (ADR 9301 addendum): when a card goes to `columnId` (from `fromColumnId`, when set) the agent is
  * woken. It is a routine on `issue.moved`, so `id` is the routine's.
  */
 export interface BoardAlert {
