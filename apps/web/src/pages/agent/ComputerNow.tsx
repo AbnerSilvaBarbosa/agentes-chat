@@ -96,8 +96,9 @@ export function ComputerNow() {
   return (
     <>
       <SettingRow id="agent-computer" title={t("agentPage.ficha.computer")} status={status}>
+        {/* Plated as Abrir: one row's action among the card's rows, never the card's main one; its line says it waits. */}
         {button === "help" ? (
-          <Button size="sm" variant="primary" loading={actions.takeControl.isPending} onClick={help}>
+          <Button size="sm" loading={actions.takeControl.isPending} onClick={help}>
             {t("agentComputer.help")}
           </Button>
         ) : opens ? (
