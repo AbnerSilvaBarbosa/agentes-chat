@@ -2,7 +2,7 @@ import type { ApiClient } from "@agenteschat/client";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, userEvent, within } from "storybook/test";
 import type { FakeState } from "../../test/fake-api";
-import { ADA_ID, NOW, ORG_ID, screen } from "../app";
+import { ADA_ID, ORG_ID, screen } from "../app";
 import { openMenu, pressRow } from "../plays";
 
 const meta = {
@@ -26,11 +26,29 @@ const page = `/org/${ORG_ID}/agents/${ADA_ID}`;
 const body = () => within(document.body);
 const region = (name: string) => body().findByRole("region", { name }, { timeout: 5000 });
 
-/** Ada at Read and write in GitHub, on two of its repositories, and in Sentry, Walter's own. */
+/** A server connected by its address, given to no agent yet: the team's, or with `personal` Walter's own. */
+const server = async (api: ApiClient, label: string, personal: boolean) => {
+  const made = await api.customConnectors.connect(ORG_ID, {
+    serverUrl: `https://mcp.${label.toLowerCase().replace(/\W+/g, "-")}.example.com/mcp`,
+    label,
+    apiKey: "key",
+    returnTo: page,
+    personal,
+    initialAgentIds: [],
+  });
+  return made.status === "connected" ? made.server.id : null;
+};
+
+/**
+ * Ada at Read and write in GitHub, on two of its repositories, with the team's Acme Notes left for "Add an app"; with
+ * `personal`, Walter's own journal given to her too.
+ */
 const withApps = (personal: boolean) => async (api: ApiClient) => {
+  await server(api, "Acme Notes", false);
+  const mine = personal ? await server(api, "Walter's journal", true) : null;
   await api.access.set(ORG_ID, ADA_ID, {
     all: false,
-    connectors: { "conn-gh": true, ...(personal ? { "conn-sentry-mine": true } : {}) },
+    connectors: { "conn-gh": true, ...(mine ? { [mine]: true } : {}) },
     scopes: [{ connectionId: null, scope: "memory:write" }],
     tools: { allow: [], deny: [] },
   });
@@ -38,21 +56,6 @@ const withApps = (personal: boolean) => async (api: ApiClient) => {
 const repos = (state: FakeState) => {
   state.agentRepos = { [ADA_ID]: ["acme/web", "acme/api"] };
   return state;
-};
-const sentry = (state: FakeState) => {
-  state.connections.push({
-    id: "conn-sentry-mine",
-    connector: "sentry",
-    label: "Sentry",
-    serverUrl: "https://mcp.sentry.dev/mcp",
-    authType: "api_key",
-    accountLabel: null,
-    tokenExpiresAt: null,
-    createdAt: NOW.toISOString(),
-    revokedAt: null,
-    ownerUserId: "u-walter",
-  });
-  return repos(state);
 };
 
 /** Walter as a plain member: the agent is João's, so he reads every row and changes none. */
@@ -67,8 +70,8 @@ const asMember = (state: FakeState) => {
 /** Her apps, each at its level with what asks for approval, GitHub's repositories and her built-in tools. */
 export const WithApps: StoryObj = { ...screen(page, { state: repos, prepare: withApps(false) }), tags: ["narrow"] };
 
-/** A personal app (Walter's Sentry) after the team's, marked as his. */
-export const PersonalApp: StoryObj = screen(page, { state: sentry, prepare: withApps(true) });
+/** A personal app (Walter's journal) after the team's, marked as his. */
+export const PersonalApp: StoryObj = screen(page, { state: repos, prepare: withApps(true) });
 
 /** "Add an app": the workspace's apps she doesn't use yet, then the store. */
 export const AddAppMenu: StoryObj = screen(page, {
