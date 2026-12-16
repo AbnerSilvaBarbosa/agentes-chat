@@ -4354,7 +4354,9 @@
     "never": {
       "title": "Ne jamais demander",
       "text": "Ne demande rien, même pour un merge, un deploy ou un paiement. Exception : dans une exécution lancée par le webhook d'une routine ou par une app intégrée, il ne lance pas de commandes sur l'ordinateur et ne modifie pas les apps connectées au-delà des actions de la routine, sauf si le webhook vient d'un de vos systèmes.",
-      "when": "Jamais"
+      "when": "Jamais",
+      "short": "Ne demande rien, même pour un merge, un deploy ou un paiement.",
+      "exception": "Exception : dans une exécution lancée par le webhook d'une routine ou par une app intégrée, il ne lance pas de commandes sur l'ordinateur et ne modifie pas les apps connectées au-delà des actions de la routine, sauf si le webhook vient d'un de vos systèmes."
     },
     "change": "Changer quand il demande",
     "whenAsks": "Demander avant d’agir",
@@ -7265,7 +7267,24 @@
       "paused": "en pause",
       "spentOf": "{{spent}} sur {{limit}} en {{month}}",
       "percent": "{{percent}} du budget de l'agent",
-      "percentDefault": "{{percent}} du budget par défaut de l'espace de travail"
+      "percentDefault": "{{percent}} du budget par défaut de l'espace de travail",
+      "appsNow": {
+        "read": "{{agent}} ne fait plus que lire dans {{name}}.",
+        "write": "{{agent}} lit et écrit désormais dans {{name}}.",
+        "none": "{{agent}} n’utilise plus {{name}}."
+      },
+      "addFromWorkspace": "Dans cet espace de travail",
+      "opensStore": "Ouvre la boutique d'apps",
+      "noAppsTitle": "{{name}} n'utilise encore aucune app",
+      "noAppsText": "Donnez-lui une app et il y travaille pour vous.",
+      "noAppsText_female": "Donnez-lui une app et elle y travaille pour vous.",
+      "builtinCount_zero": "Les {{total}} désactivés",
+      "builtinCount_one": "{{count}} sur {{total}} activé",
+      "builtinCount_many": "{{count}} sur {{total}} activés",
+      "builtinCount_other": "{{count}} sur {{total}} activés",
+      "builtinChange": "Modifier",
+      "builtinSaved": "Outils intégrés de {{name}} enregistrés.",
+      "openInInstructions": "Ouvrir dans l'onglet Instructions"
     },
     "instructions": {
       "showDiff": "Voir ce qui a changé",

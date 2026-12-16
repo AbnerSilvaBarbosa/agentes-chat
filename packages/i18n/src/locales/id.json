@@ -4038,7 +4038,9 @@
     "never": {
       "title": "Jangan pernah tanya",
       "text": "Tidak pernah bertanya, termasuk untuk merge, deploy, dan pembayaran. Pengecualian: dalam eksekusi yang dimulai webhook rutinitas atau aplikasi terintegrasi, agen tidak menjalankan perintah di komputer dan tidak mengubah aplikasi terhubung di luar tindakan rutinitas, kecuali webhook itu dari sistem kita sendiri.",
-      "when": "Tidak pernah"
+      "when": "Tidak pernah",
+      "short": "Tidak pernah bertanya, termasuk untuk merge, deploy, dan pembayaran.",
+      "exception": "Pengecualian: dalam eksekusi yang dimulai webhook rutinitas atau aplikasi terintegrasi, agen tidak menjalankan perintah di komputer dan tidak mengubah aplikasi terhubung di luar tindakan rutinitas, kecuali webhook itu dari sistem kita sendiri."
     },
     "change": "Ubah kapan bertanya",
     "whenAsks": "Tanya sebelum bertindak",
@@ -6735,7 +6737,21 @@
       "paused": "dijeda",
       "spentOf": "{{spent}} dari {{limit}} di {{month}}",
       "percent": "{{percent}} dari anggaran agen",
-      "percentDefault": "{{percent}} dari anggaran default ruang kerja"
+      "percentDefault": "{{percent}} dari anggaran default ruang kerja",
+      "appsNow": {
+        "read": "{{agent}} sekarang hanya membaca di {{name}}.",
+        "write": "{{agent}} sekarang membaca dan menulis di {{name}}.",
+        "none": "{{agent}} tidak lagi memakai {{name}}."
+      },
+      "addFromWorkspace": "Di ruang kerja ini",
+      "opensStore": "Membuka toko aplikasi",
+      "noAppsTitle": "{{name}} belum memakai aplikasi apa pun",
+      "noAppsText": "Beri satu aplikasi, dan agen langsung bekerja di sana untukmu.",
+      "builtinCount_zero": "Semua {{total}} nonaktif",
+      "builtinCount_other": "{{count}} dari {{total}} aktif",
+      "builtinChange": "Ubah",
+      "builtinSaved": "Alat bawaan {{name}} disimpan.",
+      "openInInstructions": "Buka di Instruksi"
     },
     "instructions": {
       "showDiff": "Lihat yang berubah",

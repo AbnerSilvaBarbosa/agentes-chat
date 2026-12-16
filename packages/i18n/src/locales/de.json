@@ -4203,7 +4203,9 @@
     "never": {
       "title": "Nie fragen",
       "text": "Fragt nie, auch nicht bei Merge, Deploy und Zahlungen. Ausnahme: In einem Lauf, den der Webhook einer Routine oder eine verbundene App gestartet hat, führt er keine Befehle auf dem Computer aus und ändert verbundene Apps nur mit den eigenen Aktionen der Routine, außer der Webhook kommt von einem eurer Systeme.",
-      "when": "Nie"
+      "when": "Nie",
+      "short": "Fragt nie, auch nicht bei Merge, Deploy und Zahlungen.",
+      "exception": "Ausnahme: In einem Lauf, den der Webhook einer Routine oder eine verbundene App gestartet hat, führt er keine Befehle auf dem Computer aus und ändert verbundene Apps nur mit den eigenen Aktionen der Routine, außer der Webhook kommt von einem eurer Systeme."
     },
     "change": "Ändern, wann gefragt wird",
     "whenAsks": "Vor dem Handeln fragen",
@@ -7001,7 +7003,23 @@
       "paused": "pausiert",
       "spentOf": "{{spent}} von {{limit}} im {{month}}",
       "percent": "{{percent}} des Budgets des Agenten",
-      "percentDefault": "{{percent}} des Standardbudgets des Workspace"
+      "percentDefault": "{{percent}} des Standardbudgets des Workspace",
+      "appsNow": {
+        "read": "{{agent}} kann in {{name}} jetzt nur noch lesen.",
+        "write": "{{agent}} kann in {{name}} jetzt lesen und schreiben.",
+        "none": "{{agent}} nutzt {{name}} nicht mehr."
+      },
+      "addFromWorkspace": "In diesem Workspace",
+      "opensStore": "Öffnet den App-Store",
+      "noAppsTitle": "{{name}} nutzt noch keine Apps",
+      "noAppsText": "Gib ihm eine App, und er arbeitet darin für dich.",
+      "noAppsText_female": "Gib ihr eine App, und sie arbeitet darin für dich.",
+      "builtinCount_zero": "Alle {{total}} aus",
+      "builtinCount_one": "{{count}} von {{total}} an",
+      "builtinCount_other": "{{count}} von {{total}} an",
+      "builtinChange": "Ändern",
+      "builtinSaved": "Integrierte Tools von {{name}} gespeichert.",
+      "openInInstructions": "In Anweisungen öffnen"
     },
     "instructions": {
       "showDiff": "Änderungen ansehen",

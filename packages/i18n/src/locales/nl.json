@@ -4202,7 +4202,9 @@
     "never": {
       "title": "Nooit vragen",
       "text": "Vraagt nooit, ook niet bij merge, deploy en betalingen. Uitzondering: in een run die de webhook van een routine of een gekoppelde app startte, voert hij geen opdrachten uit op de computer en verandert hij gekoppelde apps alleen met de eigen acties van de routine, tenzij de webhook van een eigen systeem komt.",
-      "when": "Nooit"
+      "when": "Nooit",
+      "short": "Vraagt nooit, ook niet bij merge, deploy en betalingen.",
+      "exception": "Uitzondering: in een run die de webhook van een routine of een gekoppelde app startte, voert hij geen opdrachten uit op de computer en verandert hij gekoppelde apps alleen met de eigen acties van de routine, tenzij de webhook van een eigen systeem komt."
     },
     "change": "Wijzigen wanneer hij vraagt",
     "whenAsks": "Vragen voordat er iets gebeurt",
@@ -7029,7 +7031,23 @@
       "paused": "gepauzeerd",
       "spentOf": "{{spent}} van {{limit}} in {{month}}",
       "percent": "{{percent}} van het budget van de agent",
-      "percentDefault": "{{percent}} van het standaardbudget van de werkruimte"
+      "percentDefault": "{{percent}} van het standaardbudget van de werkruimte",
+      "appsNow": {
+        "read": "{{agent}} leest nu alleen in {{name}}.",
+        "write": "{{agent}} leest en schrijft nu in {{name}}.",
+        "none": "{{agent}} gebruikt {{name}} niet meer."
+      },
+      "addFromWorkspace": "In deze werkruimte",
+      "opensStore": "Opent de appwinkel",
+      "noAppsTitle": "{{name}} gebruikt nog geen apps",
+      "noAppsText": "Geef hem een app en hij werkt erin voor je.",
+      "noAppsText_female": "Geef haar een app en zij werkt erin voor je.",
+      "builtinCount_zero": "Alle {{total}} uit",
+      "builtinCount_one": "{{count}} van {{total}} aan",
+      "builtinCount_other": "{{count}} van {{total}} aan",
+      "builtinChange": "Wijzigen",
+      "builtinSaved": "Ingebouwde tools van {{name}} opgeslagen.",
+      "openInInstructions": "Openen in Instructies"
     },
     "instructions": {
       "showDiff": "Bekijk wat er veranderde",

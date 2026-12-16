@@ -4516,7 +4516,9 @@
     "never": {
       "title": "Nigdy nie pytaj",
       "text": "Nigdy nie pyta, także przy merge, deploy i płatnościach. Wyjątek: w uruchomieniu rozpoczętym przez webhook rutyny lub zintegrowaną aplikację nie uruchamia poleceń na komputerze i nie zmienia podłączonych aplikacji poza działaniami rutyny, chyba że webhook pochodzi z naszego systemu.",
-      "when": "Nigdy"
+      "when": "Nigdy",
+      "short": "Nigdy nie pyta, także przy merge, deploy i płatnościach.",
+      "exception": "Wyjątek: w uruchomieniu rozpoczętym przez webhook rutyny lub zintegrowaną aplikację nie uruchamia poleceń na komputerze i nie zmienia podłączonych aplikacji poza działaniami rutyny, chyba że webhook pochodzi z naszego systemu."
     },
     "change": "Zmień, kiedy pyta",
     "whenAsks": "Pytaj przed działaniem",
@@ -7544,7 +7546,26 @@
       "paused": "wstrzymana",
       "spentOf": "{{spent}} z {{limit}} w {{month}}",
       "percent": "{{percent}} budżetu agenta",
-      "percentDefault": "{{percent}} domyślnego budżetu przestrzeni roboczej"
+      "percentDefault": "{{percent}} domyślnego budżetu przestrzeni roboczej",
+      "appsNow": {
+        "read": "{{agent}} ma teraz tylko odczyt w {{name}}.",
+        "write": "{{agent}} ma teraz odczyt i zapis w {{name}}.",
+        "none": "{{agent}} nie używa już {{name}}."
+      },
+      "addFromWorkspace": "W tej przestrzeni roboczej",
+      "opensStore": "Otwiera sklep z aplikacjami",
+      "noAppsTitle": "{{name}} nie używa jeszcze żadnej aplikacji",
+      "noAppsText": "Daj mu aplikację, a będzie w niej pracować za ciebie.",
+      "noAppsText_female": "Daj jej aplikację, a będzie w niej pracować za ciebie.",
+      "builtinCount_zero": "Wszystkie {{total}} wyłączone",
+      "builtinCount_one": "{{count}} z {{total}} włączone",
+      "builtinCount_few": "{{count}} z {{total}} włączone",
+      "builtinCount_many": "{{count}} z {{total}} włączonych",
+      "builtinCount_other": "{{count}} z {{total}} włączonych",
+      "builtinChange": "Zmień",
+      "builtinSaved": "Zapisano wbudowane narzędzia agenta {{name}}.",
+      "builtinSaved_female": "Zapisano wbudowane narzędzia agentki {{name}}.",
+      "openInInstructions": "Otwórz na karcie Instrukcje"
     },
     "instructions": {
       "showDiff": "Zobacz, co się zmieniło",

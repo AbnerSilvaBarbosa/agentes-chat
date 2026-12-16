@@ -10236,6 +10236,12 @@
   "approvalsLevel.never.when": {
     "value": "Never"
   },
+  "approvalsLevel.never.short": {
+    "value": "Never asks, merge, deploy and payments included."
+  },
+  "approvalsLevel.never.exception": {
+    "value": "One exception: in a run started by a routine's webhook or an integration app, it doesn't run commands on the computer or change connected apps beyond the routine's own actions, unless the webhook comes from one of your own systems."
+  },
   "approvalsLevel.change": {
     "value": "Change when it asks"
   },
@@ -17213,6 +17219,44 @@
   },
   "agentPage.overview.percentDefault": {
     "value": "{{percent}} of the workspace default budget"
+  },
+  "agentPage.overview.appsNow.read": {
+    "value": "{{agent}} now only reads {{name}}."
+  },
+  "agentPage.overview.appsNow.write": {
+    "value": "{{agent}} now reads and writes in {{name}}."
+  },
+  "agentPage.overview.appsNow.none": {
+    "value": "{{agent}} no longer uses {{name}}."
+  },
+  "agentPage.overview.addFromWorkspace": {
+    "value": "In this workspace"
+  },
+  "agentPage.overview.opensStore": {
+    "value": "Opens the app store"
+  },
+  "agentPage.overview.noAppsTitle": {
+    "value": "{{name}} doesn't use any apps yet"
+  },
+  "agentPage.overview.noAppsText": {
+    "value": "Give him an app and he works in it for you.",
+    "female": "Give her an app and she works in it for you."
+  },
+  "agentPage.overview.builtinCount": {
+    "value": {
+      "zero": "All {{total}} off",
+      "one": "{{count}} of {{total}} on",
+      "other": "{{count}} of {{total}} on"
+    }
+  },
+  "agentPage.overview.builtinChange": {
+    "value": "Change"
+  },
+  "agentPage.overview.builtinSaved": {
+    "value": "{{name}}'s built-in tools saved."
+  },
+  "agentPage.overview.openInInstructions": {
+    "value": "Open in Instructions"
   },
   "agentPage.instructions.showDiff": {
     "value": "See what changed"
