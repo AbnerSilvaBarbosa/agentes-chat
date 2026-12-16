@@ -159,21 +159,23 @@ export const extLabel = (ext: string) => ext.slice(0, 4).toUpperCase();
 
 /** A break the eye doesn't see: where a name without spaces may part (`nameText`). */
 const BREAK = "\u200b";
+/** A join the eye doesn't see: a line never parts there. */
+const JOIN = "\u2060";
 
 /**
  * A name's shape (the kit's `nameShape`, `cutShape`, as the web's card draws it) as one string for a `Text`: its head
  * may wrap where the web's does (after a space or a "-", and after a "_" or a "." too), with one more break before its
- * tail, and the tail never parts (its spaces and hyphens the kinds that don't break), so the extension stays with the
- * last word, or with a cut name's end.
+ * tail, and the tail never parts (its spaces and hyphens the kinds that don't break, and a join after a cut's "…",
+ * after which a line may otherwise part), so the extension stays with the last word, or with a cut name's end.
  */
 export function nameText(shape: NameShape): string {
   const head = shape.head.replace(/([_.])/gu, `$1${BREAK}`);
-  const tail = shape.tail.replace(/ /g, "\u00a0").replace(/-/g, "\u2011");
+  const tail = shape.tail.replace(/ /g, "\u00a0").replace(/-/g, "\u2011").replace(/…/g, `…${JOIN}`);
   return head && !head.endsWith(BREAK) ? `${head}${BREAK}${tail}` : `${head}${tail}`;
 }
 
-/** The letters a line of `nameText` holds, its unseen breaks left out. */
-export const nameLetters = (line: string) => Array.from(line.replace(/\u200b/g, "")).length;
+/** The letters a line of `nameText` holds, its unseen breaks and joins left out. */
+export const nameLetters = (line: string) => Array.from(line.replace(/[\u200b\u2060]/g, "")).length;
 
 /**
  * How many of a name's letters (before its extension) a cut can keep, from the letters its whole name held in the lines
