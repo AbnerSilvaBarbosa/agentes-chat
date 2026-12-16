@@ -15766,7 +15766,6 @@
     },
     "label": "Które repozytoria",
     "all": "Wszystkie repozytoria",
-    "allLower": "wszystkie repozytoria",
     "none": "Brak repozytoriów",
     "noneChosen": "Nie wybrano repozytoriów.",
     "count_one": "{{count}} repozytorium",
@@ -17650,10 +17649,6 @@
     "asks_few": "{{count}} akcje najpierw proszą o twoje zatwierdzenie",
     "asks_many": "{{count}} akcji najpierw prosi o twoje zatwierdzenie",
     "asks_other": "{{count}} akcje najpierw proszą o twoje zatwierdzenie",
-    "see": "Zobacz",
-    "seeAsks": "Zobacz, co prosi o zatwierdzenie",
-    "agentTitle": "Z czego może korzystać {{name}}",
-    "agentSub": "Według aplikacji i tematu. Domyślnie akcje wrażliwe proszą o zatwierdzenie.",
     "instructions": {
       "title": "Instrukcje serwera",
       "hint": "Agenci, którzy używają tych narzędzi, dostają ten tekst po swoich własnych instrukcjach.",

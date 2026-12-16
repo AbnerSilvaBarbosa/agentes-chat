@@ -15917,7 +15917,6 @@ export const en = {
     },
     label: "Which repositories",
     all: "All repositories",
-    allLower: "all repositories",
     none: "No repositories",
     noneChosen: "No repositories chosen.",
     count_one: "{{count}} repository",
@@ -17530,10 +17529,6 @@ export const en = {
     },
     asks_one: "{{count}} action asks your approval first",
     asks_other: "{{count}} actions ask your approval first",
-    see: "See",
-    seeAsks: "See what asks for approval",
-    agentTitle: "What {{name}} can use",
-    agentSub: "By app and subject. By default, sensitive actions ask for approval.",
     /** A server by address's own instructions (MCP's `instructions`), under its tools in the review. */
     instructions: {
       title: "Server instructions",

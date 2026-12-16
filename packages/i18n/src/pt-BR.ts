@@ -15670,7 +15670,6 @@ export const ptBR = {
     },
     label: "Em quais repositórios",
     all: "Todos os repositórios",
-    allLower: "todos os repositórios",
     none: "Nenhum repositório",
     noneChosen: "Nenhum repositório escolhido.",
     count_one: "{{count}} repositório",
@@ -17254,10 +17253,6 @@ export const ptBR = {
     },
     asks_one: "{{count}} ação pede sua aprovação antes",
     asks_other: "{{count}} ações pedem sua aprovação antes",
-    see: "Ver",
-    seeAsks: "Ver o que pede aprovação",
-    agentTitle: "O que {{name}} pode usar",
-    agentSub: "Por app e assunto. Por padrão, ações sensíveis pedem aprovação.",
     /** A server by address's own instructions (MCP's `instructions`), under its tools in the review. */
     instructions: {
       title: "Instruções do servidor",

@@ -14669,7 +14669,6 @@
     },
     "label": "Welche Repositorys",
     "all": "Alle Repositorys",
-    "allLower": "alle Repositorys",
     "none": "Keine Repositorys",
     "noneChosen": "Keine Repositorys ausgewählt.",
     "count_one": "{{count}} Repository",
@@ -16507,10 +16506,6 @@
     },
     "asks_one": "{{count}} Aktion fragt zuerst nach deiner Freigabe",
     "asks_other": "{{count}} Aktionen fragen zuerst nach deiner Freigabe",
-    "see": "Ansehen",
-    "seeAsks": "Ansehen, was nach Freigabe fragt",
-    "agentTitle": "Was {{name}} nutzen kann",
-    "agentSub": "Nach App und Thema. Standardmäßig fragen sensible Aktionen nach Freigabe.",
     "instructions": {
       "title": "Serveranweisungen",
       "hint": "Agenten, die diese Tools nutzen, bekommen diesen Text nach ihren eigenen Anweisungen.",

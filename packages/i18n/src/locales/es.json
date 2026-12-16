@@ -15127,7 +15127,6 @@
     },
     "label": "Qué repositorios",
     "all": "Todos los repositorios",
-    "allLower": "todos los repositorios",
     "none": "Ningún repositorio",
     "noneChosen": "No se eligió ningún repositorio.",
     "count_one": "{{count}} repositorio",
@@ -16990,10 +16989,6 @@
     "asks_one": "{{count}} acción pide tu aprobación antes",
     "asks_many": "{{count}} acciones piden tu aprobación antes",
     "asks_other": "{{count}} acciones piden tu aprobación antes",
-    "see": "Ver",
-    "seeAsks": "Ver lo que pide aprobación",
-    "agentTitle": "Lo que puede usar {{name}}",
-    "agentSub": "Por app y tema. Por defecto, las acciones sensibles piden aprobación.",
     "instructions": {
       "title": "Instrucciones del servidor",
       "hint": "Los agentes que usan estas herramientas reciben este texto después de sus propias instrucciones.",

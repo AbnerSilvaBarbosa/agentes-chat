@@ -14597,7 +14597,6 @@
     },
     "label": "Hangi depolar",
     "all": "Tüm depolar",
-    "allLower": "tüm depolar",
     "none": "Depo yok",
     "noneChosen": "Hiç depo seçilmedi.",
     "count_one": "{{count}} depo",
@@ -16431,10 +16430,6 @@
     },
     "asks_one": "{{count}} eylem önce onayınızı ister",
     "asks_other": "{{count}} eylem önce onayınızı ister",
-    "see": "Gör",
-    "seeAsks": "Onay isteyenleri gör",
-    "agentTitle": "{{name}} neleri kullanabilir",
-    "agentSub": "Uygulamaya ve konuya göre. Varsayılan olarak hassas eylemler onay ister.",
     "instructions": {
       "title": "Sunucu talimatları",
       "hint": "Bu araçları kullanan ajanlar bu metni kendi talimatlarından sonra alır.",

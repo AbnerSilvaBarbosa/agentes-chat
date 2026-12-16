@@ -15230,7 +15230,6 @@
     },
     "label": "Quali repository",
     "all": "Tutti i repository",
-    "allLower": "tutti i repository",
     "none": "Nessun repository",
     "noneChosen": "Nessun repository scelto.",
     "count_one": "{{count}} repository",
@@ -17089,10 +17088,6 @@
     "asks_one": "{{count}} azione chiede prima la tua approvazione",
     "asks_many": "{{count}} azioni chiedono prima la tua approvazione",
     "asks_other": "{{count}} azioni chiedono prima la tua approvazione",
-    "see": "Vedi",
-    "seeAsks": "Vedi cosa chiede l'approvazione",
-    "agentTitle": "Cosa può usare {{name}}",
-    "agentSub": "Per app e argomento. Di norma le azioni sensibili chiedono l'approvazione.",
     "instructions": {
       "title": "Istruzioni del server",
       "hint": "Gli agenti che usano questi strumenti ricevono questo testo dopo le proprie istruzioni.",

@@ -14737,7 +14737,6 @@
     },
     "label": "Welke repositories",
     "all": "Alle repositories",
-    "allLower": "alle repositories",
     "none": "Geen repositories",
     "noneChosen": "Geen repositories gekozen.",
     "count_one": "{{count}} repository",
@@ -16571,10 +16570,6 @@
     },
     "asks_one": "{{count}} actie vraagt eerst je goedkeuring",
     "asks_other": "{{count}} acties vragen eerst je goedkeuring",
-    "see": "Bekijken",
-    "seeAsks": "Bekijk wat om goedkeuring vraagt",
-    "agentTitle": "Wat {{name}} kan gebruiken",
-    "agentSub": "Per app en onderwerp. Standaard vragen gevoelige acties om goedkeuring.",
     "instructions": {
       "title": "Serverinstructies",
       "hint": "Agents die deze tools gebruiken, krijgen deze tekst na hun eigen instructies.",

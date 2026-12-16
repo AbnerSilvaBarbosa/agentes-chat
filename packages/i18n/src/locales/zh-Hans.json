@@ -14151,7 +14151,6 @@
     },
     "label": "哪些仓库",
     "all": "所有仓库",
-    "allLower": "所有仓库",
     "none": "没有仓库",
     "noneChosen": "未选择仓库。",
     "count_other": "{{count}} 个仓库",
@@ -15960,10 +15959,6 @@
       "preset_ask": "它可能消耗额度、联系他人或更改任何内容"
     },
     "asks_other": "{{count}} 个操作会先请你审批",
-    "see": "查看",
-    "seeAsks": "查看需要审批的操作",
-    "agentTitle": "{{name}} 可以使用的内容",
-    "agentSub": "按应用和主题分类。默认情况下，敏感操作需要审批。",
     "instructions": {
       "title": "服务器指令",
       "hint": "使用这些工具的智能体会在自己的指令之后收到这段文字。",

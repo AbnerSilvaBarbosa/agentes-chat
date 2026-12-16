@@ -14135,7 +14135,6 @@
     },
     "label": "Repositori mana",
     "all": "Semua repositori",
-    "allLower": "semua repositori",
     "none": "Tidak ada repositori",
     "noneChosen": "Belum ada repositori yang dipilih.",
     "count_other": "{{count}} repositori",
@@ -15948,10 +15947,6 @@
       "preset_ask": "bisa memakai kredit, menjangkau orang, atau mengubah apa pun"
     },
     "asks_other": "{{count}} tindakan minta persetujuanmu dulu",
-    "see": "Lihat",
-    "seeAsks": "Lihat yang minta persetujuan",
-    "agentTitle": "Yang bisa dipakai {{name}}",
-    "agentSub": "Per aplikasi dan topik. Secara default, tindakan sensitif minta persetujuan.",
     "instructions": {
       "title": "Instruksi server",
       "hint": "Agen yang memakai alat ini mendapat teks ini setelah instruksi mereka sendiri.",
