@@ -138,8 +138,9 @@ describe("protocol", () => {
     const res = await mcp(t, app.access, { jsonrpc: "2.0", id: 1, method: "tools/list" });
     expect(Number(res.headers.get("content-length"))).toBeGreaterThan(0);
     const raw = await res.text();
-    // 60,000, raised only by what chat_actions' mark_unread adds (27 characters).
-    expect(raw.length).toBeLessThan(60_027);
+    // 60,000, raised only by what chat_actions' mark_unread adds (27 characters), and this fork's Tarefas words on the
+    // tasks tool (ADR 9313: a card's type, screen and design; 18).
+    expect(raw.length).toBeLessThan(60_050);
     expect(raw).not.toContain("$schema");
     const tools = (JSON.parse(raw) as { result: { tools: Awaited<ReturnType<typeof listTools>> } }).result.tools;
     for (const x of tools) {

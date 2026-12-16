@@ -19,6 +19,10 @@ const ACTION = "workspace_action.";
 // ── Why a route stays in the app ─────────────────────────────────────────────
 
 const PROVES_WHO = "proves who the person is: sign-in, password, email, sign-in methods, phone and device sign-ins";
+/** A person's go-ahead on a card (ADR 9313): never an agent's, whoever it acts for. */
+const PERSONS_RELEASE = "releasing a card to development is a person's own go-ahead";
+/** This fork's Tarefas structure (ADR 9300-9318). */
+const TAREFAS = "Tarefas' companies, a board's columns and templates, and its alerts";
 const EMAIL_CODE = "deleting, resetting or restoring an account or a workspace takes an email code (offer_open_page)";
 const NOT_MEMBER = "before membership there is no person to act as: accepting an invitation, asking to join";
 const SECRET = "a key, token or secret is typed or shown once in our dialog: the model never sees one";
@@ -33,6 +37,7 @@ const INSTALL = "install-level settings of the server (self-hosted), not a works
 const OWN_WORDS = "the person's own words in the chat: Lodi speaks as itself, never as the person";
 
 const LODI_APP_ONLY: Record<string, string> = {
+  "POST /issues/:issueId/release": PERSONS_RELEASE,
   "POST /api/app/account/email": PROVES_WHO,
   "POST /api/app/me/password": PROVES_WHO,
   "DELETE /api/app/me/sign-ins/:provider": PROVES_WHO,
@@ -357,6 +362,17 @@ const OTHERS =
   "not built for Lodi yet: making or changing invite links, usage raises, model lists of a key, a key's check, plugins, webhooks of the workspace, rest";
 
 const LODI_GAPS: Record<string, string> = {
+  "POST /issue-column-templates": TAREFAS,
+  "PUT /issue-column-templates/:templateId": TAREFAS,
+  "PUT /issue-column-templates/:templateId/apply": TAREFAS,
+  "DELETE /issue-column-templates/:templateId": TAREFAS,
+  "POST /issue-projects/:projectId/alerts": TAREFAS,
+  "DELETE /issue-projects/:projectId/alerts/:alertId": TAREFAS,
+  "POST /issue-spaces": TAREFAS,
+  "PATCH /issue-spaces/:spaceId": TAREFAS,
+  "DELETE /issue-spaces/:spaceId": TAREFAS,
+  "PUT /issue-spaces/:spaceId/image": TAREFAS,
+  "DELETE /issue-spaces/:spaceId/image": TAREFAS,
   "PATCH /agents/:agentId": AGENT_PAGE,
   "PUT /agents/:agentId/brain": AGENT_PAGE,
   "PUT /agents/:agentId/browser": AGENT_PAGE,

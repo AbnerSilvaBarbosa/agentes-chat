@@ -420,9 +420,26 @@ const GAP_PROPOSALS = "not in the MCP yet: memory and autonomy proposals";
 const GAP_STEP = "not in the MCP yet: this step";
 const GAP_THREADS = "not in the MCP yet: thread archive, close, move, reopen and return";
 const GAP_WEBHOOKS = "not in the MCP yet: incoming webhooks (GitHub, Sentry)";
+/** This fork's Tarefas structure (ADR 9300-9318), arranged on the Tarefas screen; agents place cards with the issue tools. */
+const GAP_TAREFAS = "not in the MCP yet: companies, a board's columns and templates, and its alerts";
+/** A person's go-ahead on a card (ADR 9313): never an agent's, whoever it acts for. */
+const PERSONS_RELEASE = "releasing a card to development is a person's own go-ahead";
 
 /** Write routes that stay in the app, with why. The `GAP_` ones are owed: the next tool actions to add. */
 const APP_ONLY: Record<string, string> = {
+  // TAREFAS (this fork)
+  "POST /issue-column-templates": GAP_TAREFAS,
+  "PUT /issue-column-templates/:templateId": GAP_TAREFAS,
+  "PUT /issue-column-templates/:templateId/apply": GAP_TAREFAS,
+  "DELETE /issue-column-templates/:templateId": GAP_TAREFAS,
+  "POST /issue-projects/:projectId/alerts": GAP_TAREFAS,
+  "DELETE /issue-projects/:projectId/alerts/:alertId": GAP_TAREFAS,
+  "POST /issue-spaces": GAP_TAREFAS,
+  "PATCH /issue-spaces/:spaceId": GAP_TAREFAS,
+  "DELETE /issue-spaces/:spaceId": GAP_TAREFAS,
+  "PUT /issue-spaces/:spaceId/image": GAP_TAREFAS,
+  "DELETE /issue-spaces/:spaceId/image": GAP_TAREFAS,
+  "POST /issues/:issueId/release": PERSONS_RELEASE,
   // AGENT_PACKAGES
   "POST /agent-packages/:messageId": AGENT_PACKAGES,
   // ANALYTICS
