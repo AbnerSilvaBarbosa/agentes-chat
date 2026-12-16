@@ -40,7 +40,8 @@ const go = async (path: string, api: ApiClient) => {
 };
 const keyDown = (el: Element, key: string) => act(async () => fireEvent.keyDown(el, { key }));
 const chips = () => [...document.querySelectorAll<HTMLAnchorElement>(".ac-msg__text a.id-ref")];
-const text = () => document.querySelector(`[data-message-id="m-card"] .ac-msg__text`)?.textContent ?? "";
+// The words alone: a bubble also holds its author's face (the avatar's initials).
+const text = () => document.querySelector(`[data-message-id="m-card"] .ac-msg__text .md`)?.textContent ?? "";
 
 describe("#128 in a message", () => {
   test("draws a visible card as a chip: its number, title and status", async () => {

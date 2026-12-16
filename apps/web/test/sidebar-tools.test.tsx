@@ -197,7 +197,7 @@ describe("the tools on top", () => {
     expect(listed()).toEqual(["Threads", "Tarefas", "Minhas tarefas", "Wiki", "Drive", "Equipe"]);
     await choose(dialog, "Drive", "Em Mais");
     await choose(dialog, "Rotinas", "Sempre");
-    expect(listed()).toEqual(["Threads", "Tarefas", "Wiki", "Rotinas", "Equipe"]);
+    expect(listed()).toEqual(["Threads", "Tarefas", "Minhas tarefas", "Wiki", "Rotinas", "Equipe"]);
     // One tool each time: what another device chose meanwhile stays.
     expect(sent(state)).toEqual([
       ["wiki", "always"],
@@ -301,7 +301,7 @@ describe("the tools on top", () => {
       sidebarToolOrder: ["drive", "proposals", "threads"],
     });
     await go(state);
-    expect(listed()).toEqual(["Drive", "Threads", "Tarefas", "Wiki", "Equipe"]);
+    expect(listed()).toEqual(["Drive", "Threads", "Tarefas", "Minhas tarefas", "Wiki", "Equipe"]);
     expect(
       within(nav())
         .getByRole("link", { name: /^Caixa de entrada/ })
@@ -454,21 +454,22 @@ describe("the tools on top", () => {
       const dialog = await openSetup();
       const names = () =>
         [...dialog.querySelectorAll(".sidebar-setup__row .sidebar-setup__name")].map((n) => n.textContent);
-      expect(names().slice(0, 3)).toEqual(["Threads", "Tarefas", "Wiki"]);
+      expect(names().slice(0, 4)).toEqual(["Threads", "Tarefas", "Minhas tarefas", "Wiki"]);
       expect(
         (within(dialog).getByRole("button", { name: "Mover para cima: Threads" }) as HTMLButtonElement).disabled,
       ).toBe(true);
       await click(within(dialog).getByRole("button", { name: "Mover para cima: Drive" }));
       await click(within(dialog).getByRole("button", { name: "Mover para cima: Drive" }));
-      expect(names().slice(0, 4)).toEqual(["Threads", "Drive", "Tarefas", "Wiki"]);
+      await click(within(dialog).getByRole("button", { name: "Mover para cima: Drive" }));
+      expect(names().slice(0, 4)).toEqual(["Threads", "Drive", "Tarefas", "Minhas tarefas"]);
       // At the top its up arrow turns off: the focus goes to the row's down arrow, not out of the dialog.
       await click(within(dialog).getByRole("button", { name: "Mover para cima: Drive" }));
       expect(document.activeElement === within(dialog).getByRole("button", { name: "Mover para baixo: Drive" })).toBe(
         true,
       );
-      expect(listed()).toEqual(["Drive", "Threads", "Tarefas", "Equipe"]);
+      expect(listed()).toEqual(["Drive", "Threads", "Tarefas", "Minhas tarefas", "Equipe"]);
       await click(within(dialog).getByRole("button", { name: "Mover para baixo: Drive" }));
-      expect(listed()).toEqual(["Threads", "Drive", "Tarefas", "Equipe"]);
+      expect(listed()).toEqual(["Threads", "Drive", "Tarefas", "Minhas tarefas", "Equipe"]);
       const reset = within(dialog).getByRole("button", { name: "Restaurar o padrão" }) as HTMLButtonElement;
       expect(reset.disabled).toBe(false);
       await click(reset);

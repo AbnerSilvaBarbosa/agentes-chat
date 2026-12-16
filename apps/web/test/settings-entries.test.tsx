@@ -69,14 +69,24 @@ describe("the list", () => {
       "Avançado",
     ]);
     await act(async () => fireEvent.click(within(nav()).getByRole("button", { name: "Avançado" })));
-    expect(rows().slice(10)).toEqual(["Armazenamento", "Importar e exportar", "Auditoria"]);
+    expect(rows().slice(10)).toEqual(["Tarefas", "Armazenamento", "Importar e exportar", "Auditoria"]);
   });
 
   test("a member keeps the entries they open, each with only their tabs", async () => {
     const state = seedState({ authConfig: { cloud: true } });
     if (state.me?.organizations[0]) state.me.organizations[0].role = "member";
     await go("settings/connectors", state);
-    expect(rows()).toEqual(["Sua conta", "Aparência", "Pessoas", "IA e uso", "Aplicativos", "Cofre", "Dispositivos"]);
+    // Tarefas, which a member reads (ADR 9302), is under Advanced.
+    expect(rows()).toEqual([
+      "Sua conta",
+      "Aparência",
+      "Pessoas",
+      "IA e uso",
+      "Aplicativos",
+      "Cofre",
+      "Dispositivos",
+      "Avançado",
+    ]);
     expect(tabs()).toEqual([]);
   });
 

@@ -156,8 +156,9 @@ describe("act with undo: issues", () => {
     expect(detail).toContain("description_offset 10000");
     expect((await call("list_issues", { issue: "#1", description_offset: 10000 })).content).toContain("continua");
     const columnOf = async () =>
-      (await f.db.select({ columnId: schema.issues.columnId }).from(schema.issues).where(eq(schema.issues.number, 1)))[0]
-        ?.columnId;
+      (
+        await f.db.select({ columnId: schema.issues.columnId }).from(schema.issues).where(eq(schema.issues.number, 1))
+      )[0]?.columnId;
     expect(await columnOf()).toBe(roteiro.id);
     await call("update_issue", { issue: "#1", column: "EDIÇÃO" });
     expect(await columnOf()).toBe(edit.id);
