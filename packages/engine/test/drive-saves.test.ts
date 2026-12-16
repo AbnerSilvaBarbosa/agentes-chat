@@ -493,6 +493,28 @@ describe("a routine's own files", () => {
     expect(posted?.meta.artifacts).toEqual([{ id: file?.id, version: 1, title: "Semana" }]);
   });
 
+  test("a file the run sent twice shows once on its reply", async () => {
+    // The same bytes uploaded again (a retry after an answer lost on the way, a turn sent again): two Drive files, one
+    // card, the one sent first.
+    await world((req) => {
+      const sent = JSON.stringify(req.messages).split("Uploaded relatorio.pdf").length - 1;
+      if (sent >= 2) return { chunks: ["Aqui está."] };
+      return { chunks: [], toolUses: [{ name: "upload_file", input: { path: "relatorio.pdf" } }] };
+    });
+    const run = await runAfter(f.agent.id, f.general.id, "@dev manda o relatório");
+    const results = await f.db
+      .select()
+      .from(schema.agentRunSteps)
+      .where(and(eq(schema.agentRunSteps.runId, run.id), eq(schema.agentRunSteps.kind, "tool_result")))
+      .orderBy(schema.agentRunSteps.seq);
+    const sent = results.map((s) => /artifact ([0-9a-f-]{36})/.exec(JSON.stringify(s.data))?.[1]);
+    expect(sent).toHaveLength(2);
+    const reply = (await messagesIn(f, f.general.id)).find((m) => m.authorAgentId === f.agent.id);
+    const cards = (reply?.meta as { artifacts?: { id: string; name?: string }[] }).artifacts ?? [];
+    expect(cards.map((c) => c.name)).toEqual(["relatorio.pdf"]);
+    expect(cards[0]?.id).toBe(sent[0]);
+  });
+
   test("share_artifact in a routine says the files already go where it reports", async () => {
     await world();
     const out = await call(ctxOf(await routineRun()), "share_artifact", { artifact_id: crypto.randomUUID() });

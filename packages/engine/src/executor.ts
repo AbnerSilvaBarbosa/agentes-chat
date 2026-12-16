@@ -65,7 +65,7 @@ import { runAsker } from "./ai-accounts/reply";
 import { type AgentAi, agentAiState, noAiReasonOf, ownNotSignedIn } from "./ai-status";
 import { heldBehind, markNotRun, notRunAfter, notRunText, wakeLine } from "./approval-order";
 import { deciderName, publishApproval } from "./approvals";
-import { readersSee, withFileFacts } from "./artifacts";
+import { oncePerContent, readersSee, withFileFacts } from "./artifacts";
 import { judgeAskKind, recordAskKind } from "./asks";
 import { accountablePerson, fedByRoutine, fedByWebhook, fromApp, personOfMessage, runAuthority } from "./authority";
 import {
@@ -2942,7 +2942,11 @@ async function executeRunInner(
       : new Set<string>();
     const own = Array.isArray(shown.artifacts) ? (shown.artifacts as ArtifactLink[]) : null;
     const carried = handed.filter((f) => seenHere.has(f.id) && !own?.some((o) => o.id === f.id));
-    const listed = own || carried.length ? [...(own ?? []), ...carried].slice(0, REPLY_FILES_MAX) : null;
+    // One card per file's bytes: a file sent twice is two Drive files, never two cards (`oncePerContent`).
+    const listed =
+      own || carried.length
+        ? (await oncePerContent(tx, run.orgId, [...(own ?? []), ...carried])).slice(0, REPLY_FILES_MAX)
+        : null;
     // Its files' cards carry their facts: the apps draw a picture or a video without asking for its details first.
     const files = listed ? await withFileFacts(tx, run.orgId, listed) : null;
     const m = await postAgentMessage(
