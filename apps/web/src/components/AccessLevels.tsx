@@ -1,4 +1,4 @@
-import type { AccessInput, AccessTool, Agent, AgentAccess } from "@agenteschat/client";
+import type { AccessTool, Agent } from "@agenteschat/client";
 import {
   keys,
   refreshConnectionUsers,
@@ -18,7 +18,6 @@ import {
   nextLevel,
   resourcesOf,
   saveLevels,
-  saveLevelsUndoable,
   toolsAt,
 } from "@agenteschat/client/lib/access-levels";
 import { managesAgent } from "@agenteschat/client/lib/audience";
@@ -169,31 +168,6 @@ export function useSetLevels() {
       if (Object.keys(changes).some((key) => key.startsWith("connector:"))) refreshConnectionUsers(qc, org.id);
     },
   });
-}
-
-/**
- * Levels saved at once, outside the page's save bar (the overview's apps and built-in tools): `set` saves the changes
- * and resolves to the grants as they were before, which `undo` puts back (the toast's "Desfazer"), tools picked one by
- * one included. Both refresh what `useSetLevels` does.
- */
-export function useQuickLevels(agentId: string) {
-  const api = useApi();
-  const { org } = useOrg();
-  const qc = useQueryClient();
-  const shown = (saved: AgentAccess) => {
-    qc.setQueryData(keys.agentAccess(org.id, agentId), saved);
-    void qc.invalidateQueries({ queryKey: keys.scopes(org.id, agentId) });
-    refreshConnectionUsers(qc, org.id);
-  };
-  const set = useMutation({
-    mutationFn: (changes: Record<string, Level>) => saveLevelsUndoable(api, org.id, agentId, changes),
-    onSuccess: ({ saved }) => shown(saved),
-  });
-  const undo = useMutation({
-    mutationFn: (before: AccessInput) => api.access.set(org.id, agentId, before),
-    onSuccess: shown,
-  });
-  return { set, undo, busy: set.isPending || undo.isPending };
 }
 
 /**

@@ -1,3 +1,4 @@
+import { useQuickLevels } from "@agenteschat/client";
 import type { AccessResource, Level, LevelState } from "@agenteschat/client/lib/access-levels";
 import { asksAt } from "@agenteschat/client/lib/access-levels";
 import { errorText } from "@agenteschat/client/lib/errors";
@@ -27,7 +28,6 @@ import {
   resourceName,
   toolLabel,
   useConnectedById,
-  useQuickLevels,
 } from "@/components/AccessLevels";
 import { useOpenAppStore } from "@/components/app-store-context";
 import { ConnectorIcon, hasOwnMark } from "@/components/ConnectorIcon";
@@ -50,9 +50,10 @@ type Quick = ReturnType<typeof useQuickLevels>;
 export function AppsCard() {
   const { t } = useTranslation();
   const toast = useToast();
+  const { org } = useOrg();
   const { agent, g, saved, can, resources, accessState, changeOf, revert } = useAgentEdit();
   const items = useConnectedById();
-  const quick = useQuickLevels(agent.id);
+  const quick = useQuickLevels(org.id, agent.id);
   const repos = useRepoWords();
   const [kept, setKept] = useState<string[]>([]);
   const [natives, setNatives] = useState(false);
