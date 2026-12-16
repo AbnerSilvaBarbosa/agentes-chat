@@ -195,6 +195,7 @@ function BrainChoiceRows() {
   const listed = pick.models.length > 0 && !state.loading;
   // Rápida spends the plan faster (ADR 0149): said where it applies, as the line did.
   const speed = agent.brain?.speed ? t("agentPage.work.brain.speeds.fast") : undefined;
+  const account = pick.row ? rowName(t, pick.row) : line.account;
   return (
     <>
       <SettingRow
@@ -237,7 +238,8 @@ function BrainChoiceRows() {
         id="agent-account"
         title={t("agentPage.work.brain.account")}
         nested
-        value={pick.row ? rowName(t, pick.row) : (line.account ?? line.sub)}
+        // Near or at its plan's limit, said beside the account ("Trabalho · No limite até 15:00").
+        value={account ? [account, line.limit].filter(Boolean).join(" · ") : line.sub}
         onOpen={() => openWork("brain")}
       />
     </>

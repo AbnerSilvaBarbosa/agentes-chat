@@ -163,6 +163,7 @@ export function useBrainLine() {
       ? t("agentPage.work.cell.effort", { level: t(`agentPage.work.brain.effortsLower.${level}`) })
       : null;
   const speed = agent.brain?.speed ? t("agentPage.work.brain.speeds.fast") : null;
+  const limit = ai === "key" ? null : planWord(t, i18n.language, usage);
   return {
     noAi,
     held,
@@ -175,11 +176,13 @@ export function useBrainLine() {
     /** Its effort, and its speed on a plan ("esforço máximo · Rápida"). */
     more: (ai === "key" ? [effort] : [effort, speed]).filter(Boolean).join(" · ") || null,
     account,
+    /** Near or at its plan's limit ("No limite até 15:00"), said beside the account; null otherwise. */
+    limit,
     /** On a plan the account and its usage alone, on a key "Pela API". */
     sub:
       ai === "key"
         ? t("brain.foot.api")
-        : [accountWord, planWord(t, i18n.language, usage)].filter(Boolean).join(" · ") || null,
+        : [accountWord, limit].filter(Boolean).join(" · ") || null,
   };
 }
 
